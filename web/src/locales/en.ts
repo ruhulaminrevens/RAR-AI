@@ -119,6 +119,17 @@ export const en = {
   'backup.invalid': 'This file is not a valid RAR-AI backup ({path}).',
   'backup.imported': 'Imported {conversations} conversations and {turns} messages.',
 
+  'backup.exporting': 'Preparing backup…',
+  'backup.exported': 'Backup downloaded.',
+  'backup.fileTooBig': 'This file is larger than 5 MB and cannot be imported.',
+  'backup.notJson': 'This file is not valid JSON.',
+  'backup.confirmImport': 'Import',
+  'backup.settingsIncluded': 'Theme and language from the file will also be applied.',
+  'settings.saved': 'Settings saved.',
+  'settings.logoutNote':
+    'Logging out ends this browser session. Your history stays saved for your next sign-in.',
+  'settings.account': 'Account',
+
   'dialog.close': 'Close',
 
   'help.title': 'Help',

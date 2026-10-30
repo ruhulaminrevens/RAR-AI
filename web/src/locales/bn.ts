@@ -119,6 +119,17 @@ export const bn: Record<MessageKey, string> = {
   'backup.invalid': 'এটি বৈধ RAR-AI ব্যাকআপ ফাইল নয় ({path})।',
   'backup.imported': '{conversations}টি কথোপকথন ও {turns}টি বার্তা import হয়েছে।',
 
+  'backup.exporting': 'ব্যাকআপ তৈরি হচ্ছে…',
+  'backup.exported': 'ব্যাকআপ ডাউনলোড হয়েছে।',
+  'backup.fileTooBig': 'ফাইলটি ৫ MB-এর বেশি, তাই import করা যাবে না।',
+  'backup.notJson': 'ফাইলটি বৈধ JSON নয়।',
+  'backup.confirmImport': 'Import করুন',
+  'backup.settingsIncluded': 'ফাইলের থিম ও ভাষাও প্রয়োগ হবে।',
+  'settings.saved': 'সেটিংস সংরক্ষিত হয়েছে।',
+  'settings.logoutNote':
+    'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস পরের sign in-এর জন্য সংরক্ষিত থাকবে।',
+  'settings.account': 'Account',
+
   'dialog.close': 'বন্ধ করুন',
 
   'help.title': 'সহায়তা',

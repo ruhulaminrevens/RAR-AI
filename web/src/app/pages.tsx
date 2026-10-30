@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
-import { Button } from '../components/Button';
+import { Link, Navigate } from 'react-router';
 import { ApiFailure, apiJson } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { ShellFrame } from './AppShell';
-import { useSession } from './session';
 import styles from './pages.module.css';
 
 /** `/` — brand, privacy note and Continue. Owners with a live session go straight to /chat. */
@@ -87,23 +85,5 @@ export function NotFoundPage() {
         {t('action.home')}
       </Link>
     </main>
-  );
-}
-
-export function SettingsPlaceholder() {
-  const { t } = useI18n();
-  const { logout } = useSession();
-  const navigate = useNavigate();
-  return (
-    <>
-      <h1>{t('settings.title')}</h1>
-      <p>{t('app.notProductionReady')}</p>
-      <div className={styles.row}>
-        <Button onClick={() => navigate('/chat')}>{t('nav.chat')}</Button>
-        <Button variant="danger" onClick={logout}>
-          {t('nav.logout')}
-        </Button>
-      </div>
-    </>
   );
 }
