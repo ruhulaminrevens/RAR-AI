@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T05 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T06 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -88,13 +88,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T06 — Implement /me and settings persistence.
 
-- Phase / priority / status: 1 / P0 / TODO
+- Phase / priority / status: 1 / P0 / DONE
 - Dependencies: T05
 - PRD: R01,R09; specifications: 05_Schema.md + 04_TRD.md.
 - Expected outcome: Sanitized bootstrap, validated preferences and revision CAS.
 - Verification: npm run test:integration -- settings
 - Definition of Done: Defaults, invalid enums, conflicts and unauthorized access covered.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1; staging redeploy by the owner pending). Added GET /api/v1/me, GET/PATCH /api/v1/settings, exact-match owner router, same-origin/Fetch-Metadata guard and bounded strict JSON reader (see 04_TRD.md T06 notes). `npm run test:integration -- settings` 22/22 passed: sanitized /me (no sub/owner ID), 401/403 identity checks, provisioning defaults system/bn/0, update + revision+1 persisted, stale revision 409 with no write, 2 concurrent writers -> exactly one 200 and one 409, invalid enums/missing/unknown/owner fields 400, malformed JSON 400, text/plain 415, >16 KiB 413, missing/foreign/look-alike Origin and cross-site Fetch Metadata 403 with no write, unauthenticated PATCH 401, unsupported method JSON 404. `npm run test:unit` 16/16 (13 new validation cases); full `npm run test:integration` 53/53; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run secret-scan` OK.
 
 ## Phase 2 — Core Backend & API
 
@@ -919,3 +919,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-30 (implementation start): Owner authorized implementation. T00 gate register added to 04_TRD.md; G2 split into child T00b. T01-T04 completed with executed evidence above. Decisions recorded: Node 26.13.0, TypeScript 6.0.3 (TS 7 blocked by typescript-eslint peer range), @cloudflare/vitest-plugin replaces the deprecated vitest-pool-workers, compatibility_date 2026-10-23, run_worker_first=true, migration 0005 implemented within T03, x-request-id header. Next eligible: T00b (owner), then T05.
 
 2026-10-31 (staging): T00b and T05 DONE after the first authorized staging deploy; owner login verified on Windows and Android, unauthenticated request redirected by Access, logout verified. Next eligible: T06. Private account identifiers stay outside the repository.
+
+2026-10-31 (T06): /me and settings persistence implemented and verified locally (22 integration tests). Staging redeploy is an owner step on the Windows PC. Next eligible: see the first TODO task whose dependencies are DONE.

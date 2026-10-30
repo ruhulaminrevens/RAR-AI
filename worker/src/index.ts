@@ -1,12 +1,8 @@
+import { routeOwnerRequest } from './api/router';
 import { accessConfig, authenticateOwner, remoteKeyResolver, type AuthDeps } from './auth/access';
 import type { Env } from './env';
-import { errorResponse } from './errors';
+import { ApiError, errorResponse } from './errors';
 import { withSecurityHeaders } from './http';
-
-export interface RequestContext {
-  requestId: string;
-  ownerId: string;
-}
 
 /**
  * Same-origin Worker. Every /api request is authenticated before routing, so
@@ -23,8 +19,14 @@ export async function handleRequest(request: Request, env: Env, deps: AuthDeps):
     if (!auth.ok) {
       return withSecurityHeaders(errorResponse(auth.code, requestId), requestId, true);
     }
-    // Route handlers are added by later tasks (T06 /me and settings, T07+ conversations).
-    return withSecurityHeaders(errorResponse('NOT_FOUND', requestId), requestId, true);
+    let response: Response;
+    try {
+      response = await routeOwnerRequest({ request, env, ownerId: auth.ownerId, requestId, now: Date.now });
+    } catch (err) {
+      // Only catalogued codes leave the Worker; raw errors are never serialized.
+      response = errorResponse(err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE', requestId);
+    }
+    return withSecurityHeaders(response, requestId, true);
   }
 
   const asset = await env.ASSETS.fetch(request);
