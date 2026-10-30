@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T14 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T15 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -182,13 +182,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T15 — Implement tokens, locale dictionaries and shared controls.
 
-- Phase / priority / status: 3 / P0 / TODO
+- Phase / priority / status: 3 / P0 / DONE
 - Dependencies: T02,T06
 - PRD: R07,R09; specifications: 02_AppFlow.md + 03_UI_Spec.md.
 - Expected outcome: Exact UI tokens, keyboard dialogs, safe Markdown and light/dark/system theme.
 - Verification: npm run test:unit -- ui
 - Definition of Done: Shared states, locale key parity and hostile Markdown fixtures pass.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (unit level; visual/keyboard checks in a real browser follow in T16/T22). web/src/styles/tokens.css + base.css, bn/en dictionaries, I18nProvider, theme helpers, Markdown (react-markdown 10.1.0 + remark-gfm 4.0.1, pinned exactly) and shared controls (Button, TextInput/TextArea/Select, InlineAlert, ConfirmDialog on native <dialog>, StatusToast, Skeleton, local SVG icons). `npm run test:unit -- ui` 41/41 passed: tokens.css parsed and compared with the 03_UI_Spec.md tables (14 colors x light/dark/system-dark, type, space, radius, shadow, focus, layout incl. taskMax, z-index, motion, fonts, weights); no raw colors outside tokens.css; automated WCAG contrast for 13 text/boundary pairs in both themes (all >= 4.5:1 or 3:1); bn/en identical keys, no empty strings, identical placeholders, every API and turn error code has a recovery message, Bengali script for core labels, Asia/Dhaka date and Bengali digit formatting; 18 hostile Markdown fixtures (script/img/iframe/style/svg/details/on* handlers, javascript:/vbscript:/data: links in any case, javascript autolink, javascript and remote images, relative /api link) produce no active HTML, no unsafe href/src and no remote image; safe links get target=_blank rel=noopener noreferrer nofollow; Bengali/emoji paragraphs, GFM tables and fenced code preserved as escaped text; disabled button has linked adjacent reason, loading keeps label, icon-only tooltip, field label/hint/error wiring, alert roles/icon/reference, destructive dialog renders Cancel first, saved theme overrides system. Full unit 117/117, typecheck (5 projects), lint, build, secret-scan OK.
 
 ### T16 — Implement app shell, routing and auth lifecycle.
 
@@ -937,3 +937,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T13): consistent JSON export verified locally (6 integration tests). Next eligible: T14.
 
 2026-10-31 (T14): validated atomic import and storage admission verified locally (30 integration tests). Backend Chat API phase (T06-T14) complete; staging re-verification belongs to T21. Next eligible: T15.
+
+2026-10-31 (T15): tokens, locale dictionaries, safe Markdown and shared controls verified at unit level (41 tests). Next eligible: T16.

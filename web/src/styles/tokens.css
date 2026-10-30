@@ -1,0 +1,113 @@
+/*
+ * Design tokens — exact mapping of docs/03_UI_Spec.md "Theme tokens" and
+ * "Typography and geometry". Components consume only these variables.
+ * Do not add values here without updating the specification first.
+ * tests/unit/ui/tokens.test.ts compares this file with the spec tables.
+ */
+:root,
+:root[data-theme='light'] {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-border: #64748b;
+  --color-primary: #1d4ed8;
+  --color-on-primary: #ffffff;
+  --color-secondary: #334155;
+  --color-success: #166534;
+  --color-warning: #854d0e;
+  --color-danger: #b91c1c;
+  --color-focus: #1d4ed8;
+  --color-overlay: #0f172acc;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-muted: #334155;
+  --color-text: #f8fafc;
+  --color-text-muted: #cbd5e1;
+  --color-border: #94a3b8;
+  --color-primary: #93c5fd;
+  --color-on-primary: #0f172a;
+  --color-secondary: #e2e8f0;
+  --color-success: #86efac;
+  --color-warning: #fde047;
+  --color-danger: #fca5a5;
+  --color-focus: #fde047;
+  --color-overlay: #020617cc;
+  color-scheme: dark;
+}
+
+/* System theme before (or without) a saved preference. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --color-bg: #0f172a;
+    --color-surface: #1e293b;
+    --color-surface-muted: #334155;
+    --color-text: #f8fafc;
+    --color-text-muted: #cbd5e1;
+    --color-border: #94a3b8;
+    --color-primary: #93c5fd;
+    --color-on-primary: #0f172a;
+    --color-secondary: #e2e8f0;
+    --color-success: #86efac;
+    --color-warning: #fde047;
+    --color-danger: #fca5a5;
+    --color-focus: #fde047;
+    --color-overlay: #020617cc;
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --font-sans: system-ui, 'Noto Sans Bengali', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --weight-body: 400;
+  --weight-label: 500;
+  --weight-heading: 600;
+
+  --type-xs: 12px;
+  --type-xs-line: 18px;
+  --type-sm: 14px;
+  --type-sm-line: 22px;
+  --type-base: 16px;
+  --type-base-line: 26px;
+  --type-lg: 20px;
+  --type-lg-line: 30px;
+  --type-xl: 24px;
+  --type-xl-line: 34px;
+
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+  --shadow-overlay: 0 12px 32px #00000033;
+  --border-width: 1px;
+  --focus-ring: 2px;
+  --focus-offset: 2px;
+
+  --layout-sidebar: 264px;
+  --layout-content-max: 880px;
+  --layout-task-max: 1120px;
+  --layout-header: 56px;
+  --layout-touch-min: 44px;
+
+  --z-header: 10;
+  --z-drawer: 20;
+  --z-modal: 30;
+  --z-toast: 40;
+
+  --motion-fast: 120ms ease-out;
+  --motion-normal: 180ms ease-out;
+}
