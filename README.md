@@ -14,8 +14,8 @@ Phone, laptop বা PC থেকে command দিন — AI কাজ কর�
 </div>
 
 > [!IMPORTANT]
-> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T14 ও T00b সম্পন্ন**, GitHub CI সবুজ ✅।
-> Chat-এর পুরো **backend API** তৈরি ও test করা হয়েছে (mock AI provider দিয়ে)। Staging-এ login যাচাই হয়েছে; নতুন API staging-এ চালু করতে owner-কে আবার deploy করতে হবে। পরের task: **T15** (UI)।
+> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T19 ও T00b সম্পন্ন**, T20-এর automated অংশ শেষ; GitHub CI সবুজ ✅।
+> **Milestone A — Chat** এখন ব্যবহারযোগ্য: login, live AI উত্তর, history, search, settings, backup ও installable PWA।
 > App এখনো **production-ready নয়**; production deploy-এর জন্য আলাদা অনুমতি লাগবে।
 
 ---
@@ -68,8 +68,14 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T11** | AI streaming adapter — timeout, error, ৩২,০০০ অক্ষরের সীমা, কোনো লুকানো retry নেই | ✅ ৩০টি test |
 | **T12** | Live উত্তর (SSE), Stop/cancel, status — ভুয়া "completed" কখনো নয় | ✅ ২১টি test |
 | **T13–T14** | JSON backup export/import — সব-বা-কিছুই-না, storage সীমা | ✅ ৩৬টি test |
+| **T15** | Design token, বাংলা/English, নিরাপদ Markdown, shared control | ✅ ৪১টি UI test, WCAG contrast যাচাই |
+| **T16** | App shell, routing, login/logout lifecycle | ✅ ২৭টি browser (e2e) test |
+| **T17** | Chat screen — model বাছাই, live উত্তর, Stop, Copy, Retry | ✅ ২৪টি e2e test |
+| **T18** | History, search, rename/delete, একাধিক device-এ সমন্বয় | ✅ ১৬টি e2e test |
+| **T19** | Settings ও backup import/export screen | ✅ ২০টি e2e test |
+| **T20** | Installable PWA, offline-এ শুধু খালি shell | ✅ ৭টি e2e test · Windows/Android-এ install যাচাই বাকি |
 
-**মোট test:** unit 76/76 · integration 192/192 · GitHub CI-এর সব step সবুজ। AI provider সব test-এ mock করা — কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ১২০টি · integration ১৯২টি · browser (Playwright, desktop ও mobile) ৯৪টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -86,12 +92,15 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **Owner-এর করণীয় (staging-এ নতুন API চালু করতে):**
+> **Owner-এর করণীয় — staging-এ Chat চালু করা** (E:\GitHub\RAR-AI-এ PowerShell):
 >
-> 1. `npx.cmd wrangler secret put OPENROUTER_API_KEY --config wrangler.staging.jsonc` — OpenRouter key শুধু Worker secret-এ থাকবে, কোথাও commit হবে না।
-> 2. `npm.cmd run deploy:staging`
+> 1. `git pull`
+> 2. `npm.cmd ci`
+> 3. `npx.cmd wrangler secret put OPENROUTER_API_KEY --config wrangler.staging.jsonc` — OpenRouter key শুধু Worker secret-এ থাকবে, কোথাও commit হবে না।
+> 4. `npm.cmd run deploy:staging`
 >
-> এরপর **T15–T20 — UI** (design token, বাংলা/English, Chat screen, history, settings ও backup)। Account-এর ID, AUD tag ও API key private থাকে, **কখনো GitHub-এ commit হয় না।**
+> এরপর PC ও Android-এ chat করে দেখা, আর browser মেনু থেকে **Install app** করে দেখা (T20-এর manual অংশ)।
+> পরের task: **T21–T27** — security/accessibility যাচাই, staging-এ পুনঃপরীক্ষা ও release gate।
 
 ---
 
