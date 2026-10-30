@@ -8,12 +8,24 @@
 import type { Turn } from '../../../shared/contracts/conversations';
 import { LIMITS } from '../../../shared/limits';
 import { ApiError } from '../errors';
+import {
+  ADMISSION_BYTE_BUDGET,
+  OUTPUT_RESERVE_BYTES,
+  OWNED_EXPORT_BYTES_SQL,
+  TURN_OVERHEAD_BYTES,
+  utf8Bytes,
+} from '../services/admission';
 import { MINUTE_LIMIT, utcDayStart, utcMinuteStart } from '../services/quota';
 import type { TurnRequest } from '../validation/turns';
 import { atomicBatch, isConstraintError } from './db';
 
 const TURN_COLUMNS =
   'id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of';
+
+/** Estimated export bytes a new turn may add, reserving room for a maximum-length answer. */
+function newTurnBytes(req: TurnRequest): number {
+  return utf8Bytes(req.text) + utf8Bytes(req.modelId) + TURN_OVERHEAD_BYTES + OUTPUT_RESERVE_BYTES;
+}
 
 /** Error code stored on turns interrupted by stale-lease recovery. */
 export const STALE_TURN_ERROR = 'LEASE_EXPIRED';
@@ -176,7 +188,9 @@ export function reserveTurn(
                 AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
                       WHERE owner_id = ?1 AND kind = 'day' AND bucket_start = ?8) < ?9
                 AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
-                      WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?10) < ?11`,
+                      WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?10) < ?11
+                AND (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) < ?12
+                AND ${OWNED_EXPORT_BYTES_SQL} + ?13 <= ?14`,
           )
           .bind(
             ownerId,
@@ -190,6 +204,9 @@ export function reserveTurn(
             opts.dailyLimit,
             minute,
             MINUTE_LIMIT,
+            LIMITS.importMaxTurns,
+            newTurnBytes(req),
+            ADMISSION_BYTE_BUDGET,
           ),
         db
           .prepare(
@@ -286,6 +303,18 @@ async function classifyRejection(
     .bind(ownerId, utcDayStart(now), utcMinuteStart(now))
     .first<{ day: number; minute: number }>();
   if (usage && (usage.day >= limit || usage.minute >= MINUTE_LIMIT)) throw new ApiError('LOCAL_QUOTA');
+  const storage = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) AS turns, ${OWNED_EXPORT_BYTES_SQL} AS bytes`,
+    )
+    .bind(ownerId)
+    .first<{ turns: number; bytes: number }>();
+  if (
+    storage &&
+    (storage.turns >= LIMITS.importMaxTurns || storage.bytes + newTurnBytes(req) > ADMISSION_BYTE_BUDGET)
+  ) {
+    throw new ApiError('STORAGE_LIMIT');
+  }
   throw new ApiError('BUSY');
 }
 

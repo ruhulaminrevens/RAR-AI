@@ -1,7 +1,7 @@
 import type { Env } from '../env';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { ApiError } from '../errors';
-import { getExport } from './backup';
+import { getExport, postImport } from './backup';
 import {
   getConversation,
   getConversations,
@@ -45,6 +45,7 @@ const ROUTES: Route[] = [
   { path: '/api/v1/models', methods: { GET: getModels } },
   { path: '/api/v1/usage', methods: { GET: getUsage } },
   { path: '/api/v1/export', methods: { GET: getExport } },
+  { path: '/api/v1/import', methods: { POST: postImport } },
   { path: '/api/v1/settings', methods: { GET: readSettings, PATCH: patchSettings } },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
   {

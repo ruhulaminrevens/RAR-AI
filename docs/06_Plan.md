@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T13 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T14 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -170,13 +170,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T14 — Implement validated atomic import and storage admission.
 
-- Phase / priority / status: 2 / P1 / TODO
+- Phase / priority / status: 2 / P1 / DONE
 - Dependencies: T13
 - PRD: R06; specifications: 04_TRD.md.
 - Expected outcome: Preview contract, regenerated IDs, strict bounds/unknown fields and exportability reservation.
 - Verification: npm run test:integration -- import
 - Definition of Done: Bad single record rolls back entire import; cap/race tests pass; no provider requests.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1; staging batch-size check pending). POST /api/v1/import, shared validator shared/validation/backup.ts (same code for the T19 preview) and storage admission for conversations, turns and imports. `npm run test:integration -- import` 30/30 passed: exported file (with exported_at/omitted_active_count) imports unchanged and re-exports identically incl. Unicode; IDs/ownership regenerated, importing twice makes new copies, retry_of NULL, finished_at = created_at, failed/interrupted stored with error_code IMPORTED; settings-only import applies settings and bumps revision; 19 invalid documents (one bad turn among good ones, active status, completed with blank output, unknown fields at each level, wrong schema version, title/input/output/model bounds, unknown provider, negative or >24 h future timestamps, 101 conversations, 1,001 turns, empty document, non-object) -> 400 with nothing written; 100 conversations / 1,000 turns imported in one atomic batch (~1,100 statements) and still exportable; >5 MiB body 413; 90 existing + 11 imported -> 507 STORAGE_LIMIT with nothing written, 10 fits; two racing 60-conversation imports -> one 200, one 507, 60 stored; live generation -> 409 BUSY; new conversation at 100 -> 507 and new turn at 1,000 turns -> STORAGE_LIMIT; foreign Origin 403, text/plain 415; no provider request made. Full unit 76/76, integration 191/191, typecheck, lint, build, secret-scan OK. Staging gate (T21): confirm a ~1,100-statement D1 batch and the byte-budget estimate on real D1. Proposed (nonblocking): imported failed/interrupted turns use error_code IMPORTED; admission uses an estimated byte budget of 90% of 5 MiB with 200/100-byte row overheads and reserves 128,000 bytes for a new turn's answer.
 
 ## Phase 3 — Frontend & UI Integration
 
@@ -935,3 +935,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T12): generation finalization, status and cancel verified locally (21 integration tests, mocked upstream). Next eligible: T13.
 
 2026-10-31 (T13): consistent JSON export verified locally (6 integration tests). Next eligible: T14.
+
+2026-10-31 (T14): validated atomic import and storage admission verified locally (30 integration tests). Backend Chat API phase (T06-T14) complete; staging re-verification belongs to T21. Next eligible: T15.

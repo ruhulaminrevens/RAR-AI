@@ -1,5 +1,12 @@
 import type { ConversationSummary, Turn } from '../../../shared/contracts/conversations';
+import { LIMITS } from '../../../shared/limits';
 import { ApiError } from '../errors';
+import {
+  ADMISSION_BYTE_BUDGET,
+  CONVERSATION_OVERHEAD_BYTES,
+  OWNED_EXPORT_BYTES_SQL,
+  utf8Bytes,
+} from '../services/admission';
 import { atomicBatch, changesOf, isConstraintError, snapshotRead } from './db';
 
 const SUMMARY_COLUMNS = 'id, title, revision, created_at, updated_at';
@@ -36,10 +43,20 @@ export function createConversation(
         db
           .prepare(
             `INSERT INTO conversations (id, owner_id, title, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?4)
+             SELECT ?2, ?1, ?3, ?4, ?4
+              WHERE (SELECT COUNT(*) FROM conversations WHERE owner_id = ?1) < ?5
+                AND ${OWNED_EXPORT_BYTES_SQL} + ?6 <= ?7
              ON CONFLICT (id) DO NOTHING`,
           )
-          .bind(input.id, ownerId, input.title, now),
+          .bind(
+            ownerId,
+            input.id,
+            input.title,
+            now,
+            LIMITS.importMaxConversations,
+            utf8Bytes(input.title) + CONVERSATION_OVERHEAD_BYTES,
+            ADMISSION_BYTE_BUDGET,
+          ),
         db
           .prepare(`SELECT ${SUMMARY_COLUMNS} FROM conversations WHERE id = ?1 AND owner_id = ?2`)
           .bind(input.id, ownerId),
@@ -51,8 +68,10 @@ export function createConversation(
     }
     const [insert, select] = results;
     const row = select?.results[0] as ConversationSummary | undefined;
-    if (!insert || !row) throw new ApiError('IDEMPOTENCY_CONFLICT');
-    return { created: changesOf(insert) === 1, conversation: row };
+    if (insert && row) return { created: changesOf(insert) === 1, conversation: row };
+    // Not inserted and not ours: either another owner's ID or the admission limit.
+    const taken = await db.prepare('SELECT 1 AS t FROM conversations WHERE id = ?1').bind(input.id).first();
+    throw new ApiError(taken ? 'IDEMPOTENCY_CONFLICT' : 'STORAGE_LIMIT');
   });
 }
 

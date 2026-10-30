@@ -2,7 +2,15 @@ import type { BackupConversation, BackupDocument, BackupTurn } from '../../../sh
 import type { Locale, Theme } from '../../../shared/contracts/settings';
 import { LIMITS } from '../../../shared/limits';
 import { ApiError } from '../errors';
-import { snapshotRead } from './db';
+import type { ImportPlan } from '../../../shared/validation/backup';
+import {
+  ADMISSION_BYTE_BUDGET,
+  CONVERSATION_OVERHEAD_BYTES,
+  OWNED_EXPORT_BYTES_SQL,
+  TURN_OVERHEAD_BYTES,
+  utf8Bytes,
+} from '../services/admission';
+import { atomicBatch, snapshotRead } from './db';
 
 /** Owned totals used by export pre-checks and storage admission (terminal turns only are exported). */
 export interface OwnedTotals {
@@ -112,4 +120,139 @@ export async function exportSnapshot(db: D1Database, ownerId: string, now: numbe
     conversations,
     omitted_active_count: (activeRes?.results[0] as { n: number } | undefined)?.n ?? 0,
   };
+}
+
+export interface ImportResult {
+  imported_conversations: number;
+  imported_turns: number;
+  settings_applied: boolean;
+}
+
+/** error_code stored on imported failed/interrupted turns (the backup format carries no error code). */
+export const IMPORTED_TURN_ERROR = 'IMPORTED';
+
+/**
+ * Atomic import (one D1 batch = one transaction). The first statement claims the
+ * owner lease for this import only if no generation is live and the result stays
+ * exportable (conversation/turn counts and the byte budget); every insert is
+ * conditional on holding that lease, and the lease is released at the end. Any
+ * constraint failure rolls back everything. All IDs and ownership are
+ * regenerated, retry references are dropped and history is never replaced.
+ */
+export async function importBackup(
+  db: D1Database,
+  ownerId: string,
+  plan: ImportPlan,
+  now: number,
+): Promise<ImportResult> {
+  const importId = crypto.randomUUID();
+  const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2)';
+  let newBytes = 0;
+  const statements: D1PreparedStatement[] = [];
+  const inserts: D1PreparedStatement[] = [];
+  for (const conv of plan.conversations) {
+    const convId = crypto.randomUUID();
+    const updatedAt = conv.turns.reduce((max, t) => Math.max(max, t.created_at), conv.created_at);
+    newBytes += utf8Bytes(conv.title) + CONVERSATION_OVERHEAD_BYTES;
+    inserts.push(
+      db
+        .prepare(
+          `INSERT INTO conversations (id, owner_id, title, created_at, updated_at)
+           SELECT ?3, ?1, ?4, ?5, ?6 WHERE ${held}`,
+        )
+        .bind(ownerId, importId, convId, conv.title, conv.created_at, updatedAt),
+    );
+    conv.turns.forEach((t, i) => {
+      newBytes +=
+        utf8Bytes(t.input_text) + utf8Bytes(t.output_text) + utf8Bytes(t.model_id) + TURN_OVERHEAD_BYTES;
+      inserts.push(
+        db
+          .prepare(
+            `INSERT INTO turns (id, request_id, owner_id, conversation_id, ordinal, input_text, output_text,
+                                requested_model, provider_id, status, error_code, retry_of, created_at, finished_at)
+             SELECT ?3, ?4, ?1, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, ?13, ?13 WHERE ${held}`,
+          )
+          .bind(
+            ownerId,
+            importId,
+            crypto.randomUUID(),
+            crypto.randomUUID(),
+            convId,
+            i + 1,
+            t.input_text,
+            t.output_text,
+            t.model_id,
+            t.provider_id,
+            t.status,
+            t.status === 'completed' ? null : IMPORTED_TURN_ERROR,
+            t.created_at,
+          ),
+      );
+    });
+  }
+
+  statements.push(
+    db
+      .prepare(
+        `UPDATE owners SET lease_request_id = ?2, lease_expires_at = ?3
+          WHERE id = ?1 AND (lease_request_id IS NULL OR lease_expires_at <= ?4)
+            AND (SELECT COUNT(*) FROM conversations WHERE owner_id = ?1) + ?5 <= ?6
+            AND (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) + ?7 <= ?8
+            AND ${OWNED_EXPORT_BYTES_SQL} + ?9 <= ?10`,
+      )
+      .bind(
+        ownerId,
+        importId,
+        now + LIMITS.modelLeaseMs,
+        now,
+        plan.conversations.length,
+        LIMITS.importMaxConversations,
+        plan.turnCount,
+        LIMITS.importMaxTurns,
+        newBytes,
+        ADMISSION_BYTE_BUDGET,
+      ),
+    ...inserts,
+  );
+  if (plan.settings) {
+    statements.push(
+      db
+        .prepare(
+          `UPDATE settings SET theme = ?3, locale = ?4, revision = revision + 1, updated_at = ?5
+            WHERE owner_id = ?1 AND ${held}`,
+        )
+        .bind(ownerId, importId, plan.settings.theme, plan.settings.locale, now),
+    );
+  }
+  statements.push(
+    db
+      .prepare(
+        'UPDATE owners SET lease_request_id = NULL, lease_expires_at = NULL WHERE id = ?1 AND lease_request_id = ?2',
+      )
+      .bind(ownerId, importId),
+  );
+
+  let claimed: boolean;
+  try {
+    const { changes } = await atomicBatch(db, statements);
+    claimed = changes[0] === 1;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    // A constraint failure rolled back the whole import.
+    throw new ApiError('VALIDATION');
+  }
+  if (claimed) {
+    return {
+      imported_conversations: plan.conversations.length,
+      imported_turns: plan.turnCount,
+      settings_applied: plan.settings !== null,
+    };
+  }
+  // Nothing was written: a live generation holds the lease, or the result would not be exportable.
+  const lease = await db
+    .prepare('SELECT lease_request_id AS r, lease_expires_at AS e FROM owners WHERE id = ?1')
+    .bind(ownerId)
+    .first<{ r: string | null; e: number | null }>();
+  if (lease?.r && (lease.e ?? 0) > now) throw new ApiError('BUSY');
+  throw new ApiError('STORAGE_LIMIT');
 }
