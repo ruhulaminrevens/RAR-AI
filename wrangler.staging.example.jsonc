@@ -1,0 +1,38 @@
+// Staging template (T05). Copy to `wrangler.staging.jsonc` on the operator's PC
+// and fill the <...> values there. `wrangler.staging.jsonc` is git-ignored:
+// account-specific identifiers stay off this public repository.
+//
+//   copy wrangler.staging.example.jsonc wrangler.staging.jsonc   (Windows)
+//   npm run deploy:staging            (after explicit deployment authorization)
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rar-ai",
+  "main": "./worker/src/index.ts",
+  "compatibility_date": "2026-10-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true,
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rar-ai-staging",
+      "database_id": "<D1 database ID from the Cloudflare dashboard>",
+      "migrations_dir": "./migrations",
+    },
+  ],
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://<team-name>.cloudflareaccess.com",
+    "ACCESS_AUD": "<Application Audience (AUD) tag of the Access application>",
+    // Filled after the first Access login (see docs/06_Plan.md T05).
+    "OWNER_SUB": "<owner Access sub>",
+    "APP_ORIGIN": "https://rar-ai.<workers-subdomain>.workers.dev",
+    "FREE_MODEL_ALLOWLIST": "openrouter/free",
+    "DAILY_ATTEMPT_LIMIT": "45",
+    "MAX_OUTPUT_TOKENS": "2048",
+  },
+}

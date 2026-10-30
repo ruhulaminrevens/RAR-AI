@@ -13,3 +13,7 @@ playwright-report/
 *.sqlite
 *.sqlite3
 backups/
+
+# Operator-specific staging/production config (account identifiers stay private)
+wrangler.staging.jsonc
+wrangler.production.jsonc

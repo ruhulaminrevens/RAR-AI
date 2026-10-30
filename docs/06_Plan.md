@@ -34,7 +34,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Expected outcome: Owner's Cloudflare account with Zero Trust Free enabled, team domain, Worker-level or hostname Access application on the workers.dev hostname, AUD tag, verified owner sub, D1 database created; all values kept private (never committed).
 - Verification: Manual dashboard/account review with the owner; no purchase.
 - Definition of Done: Private values available to the operator; proof that workers.dev + Access works at $0; otherwise BLOCKED with an alternative for review.
-- Evidence / blockers: 2026-10-30 BLOCKED: needs the owner's Cloudflare account access; cannot be done from documentation. Official docs indicate feasibility (Zero Trust Free $0/50 users; Worker-level Access since 2026-08-14).
+- Evidence / blockers: 2026-10-31 IN PROGRESS (owner dashboard, screenshots reviewed in chat): Zero Trust Free active at $0/month with 50 seats; team domain chosen; Cloudflare identity provider present (one-time PIN optional); workers.dev subdomain set; D1 database `rar-ai-staging` created. Remaining: Access application + AUD tag, owner sub after first login. Account identifiers are kept only in the git-ignored `wrangler.staging.jsonc` (template `wrangler.staging.example.jsonc`).
 
 ### T01 — Create runtime/package foundation and repository folders.
 
