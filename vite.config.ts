@@ -1,10 +1,45 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * Emits dist/client/sw.js from web/sw-template.js with the exact list of public
+ * build files to precache and a content-derived version (a new build => a new
+ * service worker => the in-app update notice).
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: 'rar-ai-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((f) => /^assets\/.+\.(js|css)$/.test(f))
+        .map((f) => `/${f}`)
+        .sort();
+      const precache = [
+        '/index.html',
+        '/manifest.webmanifest',
+        '/icons/icon-192.png',
+        '/icons/icon-512.png',
+        '/icons/icon-maskable-512.png',
+        ...files,
+      ];
+      const version = createHash('sha256').update(JSON.stringify(precache)).digest('hex').slice(0, 16);
+      const template = readFileSync(new URL('./web/sw-template.js', import.meta.url), 'utf8');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: template.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)),
+      });
+    },
+  };
+}
 
 // Browser bundle only. The Worker is bundled by Wrangler and serves dist/client.
 export default defineConfig({
   root: 'web',
-  plugins: [react()],
+  plugins: [react(), serviceWorker()],
   build: {
     outDir: '../dist/client',
     emptyOutDir: true,

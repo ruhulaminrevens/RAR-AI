@@ -130,6 +130,9 @@ export const bn: Record<MessageKey, string> = {
     'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস পরের sign in-এর জন্য সংরক্ষিত থাকবে।',
   'settings.account': 'Account',
 
+  'update.available': 'RAR-AI-এর নতুন সংস্করণ প্রস্তুত।',
+  'update.reload': 'এখনই হালনাগাদ করুন',
+
   'dialog.close': 'বন্ধ করুন',
 
   'help.title': 'সহায়তা',

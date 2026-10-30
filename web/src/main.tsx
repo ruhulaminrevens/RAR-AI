@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import './styles/tokens.css';
 import './styles/base.css';
+import { registerServiceWorker } from './lib/swUpdate';
 
 const container = document.getElementById('root');
 if (!container) {
@@ -14,3 +15,5 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 );
+
+if (import.meta.env.PROD) registerServiceWorker();

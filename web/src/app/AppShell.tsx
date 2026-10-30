@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { InlineAlert } from '../components/InlineAlert';
 import { Skeleton } from '../components/Skeleton';
 import { useI18n } from '../lib/i18n';
+import { applyUpdate, onUpdateAvailable } from '../lib/swUpdate';
 import { useSession } from './session';
 import styles from './AppShell.module.css';
 
@@ -21,6 +22,8 @@ export function ShellFrame({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => onUpdateAvailable((worker) => setUpdateReady(worker !== null)), []);
 
   // Close the drawer after navigation.
   useEffect(() => {
@@ -77,6 +80,13 @@ export function ShellFrame({ children }: { children: React.ReactNode }) {
         <div className={styles.scrim} aria-hidden="true" onClick={() => setDrawerOpen(false)} />
       ) : null}
       <main id="content" className={styles.main} tabIndex={-1}>
+        {updateReady ? (
+          <InlineAlert
+            tone="info"
+            heading={t('update.available')}
+            action={{ label: t('update.reload'), onClick: applyUpdate }}
+          />
+        ) : null}
         {children}
       </main>
     </div>

@@ -130,6 +130,9 @@ export const en = {
     'Logging out ends this browser session. Your history stays saved for your next sign-in.',
   'settings.account': 'Account',
 
+  'update.available': 'A new version of RAR-AI is ready.',
+  'update.reload': 'Update now',
+
   'dialog.close': 'Close',
 
   'help.title': 'Help',

@@ -15,6 +15,21 @@ export default tseslint.config(
     },
   },
   {
+    // Service worker template (plain JS, worker globals).
+    files: ['web/sw-template.js'],
+    languageOptions: {
+      globals: {
+        __PRECACHE__: 'readonly',
+        self: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly',
+        Request: 'readonly',
+        Response: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     files: ['scripts/**/*.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
   },
