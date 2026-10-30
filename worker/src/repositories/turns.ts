@@ -310,3 +310,198 @@ export function markDispatching(
     return row !== null;
   });
 }
+
+export interface TerminalResult {
+  status: 'completed' | 'failed' | 'interrupted';
+  outputText: string;
+  actualModel: string | null;
+  errorCode: string | null;
+}
+
+export interface TurnState {
+  turn: Turn;
+  conversationRevision: number;
+}
+
+/**
+ * Terminal transition for the generating request. Only the request that still
+ * holds the owner lease and finds the turn active can win; the same batch bumps
+ * the conversation revision and releases only its own lease. A loser (cancel or
+ * stale recovery won first) changes nothing and receives the winning state.
+ */
+export function finalizeTurn(
+  db: D1Database,
+  ownerId: string,
+  turnId: string,
+  requestId: string,
+  result: TerminalResult,
+  now: number,
+): Promise<TurnState & { won: boolean }> {
+  return guarded(async () => {
+    const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?2 AND lease_request_id = ?3)';
+    let results: D1Result[];
+    try {
+      ({ results } = await atomicBatch(db, [
+        db
+          .prepare(
+            `UPDATE turns SET status = ?4, output_text = ?5, actual_model = ?6, error_code = ?7,
+                              finished_at = max(created_at, ?8)
+              WHERE id = ?1 AND owner_id = ?2 AND request_id = ?3
+                AND status IN ('accepted', 'dispatching') AND ${held}`,
+          )
+          .bind(
+            turnId,
+            ownerId,
+            requestId,
+            result.status,
+            result.outputText,
+            result.actualModel,
+            result.errorCode,
+            now,
+          ),
+        db
+          .prepare(
+            `UPDATE conversations SET revision = revision + 1, updated_at = max(updated_at, ?4)
+              WHERE owner_id = ?2 AND id = (SELECT conversation_id FROM turns WHERE id = ?1)
+                AND ${held}
+                AND EXISTS (SELECT 1 FROM turns WHERE id = ?1 AND status NOT IN ('accepted', 'dispatching'))`,
+          )
+          .bind(turnId, ownerId, requestId, now),
+        db
+          .prepare(
+            `UPDATE owners SET lease_request_id = NULL, lease_expires_at = NULL
+              WHERE id = ?1 AND lease_request_id = ?2`,
+          )
+          .bind(ownerId, requestId),
+      ]));
+    } catch {
+      throw new ApiError('STORAGE_UNAVAILABLE');
+    }
+    const won = (results[0]?.meta.changes ?? 0) === 1;
+    const state = await readTurnState(db, ownerId, turnId);
+    if (!state) throw new ApiError('STORAGE_UNAVAILABLE');
+    return { ...state, won };
+  });
+}
+
+/** Owned turn plus its conversation's current revision, read in one snapshot. */
+export function readTurnState(db: D1Database, ownerId: string, turnId: string): Promise<TurnState | null> {
+  return guarded(async () => {
+    const [turnRes, revRes] = await db.batch([
+      db
+        .prepare(`SELECT ${TURN_COLUMNS}, owner_id FROM turns WHERE id = ?1 AND owner_id = ?2`)
+        .bind(turnId, ownerId),
+      db
+        .prepare(
+          `SELECT c.revision FROM conversations c JOIN turns t ON t.conversation_id = c.id
+            WHERE t.id = ?1 AND c.owner_id = ?2`,
+        )
+        .bind(turnId, ownerId),
+    ]);
+    const row = turnRes?.results[0] as StoredTurn | undefined;
+    const rev = revRes?.results[0] as { revision: number } | undefined;
+    if (!row || !rev) return null;
+    return { turn: stripOwner(row), conversationRevision: rev.revision };
+  });
+}
+
+/** GET /turns/:id: reconcile stale leases first, then report the current state. */
+export async function turnStatus(
+  db: D1Database,
+  ownerId: string,
+  turnId: string,
+  now: number,
+): Promise<TurnState> {
+  await recoverStaleTurns(db, ownerId, now);
+  const state = await readTurnState(db, ownerId, turnId);
+  if (!state) throw new ApiError('NOT_FOUND');
+  return state;
+}
+
+/**
+ * Explicit Stop. Races the generator's finalization; exactly one terminal
+ * transition wins. A terminal turn is returned unchanged (idempotent). Provider
+ * work already dispatched may continue upstream until its deadline; the quota
+ * attempt is never refunded.
+ */
+export async function cancelTurn(
+  db: D1Database,
+  ownerId: string,
+  turnId: string,
+  now: number,
+): Promise<TurnState> {
+  await recoverStaleTurns(db, ownerId, now);
+  return guarded(async () => {
+    const holder = `EXISTS (SELECT 1 FROM owners o JOIN turns t ON t.request_id = o.lease_request_id
+                             WHERE o.id = ?2 AND t.id = ?1)`;
+    try {
+      await atomicBatch(db, [
+        db
+          .prepare(
+            `UPDATE conversations SET revision = revision + 1, updated_at = max(updated_at, ?3)
+              WHERE owner_id = ?2 AND id = (SELECT conversation_id FROM turns WHERE id = ?1 AND owner_id = ?2
+                                              AND status IN ('accepted', 'dispatching'))
+                AND ${holder}`,
+          )
+          .bind(turnId, ownerId, now),
+        db
+          .prepare(
+            `UPDATE turns SET status = 'interrupted', error_code = 'CANCELLED', finished_at = max(created_at, ?3)
+              WHERE id = ?1 AND owner_id = ?2 AND status IN ('accepted', 'dispatching') AND ${holder}`,
+          )
+          .bind(turnId, ownerId, now),
+        db
+          .prepare(
+            `UPDATE owners SET lease_request_id = NULL, lease_expires_at = NULL
+              WHERE id = ?2 AND lease_request_id = (SELECT request_id FROM turns WHERE id = ?1 AND owner_id = ?2)`,
+          )
+          .bind(turnId, ownerId),
+      ]);
+    } catch {
+      throw new ApiError('STORAGE_UNAVAILABLE');
+    }
+    const state = await readTurnState(db, ownerId, turnId);
+    if (!state) throw new ApiError('NOT_FOUND');
+    return state;
+  });
+}
+
+/**
+ * Returns the stored acceptance for a duplicate request_id (identical body), or
+ * null when the request_id is unused. A different body throws IDEMPOTENCY_CONFLICT.
+ * Lets a client whose response was lost recover without touching the provider.
+ */
+export function lookupReplay(
+  db: D1Database,
+  ownerId: string,
+  conversationId: string,
+  req: TurnRequest,
+): Promise<Acceptance | null> {
+  return guarded(async () => {
+    const existing = await findByRequestId(db, req.requestId);
+    return existing ? replayOrConflict(db, existing, ownerId, conversationId, req) : null;
+  });
+}
+
+/** Newest completed turns for context (excluding a retried turn), at most contextMaxTurns + 1. */
+export function recentCompletedTurns(
+  db: D1Database,
+  ownerId: string,
+  conversationId: string,
+  exclude: string[],
+): Promise<{ input_text: string; output_text: string }[]> {
+  return guarded(async () => {
+    const { results } = await db
+      .prepare(
+        `SELECT id, input_text, output_text FROM turns
+          WHERE owner_id = ?1 AND conversation_id = ?2 AND status = 'completed'
+          ORDER BY ordinal DESC LIMIT ?3`,
+      )
+      .bind(ownerId, conversationId, LIMITS.contextMaxTurns + 1 + exclude.length)
+      .all<{ id: string; input_text: string; output_text: string }>();
+    return results
+      .filter((r) => !exclude.includes(r.id))
+      .slice(0, LIMITS.contextMaxTurns + 1)
+      .map((r) => ({ input_text: r.input_text, output_text: r.output_text }));
+  });
+}

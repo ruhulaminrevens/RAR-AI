@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import type { ModelRegistry } from '../services/providers/openrouter';
+import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { ApiError } from '../errors';
 import {
   getConversation,
@@ -12,6 +12,7 @@ import { assertSameOrigin } from './guards';
 import { getMe } from './me';
 import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
+import { getTurn, postCancel, postTurn } from './turns';
 import { getUsage } from './usage';
 
 export interface RouteContext {
@@ -22,6 +23,10 @@ export interface RouteContext {
   now: () => number;
   /** Isolate-scoped free-model registry (fetch injected for tests). */
   registry: ModelRegistry;
+  /** Upstream provider fetch (mocked in tests). */
+  upstream: Fetcher;
+  /** Keeps background work (generation finalization) alive after the response. */
+  waitUntil: (promise: Promise<unknown>) => void;
   /** Path parameters from `:name` segments; values are raw and validated by handlers. */
   params: Record<string, string>;
 }
@@ -44,6 +49,9 @@ const ROUTES: Route[] = [
     path: '/api/v1/conversations/:id',
     methods: { GET: getConversation, PATCH: patchConversation, DELETE: removeConversation },
   },
+  { path: '/api/v1/conversations/:id/turns', methods: { POST: postTurn } },
+  { path: '/api/v1/turns/:id', methods: { GET: getTurn } },
+  { path: '/api/v1/turns/:id/cancel', methods: { POST: postCancel } },
 ].map(({ path, methods }) => ({ segments: path.split('/'), methods }));
 
 function match(route: Route, segments: string[]): Record<string, string> | null {

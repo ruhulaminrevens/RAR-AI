@@ -3,15 +3,21 @@ import { accessConfig, authenticateOwner, remoteKeyResolver, type AuthDeps } fro
 import type { Env } from './env';
 import { ApiError, errorResponse } from './errors';
 import { withSecurityHeaders } from './http';
-import { ModelRegistry } from './services/providers/openrouter';
+import { ModelRegistry, type Fetcher } from './services/providers/openrouter';
 
 export interface HandlerDeps extends AuthDeps {
   /** Defaults to the isolate-wide registry using the global fetch. */
   registry?: ModelRegistry;
+  /** Upstream provider fetch; defaults to the global fetch. */
+  upstream?: Fetcher;
+  /** Background work after the response (ctx.waitUntil in production). */
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
+const globalFetch: Fetcher = (request) => fetch(request);
+
 // One registry per isolate: the <=5 minute cache lives in isolate memory.
-const isolateRegistry = new ModelRegistry((request) => fetch(request));
+const isolateRegistry = new ModelRegistry(globalFetch);
 
 /**
  * Same-origin Worker. Every /api request is authenticated before routing, so
@@ -37,6 +43,12 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
         requestId,
         now: Date.now,
         registry: deps.registry ?? isolateRegistry,
+        upstream: deps.upstream ?? globalFetch,
+        waitUntil:
+          deps.waitUntil ??
+          ((promise) => {
+            promise.catch(() => undefined);
+          }),
       });
     } catch (err) {
       // Only catalogued codes leave the Worker; raw errors are never serialized.
@@ -50,12 +62,12 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const config = accessConfig(env);
     // Misconfigured identity settings fail closed inside authenticateOwner.
     const getKey = config
       ? remoteKeyResolver(config.teamDomain)
       : () => Promise.reject(new Error('Access is not configured'));
-    return handleRequest(request, env, { getKey });
+    return handleRequest(request, env, { getKey, waitUntil: (promise) => ctx.waitUntil(promise) });
   },
 } satisfies ExportedHandler<Env>;

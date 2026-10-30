@@ -1,4 +1,5 @@
 import { ERROR_STATUS, type ErrorBody, type ErrorCode } from '../../shared/contracts/errors';
+import type { TurnErrorCode } from '../../shared/contracts/turns';
 
 /** Safe, user-facing messages. Raw provider/database errors are never serialized. */
 const MESSAGES: Record<ErrorCode, string> = {
@@ -46,4 +47,19 @@ export function errorResponse(code: ErrorCode, requestId: string): Response {
     status: ERROR_STATUS[code],
     headers: { 'content-type': 'application/json; charset=utf-8' },
   });
+}
+
+const TURN_ONLY_MESSAGES: Record<Exclude<TurnErrorCode, ErrorCode>, string> = {
+  CONTEXT_LIMIT: 'The conversation is too long for this model. Start a new chat or shorten the message.',
+  OUTPUT_LIMIT: 'The answer reached the maximum length and was stopped.',
+  LEASE_EXPIRED: 'The answer was interrupted before it finished.',
+  CANCELLED: 'The answer was stopped.',
+  CLIENT_DISCONNECTED: 'The connection closed before the answer finished.',
+};
+
+/** Safe message for any turn error code (never the raw provider text). */
+export function turnErrorMessage(code: TurnErrorCode): string {
+  return code in MESSAGES
+    ? MESSAGES[code as ErrorCode]
+    : TURN_ONLY_MESSAGES[code as Exclude<TurnErrorCode, ErrorCode>];
 }

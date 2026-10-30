@@ -1,0 +1,83 @@
+import type { TurnStatusDto } from '../../../shared/contracts/turns';
+import { ApiError } from '../errors';
+import { json } from '../http';
+import { cancelTurn, lookupReplay, reserveTurn, turnStatus, type TurnState } from '../repositories/turns';
+import { createSseStream, runGeneration } from '../services/generation';
+import { isModelAllowed } from '../services/providers/model-policy';
+import { dailyLimit } from '../services/quota';
+import { isPlainObject } from '../validation/common';
+import { isUuid } from '../validation/text';
+import { parseTurnRequest } from '../validation/turns';
+import { readJsonBody } from './guards';
+import type { RouteHandler } from './router';
+
+/** Turn bodies carry up to 12,000 code points (JSON escaping can multiply bytes). */
+const TURN_BODY_MAX_BYTES = 128 * 1024;
+
+function statusDto(state: TurnState): TurnStatusDto {
+  return { turn: state.turn, conversation_revision: state.conversationRevision };
+}
+
+/**
+ * POST /api/v1/conversations/:id/turns. Errors before acceptance are HTTP JSON;
+ * after acceptance they are SSE `error` events. A duplicate identical request_id
+ * returns the stored turn as JSON and never calls the provider again.
+ */
+export const postTurn: RouteHandler = async (ctx) => {
+  const { request, env, ownerId, params, now } = ctx;
+  const conversationId = params.id;
+  if (!isUuid(conversationId)) throw new ApiError('NOT_FOUND');
+  const parsed = parseTurnRequest(await readJsonBody(request, TURN_BODY_MAX_BYTES));
+  if (!parsed.ok) throw new ApiError('VALIDATION');
+  const turnReq = parsed.value;
+
+  const replay = await lookupReplay(env.DB, ownerId, conversationId, turnReq);
+  if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
+
+  // Free-only policy re-validated against a fresh (<= 5 min) registry snapshot.
+  if (turnReq.providerId !== 'openrouter' || !env.OPENROUTER_API_KEY) throw new ApiError('MODEL_UNAVAILABLE');
+  const snapshot = await ctx.registry.get(env, now());
+  if (!isModelAllowed(snapshot, turnReq.modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');
+
+  const acceptance = await reserveTurn(env.DB, ownerId, conversationId, turnReq, {
+    now: now(),
+    dailyLimit: dailyLimit(env.DAILY_ATTEMPT_LIMIT),
+  });
+  if (acceptance.replay) {
+    return json({ turn: acceptance.turn, conversation_revision: acceptance.conversationRevision });
+  }
+
+  const { readable, sink } = createSseStream();
+  const generation = runGeneration({
+    db: env.DB,
+    apiKey: env.OPENROUTER_API_KEY,
+    upstream: ctx.upstream,
+    ownerId,
+    conversationId,
+    request: turnReq,
+    acceptance,
+    apiRequestId: ctx.requestId,
+    sink,
+    now,
+  });
+  // Finalization must complete even if the client disconnects mid-stream.
+  ctx.waitUntil(generation);
+  return new Response(readable, {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-store' },
+  });
+};
+
+/** GET /api/v1/turns/:id -> {turn, conversation_revision} after stale-lease reconciliation. */
+export const getTurn: RouteHandler = async ({ env, ownerId, params, now }) => {
+  if (!isUuid(params.id)) throw new ApiError('NOT_FOUND');
+  return json(statusDto(await turnStatus(env.DB, ownerId, params.id, now())));
+};
+
+/** POST /api/v1/turns/:id/cancel {} -> winning state; idempotent for terminal turns. */
+export const postCancel: RouteHandler = async ({ request, env, ownerId, params, now }) => {
+  if (!isUuid(params.id)) throw new ApiError('NOT_FOUND');
+  const body = await readJsonBody(request);
+  if (!isPlainObject(body) || Object.keys(body).length > 0) throw new ApiError('VALIDATION');
+  return json(statusDto(await cancelTurn(env.DB, ownerId, params.id, now())));
+};

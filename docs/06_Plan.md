@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T11 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T12 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -150,13 +150,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T12 — Connect generation finalization/status/cancel.
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T11
 - PRD: R02,R05,R08; specifications: 04_TRD.md.
 - Expected outcome: Durable terminal states, request status reconciliation, cancel/complete race and no replay.
 - Verification: npm run test:integration -- generation
 - Definition of Done: At most one terminal transition; DB failure never emits completed; crash test never auto-replays.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1, mocked upstream; no real provider call). POST /api/v1/conversations/:id/turns (SSE), GET /api/v1/turns/:id, POST /api/v1/turns/:id/cancel. `npm run test:integration -- generation` 21/21 passed (and 3 repeated runs of the race-sensitive suites, 68/68 each): accepted -> deltas -> completed with conversation_revision 1 then 2 and the terminal DB commit before `completed`; lease released; prior completed turns sent as context while failed turns are excluded; duplicate identical request returns stored turn as JSON with no provider call or quota; changed body 409 before any call; paid, non-allowlisted model and disabled provider -> 503 MODEL_UNAVAILABLE with no turn/quota; unreachable registry fails closed; live lease -> HTTP 409 BUSY without a stream; provider 429/402, mid-stream error (partial text kept), empty output and context rejection persist failed turns with error events, one attempt and one upstream call; >32,000 code points -> interrupted/OUTPUT_LIMIT with 32,000 kept; simulated D1 failure at finalization emits STORAGE_UNAVAILABLE and never `completed`, the turn stays dispatching and after lease expiry GET /turns reconciles it to interrupted/LEASE_EXPIRED with no second provider call; cancel during streaming wins (interrupted/CANCELLED, revision 2, lease released) and the late stream emits a CANCELLED error instead of overwriting; cancel is idempotent and leaves completed turns unchanged; client disconnect -> interrupted/CLIENT_DISCONNECTED with partial text and lease released; GET /turns returns turn + conversation_revision, unknown/malformed 404; foreign Origin/cross-site 403, non-empty cancel body 400, >128 KiB turn body 413. Full unit 76/76, integration 156/156, typecheck, lint, build, secret-scan OK. Proposed (nonblocking): turn error codes CANCELLED and CLIENT_DISCONNECTED; turn status DTO {turn, conversation_revision}.
 
 ### T13 — Implement consistent JSON export.
 
@@ -931,3 +931,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T10): turn reservation, stale recovery and local quota verified locally (23 integration tests). Next eligible: T11.
 
 2026-10-31 (T11): provider streaming adapter and context assembly verified with mocked upstream (30 unit tests). Next eligible: T12.
+
+2026-10-31 (T12): generation finalization, status and cancel verified locally (21 integration tests, mocked upstream). Next eligible: T13.
