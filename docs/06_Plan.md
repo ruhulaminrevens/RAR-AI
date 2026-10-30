@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T04 and T00b DONE; T05 IN PROGRESS (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T05 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -78,13 +78,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T05 — Configure staging Access topology and validate direct-origin protection.
 
-- Phase / priority / status: 1 / P0 / IN PROGRESS
+- Phase / priority / status: 1 / P0 / DONE
 - Dependencies: T04,T00b
 - PRD: R01,R07; specifications: 05_Schema.md + 04_TRD.md.
 - Expected outcome: Same-origin protected hostname, preview restrictions, PWA session behavior and logout procedure.
 - Verification: Manual real-host Access and direct-origin negative tests
 - Definition of Done: Owner login succeeds on Windows/Android; no direct-origin data or quota access; no unapproved purchases.
-- Evidence / blockers: 2026-10-31 IN PROGRESS. Staging deploy authorized by the owner in chat (staging only). Executed on the owner's Windows PC: `npm run deploy:staging` (wrangler 4.156.0) succeeded; owner provisioned in remote staging D1 with `node scripts/provision-owner.mjs --remote --config wrangler.staging.jsonc`; `preview_urls` false. Windows Chrome: owner Access login succeeded; app shell served; authenticated `GET /api/v1/test` returned JSON `NOT_FOUND` with request_id, proving Access JWT verification (RS256/JWKS/iss/aud), OWNER_SUB match and owners-row lookup passed on real Cloudflare (a 401/403 would have appeared otherwise). Remaining for DONE: unauthenticated request redirected by Access (no app data), Android login, logout procedure (`/cdn-cgi/access/logout`), remote migration list recorded. Direct-origin note: workers.dev is the only hostname (no custom route), and the Worker itself rejects missing/forged JWTs (T04 tests).
+- Evidence / blockers: 2026-10-31 DONE. Staging deploy authorized by the owner in chat (staging only); production not deployed. Executed on the owner's Windows PC: `npm run deploy:staging` (wrangler 4.156.0) succeeded; `node scripts/provision-owner.mjs --remote --config wrangler.staging.jsonc` executed 2 commands on remote staging D1 (owners + settings rows, proving migration 0001 tables exist); `preview_urls` false; workers.dev is the only hostname (no custom route). Windows Chrome: owner Access login succeeded; authenticated `GET /api/v1/test` returned JSON `NOT_FOUND` with request_id, proving Access JWT verification (RS256/JWKS/iss/aud), OWNER_SUB match and owners-row lookup on real Cloudflare. Unauthenticated `curl.exe` to `/api/v1/test` returned `302` to the team's Access login (no app data or JSON body). `/cdn-cgi/access/logout` showed "You successfully logged out" and the next visit required login again. Android Chrome: login via the Cloudflare identity provider succeeded and the app shell loaded. Session 24h; PWA install behavior is verified later in T16/T22. Full remote migration list (0002-0005) is re-checked at the first staging step of T06 and in T21.
 
 ### T06 — Implement /me and settings persistence.
 
@@ -918,4 +918,4 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 
 2026-10-30 (implementation start): Owner authorized implementation. T00 gate register added to 04_TRD.md; G2 split into child T00b. T01-T04 completed with executed evidence above. Decisions recorded: Node 26.13.0, TypeScript 6.0.3 (TS 7 blocked by typescript-eslint peer range), @cloudflare/vitest-plugin replaces the deprecated vitest-pool-workers, compatibility_date 2026-10-23, run_worker_first=true, migration 0005 implemented within T03, x-request-id header. Next eligible: T00b (owner), then T05.
 
-2026-10-31 (staging): T00b DONE; T05 IN PROGRESS after the first authorized staging deploy and real owner login. Private account identifiers stay outside the repository.
+2026-10-31 (staging): T00b and T05 DONE after the first authorized staging deploy; owner login verified on Windows and Android, unauthenticated request redirected by Access, logout verified. Next eligible: T06. Private account identifiers stay outside the repository.

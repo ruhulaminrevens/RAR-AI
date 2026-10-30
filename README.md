@@ -14,8 +14,8 @@ Phone, laptop বা PC থেকে command দিন — AI কাজ কর�
 </div>
 
 > [!IMPORTANT]
-> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T04 ও T00b সম্পন্ন**, GitHub CI সবুজ ✅।
-> প্রথম **staging deploy** হয়েছে এবং Cloudflare Access দিয়ে owner login সফল। T05-এর শেষ কয়েকটি যাচাই চলছে।
+> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T05 ও T00b সম্পন্ন**, GitHub CI সবুজ ✅।
+> প্রথম **staging deploy** হয়েছে; Windows ও Android দুটোতেই Cloudflare Access দিয়ে owner login সফল। পরের task: **T06**।
 > App এখনো **production-ready নয়**; production deploy-এর জন্য আলাদা অনুমতি লাগবে।
 
 ---
@@ -60,6 +60,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T03** | D1 database — migration 0001–0005, transaction ও lease primitive | ✅ ১৫টি schema test পাস |
 | **T04** | Login security — Cloudflare Access JWT যাচাই, owner provisioning | ✅ ১৩টি auth test পাস |
 | **T00b** | Owner-এর Cloudflare account — Zero Trust Free ($0), Access application, D1 database | ✅ কোনো কিছু কেনা হয়নি |
+| **T05** | Staging deploy ও Access যাচাই — login, login ছাড়া redirect, logout, Android | ✅ আসল Cloudflare-এ পাস |
 
 **মোট test:** unit 3/3 · integration 31/31 · GitHub CI-এর সব step সবুজ।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
@@ -75,18 +76,12 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 
 ---
 
-## ⏳ এখন যা চলছে — T05 (staging)
+## ⏳ পরের ধাপ — T06
 
 > [!NOTE]
-> Staging-এ app চালু হয়েছে এবং **শুধু owner-এর email** দিয়ে login করা যায়। আসল Cloudflare-এ JWT যাচাই, owner ID মিল ও database lookup — তিনটিই পাস করেছে।
+> Staging-এ app চালু, আর **শুধু owner-এর email** দিয়ে login করা যায়। Login ছাড়া কেউ ঢুকতে গেলে Cloudflare Access login page-এ ফেরত পাঠানো হয়।
 >
-> T05 শেষ করতে বাকি:
->
-> 1. Login ছাড়া request Access login-এ ফেরত যায় কি না (কোনো data নয়)
-> 2. Android phone থেকে login
-> 3. Logout পদ্ধতি যাচাই
->
-> Account-এর ID, AUD tag ইত্যাদি private থাকে — **কখনো GitHub-এ commit হয় না।**
+> এরপর **T06 — `/me` ও settings** তৈরি হবে। Account-এর ID, AUD tag ইত্যাদি private থাকে, **কখনো GitHub-এ commit হয় না।**
 
 ---
 
