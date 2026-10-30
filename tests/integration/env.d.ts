@@ -1,5 +1,6 @@
 import type { D1Migration } from 'cloudflare:test';
 import type { Env as WorkerEnv } from '../../worker/src/env';
+import type * as WorkerModule from '../../worker/src/index';
 
 declare global {
   namespace Cloudflare {
@@ -7,7 +8,7 @@ declare global {
       TEST_MIGRATIONS: D1Migration[];
     }
     interface GlobalProps {
-      mainModule: typeof import('../../worker/src/index');
+      mainModule: typeof WorkerModule;
     }
   }
 }
