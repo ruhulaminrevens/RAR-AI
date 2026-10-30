@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T09 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T10 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -130,13 +130,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T10 — Implement turn reservation and local quota API.
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T07,T09
 - PRD: R02,R05,R08; specifications: 04_TRD.md.
 - Expected outcome: Atomic idempotency, owner lease, UTC day/minute accounting and stale recovery.
 - Verification: npm run test:integration -- turn-reservation
 - Definition of Done: Concurrent devices and duplicate request IDs produce one accepted dispatch; quota does not reset on delete.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1; no provider calls). reserveTurn/recoverStaleTurns/markDispatching repositories and GET /api/v1/usage. `npm run test:integration -- turn-reservation` 23/23 passed: one batch creates the accepted turn, claims the 120 s lease, bumps revision and increments UTC day+minute buckets; live lease -> BUSY with nothing written; ordinals increase after finalization; identical duplicate request_id replays the stored turn (even completed) with no new turn or quota; changed text/model/provider/retry_of/conversation -> IDEMPOTENCY_CONFLICT; 6 concurrent devices -> exactly 1 accepted, 1 turn, 1 attempt, revision 1; 6 concurrent duplicates of one request_id -> one acceptance and five replays of the same turn; stale revision 409 and unknown conversation 404 with no lease/turn/quota; daily cap summed across providers (40+5) and a lower operator cap -> LOCAL_QUOTA, next UTC day fresh; 10/minute cap -> LOCAL_QUOTA, next minute fresh; deleting the conversation keeps day usage; expired-lease active turn recovered as interrupted/LEASE_EXPIRED with its conversation revision bumped and attempt preserved, never replayed; a device holding the pre-recovery revision gets 409; live lease not recovered; active turn not holding the lease recovered; retry_of only for a terminal turn in the same conversation; markDispatching once and only for the live holder; GET /usage sums today across providers, limit 45, provider_limit_known false, prunes rows older than 30 days; 401 without JWT. `npm run test:unit -- turn-validation` 13/13 (request body, 12,000 code-point bound, UTC buckets, daily cap never above 45). Full unit 46/46, integration 135/135, typecheck, lint, build, secret-scan OK. Proposed (nonblocking, review with owner): stale-recovery error code `LEASE_EXPIRED` and `utc_day` as a YYYY-MM-DD string.
 
 ### T11 — Implement provider streaming adapter and context assembly.
 
@@ -927,3 +927,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T08): rename/delete with revision and live-generation guards verified locally (24 integration tests). Next eligible: T09.
 
 2026-10-31 (T09): free-only model registry and GET /models verified with mocked upstream. Next eligible: T10.
+
+2026-10-31 (T10): turn reservation, stale recovery and local quota verified locally (23 integration tests). Next eligible: T11.

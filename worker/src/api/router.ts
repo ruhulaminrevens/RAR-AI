@@ -12,6 +12,7 @@ import { assertSameOrigin } from './guards';
 import { getMe } from './me';
 import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
+import { getUsage } from './usage';
 
 export interface RouteContext {
   request: Request;
@@ -36,6 +37,7 @@ interface Route {
 const ROUTES: Route[] = [
   { path: '/api/v1/me', methods: { GET: getMe } },
   { path: '/api/v1/models', methods: { GET: getModels } },
+  { path: '/api/v1/usage', methods: { GET: getUsage } },
   { path: '/api/v1/settings', methods: { GET: readSettings, PATCH: patchSettings } },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
   {
