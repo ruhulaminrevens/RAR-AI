@@ -111,3 +111,14 @@ HandoffPanel shows source stage/output hash/version, bounded summary and referen
 AggregateReport leads with verified outcome, then actual outputs, stage provenance, findings/remediation and limitations. Each described action marked Executed, Draft only or Not verified. Copy/export preserves those labels. Same-model/different-model distinction is present in UI and downloaded report; neither labeled independent professional audit.
 
 Test keyboard role-binding selection, unavailable-provider state, long Bengali goal, budget pause between roles, stale handoff, unresolved review, cancel during review and mobile reopening. New components use existing theme/spacing/layout.taskMax tokens; no new palette or visual system.
+
+
+## Research UI extension
+
+Add research-intelligence Worker specialty to same role selector. Components:ResearchScopePanel,ResearchBackendPicker,ResearchEvidencePanel,SourceCard,ClaimCheckList. Use existing tokens/task layout;no fourth top-level mode or new charting framework. Backend labels distinguish Default public web and Optional Perplexity—verification required;never label an unverified API free.
+
+SourceCard displays safe original/final URL,title,publication date if known,retrieval timestamp,status and evidence reference. Status labels:Discovered,Provider link—not opened,Retrieved,Retrieval failed. Unknown dates explicitly Unknown. External source link is separate from task action;click never changes support status automatically. Citation-copy reports success without implying claim verification.
+
+ClaimCheckList labels Supported by retrieved evidence,Conflicting evidence,Unverified or Stale. Color accompanied by text/icon and concise rationale;no fabricated numerical confidence percentage. Inferences visibly labeled. Primary/official source preference indicated where assessed,not assumed from a provider's citation ranking. Contradiction expands both sources/evidence. Screen reader receives one snapshot-update status,not per-source polling noise.
+
+AggregateReport includes as-of date,claim->source mapping,methods/limits,unopened sources and failed retrievals. Download/copy preserves uncertainty and execution labels. Test Bengali long URLs/claim wrapping,mobile20source list,missing publication date,conflicting source,stale page hash,disabled backend and out-of-budget retrieval. Evidence panel uses bounded cards/pagination,not an overflowing source table.

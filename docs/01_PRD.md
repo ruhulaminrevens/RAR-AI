@@ -1,6 +1,6 @@
 # 01 — Product requirements
 
-Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 3; implementation not authorized by this documentation request.
+Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 4; implementation not authorized by this documentation request.
 
 ## Vision and problem
 
@@ -60,7 +60,7 @@ Owner: own chats/settings/exports, tasks/reports, pairing and policy decisions. 
 
 Targets, not measured results: 20 representative Bengali/English prompts complete in controlled availability tests; zero paid upstream requests in malicious model-selection tests; zero unauthorized data access in negative tests; 100% export/import round-trip text fidelity; same cloud revision visible on another device after manual refresh; keyboard-only primary journey passes. Run at least 5 prompts in each language and include mixed-script text. Owner evaluates usefulness; this does not imply benchmark superiority.
 
-Release requires R01–R24 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
+Release requires R01–R27 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
 
 ## Risks and mitigations
 
@@ -108,7 +108,7 @@ Owner authorized planning update and main-branch publication after uploading Tea
 
 | ID / priority | User story | Explicit acceptance criteria |
 |---|---|---|
-| R19 / P0-Team | As owner, I want a workflow template and selected roles so one goal receives organized work. | Preview lists only selected roles, inputs, declared outputs, target device/workspace and shared budgets; default Planner->Worker->Reviewer->Reporter; no13-role fan-out or implicit child jobs. |
+| R19 / P0-Team | As owner, I want a workflow template and selected roles so one goal receives organized work. | Preview lists only selected roles, inputs, declared outputs, target device/workspace and shared budgets; default Planner->Worker->Reviewer->Reporter; no full-catalog role fan-out or implicit child jobs. |
 | R20 / P0-Team | As owner, I want role/model bindings so suitable verified models handle each responsibility. | Role differs from model; same verified model may fill multiple roles; every binding checks free status, capability and data-sharing grant; absent required model blocks before any action; same-model review labeled honestly. |
 | R21 / P0-Team | As owner, I want typed handoffs so roles share relevant work without mixing unrelated context. | Each stage references immutable prior outputs/source versions; bounded context and explicit provenance; unrelated Chat/tasks/secrets excluded; stale output cannot satisfy a review or finalization. |
 | R22 / P0-Team | As owner, I want review and verification so the final result is checked. | Reviewer findings carry severity/evidence/action; mandatory failed/unknown checks or unresolved blocking findings prevent completed; at most one remediation loop within budget; review text alone is not a passed execution test. |
@@ -117,10 +117,11 @@ Owner authorized planning update and main-branch publication after uploading Tea
 
 ## Role catalog and scope
 
-Thirteen available responsibility templates are defined below. A workflow selects only relevant ones; max4 active role identities per task. In the default workflow Worker uses one selected specialist template, so13 catalog entries do not mean13 API calls. Planner/Reviewer/Reporter are coordination responsibilities and may be filled by the same or different models. Independent-model review is optional, not a claim of an independent human/security audit.
+Fourteen available responsibility templates are defined below. A workflow selects only relevant ones; max4 active role identities per task. In the default workflow Worker uses one selected specialist template, so14 catalog entries do not mean14 API calls. Planner/Reviewer/Reporter are coordination responsibilities and may be filled by the same or different models. Independent-model review is optional, not a claim of an independent human/security audit.
 
 | Catalog role | Typical output | v1 execution boundary |
 |---|---|---|
+| Research & Intelligence | Source-linked research, competitor comparison, claim checks | Approved public sources; optional provider remains gated; no unrestricted data access |
 | Product & Strategy | PRD, prioritized features, research summary | Draft/report from permitted text and approved public URLs |
 | Design | UI critique, text wireframe, accessibility checklist | Text-based review; screenshot/vision ingestion remains future |
 | Engineering | Proposed code/API/schema, implementation notes | Draft new text/code file only; no existing-code overwrite or unrestricted build |
@@ -162,3 +163,20 @@ The uploaded19-phase playbook is mapped to role templates without promising unsu
 | 19 Feedback analysis | Customer Insight | Sanitized-text themes/priorities |
 
 Additional success criteria: four-stage workflow executes sequentially on one authorized device; same-model vs different-model review provenance correct; changed worker output invalidates stale review; quota exhaustion stops before next role; reviewer cannot grant tool permission; merged report references actual artifact hashes/checks and unresolved findings. Team release does not expand tools, write permissions or device access beyond Agent milestone.
+
+
+## Confirmed revision4 — Research & Intelligence
+
+Owner requested repo update after supplying Final_Complete_AI_Project_Report.html. Add research-intelligence as the14th specialist role. It occupies the existing Worker slot in a Team task; it is not a compulsory fifth coordination role. Existing maximum4role identities,6stage instances,8attempted inference/research calls,12tool attempts and15minutes active time remain. Basic Agent research/public-web tools stay available without Team and without a Perplexity account.
+
+| ID / priority | User story | Explicit acceptance criteria |
+|---|---|---|
+| R25 / P0-Research | As owner, I want a Research & Intelligence role so I can request market, competitor, technical or pricing research. | research-intelligence selectable in role catalog/template; source scope and required deliverable previewed; role uses existing approved public-web Worker tools; no mandatory extra model/role or unrestricted browsing. |
+| R26 / P0-Research | As owner, I want source-backed claim checks so I can distinguish evidence from unsupported conclusions. | Report maps claims to source IDs/URLs, retrieval time and evidence refs; distinguishes provider-returned/unopened vs actually retrieved source; flags contradictions, stale/current-sensitive statements and unsupported claims; citations alone never mark a claim true. |
+| R27 / P0-Research | As owner, I want research-provider choice to respect my free-only policy. | Public-web backend default; Perplexity is an optional disabled candidate until official API/account/cost/terms/data scope verified; subscription access never presumed to grant API credit; selecting disabled backend blocks with explanation; no automatic paid research/grounding/fallback. |
+
+Research output covers permitted public market/competitor/pricing/API/security-reference/legal-reference material. Financial/legal/medical topics may produce sourced research/drafts but not professional approval. Provider/model names in uploaded report remain suggestions; no claim Perplexity is uniquely best or free. Reading sources is bounded and requires actual tool evidence; unsupported CAPTCHA/paywall/login/private-site access is not bypassed. Where retrieval fails or evidence conflicts, report limitation and stop short of a confident unsupported conclusion.
+
+The final report consolidates lifecycle topics into18phases,while the existing detailed19phase mapping retains production-issue analysis as a separate row. Preserve that detailed mapping rather than silently removing a requirement. Add research-intelligence as an eligible specialist for idea/research,architecture/pricing verification,security references,legal references,marketing/customer research and fact-checking; these are use cases,not additional always-running teams.
+
+Research release acceptance: one approved-source fixture task produces a report with correct source IDs and retrieval evidence; misleading/provider-returned-only citations are labeled unverified; changed source hash invalidates stale support; conflicting sources visibly preserved; disabled Perplexity path never dispatches or requests payment; total budgets do not increase. Existing draft-only/no-deploy/no-send tool boundaries remain.

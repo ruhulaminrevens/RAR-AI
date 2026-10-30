@@ -346,7 +346,7 @@ Index(owner_id,workflow_type,created_at DESC,id DESC) supports mode-filtered cur
 | task_id | TEXT supplied | FK tasks CASCADE/RESTRICT; must be team |
 | ordinal | INTEGER supplied |1..6; UNIQUE(task_id,ordinal) |
 | stage_kind | TEXT supplied | CHECK IN('planner','worker','reviewer','reporter') |
-| specialist_role | TEXT nullable NULL | one of13catalog keys only for worker, otherwise NULL |
+| specialist_role | TEXT nullable NULL | one of14catalog keys only for worker, otherwise NULL |
 | pass_index | INTEGER default1 | CHECK IN(1,2);2only worker/reviewer; UNIQUE(task_id,stage_kind,pass_index) |
 | provider_id | TEXT supplied | openrouter/gemini/groq; snapshot-bound |
 | requested_model | TEXT supplied |1..200; verified mode/capability/grant |
@@ -408,3 +408,70 @@ Deletes: remove references in dependency order (reports/findings/model-call and 
 ### Team permissions
 
 Human owner can select validated template/bindings at creation, inspect handoffs/findings/reports and use existing cancel/input/resume. Snapshot, reviewer verdict/check outcome and finding resolution are not direct owner-editable endpoints. Assigned device token may start/complete only current task stages under fence; non-Worker stage cannot authorize tools. Other-device/anonymous has no stage/report access. Backend finalization service alone derives outcome. Role prompts are never principals and cannot grant permission.
+
+
+## Research provenance extension (revision4)
+
+R25–R27 add research-intelligence to allowed specialist keys. No new identity/privilege. Source/claim metadata is separate from full artifacts and obeys existing task ownership/fence/caps. Four new relational tables support versioned provenance and idempotent evidence ingestion. All columns NOT NULL unless explicitly nullable;timestamps INTEGER UTC milliseconds>=0;TEXT UUIDs backend validated. Managed D1/SQLite compatibility gate still applies;no actual migrations generated.
+
+### tasks.research_spec_json (migration013)
+
+TEXT nullable defaultNULL;valid JSON<=8KiB if present. Snapshot backend='public_web' or disabled candidate='perplexity',allowed origins/seed URLs,as_of,claim topics and required claim keys. At creation candidate selection rejected unless explicit future verification gate passes;current configuration public_web only. Spec immutable and narrows existing task/device/data scope. New provider scopes require new task. No API secret or embedded executable configuration.
+
+### task_research_sources (migration014)
+
+| Column | Type/default | Constraints/purpose |
+|---|---|---|
+| id | TEXT supplied | PK UUID;UNIQUE(task_id,id) |
+| task_id | TEXT supplied | FK tasks CASCADE/RESTRICT |
+| source_key | TEXT supplied | canonical URL SHA-256 hex64;group versions without duplicate semantic identities |
+| source_version | INTEGER default1 |>=1;UNIQUE(task_id,source_key,source_version);max20source rows incl versions/task |
+| original_url | TEXT supplied |safe http/https URL<=2048;HTTPS required when fetching;no userinfo/secret params |
+| final_url | TEXT nullableNULL |safe normalized URL<=2048 after allowed redirect |
+| title | TEXT nullableNULL |<=300chars |
+| published_at | INTEGER nullableNULL |known validated publication time;never guessed from retrieval |
+| retrieved_at | INTEGER nullableNULL |required iff retrieved;server-correlated receipt timestamp |
+| status | TEXT default 'discovered' |discovered/provider_returned/retrieved/failed |
+| origin_backend | TEXT supplied |public_web/perplexity;Perplexity records not accepted while backend disabled |
+| tool_attempt_id | TEXT nullableNULL |FK step_attempts.id RESTRICT/RESTRICT;server verifies same owned task and permitted web tool;required for retrieved/failed |
+| content_sha256 | TEXT nullableNULL |64hex if retrieved;computed tool evidence,not model guess |
+| snippet | TEXT nullableNULL |<=240Unicode chars;bounded evidence summary/quote,total source metadata<=2KiB |
+| verification_note | TEXT nullableNULL |<=500safe chars |
+| created_at | INTEGER supplied |>=0 |
+
+Index(task_id,status) for evidence panel/gates;unique source key/version for exact source snapshots. Retrieved requires actual successful current-task web receipt plus hash/time. Provider returned URL alone cannot set retrieved. Versions immutable after persisted;new retrieval with changed content creates new version and marks dependent claims stale transactionally. Failed source record includes safe note only. Source cap includes failed/discovered versions;retrieved pages still<=5/task. Citation link does not itself authorize fetching URL.
+
+### task_research_claims (migration014)
+
+| Column | Type/default | Constraints/purpose |
+|---|---|---|
+| id | TEXT supplied |PK UUID;UNIQUE(task_id,id) |
+| task_id | TEXT supplied |FK tasks CASCADE/RESTRICT |
+| claim_key | TEXT supplied |1..80;UNIQUE(task_id,claim_key);max20/task |
+| claim_text | TEXT supplied |1..1000Unicode chars |
+| as_of | INTEGER supplied |>=0;claim scope timestamp distinct from source date |
+| support_status | TEXT default 'unverified' |supported/conflicting/unverified/stale |
+| is_inference | INTEGER default0 |CHECK IN(0,1) |
+| rationale | TEXT supplied |0..1000chars;explicit uncertainty,not hidden reasoning |
+| checked_by_call_id | TEXT nullableNULL |FK task_model_calls.id RESTRICT/RESTRICT;required for supported/conflicting;server validates owned task/model scope |
+| checked_by_stage_id | TEXT nullableNULL |composite FK(task_id,checked_by_stage_id)->task_role_stages(task_id,id) RESTRICT/RESTRICT;Team reviewer/worker verification stage when present |
+| revision | INTEGER default0 |>=0;CAS claim updates |
+| created_at / updated_at | INTEGER supplied |updated>=created |
+
+Index(task_id,support_status) supports required-claim gate. Support is task evidence-reviewed assessment,not external truth certification. Team review must bind latest claim/source hash snapshot;single-agent verification may reference its permitted model assessment call instead of a role stage. New source version invalidates affected assessment until reviewed. Current-sensitive required claim must have source fetched in same task;no importing a previous supported flag. No human/UI direct force-supported endpoint.
+
+### task_claim_sources (migration014)
+
+Columns:task_id TEXT FK tasks CASCADE/RESTRICT;claim_id TEXT;source_id TEXT;source_hash TEXT nullableNULL (64hex when retrieved source required);relationship TEXT CHECK IN('supports','contradicts','context');created_at INTEGER>=0. Composite PK(claim_id,source_id,relationship). Composite FK(task_id,claim_id)->task_research_claims(task_id,id) CASCADE/RESTRICT and(task_id,source_id)->task_research_sources(task_id,id) CASCADE/RESTRICT. Index(source_id,claim_id) finds stale claims when source changes;max40links/task. Supports/contradicts require current retrieved source hash;unopened citations can only context. Conflicting status needs both disclosed support and contradictory evidence or explicit reviewer conflict rationale with linked retrieved sources;never fabricate a second source to satisfy count.
+
+### research_evidence_batches (migration014)
+
+Columns:id TEXT PK UUID (evidence_batch_id);task_id TEXT FK tasks CASCADE/RESTRICT;body_hash TEXT64;fence INTEGER>=1;task_revision INTEGER>=0;result_json TEXT valid JSON<=4KiB (ack/counts only);created_at INTEGER>=0. Index(task_id,created_at) for retention/cleanup;max12batches/task matching bounded worker work,duplicate exact ID/hash returns ack without duplicate source/claim rows. Changed replay409. Table does not store raw page/model content. Delayed receipt re-ack follows existing fence/idempotency rules and never authorizes another fetch.
+
+### Integrity,auth,export and recovery
+
+Sources/claims/batches only written by assigned active Worker/single Agent device with valid task fence after existing typed tools/model checks. Human owner reads through task/research/report endpoints and controls existing task scope;no public citation-ingest or frontend-only authorization. Backend joins task->owner->device and validates same-task receipt/call/stage;FK alone insufficient to prove tool permissions/content support. Cross-role prompts cannot set checked status outside deterministic reference checks.
+
+Atomic evidence batch validates bounds/URL policy/attempts/call references,creates versioned sources,updates or invalidates claims/links,persists ack and appends research.evidence_updated event/task revision. Source changes make previous referenced hashes stale;old evidence preserved within20row cap,not silently replaced. Terminal report snapshot freezes exact source/claim versions;later task uses new IDs,not copied verified status. New evidence cannot mutate terminal task's final report. Required claim gate checked again in finalization transaction.
+
+Task report/export optional research section contains bounded public source metadata/claim mapping/as_of/limitations;no raw HTML,API key,device credential or private query data. Same aggregate256KiB report/evidence ceiling;no extra allowance per source. Delete in order:research links/claims (clearing stage/model refs as needed),sources (release attempt refs),batches,then existing reports/steps/model calls/role stages/task cleanup. Test actual D1 foreign-key deletion order without disabling FKs. Backup restore preserves historical metadata but marks unfinished research unverified/stale until explicitly resumed/retrieved;no automated API replay. No research execution via JSON import.

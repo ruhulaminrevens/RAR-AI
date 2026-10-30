@@ -165,3 +165,21 @@ A reviewer model that lacks access/knowledge returns unknown/request_input rathe
 Aggregate report lists role responsibility, actual provider/model, call IDs, consumed input/output hashes, artifacts/checks, review findings/remediation, executed vs draft-only actions and quota/time estimates. Findings include evidence references and unresolved counts. “All roles agreed” does not replace checks or imply independent audit. Data from unrelated chats/workflows never copied into handoff automatically. Only owner's selected goal/scope, bounded predecessor summary and explicit evidence are shared. Private output import cannot start roles or approve actions.
 
 R19 F13/F14; R20 F13; R21 F14; R22 F14/F15; R23 F13/F14; R24 F14/F15. Privacy/authorization/accessibility/error flows remain inherited from Agent. Role output and findings are untrusted content rendered with the same safe Markdown rules.
+
+
+## Research extension (F16/F17; R25–R27)
+
+Research is a selectable Worker specialty/template inside existing Agent/Team task flow,not a new fourth top-level mode.
+
+| Flow/route | Access/entry | Components/actions | Validation/API | Result/error/next |
+|---|---|---|---|---|
+| F16 /team template preview or /agent composer | Owner; configured backend list/model role options | ResearchScopePanel,ResearchBackendPicker; approved origins/URLs,question,required claim categories;Preview/Create | GET /research/backends; existing POST /tasks adds research_spec; default public_web; require existing policy domains; disabled backend cannot submit | Existing task detail; no domain/provider grant -> concrete permission guidance;no silent switch |
+| F17 existing task detail/report | Owner; current source/claim snapshot | ResearchEvidencePanel,SourceCard,ClaimCheckList;View source,Copy citation,Refresh snapshot | GET /tasks/:id/research; normal task/events/report endpoints | Sources/claims visible with support state;stale ref warning;report downloadable with source/claim mapping |
+
+Sources display title,original/final URL,publication time if known,retrieved_at if actually fetched,provenance and source status. Unknown publication date remains Unknown; never substitute retrieval date. Provider-returned source link is not a successful page-open receipt. View source opens safe http/https external link with noopener/noreferrer and does not silently start a new Agent step. Updated source retrieval requires another authorized step within existing budgets; UI refresh only fetches stored metadata.
+
+Claim cards show claim text,evidence/source refs,support status and short rationale. Supported means evidence reviewed for this task,not absolute truth. Conflicting evidence displayed together;unsupported/current-sensitive claims clearly marked. Research role cannot invent citations from memory;all cited source IDs must exist in owned current snapshot. Reviewer checks URLs/evidence hashes,source dates and whether conclusion follows from material actually retrieved. Expired price/quota claims do not inherit a previous task's support flag.
+
+Task preview research_spec:{backend:'public_web',allowed_origins,seed_urls,as_of,claim_topics}; values can narrow but never expand device policy. Optional backend 'perplexity' is visible only as unavailable candidate until explicit validated configuration;API capability/cost not inferred from a consumer login/subscription. Unavailable selection returns RESEARCH_BACKEND_UNAVAILABLE without network dispatch or hidden fallback. Owner can create a new approved public_web task as alternative.
+
+R25 F16;R26 F17;R27 F16/F17. Cancellation,resume,quota pause,offline device,role ordering and approval behavior inherited from Agent/Team. Research has no autonomous extra role calls,parallel crawlers or background fact-check loop.

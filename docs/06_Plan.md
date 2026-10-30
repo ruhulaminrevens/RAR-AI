@@ -324,7 +324,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 Reviewed proposed baseline for requirement-flow-component-contract-entity-task-test links. All Chat requirements mapped above; the Agent matrix below maps R10–R18. No application source, migrations, dependencies, model requests or deployments were created. Exact package versions, real Access topology/eligibility, D1 import transaction limits, and provider contract behavior remain openly gated in T00. Documents are suitable for architecture review; implementation readiness is conditional on those checks and separate authorization. No production-readiness claim is made.
 
-Local documentation checks performed for this baseline: file presence, nonempty documents, relative Markdown links, all R01–R24 coverage and dependency references/order. These structural checks do not substitute for runtime, security, UI or provider testing. GitHub publication evidence belongs in the completion report, not invented task completion states.
+Local documentation checks performed for this baseline: file presence, nonempty documents, relative Markdown links, all R01–R27 coverage and dependency references/order. These structural checks do not substitute for runtime, security, UI or provider testing. GitHub publication evidence belongs in the completion report, not invented task completion states.
 
 ## Change log
 
@@ -615,7 +615,7 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 ## Revision2 review and remaining gates
 
-The revision2 baseline maps R01–R18 across Chat/Agent matrices; revision3 adds R19–R24 in the Team matrix below. All67 tasks remain TODO. Shared dependencies keep all referenced prerequisites earlier than their dependents; optional Chat releaseT27 is not a hidden blocker for Agent work. Proposed native Android execution and authenticated service connectors are Milestone C, not promised by Windows tools.
+The revision2 baseline maps R01–R18 across Chat/Agent matrices; revision3 adds R19–R24 in the Team matrix below. All75 tasks remain TODO. Shared dependencies keep all referenced prerequisites earlier than their dependents; optional Chat releaseT27 is not a hidden blocker for Agent work. Proposed native Android execution and authenticated service connectors are Milestone C, not promised by Windows tools.
 
 Uploaded report revision(1) adds model-by-task recommendations. Treat these as candidate categories (fast general, reasoning/planning, coding, vision), not benchmark proof or API entitlement. Vision/RAG/paid suggestions remain out of MVP. Verify exact provider/model/capability/account constraints before registry enablement; free quotas do not imply unlimited Agent calls.
 
@@ -635,7 +635,7 @@ Owner authorized Team Workflow planning and main-branch update2026-10-30. This a
 - Phase / priority / status: 0 / P0-Team / TODO
 - Dependencies: T51
 - PRD: R19,R20,R21,R22,R23,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
-- Expected outcome: Freeze versioned four-role default,13specialist catalogue,19lifecycle deliverable boundaries and8call cap; confirm mode distinction and no new tools.
+- Expected outcome: Freeze versioned four-role default,14specialist catalogue,19lifecycle deliverable boundaries and8call cap; confirm mode distinction and no new tools.
 - Verification: Manual cross-document/schema/API review
 - Definition of Done: Model capabilities/unverified bindings explicit; supported draft/execution outcomes agreed; implementation authorized separately.
 - Evidence / blockers: Not executed; architecture/documentation only.
@@ -713,7 +713,7 @@ Owner authorized Team Workflow planning and main-branch update2026-10-30. This a
 - PRD: R19,R20,R23; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
 - Expected outcome: Chat|Agent|Team,workflow templates,specialist selection,shared budget preview and clear unsupported-deliverable labels.
 - Verification: npm run test:e2e -- team-create
-- Definition of Done: Chat Send remains nonexecuting; invalid model/scope blocks create; target device required; no13-role board/fan-out.
+- Definition of Done: Chat Send remains nonexecuting; invalid model/scope blocks create; target device required; no full-catalog role board/fan-out.
 - Evidence / blockers: Not executed; architecture/documentation only.
 
 #### T61 — Implement role timeline,handoffs,findings and report UI
@@ -767,7 +767,7 @@ Owner authorized Team Workflow planning and main-branch update2026-10-30. This a
 - PRD: R19,R22,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
 - Expected outcome: Restore stage/findings snapshot,mark active unknown,immutable template versions and updated operator runbook.
 - Verification: Manual staging restore/rollback; full quality-gate suite
-- Definition of Done: Restored workflow never auto-runs; all R01–R24 acceptance evidence reviewed; no unverified production-ready claim.
+- Definition of Done: Restored workflow never auto-runs; all R01–R27 acceptance evidence reviewed; no unverified production-ready claim.
 - Evidence / blockers: Not executed; architecture/documentation only.
 
 #### T66 — Release Team extension only after explicit authorization
@@ -793,6 +793,117 @@ Owner authorized Team Workflow planning and main-branch update2026-10-30. This a
 
 ## Revision3 documentation quality gate
 
-All24requirements map to user story/acceptance,flow,component,API,storage,implementation tasks and test intent. All67tasks TODO. No new external agent framework or new provider entitlement is assumed. All original free/account/hostname/package/filesystem/OS credential/browser sandbox gates remain. Additional Team gates are catalogue/binding capability verification and crash-safe handoff/review finalization. Documentation-only structural checks do not execute any model/tool/device workflow or prove runtime readiness.
+Revision3 mapped24requirements to story/acceptance,flow,component,API,storage,tasks and tests;revision4 extends coverage to27. All75tasks TODO. No new external agent framework or new provider entitlement is assumed. All original free/account/hostname/package/filesystem/OS credential/browser sandbox gates remain. Additional Team gates are catalogue/binding capability verification and crash-safe handoff/review finalization. Documentation-only structural checks do not execute any model/tool/device workflow or prove runtime readiness.
 
 2026-10-30: Revision3 adds Chat + Personal Agent + Team Workflow planning,13role catalogue,19lifecycle mapping,sequential bounded handoff/review/report,one remediation loop and task-shared budgets. User authorized main-branch update. Application implementation,dependency installation,database migration,real role execution and deployment remain unstarted.
+
+
+## Revision4 — Research & Intelligence roadmap
+
+User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14throle research-intelligence,source/claim verification and optional Perplexity feasibility gate;does not add unconditional provider access or actual Agent execution. Detailed19lifecycle mapping remains valid while latest reference consolidates to18. All75tasks TODO;all27requirements traceable across four matrices. T67–T74 extend the existing task engine. No need to activate every role or external service for every task.
+
+### Research Phase 0
+
+#### T67 — Review Research contracts,source scope and latest report mapping
+
+- Phase / priority / status: 0 / P0-Research / TODO
+- Dependencies: T65
+- PRD: R25,R26,R27;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Freeze14role catalogue,research Worker slot,source/claim bounds,19-to18 lifecycle explanation and disabled Perplexity gate.
+- Verification: Manual PRD/flow/API/schema consistency review
+- Definition of Done: No provider entitlement/price inferred;model research and device tools remain separate;implementation authorization required.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+### Research Phase 1
+
+#### T68 — Implement relational source/claim/batch provenance
+
+- Phase / priority / status: 1 / P0-Research / TODO
+- Dependencies: T67,T54
+- PRD: R26;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Migration013–014,task research snapshot,versioned sources,claims,links,batch idempotency and ordered cleanup.
+- Verification: npm run test:integration -- research-schema
+- Definition of Done: Cross-task ownership/receipt links,20sources/20claims/40links caps,CAS,rollback,delete and restore proven on D1 binding.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+### Research Phase 2
+
+#### T69 — Implement Research specialty/template and backend capability registry
+
+- Phase / priority / status: 2 / P0-Research / TODO
+- Dependencies: T68,T36,T55
+- PRD: R25,R27;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: research-intelligence Worker,read-only backends endpoint,public_web default,disabled optional-provider check before network dispatch.
+- Verification: npm run test:unit -- research-backends; npm run test:integration -- research-task
+- Definition of Done: No new fifthrole,tool/network grant,budget reset,secret entry or hidden fallback.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+#### T70 — Implement evidence ingestion and claim/source review gates
+
+- Phase / priority / status: 2 / P0-Research / TODO
+- Dependencies: T69,T57,T58
+- PRD: R26;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Actual tool/model receipt correlation,exact source hashes,unopened citation status,stale/contradictory evidence and required-claim checks.
+- Verification: npm run test:integration -- research-evidence
+- Definition of Done: Fabricated URLs/wrong-task refs/stale support rejected;retrieval date not confused with publication;semantic uncertainty disclosed.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+### Research Phase 3
+
+#### T71 — Implement research preview,evidence panel and report integration
+
+- Phase / priority / status: 3 / P0-Research / TODO
+- Dependencies: T70,T59,T61
+- PRD: R25,R26,R27;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Scope/backend picker,source cards,claim checks,as-of dates,citation copy and safe export within existing task pages.
+- Verification: npm run test:e2e -- research-ui; npm run test:a11y
+- Definition of Done: Bengali/mobile/unknown dates/conflicting sources supported;View source not an implicit fetch;report preserves uncertainty.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+### Research Phase 4
+
+#### T72 — Verify optional Perplexity API/account/cost gate or keep disabled
+
+- Phase / priority / status: 4 / P0-Research / TODO
+- Dependencies: T67,T69
+- PRD: R27;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Check official docs/account entitlement/terms/data scope/no-charge hard-stop;record exact evidence/date or unavailable result.
+- Verification: Manual official-doc/account review; mocked disabled-backend no-dispatch test
+- Definition of Done: If free-only safety unproven candidate stays disabled;no guessed endpoint,paid request or silent quota assumption. Optional unavailable state is acceptable,not an implicit integration success.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+#### T73 — Run source fabrication,prompt injection,quota and recovery regression
+
+- Phase / priority / status: 4 / P0-Research / TODO
+- Dependencies: T71,T72,T63
+- PRD: R25,R26,R27;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Redirect/private URLs,provider-only links,claim mismatch,source mutation,stale prices,cancel/crash,wrong call refs and disabled provider scenarios.
+- Verification: npm run test:unit; npm run test:integration -- research-security; npm run test:e2e -- research
+- Definition of Done: Required unsupported/conflicting claims block verified completion;budgets unchanged;real fixture source evidence not mocked as live provider proof.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+### Research Phase 5
+
+#### T74 — Complete research acceptance/runbook and gated release preparation
+
+- Phase / priority / status: 5 / P0-Research / TODO
+- Dependencies: T73,T64,T65
+- PRD: R25,R26,R27;specifications:01_PRD.md revision4,02_AppFlow.md F16/F17,03_UI_Spec.md Research extension,04_TRD.md ADR08,05_Schema.md revision4.
+- Expected outcome: Real approved-source task/report,backup restore,updated capability limitations,full R01–R27 acceptance record.
+- Verification: Manual Android-controller/Windows research fixture;quality gates;restore/export check
+- Definition of Done: Research works without Perplexity;optional disabled state clear;production/installation only after separate authorization,otherwise preparation only.
+- Evidence / blockers: Not executed;planning only. Perplexity verification unavailable during documentation update;candidate disabled.
+
+## Research traceability matrix
+
+| Requirement | Flow | UI | API/service | Data | Tasks | Required verification |
+|---|---|---|---|---|---|---|
+| R25 | F16 | ResearchScopePanel,RoleBindingPanel | template/backends,task snapshot,existing public web | tasks.research_spec,role snapshot | T67,T69,T71,T74 |14catalog roles,but<=4active;research through permitted tools,no fifthrole |
+| R26 | F17 | SourceCard,ClaimCheckList,AggregateReport | research evidence/read,claim gate,report | sources,claims,claim links,evidence batches,receipts | T68,T70,T71,T73,T74 | Actual retrieval/hash/date/provenance,unverified/conflicting/stale labels,required-claim checks |
+| R27 | F16/F17 | BackendPicker,BudgetSummary | backends registry,disabled-provider admission | research_spec,budget metadata,provider config(no keys in DB) | T67,T69,T72–T74 | No unverified/paid Perplexity activation,no subscription->API assumption,no extra budget |
+
+## Revision4 documentation quality record
+
+27requirements,75atomic implementation tasks,14specialist responsibilities. Source report's18phase consolidation does not delete existing19phase detailed coverage. Static file/link/ID/dependency checks are documentation checks only. All implementation tasks TODO;no source code,package installation,SQL migrations,real research/model calls,paired device setup or deployment executed. Official Perplexity retrieval attempts returned tool errors;its current API prices/entitlement/endpoint are expressly unverified and integration disabled. Core public-web research depends on existing egress/isolation gates and needs no Perplexity account.
+
+2026-10-30:Revision4 updates all six architecture docs and root guidance for Research & Intelligence,source-backed claims,citation timestamps/conflicts and optional research-provider gating. Main-branch publication authorized;app implementation remains unstarted.
