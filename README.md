@@ -1,6 +1,6 @@
-# RAR-AI — Chat + Personal Agent
+# RAR-AI — Chat + Personal Agent + Team Workflow
 
-One personal workspace for Bengali/English AI chat and supported computer tasks, controlled from phone, laptop or PC.
+One personal workspace for Bengali/English AI chat, supported computer tasks and role-based team workflows, controlled from phone, laptop or PC.
 
 **Status: architecture and documentation only. Implementation has not started. This project is not yet approved for production.**
 
@@ -10,6 +10,7 @@ One personal workspace for Bengali/English AI chat and supported computer tasks,
 |---|---|
 | Chat | Free-model conversation, streamed replies, synchronized history, settings and JSON backup. Chat messages never silently operate devices. |
 | Personal Agent | Give a command, select a paired device/workspace, perform supported actions, verify results and receive a durable progress timeline plus final report. |
+| Team Workflow | Select a goal/template; Planner, specialist Worker, Reviewer and Reporter hand off bounded work and return one evidence-backed report. Roles and models are configurable separately. |
 
 Initial Agent tools: approved text-file listing/reading, create-new Markdown/text reports and research on approved public web domains. An optional project test-recipe tool requires independently verified execution isolation; otherwise it stays disabled. No promise to perform every command or control every app.
 
@@ -21,6 +22,7 @@ Routine work within standing permissions proceeds without repeated prompts. New 
 |---|---|
 | A — Chat | Installable PWA on Windows Chrome/Edge and Android Chrome; one private owner. |
 | B — Personal Agent | Windows companion on each executor; phone/laptop/PC PWA can create/monitor tasks, cancel, provide input and view reports. |
+| B extension — Team Workflow | Sequential role stages on the same companion/task; shared free-model/tool/time budget, typed handoffs and review gate. |
 | C — Future gated expansion | Native Android execution, selected authenticated connectors and notifications; requires a separate capability/permission design and authorization. |
 
 Phone can command a paired computer only when the companion is running and connected. Offline devices show waiting status. Closing the phone browser does not cancel work already running on the companion; reopen to see updates. No remote wake/unlock, guaranteed background notification or unrestricted Android control is promised.
@@ -33,6 +35,8 @@ Phone can command a paired computer only when the companion is running and conne
 - Server-side provider keys. OpenRouter baseline; optional direct Gemini/Groq only after official free-account/model/capability verification.
 - Free-only policy with no automatic paid fallback. Quotas and account/hosting eligibility apply; an Agent task can consume multiple calls.
 - Completion reports derive from recorded checks/evidence; unknown/failed actions cannot be relabeled successful by generated prose.
+- Team has13responsibility templates mapped to19project-lifecycle phases,selecting<=4roles per task. It does not run every model/team at once or expand Agent tool permissions.
+- Default Team sequence is Planner -> Worker -> Reviewer -> Reporter,with at most one repair/rereview. Same-model review is labeled; no independent professional audit claim. All roles share8model-call/12tool-attempt/15minute hard caps.
 
 Exact dependency versions, no-cost hosting/auth eligibility, provider account configuration, Windows filesystem safety, secret storage, browser egress and optional recipe sandbox are explicit verification gates. The uploaded AI API reports inform candidate selection; their exact prices/trials/rankings are not adopted as verified facts or published attachments.
 
@@ -43,7 +47,7 @@ Exact dependency versions, no-cost hosting/auth eligibility, provider account co
 3. [UI and design system](docs/03_UI_Spec.md)
 4. [Technical architecture, provider policy and API contracts](docs/04_TRD.md)
 5. [Relational schema, local journal and authorization](docs/05_Schema.md)
-6. [53-task implementation roadmap and traceability](docs/06_Plan.md)
+6. [67-task implementation roadmap and traceability](docs/06_Plan.md)
 
 Coding-agent instructions: [CLAUDE.md](CLAUDE.md), [.cursorrules](.cursorrules).
 
@@ -63,6 +67,13 @@ RAR-AI/
 
 ## Next step and verification status
 
-Planning revision2 dated30 October2026 (Asia/Dhaka), authorized to update this repository. All53 implementation tasks remain TODO. No packages, application source, database migrations, deployment, paired-device installation or real model calls are included.
+Planning revision3 dated30 October2026 (Asia/Dhaka), authorized to update this repository. All67 implementation tasks remain TODO. No packages, application source, database migrations, deployment, paired-device installation or real model calls are included.
 
 Structural documentation checks cover files, links, requirement coverage and task dependency order. Runtime/security/device/provider tests are planned, not passed. Review platform assumptions and authorize implementation separately; T00/T28 establish exact versions and environment feasibility before locked implementation. A production deployment requires its own authorization and release evidence.
+
+
+## Team Workflow scope
+
+Uploaded team/playbook reports inform the13role catalogue and19phase lifecycle mapping. Concrete model assignments remain capability/free-account verification decisions,not permanent “best model” claims. Simple goals can use Agent mode; Team adds structured planning/review and consumes shared quota. Default template uses3minimum model calls plus optional Reporter polish; it never promises unlimited free collaboration.
+
+Engineering/DevOps/marketing/support/legal templates initially produce permitted drafts/reviews. Existing-code modification,live deployment,email sending,ad spending and screenshot/vision ingestion remain outside initial tools. Selecting a role does not enable those actions. Team preview and final report distinguish Executed,Draft only and Not verified.

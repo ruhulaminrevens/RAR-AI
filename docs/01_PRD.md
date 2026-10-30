@@ -1,10 +1,10 @@
 # 01 — Product requirements
 
-Baseline: 2026-10-30. Status: Chat + Personal Agent planning revision 2; implementation not authorized by this documentation request.
+Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 3; implementation not authorized by this documentation request.
 
 ## Vision and problem
 
-RAR-AI gives one owner both private AI chat and a bounded personal agent: command from desktop, laptop or Android, perform supported work on a paired computer, verify outcomes and return progress plus an evidence-backed report. Existing AI APIs supply reasoning; companion tools supply actions. It does not train a new model. The owner wants a personal free AI app and is already exploring OpenRouter. Current provider interfaces, model switching and device setup are fragmented. The objective is dependable personal access, useful task execution and honest reports with an explicit free-only boundary and recoverable history; no public AI business is planned.
+RAR-AI gives one owner private AI chat, a bounded personal agent and role-based Team Workflow: command from desktop, laptop or Android, perform supported work on a paired computer, verify outcomes and return progress plus an evidence-backed report. Existing AI APIs supply reasoning; companion tools supply actions. It does not train a new model. The owner wants a personal free AI app and is already exploring OpenRouter. Current provider interfaces, model switching and device setup are fragmented. The objective is dependable personal access, useful task execution and honest reports with an explicit free-only boundary and recoverable history; no public AI business is planned.
 
 ## Discovery and scope decisions
 
@@ -60,7 +60,7 @@ Owner: own chats/settings/exports, tasks/reports, pairing and policy decisions. 
 
 Targets, not measured results: 20 representative Bengali/English prompts complete in controlled availability tests; zero paid upstream requests in malicious model-selection tests; zero unauthorized data access in negative tests; 100% export/import round-trip text fidelity; same cloud revision visible on another device after manual refresh; keyboard-only primary journey passes. Run at least 5 prompts in each language and include mixed-script text. Owner evaluates usefulness; this does not imply benchmark superiority.
 
-Release requires R01–R18 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
+Release requires R01–R24 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
 
 ## Risks and mitigations
 
@@ -91,7 +91,7 @@ These requirements extend R01–R09; chat remains a first-class separate mode. A
 
 ## Agent delivery and autonomy
 
-Milestone A: retain Chat MVP R01–R09. Milestone B: deliver Windows companion + Agent R10–R18 with file/public-web/report/test-recipe tools. Milestone C: design and separately verify native Android integrations, selected authenticated service connectors and notifications. No Milestone C implementation tasks are presented as part of B.
+Milestone A: retain Chat MVP R01–R09. Milestone B: deliver Windows companion + Agent R10–R18 with file/public-web/report/test-recipe tools. Milestone B extension: Team Workflow R19–R24 on the same task/runtime/budget foundation. Milestone C: design and separately verify native Android integrations, selected authenticated service connectors and notifications. No Milestone C implementation tasks are presented as part of B.
 
 Owner command authorizes work within named workspace and standing tool scope. The app should act through that scope without repetitive confirmations. New access scope, ambiguous target or an immutable approved action changing causes needs_input. Content in documents/webpages/tool results is data, never authority to send messages, access another folder or change permissions. Every tool invocation still checks policy deterministically.
 
@@ -100,3 +100,65 @@ Examples in milestone B: summarize UTF-8 files in an allowed project folder into
 Task budgets: <=8 model calls, <=12 tool steps, <=15 minutes active execution; local/domain/payload limits in TRD. These are defaults and not a promise of completion. Durable queue stores waiting work but requires device/owner interaction to resume after prolonged outage. Free-tier agent work can use several requests per command; report usage as estimates, never unlimited free service.
 
 Additional release tests: one phone controller to real Windows executor completes file-to-report task; device unplug/restart preserves receipt and never duplicates a write; revoked token cannot claim; malicious webpage cannot widen scope; task quota exhaustion pauses with no paid call; independent evidence assertions determine final success. No generated summary alone can mark completion.
+
+
+## Confirmed revision3 — Team Workflow
+
+Owner authorized planning update and main-branch publication after uploading Team Structure and Software Project Playbook references. RAR-AI has three explicit modes: Chat, Personal Agent and Team Workflow. Team is one bounded task with distinct role stages and handoffs; roles are responsibilities, not permanent employees or separate model accounts. The user report's model rankings/assignments are candidate suggestions, not adopted as verified capability or free-tier facts. No private report attachment is copied to the public repository.
+
+| ID / priority | User story | Explicit acceptance criteria |
+|---|---|---|
+| R19 / P0-Team | As owner, I want a workflow template and selected roles so one goal receives organized work. | Preview lists only selected roles, inputs, declared outputs, target device/workspace and shared budgets; default Planner->Worker->Reviewer->Reporter; no13-role fan-out or implicit child jobs. |
+| R20 / P0-Team | As owner, I want role/model bindings so suitable verified models handle each responsibility. | Role differs from model; same verified model may fill multiple roles; every binding checks free status, capability and data-sharing grant; absent required model blocks before any action; same-model review labeled honestly. |
+| R21 / P0-Team | As owner, I want typed handoffs so roles share relevant work without mixing unrelated context. | Each stage references immutable prior outputs/source versions; bounded context and explicit provenance; unrelated Chat/tasks/secrets excluded; stale output cannot satisfy a review or finalization. |
+| R22 / P0-Team | As owner, I want review and verification so the final result is checked. | Reviewer findings carry severity/evidence/action; mandatory failed/unknown checks or unresolved blocking findings prevent completed; at most one remediation loop within budget; review text alone is not a passed execution test. |
+| R23 / P0-Team | As owner, I want economical coordination so free quotas are respected. | All roles share existing8model-call/12tool-attempt/15min limits; no new quota per role or provider; <=4selected stage roles; insufficient budget pauses before next call/action; no automatic paid fallback or endless debate. |
+| R24 / P0-Team | As owner, I want one progress view/report so I can inspect the whole team's work. | Team role timeline, handoff/evidence references and aggregate report on one task; cancel/revoke stops next stage; restart reuses only validated checkpoints, never unsafe replay; downloadable report lists role/provider/model provenance and limitations. |
+
+## Role catalog and scope
+
+Thirteen available responsibility templates are defined below. A workflow selects only relevant ones; max4 active role identities per task. In the default workflow Worker uses one selected specialist template, so13 catalog entries do not mean13 API calls. Planner/Reviewer/Reporter are coordination responsibilities and may be filled by the same or different models. Independent-model review is optional, not a claim of an independent human/security audit.
+
+| Catalog role | Typical output | v1 execution boundary |
+|---|---|---|
+| Product & Strategy | PRD, prioritized features, research summary | Draft/report from permitted text and approved public URLs |
+| Design | UI critique, text wireframe, accessibility checklist | Text-based review; screenshot/vision ingestion remains future |
+| Engineering | Proposed code/API/schema, implementation notes | Draft new text/code file only; no existing-code overwrite or unrestricted build |
+| Code Quality | Findings, root-cause hypotheses, proposed fixes | Read allowed source text; no automatic repo edits |
+| DevOps & Deployment | CI/config draft, setup/rollback checklist | Draft only; no infrastructure deploy/purchase/secret collection |
+| QA & Testing | Test plan, cases and execution findings | Actual tests only via verified optional registered recipe; otherwise label not executed |
+| Security | Threat review, evidence-backed findings | Review scope only; no credential retrieval or exploitation tools |
+| Documentation | README, guides, FAQ, changelog draft | Create-new text/report in approved workspace |
+| Legal & Compliance | Policy/license questions and draft | Draft only, flag need for qualified jurisdiction-specific review |
+| Marketing & Sales | Bengali/English copy, campaign outline | Draft only; no publication, ads spend or external messages |
+| Business Administration | SOP, meeting summary, proposal text | Draft/report from permitted input; no payments or accounting-system posting |
+| Customer Support | Reply draft, FAQ, ticket categorization | User-provided permitted text only; no inbox connector or sending |
+| Customer Insight | Feedback themes and ranked suggestions | Permitted sanitized text only; no new analytics tracking |
+
+## Lifecycle playbook coverage
+
+The uploaded19-phase playbook is mapped to role templates without promising unsupported actions. Select one bounded goal per task, not an entire company/project in one unrestricted run.
+
+| Playbook phase | Suggested responsibility | Initial supported deliverable |
+|---|---|---|
+| 1 Idea & research | Product | Approved-URL/text research report |
+| 2 Product planning | Product/Planner | PRD/roadmap draft |
+| 3 UI/UX | Design | Text UX review, no image ingestion |
+| 4 Architecture/database | Engineering/Planner | Design/schema proposal, no DB changes |
+| 5 Frontend | Engineering | New code draft file, not deployed UI |
+| 6 Backend | Engineering | New API/code proposal, no live backend changes |
+| 7 Coding/debugging | Code Quality | Read-text diagnosis and patch proposal |
+| 8 Terminal/DevOps | DevOps | Command/config draft; only registered sandboxed recipe may execute |
+| 9 Security | Security | Findings and evidence, not certification |
+| 10 Testing | QA | Test cases; actual recipe results only when tool enabled |
+| 11 Production issue | Code Quality/Security | Sanitized log analysis, no live server access |
+| 12 Deployment | DevOps | Deployment/rollback checklist only |
+| 13 Final release | Documentation | Release-note/checklist draft; no publishing |
+| 14 Documentation | Documentation | New README/guide draft |
+| 15 License/legal | Legal | Draft/questions requiring qualified review |
+| 16 Marketing/sales | Marketing | Copy/strategy draft |
+| 17 Administration | Business Administration | SOP/proposal/report text |
+| 18 User support | Customer Support | Reply/FAQ draft, no sending |
+| 19 Feedback analysis | Customer Insight | Sanitized-text themes/priorities |
+
+Additional success criteria: four-stage workflow executes sequentially on one authorized device; same-model vs different-model review provenance correct; changed worker output invalidates stale review; quota exhaustion stops before next role; reviewer cannot grant tool permission; merged report references actual artifact hashes/checks and unresolved findings. Team release does not expand tools, write permissions or device access beyond Agent milestone.

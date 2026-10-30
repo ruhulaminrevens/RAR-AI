@@ -81,7 +81,7 @@ One tokens.css maps these tokens to CSS custom properties; components consume va
 
 Existing theme/type/spacing tokens apply unchanged. No second dashboard design system. New components: ModeSwitch, TaskComposer, DevicePicker, WorkspacePicker, BudgetSummary, TaskCard, TaskPlan, StepTimeline, ApprovalCard, EvidenceList, TaskReport, DeviceCard, PairDeviceDialog, WorkspaceGrant, DomainGrant, RecipeList, ConnectivityBadge, ProviderStatusPanel. Agent UI uses product labels, not raw JSON/token/SQL details.
 
-Desktop sidebar: Chat, Agent, Devices, Settings, Help. ModeSwitch remains visible in header on mobile; task list uses cards rather than wide tables. Task details at>=1200px split plan/timeline and report/evidence into two columns within a1120px task content width token (layout.taskMax=1120px). Below1200px single column, primary task status and Stop reachable before long logs. Chat contentMax remains880px. No nested scrolling trap around composer.
+Desktop sidebar: Chat, Agent, Team, Devices, Settings, Help. ModeSwitch remains visible in header on mobile; task list uses cards rather than wide tables. Task details at>=1200px split plan/timeline and report/evidence into two columns within a1120px task content width token (layout.taskMax=1120px). Below1200px single column, primary task status and Stop reachable before long logs. Chat contentMax remains880px. No nested scrolling trap around composer.
 
 Status mapping: queued/waiting_device neutral text, running primary, needs_input/paused_budget warning, completed success, failed danger, cancelled muted. Every badge includes icon + text, never color alone. Unknown step is warning with “Outcome needs checking”, not a red retry button. StepTimeline shows ordinal, tool label, state, timestamp and expandable safe evidence. Tool logs max300 lines in UI with a visible truncation label; no raw secret output.
 
@@ -94,3 +94,20 @@ PairDeviceDialog: device label, safe handle and fingerprint, expiry and comparis
 TaskReport: outcome first, completed checks, changed files with relative path/hash, source links, failures/unknowns, usage estimates and next action. “Completed” only when deterministic acceptance checks and persisted receipts agree. Distinguish downloadable cloud report from artifacts available only on named computer. Copy/Download report accessible by keyboard. Task delete modal explicitly says local files remain.
 
 Responsiveness and accessibility tests extend to pairing expiry, waiting_device, unknown action, cancellation pending, long Bengali command, device name collisions, empty permission lists and provider quota pause. Live status announcements coalesce to one per state change; polling does not reset focus/scroll. Local emergency-stop control must be keyboard accessible in companion interface/CLI documentation.
+
+
+## Team Workflow design extension
+
+ModeSwitch labels Chat | Agent | Team, retaining existing tokens and keyboard/tab behavior. Mobile mode switch may be a native select with selected text visible; no crowded three-column dashboard. Existing TaskCard shows Team badge and current role rather than separate parallel employees.
+
+New components: WorkflowTemplatePicker,RoleBindingPanel,WorkflowPreview,RoleTimeline,HandoffPanel,ReviewFindings,AggregateReport,ProvenanceTable. Text labels explain responsibilities and model/provider separately. Role avatars are decorative; never imply human staff. No fabricated live “typing” for an inactive/pending role. Only the running stage has active indicator.
+
+Template picker gives a concise goal-oriented label and draft/execution limits. Binding rows show role, verified model, provider, Free status, capability availability and data-sharing scope. Selected roles<=4. Same-model review badge and shared task budget remain visible; unavailable required model disables Create with explanation. No advertised model “best” ranking without evidence.
+
+RoleTimeline is vertical on all sizes: responsibility, pending/running/completed/failed/unknown state, output version, actual model, elapsed/attempt count and expandable handoff/evidence. On narrow screens provenance becomes labeled cards; no horizontally overflowing13-role board. Respect existing coalesced announcements and no focus reset on poll.
+
+HandoffPanel shows source stage/output hash/version, bounded summary and referenced evidence, not hidden chain-of-thought. ReviewFindings groups blocking/warning/info with target/evidence and resolved/unresolved state. A missing/unknown check is warning/error text plus icon; “Approve anyway” cannot bypass verification. Remediation displays pass1 only, never unbounded review cycles. Existing explicit permission ApprovalCard remains a different control from a model's review verdict.
+
+AggregateReport leads with verified outcome, then actual outputs, stage provenance, findings/remediation and limitations. Each described action marked Executed, Draft only or Not verified. Copy/export preserves those labels. Same-model/different-model distinction is present in UI and downloaded report; neither labeled independent professional audit.
+
+Test keyboard role-binding selection, unavailable-provider state, long Bengali goal, budget pause between roles, stale handoff, unresolved review, cancel during review and mobile reopening. New components use existing theme/spacing/layout.taskMax tokens; no new palette or visual system.

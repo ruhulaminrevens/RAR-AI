@@ -65,12 +65,12 @@ Primary: Send, Continue, Save, Confirm import. Secondary: New chat, Copy, Refres
 
 ## Coverage
 
-R01 F01/F07; R02 F02/F03; R03 F02/F03; R04 F03/F04; R05 F03/F04; R06 F05; R07 F02/F06; R08 F02/F03/F06; R09 F03/F05; R10–R18 F08–F12 below. Every route maps to UI components and contracts in [TRD](04_TRD.md). Test IDs and atomic tasks are in [Plan](06_Plan.md).
+R01 F01/F07; R02 F02/F03; R03 F02/F03; R04 F03/F04; R05 F03/F04; R06 F05; R07 F02/F06; R08 F02/F03/F06; R09 F03/F05; R10–R18 F08–F12 below; R19–R24 F13–F15 in the Team extension. Every route maps to UI components and contracts in [TRD](04_TRD.md). Test IDs and atomic tasks are in [Plan](06_Plan.md).
 
 
 ## Agent navigation and screens
 
-Top-level mode switch: Chat | Agent, with Devices and Settings in navigation. Switching mode never cancels a task. Agent commands do not run from ordinary Chat messages; explicit “Create task from this” copies text into task preview, not automatic execution.
+Top-level mode switch: Chat | Agent | Team, with Devices and Settings in navigation. Switching mode never cancels a task. Agent/Team commands do not run from ordinary Chat messages; explicit “Create task from this” copies text into task preview, not automatic execution.
 
 | Route / flow | Access / entry | Components / actions | Validation and API | Success / failure / next |
 |---|---|---|---|---|
@@ -132,3 +132,36 @@ Task export includes plan, receipts, structured report and relative artifact ref
 
 
 Settings provider extension (F05/R16): read-only ProviderStatusPanel uses authenticated GET /models and /usage, grouping results by provider_id and mode eligibility; credentials/activation remain operator secret configuration. Agent task preview shows allowed provider set and data categories from current device policy before submit. Changing these outside the current task scope requires a new task. Human-input text alone cannot grant new capabilities. Task reports/metadata may be deleted only after terminal state; Chat backup restore never restores runnable tasks.
+
+
+## Team Workflow screens and journeys (F13–F15)
+
+Team uses the existing task identity/state machine and device authorization. It does not create hidden sub-tasks or separate executor credentials.
+
+| Route / flow | Access/entry | Components/actions | Validation/API | Success/failure/next |
+|---|---|---|---|---|
+| /team — F13 (R19,R20,R23) | Owner; templates/role bindings loaded | WorkflowTemplatePicker,RoleBindingPanel,TaskComposer,BudgetSummary; Preview,Create | GET /workflows/templates and /models; POST /tasks with workflow_type=team,workflow_spec; selected roles<=4 and budgets feasible | /team/tasks/:id; missing model/capability -> disabled Create and concrete remedy; no silent downgrade |
+| /team/tasks/:id — F14 (R19–R24) | Owner; same owned task with team snapshot | RoleTimeline,HandoffPanel,ReviewFindings,existing task controls; Cancel,Respond,Resume,View report | GET task/events; same cancel/input/resume; role stages persisted through device workflow protocol | Stage advances only after validated predecessor; stale review shows Needs review; quota -> paused_budget |
+| /team/tasks/:id/report — F15 (R22,R24) | Owner; report or pending shell | AggregateReport,ProvenanceTable,EvidenceList,Copy/Download | same task report/export endpoints; report links role/stage/output versions | Completed only after mandatory checks/review; partial/unknown visible; no fake role independence |
+
+Device/workspace required for initial Team execution; controller-only cloud/team jobs are future. Team catalogue can be read before device pairing but Create requires eligible executor. /agent tasks list and global activity badge include Team tasks with a Team badge. Opening a team task under /agent/tasks/:id redirects to /team/tasks/:id based on persisted type; single-agent route for single tasks stays unchanged. Task pagination exposes optional workflow_type filter. Chat “Create task from this” offers Agent or Team preview, never immediately starts actions.
+
+### F13 preview and binding
+
+Owner enters one bounded goal, chooses template/specialist Worker, paired device/workspace and provider/model binding for each role. Default four roles: Planner,Worker,Reviewer,Reporter. Same model may fill all roles; UI labels this “same-model review”, not independent review. Role binding list comes from verified model capabilities and approved provider/data scopes. Simple goals should use Agent mode; Team adds review/handoff overhead without promising better outcomes.
+
+Preview shows ordered roles, required output schema, shared8call/12tool/15minute ceiling, expected minimum model calls and optional one repair loop allowance. At creation exact template/version and binding snapshot persist. No numeric provider quota prediction as guarantee. Template/model invalid -> block rather than replace model silently. Owner changing bindings before task starts requires new preview/creation; started snapshot immutable. New provider access requires scope review/new task, same as Agent.
+
+### F14 stage state machine
+
+Stage states: pending -> running -> completed/failed/unknown; pending may become skipped only if optional. Stage is not completed because model says “done”: output schema, predecessor hashes and required tool receipts must validate. The coordinator calls Planner, Worker, Reviewer and Reporter serially under existing task lease/model lock; no parallel role execution in v1. Stage types coordination vs tool-performing explicit; only Worker may request existing Agent tool steps. Planner/Reviewer/Reporter cannot execute tools, grant permissions or issue new jobs.
+
+Planner emits bounded deliverable/verification plan, no permissions. Worker consumes plan and permitted evidence, produces artifact/report draft. Reviewer receives frozen Worker output hash plus evidence, creates typed verdict/findings. Blocking finding -> one Worker remediation pass with new output version, then one review of that exact version if budget allows. No endless discussion; if remaining budget insufficient task enters paused_budget. Owner may provide clarification/cancel, not force failed evidence to success. Reporter compiles deterministic aggregate with optional model polish within budget. Report generation failure uses deterministic fallback.
+
+A reviewer model that lacks access/knowledge returns unknown/request_input rather than fabricated approval. Changing role output invalidates dependent handoffs/review; already completed side effects are reconciled, not rerun. Stage failure changes task to failed or needs_input according to retry safety; unknown side effect always needs_input. Existing Stop/Cancel/revoke interrupts before next stage/model/tool; in-flight model may complete but cannot cause an unpermitted action. Role draft text never counts as execution.
+
+### F15 report and coverage
+
+Aggregate report lists role responsibility, actual provider/model, call IDs, consumed input/output hashes, artifacts/checks, review findings/remediation, executed vs draft-only actions and quota/time estimates. Findings include evidence references and unresolved counts. “All roles agreed” does not replace checks or imply independent audit. Data from unrelated chats/workflows never copied into handoff automatically. Only owner's selected goal/scope, bounded predecessor summary and explicit evidence are shared. Private output import cannot start roles or approve actions.
+
+R19 F13/F14; R20 F13; R21 F14; R22 F14/F15; R23 F13/F14; R24 F14/F15. Privacy/authorization/accessibility/error flows remain inherited from Agent. Role output and findings are untrusted content rendered with the same safe Markdown rules.

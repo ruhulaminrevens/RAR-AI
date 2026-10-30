@@ -320,3 +320,91 @@ Migration order extends original001–004:005 turns.provider_id + provider-scope
 
 
 Additional durable recovery fields: tasks.last_claim_id TEXT nullable defaultNULL, UUID unique when present, for idempotent claim replay; tasks.active_interval_started_at INTEGER nullable defaultNULL, nonnegative when running, for server-side active_ms accounting on renew/pause/finalize; task_reports is the durable snapshot for final outcomes. These fields are part of migration007, not undocumented later additions. Model request namespace collisions are explicitly rejected by the reservation service. Pairing's manifest_hash is rechecked against the first authenticated manifest before enabling tools; an exchange with changed identity/manifest is rejected. Each device policy/pairing approval requires the owner_id associated with the singleton verified identity.
+
+
+## Team Workflow schema extension (revision3)
+
+Requirements R19–R24 add role stages and review findings on existing owned tasks. No new user/credential/executor-per-role. Same D1-managed SQLite verification gate applies. Role catalog/templates are immutable versioned repository configuration served by Worker; task snapshot persists exact version/bindings, so no mutable global prompt table needed. No additional runtime/database engine.
+
+### tasks additions (migration010)
+
+| Column | Type/default | Constraints / purpose |
+|---|---|---|
+| workflow_type | TEXT default 'single' | CHECK IN('single','team'); immutable after create |
+| workflow_template_id | TEXT nullable NULL | required for team,1..120; NULL for single |
+| workflow_template_version | INTEGER nullable NULL | required for team,>=1; NULL for single |
+| workflow_snapshot_json | TEXT nullable NULL | required for team,valid JSON<=16KiB; template hash/schema versions,bindings/specialist,shared scope,default stage order; NULL single |
+| remediation_count | INTEGER default0 | CHECK IN(0,1); only guarded coordinator transition increments |
+
+Index(owner_id,workflow_type,created_at DESC,id DESC) supports mode-filtered cursor list. Existing one occupied task/owner rule includes Team. All task budgets/retention apply across modes. One task command request_hash includes full normalized workflow snapshot request. Upgrading/importing old Chat/tasks never promotes type to team automatically. Existing tasks.provider_id/model_id designate default/Planner binding; exact per-stage model must match snapshot and stage record.
+
+### task_role_stages (migration011)
+
+| Column | Type/default | Constraints / purpose |
+|---|---|---|
+| id | TEXT supplied | PK UUID; UNIQUE(task_id,id) |
+| task_id | TEXT supplied | FK tasks CASCADE/RESTRICT; must be team |
+| ordinal | INTEGER supplied |1..6; UNIQUE(task_id,ordinal) |
+| stage_kind | TEXT supplied | CHECK IN('planner','worker','reviewer','reporter') |
+| specialist_role | TEXT nullable NULL | one of13catalog keys only for worker, otherwise NULL |
+| pass_index | INTEGER default1 | CHECK IN(1,2);2only worker/reviewer; UNIQUE(task_id,stage_kind,pass_index) |
+| provider_id | TEXT supplied | openrouter/gemini/groq; snapshot-bound |
+| requested_model | TEXT supplied |1..200; verified mode/capability/grant |
+| actual_model | TEXT nullable NULL |<=200if reported, informational only |
+| status | TEXT default 'pending' | pending/running/completed/failed/unknown/skipped; mandatory stages never skipped to satisfy release |
+| input_refs_json | TEXT supplied | valid JSON<=8KiB; task-source/evidence/predecessor hashes, no unrelated context |
+| input_hash | TEXT nullable NULL | length64once started; immutable start context |
+| output_json | TEXT nullable NULL | valid JSON<=32KiB; normalized declared schema, not hidden reasoning |
+| output_hash | TEXT nullable NULL | length64iff output present, canonical SHA-256; immutable for completed instance |
+| verdict | TEXT nullable NULL | pass/changes_requested/unknown only reviewer, otherwiseNULL |
+| reviewed_stage_id | TEXT nullable NULL | composite FK(task_id,reviewed_stage_id)->task_role_stages(task_id,id) RESTRICT/RESTRICT; reviewer targets worker |
+| reviewed_output_hash | TEXT nullable NULL | length64 iff reviewer; matches current worker version |
+| error_code | TEXT nullable NULL |safe code only |
+| revision | INTEGER default0 | >=0, CAS transitions |
+| created_at | INTEGER supplied | >=0 |
+| started_at / finished_at | INTEGER nullable NULL | terminal requires finished_at>=started_at; pending timestamps NULL |
+
+Index(task_id,status,ordinal) supports next-stage/reconciliation; unique ordinal supports ordered timeline. No native RLS; repository joins task->owner/device for every read/write. Self-FK RESTRICT with CASCADE task cleanup requires ordered deletion: remove workflow findings, null same-task reviewer self-links in bounded transactional cleanup, then cascade task deletion; verify D1 foreign-key behavior in migration tests. Cross-task reviewer references rejected by composite FK. Missing/untrusted actual_model remainsNULL, never fabricated from role label.
+
+Linear stage order with one repair: Planner ordinal1,Worker1ordinal2,Reviewer1ordinal3,Reporter ordinal6reserved until review satisfied; optional Worker2ordinal4 and Reviewer2ordinal5 appended if remediation_count transitions0->1. Reporter does not run just because ordinal4/5 don't exist; coordinator checks review gate on current Worker output. Skipped optional placeholders do not satisfy mandatory gates. max6instances,4role identities. Stage kind/pass template validated by backend beyond SQL checks.
+
+### workflow_findings (migration012)
+
+| Column | Type/default | Constraints |
+|---|---|---|
+| id | TEXT supplied | PK UUID; findings<=20/task |
+| task_id | TEXT supplied | FK tasks CASCADE/RESTRICT |
+| reviewer_stage_id | TEXT supplied | composite FK(task_id,reviewer_stage_id)->task_role_stages(task_id,id) CASCADE/RESTRICT |
+| finding_key | TEXT supplied |1..80; UNIQUE(reviewer_stage_id,finding_key) |
+| severity | TEXT supplied | blocking/warning/info |
+| description | TEXT supplied |1..2000 |
+| requested_change | TEXT supplied |0..2000 |
+| evidence_refs_json | TEXT supplied |valid JSON<=4KiB; total normalized finding<=8KiB |
+| reviewed_output_hash | TEXT supplied |length64 |
+| status | TEXT default 'open' | open/resolved; no owner “force pass” state |
+| resolution_refs_json | TEXT nullable NULL |valid JSON<=4KiB; required when resolved |
+| resolved_by_stage_id | TEXT nullable NULL | composite FK(task_id,resolved_by_stage_id)->task_role_stages(task_id,id) RESTRICT/RESTRICT; rereviewer pass2 only |
+| created_at | INTEGER supplied |>=0 |
+| resolved_at | INTEGER nullable NULL |>=created_at iff resolved |
+
+Index(task_id,severity,status) serves blocking-gate checks; unique reviewer/key gives idempotent finding insertion. Only validated rereviewer results tied to corrected Worker output/check evidence resolve findings, never arbitrary model/owner direct CRUD. Warning/info may remain open if report discloses them; all open blocking findings prevent completed. Unverified absence of findings cannot be treated as pass. Repeated same review output returns same records; changed body under same completed stage409.
+
+### Existing entity extensions
+
+- task_model_calls.stage_id TEXT nullable defaultNULL, composite FK(task_id,stage_id)->task_role_stages(task_id,id) RESTRICT/RESTRICT; required for Team calls, NULL for single. Index(stage_id,created_at) for bounded role call accounting. Server verifies provider/model/stage against task snapshot.
+- task_steps.role_stage_id TEXT nullable defaultNULL, composite FK(task_id,role_stage_id)->task_role_stages(task_id,id) RESTRICT/RESTRICT; Team steps require running Worker stage, NULL for single. Index(role_stage_id,ordinal) supports provenance. Existing task_steps.plan_revision remains tool-plan revision; do not confuse with role output version/pass_index.
+- task_reports.report_json retains schema_version1 with optional workflow section required for Team. Scalar outcome still deterministic, aggregate256KiB cap unchanged; no per-role budget expansion.
+- task_events.kind registry adds workflow.stage_started/stage_completed/review_blocked/remediation_started/stale_handoff. Existing seq500cap/snapshot behavior stays; role stages/findings included in snapshot.
+- Device/local journal remains task/step/attempt keyed. Role stage IDs do not issue new execution identities; original fence,permit,action_hash and checks still required. Local journal includes optional role_stage_id TEXT for evidence reference, no model secret or reasoning.
+
+### Transaction and review invariants
+
+Task creation atomically persists Team snapshot and four default stages with reserved ordinals1/2/3/6. Stage start CAS requires current fence,correct predecessor hashes,role and remaining budget; duplicate same input_hash retrieves state. Provider dispatch requires running stage and call limits, counts toward same task/provider budgets. Stage complete validates output schema/call refs/evidence ownership, computes canonical hash server-side, inserts review findings and updates event/task/stage versions in one conditional batch. Role output alone never finalizes a tool step.
+
+Remediation CAS increments count once and inserts Worker2/Reviewer2, not a second workflow/task. Changed worker output invalidates previous review and dependent prepared Reporter input. Immutable completed outputs retained; corrected pass2 references prior Worker pass and selected findings. Reviewer2 pass must refer to Worker2 exact hash and resolution evidence; initial blocking findings resolved only through validated linked findings. No third pass. Reporter uses latest valid reviewed output and findings snapshot; finalization checks it again atomically, so stale “pass” cannot race a mutation into task.completed.
+
+Deletes: remove references in dependency order (reports/findings/model-call and tool-step stage links) before role-stage deletion/task cascade; do not disable foreign keys. Exact cleanup batching validated before release. Backup/restore follows Agent credential invalidation; in-progress role stages become unknown, final verified outputs retained, no automatic review/model/tool replay. Task report export has no runnable template/permission import. Schema migrations010–012 planning only; no migrations were generated in this request.
+
+### Team permissions
+
+Human owner can select validated template/bindings at creation, inspect handoffs/findings/reports and use existing cancel/input/resume. Snapshot, reviewer verdict/check outcome and finding resolution are not direct owner-editable endpoints. Assigned device token may start/complete only current task stages under fence; non-Worker stage cannot authorize tools. Other-device/anonymous has no stage/report access. Backend finalization service alone derives outcome. Role prompts are never principals and cannot grant permission.

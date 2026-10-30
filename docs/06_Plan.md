@@ -324,7 +324,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 Reviewed proposed baseline for requirement-flow-component-contract-entity-task-test links. All Chat requirements mapped above; the Agent matrix below maps R10–R18. No application source, migrations, dependencies, model requests or deployments were created. Exact package versions, real Access topology/eligibility, D1 import transaction limits, and provider contract behavior remain openly gated in T00. Documents are suitable for architecture review; implementation readiness is conditional on those checks and separate authorization. No production-readiness claim is made.
 
-Local documentation checks performed for this baseline: file presence, nonempty documents, relative Markdown links, all R01–R18 coverage and dependency references/order. These structural checks do not substitute for runtime, security, UI or provider testing. GitHub publication evidence belongs in the completion report, not invented task completion states.
+Local documentation checks performed for this baseline: file presence, nonempty documents, relative Markdown links, all R01–R24 coverage and dependency references/order. These structural checks do not substitute for runtime, security, UI or provider testing. GitHub publication evidence belongs in the completion report, not invented task completion states.
 
 ## Change log
 
@@ -615,10 +615,184 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 ## Revision2 review and remaining gates
 
-All18 requirements map to story, flow, component, API/service, storage, tasks and tests across the two matrices. All53 tasks remain TODO. Shared dependencies keep all referenced prerequisites earlier than their dependents; optional Chat releaseT27 is not a hidden blocker for Agent work. Proposed native Android execution and authenticated service connectors are Milestone C, not promised by Windows tools.
+The revision2 baseline maps R01–R18 across Chat/Agent matrices; revision3 adds R19–R24 in the Team matrix below. All67 tasks remain TODO. Shared dependencies keep all referenced prerequisites earlier than their dependents; optional Chat releaseT27 is not a hidden blocker for Agent work. Proposed native Android execution and authenticated service connectors are Milestone C, not promised by Windows tools.
 
 Uploaded report revision(1) adds model-by-task recommendations. Treat these as candidate categories (fast general, reasoning/planning, coding, vision), not benchmark proof or API entitlement. Vision/RAG/paid suggestions remain out of MVP. Verify exact provider/model/capability/account constraints before registry enablement; free quotas do not imply unlimited Agent calls.
 
 Unverified: exact dependency pins, Access/free hostname eligibility, D1 batch/capacity, owner scope settings, Windows filesystem confinement/credential store/local SQLite, browser egress isolation, optional recipe sandbox and provider account/free mode. These are explicit T00/T28–T37 gates. Documentation structure/links/IDs can pass while runtime remains untested; do not conflate them.
 
 2026-10-30: Revision2 updates Chat-only planning to Chat + Personal Agent at owner's request. No application code, dependencies, migrations, model calls, deployed services or local agent installation created in this revision.
+
+
+## Milestone B extension — Team Workflow (revision3)
+
+Owner authorized Team Workflow planning and main-branch update2026-10-30. This adds no authorization to implement/deploy or execute actual project agents. Tasks T53–T66 extend T00–T52; all TODO. Reports(2)/(4) are role/lifecycle references; their model assignments are not verified capabilities or fixed required vendors. Sequential role stages use existing one-task/one-model-call constraints, typed tools and data grants. No need to run real subagents during this planning task.
+
+### Team Phase 0
+
+#### T53 — Review Team contracts, templates and shared-budget feasibility
+
+- Phase / priority / status: 0 / P0-Team / TODO
+- Dependencies: T51
+- PRD: R19,R20,R21,R22,R23,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Freeze versioned four-role default,13specialist catalogue,19lifecycle deliverable boundaries and8call cap; confirm mode distinction and no new tools.
+- Verification: Manual cross-document/schema/API review
+- Definition of Done: Model capabilities/unverified bindings explicit; supported draft/execution outcomes agreed; implementation authorized separately.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+### Team Phase 1
+
+#### T54 — Implement workflow schema and repository invariants
+
+- Phase / priority / status: 1 / P0-Team / TODO
+- Dependencies: T53,T29
+- PRD: R19,R21,R22,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Migration010–012,task snapshots,role stages,findings,model/step stage links and ordered deletion.
+- Verification: npm run test:integration -- workflow-schema
+- Definition of Done: Ownership/composite FK/CAS/delete/restore and max6stage/20finding limits verified on D1 binding.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+### Team Phase 2
+
+#### T55 — Implement versioned role/template catalogue and bindings
+
+- Phase / priority / status: 2 / P0-Team / TODO
+- Dependencies: T53,T32
+- PRD: R19,R20,R23; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Read-only templates endpoint,strict request validation,free/capability/data scope and immutable provider/model snapshot.
+- Verification: npm run test:unit -- workflow-bindings
+- Definition of Done: Unavailable models block create; no paid/silent rebind; same-model review labeled; role<=4.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T56 — Implement sequential role coordinator
+
+- Phase / priority / status: 2 / P0-Team / TODO
+- Dependencies: T54,T55,T38
+- PRD: R19,R20,R23; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: One task lease,ordered Planner/Worker/Reviewer/Reporter,shared8call/12tool/15minute budget and no child job fan-out.
+- Verification: npm run test:integration -- workflow-coordinator
+- Definition of Done: No parallel role dispatch,new privileges or budget reset; deterministic Reporter can run without AI call.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T57 — Implement provenance handoffs and stage recovery
+
+- Phase / priority / status: 2 / P0-Team / TODO
+- Dependencies: T56,T39
+- PRD: R21,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Canonical input/output hashes,bounded source refs,stage-start/complete idempotency and stale handoff rejection.
+- Verification: npm run test:integration -- workflow-handoff
+- Definition of Done: Unrelated context excluded; altered output invalidates review; crash recovery never replays unsafe step/model.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T58 — Implement review gate,findings and one remediation pass
+
+- Phase / priority / status: 2 / P0-Team / TODO
+- Dependencies: T57
+- PRD: R22,R23; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Typed review verdict,blocking findings,evidence resolution,Worker2/Reviewer2 once only and final exact-hash gate.
+- Verification: npm run test:integration -- workflow-review
+- Definition of Done: AI pass without checks insufficient; stale/unknown/unresolved blocking finding prevents completed; no third pass.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T59 — Implement aggregate report and workflow snapshot export
+
+- Phase / priority / status: 2 / P0-Team / TODO
+- Dependencies: T58,T40
+- PRD: R22,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Role/model/call/output provenance,actual executed vs draft outcomes,review limitations and deterministic fallback.
+- Verification: npm run test:integration -- workflow-report
+- Definition of Done: Outcome derives from receipts/gates; report excludes secrets/hidden reasoning; export cannot run workflow.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+### Team Phase 3
+
+#### T60 — Implement Team mode composer,template preview and bindings UI
+
+- Phase / priority / status: 3 / P0-Team / TODO
+- Dependencies: T55,T59,T41
+- PRD: R19,R20,R23; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Chat|Agent|Team,workflow templates,specialist selection,shared budget preview and clear unsupported-deliverable labels.
+- Verification: npm run test:e2e -- team-create
+- Definition of Done: Chat Send remains nonexecuting; invalid model/scope blocks create; target device required; no13-role board/fan-out.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T61 — Implement role timeline,handoffs,findings and report UI
+
+- Phase / priority / status: 3 / P0-Team / TODO
+- Dependencies: T60,T43
+- PRD: R21,R22,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Sequential real stage states,provenance evidence,same-model labels,remediation and cancel/input/resume.
+- Verification: npm run test:e2e -- team-progress
+- Definition of Done: No fake simultaneous roles,independent audit claim or force-pass UI; polling/focus behavior inherited.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+### Team Phase 4
+
+#### T62 — Run Team security and integrity regression
+
+- Phase / priority / status: 4 / P0-Team / TODO
+- Dependencies: T61
+- PRD: R19,R20,R21,R22,R23,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Cross-role prompt injection,policy escalation,role/provider tampering,stale review,receipt mismatch and context isolation tests.
+- Verification: npm run test:unit; npm run test:integration -- workflow-security
+- Definition of Done: Non-Worker cannot call tool authorize; all unsafe delegation/data-scope changes rejected.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T63 — Verify Team crash,cancel,quota and repair boundaries
+
+- Phase / priority / status: 4 / P0-Team / TODO
+- Dependencies: T62
+- PRD: R21,R22,R23,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Crash each stage/call/receipt boundary,cancel during review,provider exhausted and one-repair enforcement.
+- Verification: npm run test:integration -- workflow-resilience
+- Definition of Done: No budget reset/unsafe replay,at most6stage instances,final report honest after partial failure.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T64 — Run real-device Team acceptance and accessibility
+
+- Phase / priority / status: 4 / P0-Team / TODO
+- Dependencies: T63,T46,T47
+- PRD: R19,R20,R21,R22,R23,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Android controller+Windows task through roles on approved text fixture;Bengali,mobile keyboard,report/download checks.
+- Verification: Manual real-device role workflow; npm run test:a11y; npm run test:e2e -- team
+- Definition of Done: Artifact hashes and stage provenance match actual outputs; explicit not-executed tests not presented as passed.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+### Team Phase 5
+
+#### T65 — Verify Team backup/rollback and release acceptance
+
+- Phase / priority / status: 5 / P0-Team / TODO
+- Dependencies: T64,T49,T50
+- PRD: R19,R22,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Restore stage/findings snapshot,mark active unknown,immutable template versions and updated operator runbook.
+- Verification: Manual staging restore/rollback; full quality-gate suite
+- Definition of Done: Restored workflow never auto-runs; all R01–R24 acceptance evidence reviewed; no unverified production-ready claim.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+#### T66 — Release Team extension only after explicit authorization
+
+- Phase / priority / status: 5 / P0-Team / TODO
+- Dependencies: T65
+- PRD: R19,R24; specifications: 01_PRD.md revision3,02_AppFlow.md F13–F15,03_UI_Spec.md Team extension,04_TRD.md ADR07,05_Schema.md revision3.
+- Expected outcome: Authorized protected deployment/companion update with version handshake and post-release task smoke.
+- Verification: Manual deploy/install authorization record and smoke
+- Definition of Done: Healthy supported workflow or rollback/BLOCKED; planning upload never counts as release evidence.
+- Evidence / blockers: Not executed; architecture/documentation only.
+
+## Team traceability matrix
+
+| Requirement | Flow | UI | API/service | Data | Tasks | Required verification |
+|---|---|---|---|---|---|---|
+| R19 | F13/F14 | TemplatePicker,WorkflowPreview | templates,tasks,coordinator | tasks.workflow_snapshot,task_role_stages | T53–T56,T60 | Four-role selection,no hidden jobs/privilege escalation |
+| R20 | F13 | RoleBindingPanel | model registry,binding validation | workflow_snapshot,role bindings,task_model_calls | T55,T56,T60,T62 | Free/capability/data checks,no hard-coded best-model or silent rebind |
+| R21 | F14 | HandoffPanel,RoleTimeline | stage start/complete,recovery | task_role_stages input/output hashes,task_events | T54,T57,T63 | Provenance,context isolation,stale output and crash checkpoints |
+| R22 | F14/F15 | ReviewFindings,AggregateReport | review/remediation,finalize | workflow_findings,role stages,task_reports | T58,T59,T62–T65 | Exact-hash pass,mandatory checks,one repair,no force success |
+| R23 | F13/F14 | BudgetSummary,RoleTimeline | shared broker/quota/task coordinator | task_model_calls,usage_buckets,task counters | T55,T56,T58,T63 |8calls/12tools/15min across all roles,at most6stages,no paid fallback |
+| R24 | F14/F15 | RoleTimeline,ProvenanceTable,AggregateReport | task/events/report/export/cancel | stages,findings,events,reports,local journal | T57,T59,T61,T63–T66 | Accurate stage/model/action evidence,no false independent audit/report delivery |
+
+## Revision3 documentation quality gate
+
+All24requirements map to user story/acceptance,flow,component,API,storage,implementation tasks and test intent. All67tasks TODO. No new external agent framework or new provider entitlement is assumed. All original free/account/hostname/package/filesystem/OS credential/browser sandbox gates remain. Additional Team gates are catalogue/binding capability verification and crash-safe handoff/review finalization. Documentation-only structural checks do not execute any model/tool/device workflow or prove runtime readiness.
+
+2026-10-30: Revision3 adds Chat + Personal Agent + Team Workflow planning,13role catalogue,19lifecycle mapping,sequential bounded handoff/review/report,one remediation loop and task-shared budgets. User authorized main-branch update. Application implementation,dependency installation,database migration,real role execution and deployment remain unstarted.
