@@ -1,105 +1,147 @@
-# RAR-AI — Chat + Personal Agent + Team Workflow
+<div align="center">
 
-One personal workspace for Bengali/English AI chat, supported computer tasks and role-based team workflows, controlled from phone, laptop or PC.
+# 🤖 RAR-AI
 
-**Status: implementation in progress (foundation tasks T00–T04 done on 2026-10-30). Not deployed and not production-ready.**
+### আপনার নিজের Personal AI — Chat · Personal Agent · Team Workflow
 
-## What is planned
+Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
-| Mode | Intended behavior |
+![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
+![Progress](https://img.shields.io/badge/tasks-5%20of%2075%20done-2ea043)
+![Policy](https://img.shields.io/badge/AI%20models-free%20only-8250df)
+![Deploy](https://img.shields.io/badge/deploy-not%20yet-lightgrey)
+
+</div>
+
+> [!IMPORTANT]
+> **বর্তমান অবস্থা (৩০ অক্টোবর ২০২৬):** Foundation task **T00–T04 সম্পন্ন**, GitHub CI সবুজ ✅।
+> App এখনো **deploy করা হয়নি** এবং **production-ready নয়**। পরের ধাপ (T05) owner-এর Cloudflare account-এর জন্য অপেক্ষায়।
+
+---
+
+## ✨ RAR-AI কী?
+
+RAR-AI একজন মাত্র owner-এর জন্য একটি private AI workspace। এখানে তিনটি আলাদা mode আছে:
+
+| Mode | কী করবে |
 |---|---|
-| Chat | Free-model conversation, streamed replies, synchronized history, settings and JSON backup. Chat messages never silently operate devices. |
-| Personal Agent | Give a command, select a paired device/workspace, perform supported actions, verify results and receive a durable progress timeline plus final report. |
-| Team Workflow | Select a goal/template; Planner, specialist Worker, Reviewer and Reporter hand off bounded work and return one evidence-backed report. Roles and models are configurable separately. |
+| 💬 **Chat** | Free AI model দিয়ে বাংলা/English কথোপকথন, streaming reply, সব device-এ একই history, settings ও JSON backup। Chat message কখনো নিজে থেকে কোনো device চালাবে না। |
+| 🧑‍💻 **Personal Agent** | Command দিন → paired PC/workspace বেছে নিন → AI অনুমোদিত কাজ করবে → ফলাফল যাচাই করবে → timeline ও final report দেবে। |
+| 👥 **Team Workflow** | একটি goal দিন; **Planner → Worker → Reviewer → Reporter** ধাপে ধাপে কাজ ভাগ করে একটি প্রমাণভিত্তিক report দেবে। |
 
-Initial Agent tools: approved text-file listing/reading, create-new Markdown/text reports and research on approved public web domains. An optional project test-recipe tool requires independently verified execution isolation; otherwise it stays disabled. No promise to perform every command or control every app.
+**শুরুতে Agent যা পারবে:** অনুমোদিত folder-এর text file দেখা/পড়া, নতুন Markdown/text report তৈরি করা, এবং অনুমোদিত public website থেকে research।
 
-Routine work within standing permissions proceeds without repeated prompts. New ambiguous access/action needs concrete owner input. Unrestricted shell, existing-file overwrite/deletion, payments, external posting/messaging, credentials, personal browser profiles and unreviewed tools are outside initial execution scope.
+**যা পারবে না (ইচ্ছাকৃতভাবে):** unrestricted shell, existing file overwrite/delete, payment, email/message পাঠানো, password/credential পড়া, personal browser profile ব্যবহার। "সব app-এ সব কাজ করবে" — এমন কোনো দাবি করা হয় না।
 
-## Devices and delivery milestones
+---
+
+## 📱 Device ও Milestone
 
 | Milestone | Scope |
 |---|---|
-| A — Chat | Installable PWA on Windows Chrome/Edge and Android Chrome; one private owner. |
-| B — Personal Agent | Windows companion on each executor; phone/laptop/PC PWA can create/monitor tasks, cancel, provide input and view reports. |
-| B extension — Team Workflow | Sequential role stages on the same companion/task; shared free-model/tool/time budget, typed handoffs and review gate. |
-| C — Future gated expansion | Native Android execution, selected authenticated connectors and notifications; requires a separate capability/permission design and authorization. |
+| **A — Chat** | Windows Chrome/Edge ও Android Chrome-এ install করা যায় এমন PWA; একজন private owner। |
+| **B — Personal Agent** | প্রতিটি PC/laptop-এ Windows companion; phone/laptop/PC থেকে task দেওয়া, দেখা, cancel করা ও report পড়া। |
+| **B extension — Team Workflow** | একই companion-এ ধাপে ধাপে role stage; free-model/tool/time budget সবাই মিলে ভাগ করে। |
+| **C — ভবিষ্যৎ** | Native Android execution, নির্দিষ্ট connector ও notification — আলাদা design ও অনুমতির পর। |
 
-Phone can command a paired computer only when the companion is running and connected. Offline devices show waiting status. Closing the phone browser does not cancel work already running on the companion; reopen to see updates. No remote wake/unlock, guaranteed background notification or unrestricted Android control is promised.
+> [!NOTE]
+> Phone থেকে PC চালানো যাবে **শুধু তখনই** যখন PC-তে companion চালু ও connected থাকবে। PC বন্ধ থাকলে task "waiting" দেখাবে — কখনো ভুয়া "completed" দেখাবে না। Remote wake/unlock বা নিশ্চিত background notification-এর প্রতিশ্রুতি নেই।
 
-## Architecture decisions
+---
 
-- React + TypeScript + Vite PWA controller; Cloudflare Worker/D1/Access for coordination, storage and human identity.
-- Revocable paired Windows companion, outbound HTTPS, typed local tools, local permission ceiling and crash-recovery journal.
-- Separate Chat model-call state and task execution state; bounded model/tool attempts, fenced leases and idempotent receipts.
-- Server-side provider keys. OpenRouter baseline; optional direct Gemini/Groq only after official free-account/model/capability verification.
-- Free-only policy with no automatic paid fallback. Quotas and account/hosting eligibility apply; an Agent task can consume multiple calls.
-- Completion reports derive from recorded checks/evidence; unknown/failed actions cannot be relabeled successful by generated prose.
-- Team has14responsibility templates mapped to19project-lifecycle phases,selecting<=4roles per task. It does not run every model/team at once or expand Agent tool permissions.
-- Default Team sequence is Planner -> Worker -> Reviewer -> Reporter,with at most one repair/rereview. Same-model review is labeled; no independent professional audit claim. All roles share8combined inference/research-call attempts,12tool attempts and15minutes active time.
+## ✅ এখন পর্যন্ত যা হয়েছে
 
-Exact dependency versions, no-cost hosting/auth eligibility, provider account configuration, Windows filesystem safety, secret storage, browser egress and optional recipe sandbox are explicit verification gates. The uploaded AI API reports inform candidate selection; their exact prices/trials/rankings are not adopted as verified facts or published attachments.
+| Task | কাজ | ফলাফল |
+|---|---|---|
+| **T00** | Version, D1, OpenRouter ও Cloudflare Access — official source থেকে যাচাই | ✅ [Gate register](docs/04_TRD.md#t00-verification-gate-register-2026-10-30-asiadhaka) |
+| **T01** | Runtime foundation — React 19 + Vite 8 PWA shell, একটি same-origin Cloudflare Worker | ✅ build ও `wrangler dev` probe পাস |
+| **T02** | Lint, Prettier, unit + integration test, secret scan, GitHub Actions CI | ✅ CI সবুজ (Node 26.13.0) |
+| **T03** | D1 database — migration 0001–0005, transaction ও lease primitive | ✅ ১৫টি schema test পাস |
+| **T04** | Login security — Cloudflare Access JWT যাচাই, owner provisioning | ✅ ১৩টি auth test পাস |
 
-## Architecture documents
+**মোট test:** unit 3/3 · integration 31/31 · GitHub CI-এর সব step সবুজ।
+বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
-1. [Product requirements and milestones](docs/01_PRD.md)
-2. [Chat, Agent, device and approval flows](docs/02_AppFlow.md)
-3. [UI and design system](docs/03_UI_Spec.md)
-4. [Technical architecture, provider policy and API contracts](docs/04_TRD.md)
-5. [Relational schema, local journal and authorization](docs/05_Schema.md)
-6. [75-task implementation roadmap and traceability](docs/06_Plan.md)
+### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
 
-Coding-agent instructions: [CLAUDE.md](CLAUDE.md), [.cursorrules](.cursorrules).
+- **TypeScript 6.0.3** নেওয়া হয়েছে — TS 7 এখনো typescript-eslint support করে না।
+- Cloudflare-এর পুরনো test package deprecated, তাই **`@cloudflare/vitest-plugin`** ব্যবহার করা হয়েছে।
+- **Cloudflare Zero Trust Free = $0** (৫০ user পর্যন্ত); আগস্ট ২০২৬ থেকে workers.dev-ও Access দিয়ে রক্ষা করা যায় — domain কিনতে হবে না বলে আশা করা যায়।
+- Static Assets-যুক্ত Worker-এ `ctx.access` আসে না — তাই নিজস্ব JWT check রাখার সিদ্ধান্তই সঠিক।
+- **D1 Free:** প্রতি query-তে সর্বোচ্চ ১০০ parameter, ৭ দিনের Time Travel backup; `sqlite_version()` নিষিদ্ধ।
+- **OpenRouter free model:** প্রতি মিনিটে ২০, প্রতিদিন ৫০ request — app-এর নিজস্ব limit ৪৫/দিন।
+
+---
+
+## ⏳ এখন যা আটকে আছে
+
+> [!WARNING]
+> **T00b / T05 — owner-এর Cloudflare account দরকার।** এগুলো ছাড়া পরের কোনো task শুরু করা যাবে না:
+>
+> 1. Cloudflare account-এ **Zero Trust Free** চালু করা
+> 2. workers.dev hostname-এর জন্য একটি **Access application** ও তার **AUD tag**
+> 3. Owner-এর Access login **`sub`**
+> 4. একটি **D1 database**
+>
+> এই মানগুলো private থাকবে — **কখনো GitHub-এ commit হবে না।**
+
+---
+
+## 🛡️ মূল নীতি (Architecture decisions)
+
+- **Free-only policy:** শুধু যাচাই করা free model; কোনো automatic paid fallback নেই। Free quota সীমিত এবং বদলাতে পারে।
+- **API key শুধু server-এ:** OpenRouter key Worker secret-এ থাকে; browser, export, log বা GitHub-এ কখনো না।
+- **সত্যিকারের report:** Final report তৈরি হয় রেকর্ড করা check ও প্রমাণ থেকে — AI-এর লেখা দাবি দিয়ে কোনো failed/unknown কাজকে "success" বানানো যায় না।
+- **একজন owner, কোনো public signup নেই:** Cloudflare Access + server-side JWT যাচাই।
+- **Team Workflow-এর সীমা:** সর্বোচ্চ ৪টি role, একবার মাত্র repair; পুরো task মিলিয়ে ৮টি model call, ১২টি tool attempt ও ১৫ মিনিট active time।
+- **Research & Intelligence:** source URL, retrieval time ও claim-to-source mapping-সহ research। Perplexity optional এবং যাচাই না হওয়া পর্যন্ত **disabled**।
+
+**Tech stack:** React + TypeScript + Vite (PWA) · Cloudflare Worker + D1 + Access · Windows companion (Node.js) · OpenRouter (baseline), Gemini/Groq optional।
+
+---
+
+## 🚀 Developer-দের জন্য
+
+```bash
+npm ci                                   # exact pinned dependency install
+npm run lint && npm run typecheck        # ESLint + Prettier + TypeScript
+npm run test:unit                        # Node unit test
+npm run test:integration                 # workerd + local D1 integration test
+npm run build                            # web build + worker dry-run bundle
+```
+
+Node version: **26.13.0** (`.nvmrc`)। CI কোনো credential বা AI quota ব্যবহার করে না।
 
 ```text
 RAR-AI/
-├── README.md, CLAUDE.md, .cursorrules
-├── package.json, wrangler.jsonc, vite.config.ts, tsconfig.*.json
-├── web/            # React PWA controller (shell placeholder until T15/T16)
+├── web/            # React PWA controller (UI আসবে T15/T16-এ)
 ├── worker/src/     # Cloudflare Worker: auth, errors, repositories
-├── shared/         # contracts and limits used by web + worker
+├── shared/         # web ও worker-এর common contract ও limit
 ├── migrations/     # D1 SQL 0001–0005
-├── tests/          # unit (Node) and integration (workerd + local D1)
+├── tests/          # unit (Node) ও integration (workerd + local D1)
 ├── scripts/        # secret scan, owner provisioning
-└── docs/
-    ├── 01_PRD.md
-    ├── 02_AppFlow.md
-    ├── 03_UI_Spec.md
-    ├── 04_TRD.md
-    ├── 05_Schema.md
-    └── 06_Plan.md
+└── docs/           # ছয়টি architecture document
 ```
 
-## Current status and next step
+---
 
-Done (with executed evidence in [06_Plan.md](docs/06_Plan.md)):
+## 📚 Architecture documents
 
-- **T00** verification gate — exact versions, D1/OpenRouter/Access facts recorded in [04_TRD.md](docs/04_TRD.md#t00-verification-gate-register-2026-10-30-asiadhaka).
-- **T01** foundation — React 19 + Vite 8 PWA shell placeholder, one same-origin Cloudflare Worker (Node 26.13.0 pinned).
-- **T02** tooling — ESLint, Prettier, Vitest unit + workerd integration tests, secret scan, mock-only GitHub Actions CI.
-- **T03** D1 schema — migrations 0001–0005 with transactional lease/batch primitives.
-- **T04** identity — Cloudflare Access JWT verification and operator-only owner provisioning.
+| # | Document | বিষয় |
+|---|---|---|
+| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R27) ও milestone |
+| 2 | [02_AppFlow.md](docs/02_AppFlow.md) | Chat, Agent, device ও approval flow |
+| 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
+| 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
+| 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ৭৫টি task-এর roadmap ও progress tracker |
 
-Blocked on the owner: **T00b/T05** need a Cloudflare account with Zero Trust Free (documented as $0 for up to 50 users), an Access application on the workers.dev hostname, its AUD tag, the owner's Access `sub` and a D1 database. These values stay private and are never committed. Everything after T05 waits on it.
+Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.cursorrules)
 
-```bash
-npm ci
-npm run lint && npm run typecheck
-npm run test:unit && npm run test:integration
-npm run build
-```
+---
 
-## Team Workflow scope
+<div align="center">
 
-Uploaded team/playbook reports inform the14role catalogue and19phase lifecycle mapping. Concrete model assignments remain capability/free-account verification decisions,not permanent “best model” claims. Simple goals can use Agent mode; Team adds structured planning/review and consumes shared quota. Default template uses3minimum model calls plus optional Reporter polish; it never promises unlimited free collaboration.
+**RAR-AI** — Ruhul Amin Revens · Private project · Not production-ready
 
-Engineering/DevOps/marketing/support/legal templates initially produce permitted drafts/reviews. Existing-code modification,live deployment,email sending,ad spending and screenshot/vision ingestion remain outside initial tools. Selecting a role does not enable those actions. Team preview and final report distinguish Executed,Draft only and Not verified.
-
-
-## Research & Intelligence (revision4)
-
-The14thspecialist role adds source-backed public research and claim checking within Agent or Team;no fourth top-level mode or extra role budget. Reports include source URLs,retrieval/publication dates when known,claim mappings,conflicting evidence,unverified conclusions and as-of timestamps. Provider-returned links are not marked opened without actual retrieval evidence;citations alone do not prove truth.
-
-Public-web research is default within existing approved-domain/tool limits. Perplexity is an optional disabled candidate:its current official API/account/free-only conditions could not be verified in this update. No paid fallback,consumer-subscription/API-credit assumption,API calls or activation are included. Core research does not require a Perplexity account.
-
-Planning now contains27requirements and75implementation tasks. Latest reference consolidates lifecycle to18phases;the existing detailed19phase mapping keeps production-issue analysis separate. All9planning files updated;implementation remains unstarted.
+</div>
