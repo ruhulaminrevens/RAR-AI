@@ -14,8 +14,8 @@ Phone, laptop বা PC থেকে command দিন — AI কাজ কর�
 </div>
 
 > [!IMPORTANT]
-> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T05 ও T00b সম্পন্ন**, GitHub CI সবুজ ✅।
-> প্রথম **staging deploy** হয়েছে; Windows ও Android দুটোতেই Cloudflare Access দিয়ে owner login সফল। পরের task: **T06**।
+> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T14 ও T00b সম্পন্ন**, GitHub CI সবুজ ✅।
+> Chat-এর পুরো **backend API** তৈরি ও test করা হয়েছে (mock AI provider দিয়ে)। Staging-এ login যাচাই হয়েছে; নতুন API staging-এ চালু করতে owner-কে আবার deploy করতে হবে। পরের task: **T15** (UI)।
 > App এখনো **production-ready নয়**; production deploy-এর জন্য আলাদা অনুমতি লাগবে।
 
 ---
@@ -61,8 +61,15 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T04** | Login security — Cloudflare Access JWT যাচাই, owner provisioning | ✅ ১৩টি auth test পাস |
 | **T00b** | Owner-এর Cloudflare account — Zero Trust Free ($0), Access application, D1 database | ✅ কোনো কিছু কেনা হয়নি |
 | **T05** | Staging deploy ও Access যাচাই — login, login ছাড়া redirect, logout, Android | ✅ আসল Cloudflare-এ পাস |
+| **T06** | `/me` ও settings — theme/ভাষা, revision দিয়ে conflict ঠেকানো | ✅ ২২টি test |
+| **T07–T08** | Conversation তৈরি, তালিকা, search, rename, delete | ✅ ৫৫টি test |
+| **T09** | শুধু free model — paid model ঢোকার পথ বন্ধ, ৫ মিনিটের cache | ✅ ১৭টি test |
+| **T10** | Turn reservation — একসাথে একটাই AI call, দিনে ৪৫ ও মিনিটে ১০ সীমা | ✅ ৩৬টি test |
+| **T11** | AI streaming adapter — timeout, error, ৩২,০০০ অক্ষরের সীমা, কোনো লুকানো retry নেই | ✅ ৩০টি test |
+| **T12** | Live উত্তর (SSE), Stop/cancel, status — ভুয়া "completed" কখনো নয় | ✅ ২১টি test |
+| **T13–T14** | JSON backup export/import — সব-বা-কিছুই-না, storage সীমা | ✅ ৩৬টি test |
 
-**মোট test:** unit 3/3 · integration 31/31 · GitHub CI-এর সব step সবুজ।
+**মোট test:** unit 76/76 · integration 192/192 · GitHub CI-এর সব step সবুজ। AI provider সব test-এ mock করা — কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -76,12 +83,15 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 
 ---
 
-## ⏳ পরের ধাপ — T06
+## ⏳ পরের ধাপ
 
 > [!NOTE]
-> Staging-এ app চালু, আর **শুধু owner-এর email** দিয়ে login করা যায়। Login ছাড়া কেউ ঢুকতে গেলে Cloudflare Access login page-এ ফেরত পাঠানো হয়।
+> **Owner-এর করণীয় (staging-এ নতুন API চালু করতে):**
 >
-> এরপর **T06 — `/me` ও settings** তৈরি হবে। Account-এর ID, AUD tag ইত্যাদি private থাকে, **কখনো GitHub-এ commit হয় না।**
+> 1. `npx.cmd wrangler secret put OPENROUTER_API_KEY --config wrangler.staging.jsonc` — OpenRouter key শুধু Worker secret-এ থাকবে, কোথাও commit হবে না।
+> 2. `npm.cmd run deploy:staging`
+>
+> এরপর **T15–T20 — UI** (design token, বাংলা/English, Chat screen, history, settings ও backup)। Account-এর ID, AUD tag ও API key private থাকে, **কখনো GitHub-এ commit হয় না।**
 
 ---
 

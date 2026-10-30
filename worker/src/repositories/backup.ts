@@ -70,7 +70,7 @@ export async function exportSnapshot(db: D1Database, ownerId: string, now: numbe
       db.prepare('SELECT theme, locale FROM settings WHERE owner_id = ?1').bind(ownerId),
       db
         .prepare(
-          'SELECT id, title, created_at FROM conversations WHERE owner_id = ?1 ORDER BY created_at, id',
+          'SELECT id, title, created_at FROM conversations WHERE owner_id = ?1 ORDER BY created_at, rowid',
         )
         .bind(ownerId),
       db
