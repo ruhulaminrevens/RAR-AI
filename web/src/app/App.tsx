@@ -1,12 +1,34 @@
-/**
- * Foundation placeholder (T01). The real shell, routing, tokens and auth
- * lifecycle arrive in T15/T16 following docs/03_UI_Spec.md exactly.
- */
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { PrivateLayout } from './AppShell';
+import {
+  AccessDeniedPage,
+  HelpPage,
+  LandingPage,
+  NotFoundPage,
+  PlaceholderPage,
+  SettingsPlaceholder,
+} from './pages';
+import { SessionProvider } from './session';
+
+/** Client routes from docs/02_AppFlow.md. /api is never routed here (the Worker owns it). */
 export function App() {
   return (
-    <main>
-      <h1>RAR-AI</h1>
-      <p>Implementation in progress. Not production-ready.</p>
-    </main>
+    <SessionProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/help" element={<HelpPage />} />
+          <Route path="/access-denied" element={<AccessDeniedPage />} />
+          <Route element={<PrivateLayout />}>
+            <Route path="/chat" element={<PlaceholderPage titleKey="chat.title" />} />
+            <Route path="/chat/:id" element={<PlaceholderPage titleKey="chat.title" />} />
+            <Route path="/history" element={<PlaceholderPage titleKey="history.title" />} />
+            <Route path="/settings" element={<SettingsPlaceholder />} />
+          </Route>
+          <Route path="/index.html" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </SessionProvider>
   );
 }

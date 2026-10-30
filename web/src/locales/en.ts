@@ -103,6 +103,22 @@ export const en = {
   'auth.signIn': 'Sign in',
   'auth.forbidden': 'This account is not allowed to use this app.',
 
+  'landing.title': 'Your private AI workspace',
+  'landing.privacy':
+    'Only the owner can sign in. Messages are sent to free AI models and stored in your private history.',
+  'landing.continue': 'Continue',
+  'notFound.title': 'Page not found',
+  'notFound.body': 'This address does not exist in RAR-AI.',
+  'action.home': 'Go home',
+  'denied.title': 'Access denied',
+  'denied.body': 'This account is not allowed to use RAR-AI. Sign in with the owner account.',
+  'help.quota':
+    'Free AI models have limited daily use. The app allows at most 45 attempts per day and 10 per minute; failed or stopped answers still count.',
+  'help.connection': 'Connection: {status}',
+  'help.online': 'online',
+  'help.offline': 'offline',
+  'nav.primary': 'Main navigation',
+
   'error.VALIDATION': 'Some information is not valid. Check it and try again.',
   'error.AUTH_REQUIRED': 'Your session ended. Sign in again to continue.',
   'error.UPSTREAM_ACCOUNT_REQUIRED': 'The AI provider account needs attention from the operator.',

@@ -102,6 +102,22 @@ export const bn: Record<MessageKey, string> = {
   'auth.signIn': 'Sign in',
   'auth.forbidden': 'এই account দিয়ে app ব্যবহারের অনুমতি নেই।',
 
+  'landing.title': 'আপনার ব্যক্তিগত AI workspace',
+  'landing.privacy':
+    'শুধু owner sign in করতে পারেন। বার্তা free AI model-এ পাঠানো হয় এবং আপনার ব্যক্তিগত ইতিহাসে সংরক্ষিত থাকে।',
+  'landing.continue': 'চালিয়ে যান',
+  'notFound.title': 'পেজটি পাওয়া যায়নি',
+  'notFound.body': 'RAR-AI-তে এই ঠিকানাটি নেই।',
+  'action.home': 'হোমে যান',
+  'denied.title': 'প্রবেশাধিকার নেই',
+  'denied.body': 'এই account দিয়ে RAR-AI ব্যবহারের অনুমতি নেই। Owner account দিয়ে sign in করুন।',
+  'help.quota':
+    'Free AI model-এর দৈনিক ব্যবহার সীমিত। App দিনে সর্বোচ্চ ৪৫টি ও মিনিটে ১০টি চেষ্টা করতে দেয়; ব্যর্থ বা থামানো উত্তরও গোনা হয়।',
+  'help.connection': 'সংযোগ: {status}',
+  'help.online': 'অনলাইন',
+  'help.offline': 'অফলাইন',
+  'nav.primary': 'প্রধান নেভিগেশন',
+
   'error.VALIDATION': 'কিছু তথ্য সঠিক নয়। দেখে আবার চেষ্টা করুন।',
   'error.AUTH_REQUIRED': 'আপনার session শেষ হয়েছে। চালিয়ে যেতে আবার sign in করুন।',
   'error.UPSTREAM_ACCOUNT_REQUIRED': 'AI provider account-এ operator-এর মনোযোগ দরকার।',

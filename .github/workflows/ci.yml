@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # Mock-only CI: no provider keys, no Cloudflare credentials, no quota use.
       WRANGLER_SEND_METRICS: 'false'
@@ -39,3 +39,6 @@ jobs:
       - run: npm run test:unit
       - run: npm run test:integration
       - run: npm run build
+      - name: Install Playwright Chromium (pinned @playwright/test version)
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

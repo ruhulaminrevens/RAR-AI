@@ -1,0 +1,132 @@
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: var(--layout-header) 1fr;
+  grid-template-columns: 1fr;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--layout-header);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.brand {
+  font-weight: var(--weight-heading);
+  font-size: var(--type-lg);
+  line-height: var(--type-lg-line);
+}
+
+.nav {
+  position: fixed;
+  top: var(--layout-header);
+  bottom: 0;
+  left: 0;
+  width: var(--layout-sidebar);
+  max-width: 100%;
+  z-index: var(--z-drawer);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-right: var(--border-width) solid var(--color-border);
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition:
+    transform var(--motion-normal),
+    visibility var(--motion-normal);
+}
+
+.navOpen {
+  visibility: visible;
+  transform: none;
+}
+
+.nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--layout-touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  text-decoration: none;
+  border: var(--border-width) solid transparent;
+}
+
+.nav a:hover {
+  text-decoration: underline;
+}
+
+.active {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border) !important;
+  font-weight: var(--weight-label);
+}
+
+.scrim {
+  position: fixed;
+  inset: var(--layout-header) 0 0 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: var(--color-overlay);
+}
+
+.main {
+  width: 100%;
+  max-width: var(--layout-content-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (min-width: 768px) {
+  .shell {
+    grid-template-columns: var(--layout-sidebar) 1fr;
+  }
+
+  .header {
+    grid-column: 1 / -1;
+  }
+
+  .menuToggle {
+    display: none;
+  }
+
+  .nav {
+    position: sticky;
+    top: var(--layout-header);
+    height: calc(100dvh - var(--layout-header));
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
+
+  .scrim {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-6);
+  }
+}

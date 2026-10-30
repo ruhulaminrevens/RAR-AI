@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T15 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T16 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -192,13 +192,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T16 — Implement app shell, routing and auth lifecycle.
 
-- Phase / priority / status: 3 / P0 / TODO
+- Phase / priority / status: 3 / P0 / DONE
 - Dependencies: T05,T15
 - PRD: R01,R07; specifications: 02_AppFlow.md + 03_UI_Spec.md.
 - Expected outcome: Deep links, denied/expired/logout flows, drawer and help screen.
 - Verification: npm run test:e2e -- auth-navigation
 - Definition of Done: No private data after logout or HTML API fallbacks; mobile navigation usable.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (browser e2e against the built SPA with mocked same-origin API; real Access flow was verified on staging in T05). App routes /, /chat, /chat/:id, /history, /settings, /help, /access-denied and not-found; lazy SessionProvider (private routes only call /me + /settings); API client with redirect:'manual', JSON-envelope-only parsing and no browser storage; ShellFrame with skip link, header, sidebar >= 768px and drawer below; fixed Access logout path. Installed exact pins selected in 04_TRD.md: @playwright/test 1.64.1, @axe-core/playwright 4.14.0 (axe-core 4.14.0). `npm run test:e2e -- auth-navigation` 27 passed, 1 skipped (mobile-only case on desktop) across desktop 1440px and mobile 360px: saved dark/en settings applied to <html> with aria-current nav; deep links /chat/:id and /history render the shell; landing redirects a signed-in owner; session expiry as 401 JSON, an Access 302 to the identity provider and an HTML gateway page all show a non-dismissable sign-in alert, never render the HTML and stop before /settings; 403 -> /access-denied with only one API call; /help and /access-denied make zero API calls; network failure -> Retry recovers; logout navigates to /cdn-cgi/access/logout with localStorage+sessionStorage empty before and after; unknown path -> not-found with Home; skip link is the first Tab stop; axe (WCAG 2.0/2.1/2.2 A+AA) finds no serious/critical violations on /chat and /help; mobile drawer aria-expanded, Escape closes and returns focus, navigation closes it, no horizontal overflow at 360px. CI now installs Playwright Chromium and runs `npm run test:e2e`. Unit 117/117, integration 192/192, typecheck (6 projects), lint, build, secret-scan OK.
 
 ### T17 — Implement model picker, composer and streamed message UI.
 
@@ -939,3 +939,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T14): validated atomic import and storage admission verified locally (30 integration tests). Backend Chat API phase (T06-T14) complete; staging re-verification belongs to T21. Next eligible: T15.
 
 2026-10-31 (T15): tokens, locale dictionaries, safe Markdown and shared controls verified at unit level (41 tests). Next eligible: T16.
+
+2026-10-31 (T16): app shell, routing and auth lifecycle verified with Playwright (27 e2e tests). Next eligible: T17.
