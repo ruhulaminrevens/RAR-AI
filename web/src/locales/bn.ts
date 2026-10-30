@@ -54,6 +54,22 @@ export const bn: Record<MessageKey, string> = {
   'chat.olderOmitted': 'সীমার মধ্যে থাকতে পুরোনো কিছু বার্তা model-এ পাঠানো হয়নি।',
   'chat.stopNotice': 'থামানো হয়েছে। Provider হয়তো তবুও কাজ শেষ করবে; এই চেষ্টা সীমার মধ্যে গোনা হবে।',
 
+  'chat.notice.title': 'প্রথম বার্তার আগে',
+  'chat.notice.body':
+    'আপনার বার্তা ও সাম্প্রতিক কথোপকথন OpenRouter-এর মাধ্যমে একটি free AI model-এ পাঠানো হয়। Free provider prompt সংরক্ষণ বা ব্যবহার করতে পারে। Password বা ব্যক্তিগত নথি পাঠাবেন না।',
+  'chat.notice.accept': 'বুঝেছি, পাঠান',
+  'chat.disabled.noModel': 'আগে একটি free model বেছে নিন।',
+  'chat.disabled.blank': 'পাঠাতে একটি বার্তা লিখুন।',
+  'chat.disabled.busy': 'চলমান উত্তর শেষ হওয়া পর্যন্ত অপেক্ষা করুন।',
+  'chat.refreshStatus': 'অবস্থা রিফ্রেশ করুন',
+  'chat.stillWorking': 'Server-এ উত্তর হয়তো এখনো চলছে। একটু পরে অবস্থা রিফ্রেশ করুন।',
+  'chat.notFound': 'এই কথোপকথনটি আর নেই। নতুন একটি শুরু করুন।',
+  'chat.notCompleted': 'সম্পূর্ণ হয়নি',
+  'chat.retryHint': 'আবার চেষ্টা করলে একই বার্তা নতুন চেষ্টা হিসেবে পাঠানো হবে।',
+  'chat.lostRequest':
+    'Server আপনার বার্তা নিশ্চিত করার আগেই সংযোগ কেটে গেছে। আবার চেষ্টা একই request ব্যবহার করে, তাই দুবার উত্তর হবে না।',
+  'chat.messages': 'বার্তাসমূহ',
+
   'model.label': 'Model',
   'model.free': 'Free',
   'model.provider': 'Provider: {provider}',

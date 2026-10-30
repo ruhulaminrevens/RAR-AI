@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const spec = readFileSync(new URL('../../../docs/03_UI_Spec.md', import.meta.url), 'utf8');
@@ -109,13 +109,13 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
   });
 
   it('never declares raw colors outside tokens.css', () => {
-    const sources = [
-      'web/src/styles/base.css',
-      'web/src/components/controls.module.css',
-      'web/src/components/Markdown.module.css',
-    ];
+    const root = new URL('../../../web/src/', import.meta.url);
+    const sources = readdirSync(root, { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith('.css') && !f.endsWith('tokens.css'));
+    expect(sources.length).toBeGreaterThan(4);
     for (const file of sources) {
-      const text = readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+      const text = readFileSync(new URL(file, root), 'utf8');
       expect(text, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
     }
   });

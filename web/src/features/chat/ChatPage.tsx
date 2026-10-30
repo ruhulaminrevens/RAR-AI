@@ -1,0 +1,424 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import type { ConversationSummary, Turn } from '../../../../shared/contracts/conversations';
+import type { ModelEntry } from '../../../../shared/contracts/models';
+import { useSession } from '../../app/session';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { InlineAlert } from '../../components/InlineAlert';
+import { Skeleton } from '../../components/Skeleton';
+import { StatusToast } from '../../components/StatusToast';
+import { ApiFailure } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { titleFromPrompt } from '../../lib/sse';
+import { errorKey } from '../../locales';
+import { cancelTurn, createConversation, getConversation, getTurn, listModels, sendTurn } from './chatApi';
+import { Composer } from './Composer';
+import { MessageList, type DisplayTurn } from './MessageList';
+import { ModelPicker } from './ModelPicker';
+import styles from './chat.module.css';
+
+/** Provider-data notice is acknowledged once per page session, in memory only. */
+let providerNoticeAcknowledged = false;
+
+function fromTurn(t: Turn): DisplayTurn {
+  return {
+    id: t.id,
+    input: t.input_text,
+    output: t.output_text,
+    status: t.status,
+    errorCode: t.error_code,
+    model: t.actual_model ?? t.requested_model,
+    unsaved: false,
+  };
+}
+
+interface Pending {
+  requestId: string;
+  text: string;
+  retryOf: string | null;
+}
+
+/** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
+export function ChatPage() {
+  const { t } = useI18n();
+  const { reportFailure } = useSession();
+  const params = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const routeId = params.id ?? null;
+
+  const [models, setModels] = useState<ModelEntry[] | null>(null);
+  const [modelsFailed, setModelsFailed] = useState(false);
+  const [modelId, setModelId] = useState('');
+  const [conversation, setConversation] = useState<ConversationSummary | null>(null);
+  const [turns, setTurns] = useState<DisplayTurn[]>([]);
+  const [loading, setLoading] = useState(Boolean(routeId));
+  const [draft, setDraft] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [alert, setAlert] = useState<{
+    key: Parameters<typeof t>[0];
+    requestId: string | null;
+    action?: 'reload' | 'refresh' | 'resend';
+  } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const liveTurnId = useRef<string | null>(null);
+  const pendingRef = useRef<Pending | null>(null);
+  const createdHere = useRef<string | null>(null);
+
+  // Notice passed by a redirect (e.g. a deleted conversation opened from another device).
+  useEffect(() => {
+    const notice = (location.state as { notice?: string } | null)?.notice;
+    if (notice === 'chat.notFound') setAlert({ key: 'chat.notFound', requestId: null });
+  }, [location.state]);
+
+  const loadModels = useCallback(() => {
+    setModelsFailed(false);
+    listModels().then(
+      (list) => {
+        setModels(list.models);
+        setModelId((current) =>
+          list.models.some((m) => m.id === current) ? current : (list.models[0]?.id ?? ''),
+        );
+      },
+      (err: unknown) => {
+        reportFailure(err);
+        setModelsFailed(true);
+      },
+    );
+  }, [reportFailure]);
+
+  useEffect(() => {
+    loadModels();
+  }, [loadModels]);
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+
+  const loadConversation = useCallback(
+    async (id: string) => {
+      try {
+        const detail = await getConversation(id);
+        setConversation(detail.conversation);
+        setTurns(detail.turns.map(fromTurn));
+        setAlert(null);
+      } catch (err) {
+        reportFailure(err);
+        if (err instanceof ApiFailure && err.code === 'NOT_FOUND') {
+          navigate('/chat', { replace: true, state: { notice: 'chat.notFound' } });
+        } else {
+          setAlert({
+            key: errorKey(err instanceof ApiFailure ? err.code : 'UNKNOWN'),
+            requestId: err instanceof ApiFailure ? err.requestId : null,
+            action: 'reload',
+          });
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [navigate, reportFailure],
+  );
+
+  useEffect(() => {
+    if (!routeId) {
+      setConversation(null);
+      setTurns([]);
+      setLoading(false);
+      return;
+    }
+    if (createdHere.current === routeId) return; // just created by this tab; state is already current
+    setLoading(true);
+    void loadConversation(routeId);
+  }, [routeId, loadConversation]);
+
+  const disabledReason: string | null = generating
+    ? t('chat.disabled.busy')
+    : !online
+      ? t('status.offline')
+      : !modelId
+        ? t('chat.disabled.noModel')
+        : draft.trim() === ''
+          ? t('chat.disabled.blank')
+          : null;
+
+  const upsertTurn = (id: string, patch: Partial<DisplayTurn>) =>
+    setTurns((list) => list.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)));
+
+  const run = async (pending: Pending) => {
+    pendingRef.current = pending;
+    setGenerating(true);
+    setAlert(null);
+    let conv = conversation;
+    try {
+      if (!conv) {
+        const id = crypto.randomUUID();
+        conv = await createConversation(id, titleFromPrompt(pending.text));
+        createdHere.current = conv.id;
+        setConversation(conv);
+        navigate(`/chat/${conv.id}`, { replace: true });
+      }
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const body = {
+        request_id: pending.requestId,
+        text: pending.text,
+        model_id: modelId,
+        expected_revision: conv.revision,
+        ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
+      };
+      let terminal = false;
+      let keepLocal = false;
+      let localId = `local-${pending.requestId}`;
+      for await (const ev of sendTurn(conv.id, body, controller.signal)) {
+        if (ev.type === 'replay') {
+          terminal = true;
+          setTurns((list) => [...list.filter((x) => x.id !== ev.turn.id), fromTurn(ev.turn)]);
+          setConversation((c) => (c ? { ...c, revision: ev.revision } : c));
+        } else if (ev.type === 'accepted') {
+          localId = ev.turnId;
+          liveTurnId.current = ev.turnId;
+          setDraft('');
+          setConversation((c) => (c ? { ...c, revision: ev.revision } : c));
+          setTurns((list) => [
+            ...list,
+            {
+              id: ev.turnId,
+              input: pending.text,
+              output: '',
+              status: 'streaming',
+              errorCode: null,
+              model: modelId,
+              unsaved: false,
+            },
+          ]);
+          setAnnouncement(t('chat.responseStarted'));
+        } else if (ev.type === 'delta') {
+          setTurns((list) => list.map((x) => (x.id === localId ? { ...x, output: x.output + ev.text } : x)));
+        } else if (ev.type === 'completed') {
+          terminal = true;
+          upsertTurn(localId, { status: 'completed', model: ev.actualModel ?? modelId });
+          setConversation((c) => (c ? { ...c, revision: ev.revision } : c));
+          setAnnouncement(t('chat.responseComplete'));
+        } else if (ev.type === 'error') {
+          terminal = true;
+          // STORAGE_UNAVAILABLE: the visible text was never persisted; label it and allow copy.
+          const unsaved = ev.code === 'STORAGE_UNAVAILABLE';
+          keepLocal = unsaved;
+          setTurns((list) =>
+            list.map((x) =>
+              x.id === localId
+                ? {
+                    ...x,
+                    status: unsaved ? 'interrupted' : 'failed',
+                    errorCode: ev.code,
+                    unsaved: unsaved && x.output !== '',
+                  }
+                : x,
+            ),
+          );
+          setAnnouncement(t(errorKey(ev.code)));
+        }
+      }
+      pendingRef.current = null;
+      if (!terminal && liveTurnId.current) await reconcile(liveTurnId.current);
+      else if (terminal && !keepLocal) void refreshAfterTerminal(conv.id);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      reportFailure(err);
+      const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
+      if (liveTurnId.current) {
+        await reconcile(liveTurnId.current);
+      } else if (code === 'NETWORK') {
+        // Not confirmed by the server: keep the same request ID so an explicit retry can never double-answer.
+        setAlert({ key: 'chat.lostRequest', requestId: null, action: 'resend' });
+      } else {
+        pendingRef.current = null;
+        setAlert({
+          key: code === 'REVISION_CONFLICT' ? 'history.changedElsewhere' : errorKey(code),
+          requestId: err instanceof ApiFailure ? err.requestId : null,
+          ...(code === 'REVISION_CONFLICT' ? { action: 'reload' as const } : {}),
+        });
+      }
+    } finally {
+      abortRef.current = null;
+      liveTurnId.current = null;
+      setGenerating(false);
+    }
+  };
+
+  // Latest turns for callbacks that run after awaits.
+  const turnsRef = useRef(turns);
+  turnsRef.current = turns;
+
+  const refreshAfterTerminal = async (id: string) => {
+    try {
+      const detail = await getConversation(id);
+      setConversation(detail.conversation);
+      setTurns(detail.turns.map(fromTurn));
+    } catch {
+      // Keep the locally shown state; the next navigation reloads it.
+    }
+  };
+
+  /** Exactly one status check after a dropped stream; never a new AI call. */
+  const reconcile = async (turnId: string) => {
+    try {
+      const state = await getTurn(turnId);
+      const active = state.turn.status === 'accepted' || state.turn.status === 'dispatching';
+      setConversation((c) => (c ? { ...c, revision: state.conversation_revision } : c));
+      setTurns((list) =>
+        list.map((x) =>
+          x.id === turnId
+            ? active
+              ? { ...x, status: 'dispatching', unsaved: x.output !== '' }
+              : { ...fromTurn(state.turn) }
+            : x,
+        ),
+      );
+      if (active) setAlert({ key: 'chat.stillWorking', requestId: null, action: 'refresh' });
+    } catch (err) {
+      reportFailure(err);
+      setTurns((list) => list.map((x) => (x.id === turnId ? { ...x, unsaved: x.output !== '' } : x)));
+      setAlert({ key: 'chat.stillWorking', requestId: null, action: 'refresh' });
+    }
+  };
+
+  const startSend = (pending: Pending) => {
+    if (!providerNoticeAcknowledged) {
+      pendingRef.current = pending;
+      setNoticeOpen(true);
+      return;
+    }
+    void run(pending);
+  };
+
+  const onSend = () => startSend({ requestId: crypto.randomUUID(), text: draft, retryOf: null });
+
+  const onStop = () => {
+    const turnId = liveTurnId.current;
+    abortRef.current?.abort();
+    setToast(t('chat.stopNotice'));
+    if (!turnId) return;
+    cancelTurn(turnId).then(
+      (state) =>
+        setTurns((list) =>
+          list.map((x) =>
+            x.id === turnId
+              ? {
+                  ...fromTurn(state.turn),
+                  output: x.output || state.turn.output_text,
+                  unsaved: x.output !== '' && state.turn.output_text === '',
+                }
+              : x,
+          ),
+        ),
+      (err: unknown) => reportFailure(err),
+    );
+  };
+
+  const alertAction = (() => {
+    if (!alert?.action) return undefined;
+    if (alert.action === 'reload')
+      return {
+        label: t('action.reload'),
+        onClick: () => conversation && void loadConversation(conversation.id),
+      };
+    if (alert.action === 'refresh') {
+      return {
+        label: t('chat.refreshStatus'),
+        onClick: () => {
+          const last = turnsRef.current.at(-1);
+          if (last) void reconcile(last.id).then(() => conversation && refreshAfterTerminal(conversation.id));
+        },
+      };
+    }
+    return { label: t('action.retry'), onClick: () => pendingRef.current && void run(pendingRef.current) };
+  })();
+
+  return (
+    <div className={styles.chat}>
+      <h1>{conversation?.title ?? t('chat.title')}</h1>
+      <ModelPicker
+        models={models}
+        failed={modelsFailed}
+        value={modelId}
+        onChange={setModelId}
+        onRetry={loadModels}
+        disabled={generating}
+      />
+      {alert ? (
+        <InlineAlert
+          tone={alert.action === 'refresh' ? 'warning' : 'danger'}
+          heading={t(alert.key)}
+          {...(alert.requestId ? { requestId: alert.requestId } : {})}
+          {...(alertAction ? { action: alertAction } : {})}
+          onDismiss={() => setAlert(null)}
+        />
+      ) : null}
+      {loading ? (
+        <Skeleton lines={4} />
+      ) : turns.length === 0 ? (
+        <p className={styles.muted}>{t('chat.empty')}</p>
+      ) : (
+        <MessageList
+          turns={turns}
+          onCopied={(ok) =>
+            ok ? setToast(t('action.copied')) : setAlert({ key: 'action.copyFailed', requestId: null })
+          }
+          onRetry={(turn) =>
+            startSend({ requestId: crypto.randomUUID(), text: turn.input, retryOf: turn.id })
+          }
+          retryDisabledReason={
+            generating
+              ? t('chat.disabled.busy')
+              : !online
+                ? t('status.offline')
+                : !modelId
+                  ? t('chat.disabled.noModel')
+                  : null
+          }
+        />
+      )}
+      <div className="visually-hidden" role="status" aria-live="polite">
+        {announcement}
+      </div>
+      <Composer
+        value={draft}
+        onChange={setDraft}
+        onSend={onSend}
+        onStop={onStop}
+        generating={generating}
+        disabledReason={disabledReason}
+      />
+      <ConfirmDialog
+        open={noticeOpen}
+        heading={t('chat.notice.title')}
+        description={t('chat.notice.body')}
+        confirmLabel={t('chat.notice.accept')}
+        onCancel={() => {
+          pendingRef.current = null;
+          setNoticeOpen(false);
+        }}
+        onConfirm={() => {
+          providerNoticeAcknowledged = true;
+          setNoticeOpen(false);
+          const pending = pendingRef.current;
+          if (pending) void run(pending);
+        }}
+      />
+      <StatusToast message={toast} onDone={() => setToast(null)} />
+    </div>
+  );
+}

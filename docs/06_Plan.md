@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T16 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T17 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -202,13 +202,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T17 — Implement model picker, composer and streamed message UI.
 
-- Phase / priority / status: 3 / P0 / TODO
+- Phase / priority / status: 3 / P0 / DONE
 - Dependencies: T12,T16
 - PRD: R02,R03,R08; specifications: 02_AppFlow.md + 03_UI_Spec.md.
 - Expected outcome: IME-safe send, request IDs, Stop, Copy, explicit retry and unsaved-output state.
 - Verification: npm run test:e2e -- chat
 - Definition of Done: Accepted/delta/completed/error and offline interruption UI match AppFlow.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (Playwright against the built SPA with mocked SSE/API; the real Worker stream is covered by T12 integration tests). ChatPage on one optional-segment route (/chat/:id?) so a new chat keeps its live stream when it receives its ID; ModelPicker (native select, Free badge, provider, Retry models); IME-safe Composer with counter from 80% of 12,000 code points; MessageList (user text plain, assistant via safe Markdown, actual model, Copy, failure label, explicit Retry); client SSE reader; per-session in-memory provider-data notice. `npm run test:e2e -- chat` 24/24 passed on desktop 1440px and mobile 360px (plus auth-navigation 27 passed/1 skipped, repeated twice): first send requires the provider notice (Cancel keeps the draft and sends nothing), creates the conversation with the first-prompt title, posts turn with UUID request_id/model/expected_revision 0, moves to /chat/:id, renders streamed Markdown with actual model and one completion announcement, clears the draft only after acceptance; Enter sends, Shift+Enter adds a line, Enter during IME composition does not send; provider error shows the localized failure and Retry sends retry_of with a new request_id and the latest revision; STORAGE_UNAVAILABLE after deltas labels the answer unsaved and does not refetch; a stream that ends without a terminal event triggers exactly one GET /turns/:id and no new POST; a request lost before acceptance retries only with the same request_id (server replay); Stop replaces Send, aborts and keeps the unaccepted draft without calling cancel; registry failure disables Send with a visible reason until Retry models succeeds; offline disables Send with an explanation; 12,001 code points shows counter and error and blocks Send; hostile output (img onerror, javascript: link) stays inert and Copy copies the plain Markdown text; a deleted conversation redirects to /chat with a notice. `npm run test:unit -- sse` 3/3 (chunk/UTF-8/CRLF/comment/malformed SSE, 60-code-point single-line title). Unit 120/120, typecheck, lint, secret-scan OK.
 
 ### T18 — Implement history, search and multi-device reconciliation.
 
@@ -941,3 +941,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T15): tokens, locale dictionaries, safe Markdown and shared controls verified at unit level (41 tests). Next eligible: T16.
 
 2026-10-31 (T16): app shell, routing and auth lifecycle verified with Playwright (27 e2e tests). Next eligible: T17.
+
+2026-10-31 (T17): model picker, composer and streamed message UI verified with Playwright (24 e2e tests across two viewports). Next eligible: T18 (T20 also eligible).

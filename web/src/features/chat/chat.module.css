@@ -1,0 +1,143 @@
+/* Chat screen (docs/03_UI_Spec.md ChatLayout, MessageBubble, Composer). Tokens only. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.modelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.modelSelect {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.modelMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  color: var(--color-text-muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-success);
+  border-radius: var(--radius-control);
+  color: var(--color-success);
+  font-weight: var(--weight-label);
+}
+
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bubble {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.user {
+  background: var(--color-surface-muted);
+}
+
+.assistant {
+  background: var(--color-surface);
+}
+
+.bubbleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.role {
+  font-weight: var(--weight-label);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
+.modelName {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-body);
+}
+
+.userText {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.turnStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+}
+
+.turnStatus svg {
+  color: var(--color-warning);
+  flex: none;
+}
+
+.retryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom));
+  background: var(--color-bg);
+}
+
+.composerBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.counter {
+  margin-right: auto;
+  color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}

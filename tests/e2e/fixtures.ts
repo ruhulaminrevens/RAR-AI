@@ -43,3 +43,48 @@ export async function mockApi(
   );
   return api;
 }
+
+export const MODELS = {
+  models: [
+    {
+      id: 'openrouter/free',
+      label: 'Free Models Router',
+      provider_id: 'openrouter',
+      input_modalities: ['text'],
+      free: true,
+    },
+    {
+      id: 'vendor/good:free',
+      label: 'Good Free',
+      provider_id: 'openrouter',
+      input_modalities: ['text'],
+      free: true,
+    },
+  ],
+  checked_at: 1,
+};
+
+export function sseBody(events: [string, unknown][]): string {
+  return events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('');
+}
+
+export const sse = (route: Route, events: [string, unknown][]) =>
+  route.fulfill({ status: 200, contentType: 'text/event-stream; charset=utf-8', body: sseBody(events) });
+
+export function turn(over: Record<string, unknown> = {}) {
+  return {
+    id: '00000000-0000-4000-8000-0000000000t1'.replace('t1', 'a1'),
+    conversation_id: '00000000-0000-4000-8000-0000000000c1',
+    input_text: 'প্রশ্ন',
+    output_text: 'উত্তর',
+    requested_model: 'openrouter/free',
+    provider_id: 'openrouter',
+    actual_model: 'vendor/routed:free',
+    status: 'completed',
+    error_code: null,
+    created_at: 1,
+    finished_at: 2,
+    retry_of: null,
+    ...over,
+  };
+}

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { ChatPage } from '../features/chat/ChatPage';
 import { PrivateLayout } from './AppShell';
 import {
   AccessDeniedPage,
@@ -20,8 +21,8 @@ export function App() {
           <Route path="/help" element={<HelpPage />} />
           <Route path="/access-denied" element={<AccessDeniedPage />} />
           <Route element={<PrivateLayout />}>
-            <Route path="/chat" element={<PlaceholderPage titleKey="chat.title" />} />
-            <Route path="/chat/:id" element={<PlaceholderPage titleKey="chat.title" />} />
+            {/* One optional-segment route keeps the page mounted while a new chat gets its ID. */}
+            <Route path="/chat/:id?" element={<ChatPage />} />
             <Route path="/history" element={<PlaceholderPage titleKey="history.title" />} />
             <Route path="/settings" element={<SettingsPlaceholder />} />
           </Route>

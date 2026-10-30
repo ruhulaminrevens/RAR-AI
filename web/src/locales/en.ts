@@ -53,6 +53,22 @@ export const en = {
   'chat.stopNotice':
     'Stopped. The provider may still finish its work; the attempt still counts toward the limit.',
 
+  'chat.notice.title': 'Before your first message',
+  'chat.notice.body':
+    'Your messages and recent conversation history are sent through OpenRouter to a free AI model. Free providers may log or use prompts. Do not send passwords or private documents.',
+  'chat.notice.accept': 'I understand, send',
+  'chat.disabled.noModel': 'Choose an available free model first.',
+  'chat.disabled.blank': 'Type a message to send.',
+  'chat.disabled.busy': 'Wait for the current answer to finish.',
+  'chat.refreshStatus': 'Refresh status',
+  'chat.stillWorking': 'The answer may still be in progress on the server. Refresh the status in a moment.',
+  'chat.notFound': 'That conversation no longer exists. Start a new one.',
+  'chat.notCompleted': 'Not completed',
+  'chat.retryHint': 'Retry sends the same message again as a new attempt.',
+  'chat.lostRequest':
+    'The connection dropped before the server confirmed your message. Retry uses the same request, so it cannot be answered twice.',
+  'chat.messages': 'Messages',
+
   'model.label': 'Model',
   'model.free': 'Free',
   'model.provider': 'Provider: {provider}',

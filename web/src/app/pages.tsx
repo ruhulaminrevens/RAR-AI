@@ -91,7 +91,7 @@ export function NotFoundPage() {
 }
 
 /** Temporary private screens until T17-T19 replace them. */
-export function PlaceholderPage({ titleKey }: { titleKey: 'chat.title' | 'history.title' }) {
+export function PlaceholderPage({ titleKey }: { titleKey: 'history.title' }) {
   const { t } = useI18n();
   return (
     <>

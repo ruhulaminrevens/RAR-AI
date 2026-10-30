@@ -31,3 +31,13 @@ export function formatDateTime(locale: Locale, utcMs: number, timeZone = 'Asia/D
     timeZone,
   }).format(new Date(utcMs));
 }
+
+export function isMessageKey(key: string): key is MessageKey {
+  return Object.prototype.hasOwnProperty.call(DICTIONARIES.en, key);
+}
+
+/** Localized message for an API/turn error code, falling back to a generic message. */
+export function errorKey(code: string | null | undefined): MessageKey {
+  const key = `error.${code ?? 'UNKNOWN'}`;
+  return isMessageKey(key) ? key : 'error.UNKNOWN';
+}
