@@ -1,0 +1,47 @@
+{
+  "name": "rar-ai",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "RAR-AI — private Chat + Personal Agent + Team Workflow (implementation in progress; not production-ready)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev:web": "vite",
+    "dev": "npm run build:web && wrangler dev",
+    "build:web": "vite build",
+    "build:worker": "wrangler deploy --dry-run --outdir dist/worker",
+    "build": "npm run build:web && npm run build:worker",
+    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.node.json && tsc -p tests/integration/tsconfig.json",
+    "lint": "eslint . --max-warnings=0 && prettier --check .",
+    "format": "prettier --write .",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:integration": "npm run build:web && vitest run --config vitest.integration.config.ts",
+    "secret-scan": "node scripts/secret-scan.mjs"
+  },
+  "dependencies": {
+    "jose": "6.2.14",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.4.11",
+    "@cloudflare/workers-types": "5.20261030.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.5",
+    "vitest": "5.0.5",
+    "wrangler": "4.156.0"
+  }
+}

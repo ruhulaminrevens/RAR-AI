@@ -1,0 +1,40 @@
+// RAR-AI Worker configuration. No account IDs, identities or secrets here.
+// Secrets (OPENROUTER_API_KEY) are set with `wrangler secret put`, never committed.
+// Access/owner values are placeholders for local development only; staging/production
+// values are supplied privately by the operator (see docs/04_TRD.md, T05).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rar-ai",
+  "main": "./worker/src/index.ts",
+  // Highest date supported by the pinned workerd 1.20261023.1 (wrangler 4.156.0);
+  // verified by local integration tests and CI, not chosen as "today".
+  "compatibility_date": "2026-10-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every request reaches the Worker first so /api can never fall through to
+    // asset routing or the SPA fallback, and security headers apply everywhere.
+    "run_worker_first": true,
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rar-ai-local",
+      // Placeholder for local development; the real ID is configured at T05.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "./migrations",
+    },
+  ],
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://example-team.cloudflareaccess.com",
+    "ACCESS_AUD": "local-development-audience",
+    "OWNER_SUB": "local-development-subject",
+    "APP_ORIGIN": "http://localhost:8787",
+    "FREE_MODEL_ALLOWLIST": "openrouter/free",
+    "DAILY_ATTEMPT_LIMIT": "45",
+    "MAX_OUTPUT_TOKENS": "2048",
+  },
+}

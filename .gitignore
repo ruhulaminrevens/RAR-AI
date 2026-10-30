@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.wrangler/
+coverage/
+test-results/
+playwright-report/
+*.log
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+# Private D1 exports/backups never go to git
+*.sqlite
+*.sqlite3
+backups/
