@@ -12,6 +12,8 @@ const MESSAGES: Record<ErrorCode, string> = {
   BUSY: 'Another request is in progress.',
   IDEMPOTENCY_CONFLICT: 'This request ID was already used with different content.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
+  EXPORT_TOO_LARGE:
+    'Your history is larger than one backup file allows. Delete some conversations and try again.',
   UNSUPPORTED_MEDIA_TYPE: 'Unsupported content type.',
   LOCAL_QUOTA: 'The local usage limit has been reached.',
   PROVIDER_RATE_LIMIT: 'The AI provider rate limit was reached.',
@@ -20,6 +22,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   MODEL_UNAVAILABLE: 'The selected model is not available.',
   STORAGE_UNAVAILABLE: 'Storage is temporarily unavailable.',
   PROVIDER_TIMEOUT: 'The AI provider did not respond in time.',
+  STORAGE_LIMIT: 'Storage limit reached. Delete conversations to keep your history exportable.',
 };
 
 const RETRYABLE = new Set<ErrorCode>([

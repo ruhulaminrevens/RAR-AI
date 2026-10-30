@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T12 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T13 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -160,13 +160,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T13 — Implement consistent JSON export.
 
-- Phase / priority / status: 2 / P1 / TODO
+- Phase / priority / status: 2 / P1 / DONE
 - Dependencies: T08,T12
 - PRD: R06; specifications: 04_TRD.md.
 - Expected outcome: Versioned owned snapshot and explicit active-turn omission; no identity/key/usage export.
 - Verification: npm run test:integration -- export
 - Definition of Done: Unicode round trip and snapshot integrity verified; oversized exports fail explicitly.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1). GET /api/v1/export. `npm run test:integration -- export` 6/6 passed: schema_version 1 document with exported_at, settings {theme, locale}, conversations (title, created_at, terminal turns with input/output/model_id/provider_id/status/created_at) read in one batch snapshot; exact round trip of Bangla, emoji, quotes, backslash, newline and tab; attachment filename rar-ai-backup-YYYY-MM-DD.json, no-store; active turn omitted with omitted_active_count 1 and its text absent; no owner/sub/conversation/request IDs, lease, revision or usage in the file; empty conversations exported; 101 conversations and >5 MiB content both fail explicitly with 413 EXPORT_TOO_LARGE (no truncation); 401 without JWT, 403 cross-site. Full unit and integration suites, typecheck, lint, build, secret-scan OK. Proposed (nonblocking): EXPORT_TOO_LARGE uses HTTP 413 and STORAGE_LIMIT (for T14) uses HTTP 507; both codes are named in 04_TRD.md but had no status, so they were added to the shared error catalog. The export response is the raw document (not wrapped in {data}) so the file can be imported unchanged.
 
 ### T14 — Implement validated atomic import and storage admission.
 
@@ -933,3 +933,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T11): provider streaming adapter and context assembly verified with mocked upstream (30 unit tests). Next eligible: T12.
 
 2026-10-31 (T12): generation finalization, status and cancel verified locally (21 integration tests, mocked upstream). Next eligible: T13.
+
+2026-10-31 (T13): consistent JSON export verified locally (6 integration tests). Next eligible: T14.
