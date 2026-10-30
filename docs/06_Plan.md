@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T06 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T07 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -100,13 +100,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T07 — Implement conversation create/list/read endpoints.
 
-- Phase / priority / status: 2 / P1 / TODO
+- Phase / priority / status: 2 / P1 / DONE
 - Dependencies: T06
 - PRD: R04,R05; specifications: 04_TRD.md.
 - Expected outcome: Idempotent UUID create, escaped title search, stable cursor and older-turn paging.
 - Verification: npm run test:integration -- conversation-read
 - Definition of Done: Owner filtering and pagination verified with Unicode fixture.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1). POST/GET /api/v1/conversations and GET /api/v1/conversations/:id with a parameterised owner router. `npm run test:integration -- conversation-read` 31/31 passed: 201 default title and revision 0; trimmed Bangla/emoji title; 120 code points (240 UTF-16 units) accepted and 121 rejected; same owned ID returns the existing row 200 unchanged; invalid/non-canonical UUID, blank, multi-line, lone-surrogate, non-string title and unknown/owner fields 400 with no write; Origin 403 and missing JWT 401; updated_at desc + id desc tie-break paging with no gaps/duplicates; default 30 per page; literal search for %, _ and \\ and Bangla substrings; cursor bound to normalized query, tampered/foreign cursors 400; limit 0/31/abc/-1/1.5 rejected; query >120 code points 400; 250-turn Unicode fixture returns latest 100 in display order then 100 and 50 older turns; cursor from another conversation 400; unknown/malformed IDs JSON 404; repository owner filter proven with a non-owner ID (list empty, read null, create IDEMPOTENCY_CONFLICT, row unchanged). `npm run test:unit` 20/20; full integration 84/84; typecheck, lint, build, secret-scan OK. Open item: conversation-count storage admission (100-conversation export bound, STORAGE_LIMIT) is not enforced on create yet; STORAGE_LIMIT is not in the shared error catalog and is decided with the import/export tasks.
 
 ### T08 — Implement rename/delete and revision guards.
 
@@ -921,3 +921,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (staging): T00b and T05 DONE after the first authorized staging deploy; owner login verified on Windows and Android, unauthenticated request redirected by Access, logout verified. Next eligible: T06. Private account identifiers stay outside the repository.
 
 2026-10-31 (T06): /me and settings persistence implemented and verified locally (22 integration tests). Staging redeploy is an owner step on the Windows PC. Next eligible: see the first TODO task whose dependencies are DONE.
+
+2026-10-31 (T07): conversation create/list/read implemented and verified locally (31 integration tests). Next eligible: T08.

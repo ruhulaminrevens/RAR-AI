@@ -1,0 +1,121 @@
+import type { ConversationSummary, Turn } from '../../../shared/contracts/conversations';
+import { ApiError } from '../errors';
+import { atomicBatch, changesOf, isConstraintError, snapshotRead } from './db';
+
+const SUMMARY_COLUMNS = 'id, title, revision, created_at, updated_at';
+const TURN_COLUMNS =
+  'id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of';
+
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError('STORAGE_UNAVAILABLE');
+  }
+}
+
+export type CreateOutcome = { created: boolean; conversation: ConversationSummary };
+
+/**
+ * Idempotent create by client-supplied UUID (docs/04_TRD.md): a new ID inserts
+ * (201); the same owned ID returns the existing row (200) unchanged; an ID held
+ * by another owner is never revealed and is reported as IDEMPOTENCY_CONFLICT.
+ * Insert and read run in one batch so the outcome reflects one snapshot.
+ */
+export function createConversation(
+  db: D1Database,
+  ownerId: string,
+  input: { id: string; title: string },
+  now: number,
+): Promise<CreateOutcome> {
+  return guarded(async () => {
+    let results: D1Result[];
+    try {
+      ({ results } = await atomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO conversations (id, owner_id, title, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?4)
+             ON CONFLICT (id) DO NOTHING`,
+          )
+          .bind(input.id, ownerId, input.title, now),
+        db
+          .prepare(`SELECT ${SUMMARY_COLUMNS} FROM conversations WHERE id = ?1 AND owner_id = ?2`)
+          .bind(input.id, ownerId),
+      ]));
+    } catch (err) {
+      // Validation runs first, so a constraint failure here is unexpected storage state.
+      if (isConstraintError(err)) throw new ApiError('STORAGE_UNAVAILABLE');
+      throw err;
+    }
+    const [insert, select] = results;
+    const row = select?.results[0] as ConversationSummary | undefined;
+    if (!insert || !row) throw new ApiError('IDEMPOTENCY_CONFLICT');
+    return { created: changesOf(insert) === 1, conversation: row };
+  });
+}
+
+/** Recent-first page ordered by (updated_at DESC, id DESC); fetches one extra row to detect more. */
+export function listConversations(
+  db: D1Database,
+  ownerId: string,
+  opts: { pattern: string | null; limit: number; after: { updatedAt: number; id: string } | null },
+): Promise<ConversationSummary[]> {
+  return guarded(async () => {
+    const where = ['owner_id = ?1'];
+    const binds: (string | number)[] = [ownerId];
+    if (opts.pattern !== null) {
+      binds.push(opts.pattern);
+      where.push(`title LIKE ?${binds.length} ESCAPE '\\'`);
+    }
+    if (opts.after) {
+      binds.push(opts.after.updatedAt, opts.after.id);
+      const u = binds.length - 1;
+      where.push(`(updated_at < ?${u} OR (updated_at = ?${u} AND id < ?${u + 1}))`);
+    }
+    binds.push(opts.limit + 1);
+    const { results } = await db
+      .prepare(
+        `SELECT ${SUMMARY_COLUMNS} FROM conversations
+          WHERE ${where.join(' AND ')}
+          ORDER BY updated_at DESC, id DESC
+          LIMIT ?${binds.length}`,
+      )
+      .bind(...binds)
+      .all<ConversationSummary>();
+    return results;
+  });
+}
+
+/**
+ * Owned conversation plus one page of turns (newest-first query, one extra row
+ * to detect older turns), read in one batch so both come from the same snapshot.
+ * Returns null when the conversation does not exist for this owner.
+ */
+export function readConversationPage(
+  db: D1Database,
+  ownerId: string,
+  conversationId: string,
+  opts: { limit: number; beforeOrdinal: number | null },
+): Promise<{ conversation: ConversationSummary; turnsDesc: (Turn & { ordinal: number })[] } | null> {
+  return guarded(async () => {
+    const before = opts.beforeOrdinal ?? Number.MAX_SAFE_INTEGER;
+    const [conv, turns] = await snapshotRead(db, [
+      db
+        .prepare(`SELECT ${SUMMARY_COLUMNS} FROM conversations WHERE id = ?1 AND owner_id = ?2`)
+        .bind(conversationId, ownerId),
+      db
+        .prepare(
+          `SELECT ${TURN_COLUMNS}, ordinal FROM turns
+            WHERE conversation_id = ?1 AND owner_id = ?2 AND ordinal < ?3
+            ORDER BY ordinal DESC
+            LIMIT ?4`,
+        )
+        .bind(conversationId, ownerId, before, opts.limit + 1),
+    ]);
+    const conversation = conv?.results[0] as ConversationSummary | undefined;
+    if (!conversation) return null;
+    return { conversation, turnsDesc: (turns?.results ?? []) as (Turn & { ordinal: number })[] };
+  });
+}

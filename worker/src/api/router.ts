@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { ApiError } from '../errors';
+import { getConversation, getConversations, postConversation } from './conversations';
 import { assertSameOrigin } from './guards';
 import { getMe } from './me';
 import { patchSettings, readSettings } from './settings';
@@ -10,21 +11,51 @@ export interface RouteContext {
   ownerId: string;
   requestId: string;
   now: () => number;
+  /** Path parameters from `:name` segments; values are raw and validated by handlers. */
+  params: Record<string, string>;
 }
 
 export type RouteHandler = (ctx: RouteContext) => Response | Promise<Response>;
 
-/** Exact-match human owner routes. Unknown path or method -> JSON NOT_FOUND (never HTML). */
-const ROUTES: Record<string, Partial<Record<string, RouteHandler>>> = {
-  '/api/v1/me': { GET: getMe },
-  '/api/v1/settings': { GET: readSettings, PATCH: patchSettings },
-};
+interface Route {
+  segments: string[];
+  methods: Partial<Record<string, RouteHandler>>;
+}
+
+/** Human owner routes. Unknown path or method -> JSON NOT_FOUND (never HTML). */
+const ROUTES: Route[] = [
+  { path: '/api/v1/me', methods: { GET: getMe } },
+  { path: '/api/v1/settings', methods: { GET: readSettings, PATCH: patchSettings } },
+  { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
+  { path: '/api/v1/conversations/:id', methods: { GET: getConversation } },
+].map(({ path, methods }) => ({ segments: path.split('/'), methods }));
+
+function match(route: Route, segments: string[]): Record<string, string> | null {
+  if (route.segments.length !== segments.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < segments.length; i += 1) {
+    const pattern = route.segments[i] ?? '';
+    const actual = segments[i] ?? '';
+    if (pattern.startsWith(':')) {
+      if (actual === '') return null;
+      params[pattern.slice(1)] = actual;
+    } else if (pattern !== actual) {
+      return null;
+    }
+  }
+  return params;
+}
 
 /** Dispatches an already Access-authenticated owner request. */
-export async function routeOwnerRequest(ctx: RouteContext): Promise<Response> {
-  const pathname = new URL(ctx.request.url).pathname;
-  const handler = ROUTES[pathname]?.[ctx.request.method];
-  if (!handler) throw new ApiError('NOT_FOUND');
-  assertSameOrigin(ctx.request, ctx.env);
-  return handler(ctx);
+export async function routeOwnerRequest(ctx: Omit<RouteContext, 'params'>): Promise<Response> {
+  const segments = new URL(ctx.request.url).pathname.split('/');
+  for (const route of ROUTES) {
+    const params = match(route, segments);
+    if (!params) continue;
+    const handler = route.methods[ctx.request.method];
+    if (!handler) break;
+    assertSameOrigin(ctx.request, ctx.env);
+    return handler({ ...ctx, params });
+  }
+  throw new ApiError('NOT_FOUND');
 }
