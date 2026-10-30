@@ -1,6 +1,6 @@
 # 05 — Data schema, integrity and authorization
 
-Design only; no tables or migrations created. Database: Cloudflare D1 managed SQLite-compatible engine. Exact observed SQLite version: VERIFICATION REQUIRED at T00. D1 native foreign keys enforced; native RLS not available, so Worker repositories enforce owner predicates on every read/write.
+Migrations 0001-0005 implemented in T03 (2026-10-30); later migrations remain design only. Database: Cloudflare D1 managed SQLite-compatible engine. D1 rejects sqlite_version(), so the engine is characterised by integration tests rather than a version string. D1 native foreign keys enforced; native RLS not available, so Worker repositories enforce owner predicates on every read/write.
 
 ## Type conventions
 
@@ -475,3 +475,7 @@ Sources/claims/batches only written by assigned active Worker/single Agent devic
 Atomic evidence batch validates bounds/URL policy/attempts/call references,creates versioned sources,updates or invalidates claims/links,persists ack and appends research.evidence_updated event/task revision. Source changes make previous referenced hashes stale;old evidence preserved within20row cap,not silently replaced. Terminal report snapshot freezes exact source/claim versions;later task uses new IDs,not copied verified status. New evidence cannot mutate terminal task's final report. Required claim gate checked again in finalization transaction.
 
 Task report/export optional research section contains bounded public source metadata/claim mapping/as_of/limitations;no raw HTML,API key,device credential or private query data. Same aggregate256KiB report/evidence ceiling;no extra allowance per source. Delete in order:research links/claims (clearing stage/model refs as needed),sources (release attempt refs),batches,then existing reports/steps/model calls/role stages/task cleanup. Test actual D1 foreign-key deletion order without disabling FKs. Backup restore preserves historical metadata but marks unfinished research unverified/stale until explicitly resumed/retrieved;no automated API replay. No research execution via JSON import.
+
+## Implementation notes (T03, 2026-10-30)
+
+migrations/0001_owners_settings.sql to 0005_provider_scope.sql implement the Chat tables above plus migration 005 (turns.provider_id and provider-scoped usage_buckets), because the Chat API contracts in T10-T13 already use provider_id and no later task owns 005. 0005 rebuilds usage_buckets to widen its primary key; nothing references that table. The partial unique index ux_turns_one_active_per_owner is supported by local D1. The (conversation_id, ordinal DESC) paging index is served by the UNIQUE(conversation_id, ordinal) index rather than a duplicate index. Local workerd/D1 tests prove constraints, composite ownership FK, cascades, batch rollback and lease guards; staging must repeat the batch checks (T05/T21).

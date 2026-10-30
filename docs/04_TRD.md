@@ -12,18 +12,18 @@ ADR03: synchronize through D1 on refresh/focus; optimistic revisions rather than
 
 ## Technology and version gate (T00/T01)
 
-| Component | Selection | Exact version status |
+| Component | Selection | Exact version status (T00/T01, 2026-10-30) |
 |---|---|---|
-| Build runtime / package manager | Node.js active LTS / npm bundled with chosen Node | VERIFICATION REQUIRED; record exact patch pair before install |
-| Client | React and React DOM, TypeScript, Vite | VERIFICATION REQUIRED; verify peer/runtime ranges together |
-| Routing / form validation | React Router; native forms plus shared TypeScript validators | Router exact version VERIFICATION REQUIRED; no form/state library |
+| Build runtime / package manager | Node.js active LTS / npm bundled with chosen Node | PINNED Node 26.13.0 (.nvmrc; newest LTS line per nodejs.org/en/about/previous-releases). engines >=22.22.0 (React Router 8 minimum). Local sandbox verification ran on Node 22.23.4/npm 10.9.9 because Node 26 binaries were not reachable there; CI runs the pinned 26.13.0. |
+| Client | React and React DOM, TypeScript, Vite | PINNED react/react-dom 19.3.1, @types/react(-dom) 19.3.0, Vite 8.3.5, @vitejs/plugin-react 6.1.2. TypeScript 6.0.3: TypeScript 7.0.2 is excluded because typescript-eslint 8.72.1 peer range is >=4.8.4 <6.1.0. |
+| Routing / form validation | React Router; native forms plus shared TypeScript validators | PINNED react-router 8.5.1 (peer react >=19.2.7, Node >=22.22.0); no form/state library |
 | Styling / state | CSS modules + tokens.css; React state/context | No separate runtime dependency |
-| Markdown | react-markdown + remark-gfm, raw HTML disabled | VERIFICATION REQUIRED; verify safe URL policy with adversarial fixtures |
-| Identity verification | jose, Cloudflare Access JWKS | VERIFICATION REQUIRED; verify Workers Web Crypto support |
-| Backend/tooling | Workers managed runtime, Wrangler, workers-types | Exact packages VERIFICATION REQUIRED; no independently pinned workerd production engine |
-| Database | D1 managed SQLite semantics; native binding, no ORM | Managed engine version not user-pinnable; record observed SQLite version in staging |
-| Testing | Vitest, Playwright, axe-core, ESLint, Prettier | Exact versions and compatibility VERIFICATION REQUIRED |
-| Companion | Node.js active LTS + TypeScript; Playwright Chromium; OS credential-storage binding | Exact versions, Windows support, secret-store and filesystem safety binding VERIFICATION REQUIRED; never downgrade to plaintext token file |
+| Markdown | react-markdown + remark-gfm, raw HTML disabled | SELECTED react-markdown 10.1.0 (peer react >=18), remark-gfm 4.0.1; installed and adversarially tested in T15 |
+| Identity verification | jose, Cloudflare Access JWKS | PINNED jose 6.2.14; Web Crypto RS256 verification proven in workerd by T04 integration tests |
+| Backend/tooling | Workers managed runtime, Wrangler, workers-types | PINNED wrangler 4.156.0 (bundles workerd 1.20261023.1), @cloudflare/workers-types 5.20261030.1, compatibility_date 2026-10-23 (highest date the pinned workerd supports, verified by wrangler dev and integration tests) |
+| Database | D1 managed SQLite semantics; native binding, no ORM | Managed engine not pinnable; D1 rejects sqlite_version() ("not authorized to use function"), so engine behaviour is characterised by migration/constraint/batch tests (T03) |
+| Testing | Vitest, Playwright, axe-core, ESLint, Prettier | PINNED vitest 5.0.5 + @cloudflare/vitest-plugin 1.4.11 (the former @cloudflare/vitest-pool-workers is deprecated and only supports vitest ^4.1), ESLint 10.14.0, @eslint/js 10.0.1, typescript-eslint 8.72.1, eslint-plugin-react-hooks 7.1.1, Prettier 3.9.10, @types/node 26.6.6. SELECTED for T16/T22: @playwright/test 1.64.1, axe-core and @axe-core/playwright 4.14.0. CI actions: actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b1, actions/setup-node v7.1.0 949feb2413d6458794dcd2491c4babbbce0c15c1. |
+| Companion | Node.js active LTS + TypeScript; Playwright Chromium; OS credential-storage binding | Still VERIFICATION REQUIRED at T28 (Windows support, secret store, SQLite binding, filesystem safety); never downgrade to plaintext token file |
 
 Do not insert guessed package versions or ranges. T00 records official release URLs, date and compatibility evidence; T01 then pins exact dependencies and lockfile, runtime file and a verified Workers compatibility_date. Using today's date as compatibility_date without tests is forbidden. This register is deliberately unfinalized, as permitted by the supplied version policy. No locked implementation baseline exists until these tasks pass.
 
@@ -315,3 +315,19 @@ G12 source/claim integrity and research role gates:T67–T71. G13 optional Perpl
 
 
 Research/API consistency note:single Agent claims may reference its scoped verification model call without a Team stage;Team claims additionally bind exact reviewer stage/output version. All supporting evidence still requires actual retrieval receipts;model assessment does not become professional certification. A research report's method section records whether assessment came from single-agent pass or Team review. No research backend is a fourth Chat model provider;disabled candidate causes503/no-dispatch until future verified adapter contract is approved.
+
+
+## T00 verification gate register (2026-10-30, Asia/Dhaka)
+
+Implementation authorized by the owner on 2026-10-30 ("Implementation task suru korun"). Sources were read on this date; later changes require re-verification.
+
+| Gate | Result | Evidence / source | Consequence |
+|---|---|---|---|
+| G1 versions | VERIFIED | npm registry peer/engine metadata (npm view), https://nodejs.org/en/about/previous-releases | Exact pins above; TS 6.0.3 and vitest-plugin choices forced by peer ranges |
+| G2 Access hostname / no-cost | PARTIAL; owner proof still required (child task T00b) | https://www.cloudflare.com/plans/sase-zero-trust.md (Zero Trust Free: $0, 50 users); https://developers.cloudflare.com/workers/configuration/cloudflare-access/ (since 2026-08-14 a Worker, its workers.dev and preview URLs can be protected by a Worker-level Access policy) | A no-cost workers.dev + Access topology now appears feasible, so no domain purchase is expected. Workers with Static Assets do not pass ctx.access to the user Worker, and Worker-level policies reject WebSocket upgrades: keep jose JWT verification (T04) and SSE (no WebSockets). Real account/hostname proof is owner-dependent (T00b -> T05). |
+| G3 D1 capacity | VERIFIED (documented limits); staging batch-size check remains in T14 | https://developers.cloudflare.com/d1/platform/limits/ ; https://developers.cloudflare.com/d1/worker-api/d1-database/ ; https://developers.cloudflare.com/d1/reference/time-travel/ | 100 bound parameters/statement, 100 KB statement, 2 MB row, 50 queries/invocation on Free (a batch counts as one), 30 s per query/batch, 500 MB/database on Free. Batch = one SQL transaction, rolled back if any statement errors. Time Travel: 7 days on Free (30 on Paid). Maximum statements per batch is undocumented: T14 must prove the 100-conversation/1,000-turn import on staging or lower caps across UI/API. |
+| G4 OpenRouter free routing | VERIFIED for planning; adapter behaviour in T09/T11 | https://openrouter.ai/docs/api/reference/limits ; https://openrouter.ai/docs/guides/routing/routers/free-router ; https://openrouter.ai/docs/api/api-reference/models/get-models | :free models: 20 requests/min and 50/day with <10 lifetime credits (1,000/day with >=10); local cap 45/day stays below 50. openrouter/free picks a random capability-matching free model; the actual model is reported in the response. /models pricing values are strings and include optional request, image, web_search, internal_reasoning, audio, discount and overrides fields: T09 must require every present price field to equal zero and reject non-empty overrides; never send models/fallback/plugin fields. |
+| G5 owner authorization / A1-A4 | AUTHORIZED to implement; A1-A4 proceed as proposed, owner may still revise | Owner chat instruction 2026-10-30 | Revising A1-A4 later requires synchronized doc updates |
+| Workers Free hosting limits | Recorded | https://developers.cloudflare.com/workers/platform/limits/ | 100,000 requests/day, 10 ms CPU per request, 50 subrequests, 128 MB. run_worker_first=true makes every asset request a Worker request (acceptable for one owner). SSE parsing and JWT CPU time must be measured in T23. |
+
+Implementation findings recorded during T01-T04: D1 forbids sqlite_version(); local workerd reports DNS failure for an unreachable JWKS host as an uncaught internal error while authentication still correctly denies (sandbox-only noise, re-check on staging); request IDs use the x-request-id response header.

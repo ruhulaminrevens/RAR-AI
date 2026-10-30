@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: documentation baseline only. **All implementation tasks are TODO.** The current request authorizes planning and GitHub upload, not application development or deployment. No command below has been executed as an application test; scripts do not exist yet.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T04 DONE, T00b/T05 BLOCKED on owner Cloudflare account; all other tasks TODO.** Deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -18,65 +18,73 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T00 — Verify proposed assumptions, authorization to implement, exact versions, free-tier eligibility, Access hostname and D1 capacity.
 
-- Phase / priority / status: 0 / P0 / TODO
+- Phase / priority / status: 0 / P0 / DONE
 - Dependencies: —
 - PRD: R01,R03,R05,R07; specifications: 04_TRD.md.
 - Expected outcome: Decision register with source URLs, exact compatible package patches, account/hostname proof and documented import limits; no guessed pins.
 - Verification: Manual official-doc/account review; no app code before authorization.
 - Definition of Done: Gate record complete; owner scope decisions captured; otherwise BLOCKED.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-30. Owner authorized implementation in chat. Gate register recorded in 04_TRD.md "T00 verification gate register": G1 exact pins from npm peer/engine metadata and nodejs.org; G3 D1 limits, batch-transaction and Time Travel docs; G4 OpenRouter free limits, free router and /models pricing schema; G5 authorized. G2 owner account/hostname proof split into child task T00b (BLOCKED) so it gates T05, not code foundation. Documentation review only; no app test claimed.
+
+### T00b — Owner Cloudflare account, Access team/audience and hostname proof (G2 child of T00).
+
+- Phase / priority / status: 0 / P0 / BLOCKED
+- Dependencies: T00
+- PRD: R01,R07; specifications: 04_TRD.md T00 register G2.
+- Expected outcome: Owner's Cloudflare account with Zero Trust Free enabled, team domain, Worker-level or hostname Access application on the workers.dev hostname, AUD tag, verified owner sub, D1 database created; all values kept private (never committed).
+- Verification: Manual dashboard/account review with the owner; no purchase.
+- Definition of Done: Private values available to the operator; proof that workers.dev + Access works at $0; otherwise BLOCKED with an alternative for review.
+- Evidence / blockers: 2026-10-30 BLOCKED: needs the owner's Cloudflare account access; cannot be done from documentation. Official docs indicate feasibility (Zero Trust Free $0/50 users; Worker-level Access since 2026-08-14).
 
 ### T01 — Create runtime/package foundation and repository folders.
 
-- Phase / priority / status: 0 / P0 / TODO
+- Phase / priority / status: 0 / P0 / DONE
 - Dependencies: T00
 - PRD: R01,R02,R07; specifications: 04_TRD.md.
 - Expected outcome: Exact package pins, lockfile, Node/npm pin, verified compatibility_date; no production secrets.
 - Verification: npm ci; npm run typecheck; npm run build
 - Definition of Done: Clean reproducible build with version evidence in TRD.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-30 commit beaf4cd. `npm ci` OK (92 packages); `npm run typecheck` OK (web, worker, node, integration projects); `npm run build` OK (vite build + `wrangler deploy --dry-run`). `wrangler dev` probe: unknown /api path -> JSON 404 with no-store and CSP; deep link -> SPA HTML. Pins and compatibility_date 2026-10-23 recorded in 04_TRD.md. Local runtime Node 22.23.4 (sandbox); pinned Node 26.13.0 runs in CI.
 
 ### T02 — Add validation tooling and CI contracts.
 
-- Phase / priority / status: 0 / P0 / TODO
+- Phase / priority / status: 0 / P0 / DONE
 - Dependencies: T01
 - PRD: R01,R03; specifications: 04_TRD.md.
 - Expected outcome: Lint/type/unit/integration/build script definitions; mock-only CI; pinned action SHAs.
 - Verification: npm run lint; npm run typecheck; npm run test:unit
 - Definition of Done: CI passes without provider credentials; secret scan clean.
-- Evidence / blockers: Not executed; implementation not started.
-
-## Phase 1 — Database & Authentication
+- Evidence / blockers: 2026-10-30 commit d54f364. `npm run lint` (ESLint 0 warnings + Prettier) OK; `npm run typecheck` OK; `npm run test:unit` 3/3 passed; `npm run test:integration` passed in workerd; `npm run secret-scan` clean. CI workflow .github/workflows/ci.yml uses pinned action SHAs, contents:read, no credentials, mock-only. CI result on GitHub recorded in the completion report.
 
 ### T03 — Implement D1 migrations and transactional repository primitives.
 
-- Phase / priority / status: 1 / P0 / TODO
+- Phase / priority / status: 1 / P0 / DONE
 - Dependencies: T02
 - PRD: R04,R05,R06,R08; specifications: 05_Schema.md + 04_TRD.md.
 - Expected outcome: All schema constraints/indexes, guarded batch helper, snapshot and partial-index support proven.
 - Verification: npm run test:integration -- schema
 - Definition of Done: Actual local D1/Workers binding tests prove rollback, lease and concurrent guard behavior.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-30 commit f5875b1. `npm run test:integration -- schema` 15/15 passed on local workerd/D1 (Miniflare via @cloudflare/vitest-plugin): constraints, Unicode title bounds, composite ownership FK, cascade + retry SET NULL, partial unique one-active-turn index, provider-scoped buckets, batch rollback on later constraint failure, lease loser writes nothing, stale revision blocks writes, expired-lease reclaim/holder-only release, 1 winner of 6 concurrent acceptance batches, batch snapshot reads. `wrangler d1 migrations apply DB --local` applied 0001-0005. Includes migration 0005 (see 05_Schema.md notes). Staging D1 re-verification remains in T05/T21.
 
 ### T04 — Implement owner provisioning and JWT validation.
 
-- Phase / priority / status: 1 / P0 / TODO
+- Phase / priority / status: 1 / P0 / DONE
 - Dependencies: T03
 - PRD: R01; specifications: 05_Schema.md + 04_TRD.md.
 - Expected outcome: Trusted issuer/JWKS/audience/subject checking; no public enrollment or runtime auth bypass.
 - Verification: npm run test:integration -- auth
 - Definition of Done: Forged/expired/wrong-sub/aud and missing tokens denied; valid owner accepted.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-30 commit 8d7331a. `npm run test:integration -- auth` 13/13 passed: valid owner accepted; missing, expired, not-yet-valid, wrong audience, wrong issuer, forged same-kid, alg none, HS256, tampered payload -> 401; other identity and unprovisioned owner -> 403; spoofed identity headers ignored; misconfigured team domain and JWKS failure deny; production entry denies test-signed tokens. scripts/provision-owner.mjs verified locally (invalid sub rejected; second owner rejected by singleton constraint).
 
 ### T05 — Configure staging Access topology and validate direct-origin protection.
 
-- Phase / priority / status: 1 / P0 / TODO
-- Dependencies: T04
+- Phase / priority / status: 1 / P0 / BLOCKED
+- Dependencies: T04,T00b
 - PRD: R01,R07; specifications: 05_Schema.md + 04_TRD.md.
 - Expected outcome: Same-origin protected hostname, preview restrictions, PWA session behavior and logout procedure.
 - Verification: Manual real-host Access and direct-origin negative tests
 - Definition of Done: Owner login succeeds on Windows/Android; no direct-origin data or quota access; no unapproved purchases.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-30 BLOCKED on T00b (owner Cloudflare account, Access application, AUD, owner sub, D1 database). Code side is ready: JWT verification (T04) and provisioning script exist. Tasks T06 onward depend on T05 and wait.
 
 ### T06 — Implement /me and settings persistence.
 
@@ -907,3 +915,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 27requirements,75atomic implementation tasks,14specialist responsibilities. Source report's18phase consolidation does not delete existing19phase detailed coverage. Static file/link/ID/dependency checks are documentation checks only. All implementation tasks TODO;no source code,package installation,SQL migrations,real research/model calls,paired device setup or deployment executed. Official Perplexity retrieval attempts returned tool errors;its current API prices/entitlement/endpoint are expressly unverified and integration disabled. Core public-web research depends on existing egress/isolation gates and needs no Perplexity account.
 
 2026-10-30:Revision4 updates all six architecture docs and root guidance for Research & Intelligence,source-backed claims,citation timestamps/conflicts and optional research-provider gating. Main-branch publication authorized;app implementation remains unstarted.
+
+2026-10-30 (implementation start): Owner authorized implementation. T00 gate register added to 04_TRD.md; G2 split into child T00b. T01-T04 completed with executed evidence above. Decisions recorded: Node 26.13.0, TypeScript 6.0.3 (TS 7 blocked by typescript-eslint peer range), @cloudflare/vitest-plugin replaces the deprecated vitest-pool-workers, compatibility_date 2026-10-23, run_worker_first=true, migration 0005 implemented within T03, x-request-id header. Next eligible: T00b (owner), then T05.

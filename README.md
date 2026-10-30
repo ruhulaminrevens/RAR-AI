@@ -2,7 +2,7 @@
 
 One personal workspace for Bengali/English AI chat, supported computer tasks and role-based team workflows, controlled from phone, laptop or PC.
 
-**Status: architecture and documentation only. Implementation has not started. This project is not yet approved for production.**
+**Status: implementation in progress (foundation tasks T00–T04 done on 2026-10-30). Not deployed and not production-ready.**
 
 ## What is planned
 
@@ -53,9 +53,14 @@ Coding-agent instructions: [CLAUDE.md](CLAUDE.md), [.cursorrules](.cursorrules).
 
 ```text
 RAR-AI/
-├── README.md
-├── CLAUDE.md
-├── .cursorrules
+├── README.md, CLAUDE.md, .cursorrules
+├── package.json, wrangler.jsonc, vite.config.ts, tsconfig.*.json
+├── web/            # React PWA controller (shell placeholder until T15/T16)
+├── worker/src/     # Cloudflare Worker: auth, errors, repositories
+├── shared/         # contracts and limits used by web + worker
+├── migrations/     # D1 SQL 0001–0005
+├── tests/          # unit (Node) and integration (workerd + local D1)
+├── scripts/        # secret scan, owner provisioning
 └── docs/
     ├── 01_PRD.md
     ├── 02_AppFlow.md
@@ -65,12 +70,24 @@ RAR-AI/
     └── 06_Plan.md
 ```
 
-## Next step and verification status
+## Current status and next step
 
-Planning revision4 dated30 October2026 (Asia/Dhaka), authorized to update this repository. All75 implementation tasks remain TODO. No packages, application source, database migrations, deployment, paired-device installation or real model calls are included.
+Done (with executed evidence in [06_Plan.md](docs/06_Plan.md)):
 
-Structural documentation checks cover files, links, requirement coverage and task dependency order. Runtime/security/device/provider tests are planned, not passed. Review platform assumptions and authorize implementation separately; T00/T28 establish exact versions and environment feasibility before locked implementation. A production deployment requires its own authorization and release evidence.
+- **T00** verification gate — exact versions, D1/OpenRouter/Access facts recorded in [04_TRD.md](docs/04_TRD.md#t00-verification-gate-register-2026-10-30-asiadhaka).
+- **T01** foundation — React 19 + Vite 8 PWA shell placeholder, one same-origin Cloudflare Worker (Node 26.13.0 pinned).
+- **T02** tooling — ESLint, Prettier, Vitest unit + workerd integration tests, secret scan, mock-only GitHub Actions CI.
+- **T03** D1 schema — migrations 0001–0005 with transactional lease/batch primitives.
+- **T04** identity — Cloudflare Access JWT verification and operator-only owner provisioning.
 
+Blocked on the owner: **T00b/T05** need a Cloudflare account with Zero Trust Free (documented as $0 for up to 50 users), an Access application on the workers.dev hostname, its AUD tag, the owner's Access `sub` and a D1 database. These values stay private and are never committed. Everything after T05 waits on it.
+
+```bash
+npm ci
+npm run lint && npm run typecheck
+npm run test:unit && npm run test:integration
+npm run build
+```
 
 ## Team Workflow scope
 

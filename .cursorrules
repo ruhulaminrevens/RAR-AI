@@ -1,6 +1,6 @@
 # RAR-AI — Cursor project rules
 
-This repository currently contains architecture and documentation only. The current user request does not authorize application implementation. Obtain explicit implementation authorization before scaffolding, package installation, application code, SQL migrations or deployment. Planning publication is already authorized; do not ask again to upload these documents.
+The owner authorized application implementation on 2026-10-30; follow docs/06_Plan.md task order (T00-T04 done; T00b/T05 need the owner's Cloudflare account). Deployment to staging/production still requires separate explicit authorization. Planning publication is already authorized; do not ask again to upload these documents.
 
 1. Read docs/01_PRD.md through docs/06_Plan.md in full before any development task. These are the architectural source of truth. Read current code and applicable repository instructions before editing.
 2. Review docs/06_Plan.md and select the next eligible atomic task with all prerequisite tasks DONE. T00 verifies assumptions, exact versions, account/hostname and cost gates; unverified versions are not locked.
