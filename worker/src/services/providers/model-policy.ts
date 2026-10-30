@@ -1,0 +1,126 @@
+/**
+ * Free-only model policy (docs/04_TRD.md "Model policy and provider contract",
+ * gate G4). Pure functions: no I/O, so the policy is unit-testable and cannot
+ * be influenced by request data.
+ *
+ * A model is usable only when ALL hold:
+ *  - the operator listed it in FREE_MODEL_ALLOWLIST;
+ *  - it is the documented free router `openrouter/free` or an ID ending `:free`;
+ *  - the live /models registry lists it with text input and text output;
+ *  - every string price field present is exactly zero (prompt and completion
+ *    required), and no conditional pricing overrides exist.
+ * Anything malformed, missing or unexpected is rejected (fail closed).
+ */
+import type { ModelEntry } from '../../../../shared/contracts/models';
+import { LIMITS } from '../../../../shared/limits';
+
+export const FREE_ROUTER_ID = 'openrouter/free';
+
+const MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*(?::free)?$/;
+const ZERO_PRICE_RE = /^0+(?:\.0+)?$/;
+const LABEL_MAX = 100;
+
+export function isFreeModelId(id: string): boolean {
+  return (
+    id.length <= LIMITS.modelIdMaxChars &&
+    MODEL_ID_RE.test(id) &&
+    (id === FREE_ROUTER_ID || id.endsWith(':free'))
+  );
+}
+
+/** Operator allowlist: comma-separated IDs; anything not free-shaped is dropped. */
+export function parseAllowlist(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const ids = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s !== '' && isFreeModelId(s));
+  return [...new Set(ids)];
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function hasTextOnlyCapability(architecture: unknown): boolean {
+  if (!isObject(architecture)) return false;
+  const input = architecture.input_modalities;
+  const output = architecture.output_modalities;
+  return (
+    Array.isArray(input) &&
+    input.includes('text') &&
+    Array.isArray(output) &&
+    output.includes('text') &&
+    output.every((m) => typeof m === 'string')
+  );
+}
+
+/** Every present price field must be a zero string; overrides must be absent or empty. */
+export function isZeroPricing(pricing: unknown): boolean {
+  if (!isObject(pricing)) return false;
+  if (typeof pricing.prompt !== 'string' || typeof pricing.completion !== 'string') return false;
+  for (const [key, value] of Object.entries(pricing)) {
+    if (key === 'discount') {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+      continue;
+    }
+    if (key === 'overrides') {
+      if (!Array.isArray(value) || value.length > 0) return false;
+      continue;
+    }
+    if (typeof value !== 'string' || !ZERO_PRICE_RE.test(value.trim())) return false;
+  }
+  return true;
+}
+
+function sanitizeLabel(name: unknown, fallback: string): string {
+  if (typeof name !== 'string') return fallback;
+  const clean = Array.from(name)
+    .filter((ch) => {
+      const cp = ch.codePointAt(0) ?? 0;
+      return cp > 0x1f && !(cp >= 0x7f && cp <= 0x9f) && !(cp >= 0xd800 && cp <= 0xdfff);
+    })
+    .join('')
+    .trim();
+  const bounded = Array.from(clean).slice(0, LABEL_MAX).join('');
+  return bounded === '' ? fallback : bounded;
+}
+
+/**
+ * Intersects the operator allowlist with the upstream /models payload.
+ * Returns entries in allowlist order. A malformed payload yields null
+ * (callers treat it as an unavailable registry, never as "all allowed").
+ */
+export function buildRegistry(payload: unknown, allowlist: string[]): ModelEntry[] | null {
+  if (!isObject(payload) || !Array.isArray(payload.data)) return null;
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const item of payload.data) {
+    if (isObject(item) && typeof item.id === 'string' && !byId.has(item.id)) byId.set(item.id, item);
+  }
+  const entries: ModelEntry[] = [];
+  for (const id of allowlist) {
+    const model = byId.get(id);
+    if (!model || !isFreeModelId(id)) continue;
+    if (!hasTextOnlyCapability(model.architecture) || !isZeroPricing(model.pricing)) continue;
+    entries.push({
+      id,
+      label: sanitizeLabel(model.name, id),
+      provider_id: 'openrouter',
+      input_modalities: ['text'],
+      free: true,
+    });
+  }
+  return entries;
+}
+
+export interface RegistrySnapshot {
+  models: ModelEntry[];
+  fetchedAt: number;
+}
+
+/** True when the snapshot is fresh (<= 5 minutes) and lists the model. */
+export function isModelAllowed(snapshot: RegistrySnapshot | null, modelId: string, now: number): boolean {
+  if (!snapshot || now - snapshot.fetchedAt > LIMITS.modelRegistryCacheMs || now < snapshot.fetchedAt)
+    return false;
+  return snapshot.models.some((m) => m.id === modelId);
+}

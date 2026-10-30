@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T08 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T09 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -120,13 +120,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T09 — Implement free-only model registry.
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T06
 - PRD: R03; specifications: 04_TRD.md.
 - Expected outcome: Strict upstream URL, sanitized text-only model allowlist,5-minute cache and fail-closed behavior.
 - Verification: npm run test:unit -- model-policy
 - Definition of Done: Paid IDs, stale registry, malformed prices, plugins/fallback injection rejected.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (mock upstream only; no real key or quota used). Policy re-verified against official docs the same day: /api/v1/models schema (pricing strings incl. request/image/web_search/internal_reasoning/cache fields, `discount` number, `overrides` array; architecture input/output modalities) and `openrouter/free` listed with zero prompt/completion pricing. `npm run test:unit -- model-policy` 13/13 passed: only `openrouter/free` and lowercase `vendor/model:free` IDs (<=200) qualify; allowlist drops paid IDs/duplicates; every present price field must be a zero string (non-zero request/web_search/internal_reasoning/unknown price, numeric prices, -1 router prices, non-empty overrides rejected); allowlist intersected with text-in/text-out registry entries; malformed payload never means 'all allowed'; labels sanitized; snapshot older than 5 minutes or from the future rejected; fixed URL https://openrouter.ai/api/v1/models with bearer auth; 5-minute cache with single in-flight fetch; cold/expired cache, HTTP error, malformed, >8 MiB or redirect responses fail closed with MODEL_UNAVAILABLE; missing key fails closed without calling upstream; completion body builder emits only model/messages/stream/max_tokens (models fallback arrays, plugins, provider, tools, transforms dropped; max_tokens clamped to 2048). `npm run test:integration -- models` 4/4: GET /api/v1/models returns only the verified-free subset with checked_at, 503 MODEL_UNAVAILABLE on registry failure or missing key, 401 before any upstream call. Full unit 33/33, integration 112/112, typecheck, lint, build, secret-scan OK. Open: per-entry Agent mode eligibility field is defined with the Agent model broker (T32); `provider.allow_fallbacks` is not sent until T11 verifies its semantics with the free router.
 
 ### T10 — Implement turn reservation and local quota API.
 
@@ -925,3 +925,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T07): conversation create/list/read implemented and verified locally (31 integration tests). Next eligible: T08.
 
 2026-10-31 (T08): rename/delete with revision and live-generation guards verified locally (24 integration tests). Next eligible: T09.
+
+2026-10-31 (T09): free-only model registry and GET /models verified with mocked upstream. Next eligible: T10.

@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import type { ModelRegistry } from '../services/providers/openrouter';
 import { ApiError } from '../errors';
 import {
   getConversation,
@@ -9,6 +10,7 @@ import {
 } from './conversations';
 import { assertSameOrigin } from './guards';
 import { getMe } from './me';
+import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
 
 export interface RouteContext {
@@ -17,6 +19,8 @@ export interface RouteContext {
   ownerId: string;
   requestId: string;
   now: () => number;
+  /** Isolate-scoped free-model registry (fetch injected for tests). */
+  registry: ModelRegistry;
   /** Path parameters from `:name` segments; values are raw and validated by handlers. */
   params: Record<string, string>;
 }
@@ -31,6 +35,7 @@ interface Route {
 /** Human owner routes. Unknown path or method -> JSON NOT_FOUND (never HTML). */
 const ROUTES: Route[] = [
   { path: '/api/v1/me', methods: { GET: getMe } },
+  { path: '/api/v1/models', methods: { GET: getModels } },
   { path: '/api/v1/settings', methods: { GET: readSettings, PATCH: patchSettings } },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
   {
