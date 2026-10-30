@@ -141,3 +141,17 @@
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
 }
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

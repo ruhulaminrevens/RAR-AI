@@ -1,0 +1,20 @@
+import type { ConversationPage, ConversationSummary } from '../../../../shared/contracts/conversations';
+import { apiJson, apiSend } from '../../lib/api';
+
+export function listConversations(query: string, cursor: string | null): Promise<ConversationPage> {
+  const params = new URLSearchParams({ limit: '30' });
+  if (query) params.set('query', query);
+  if (cursor) params.set('cursor', cursor);
+  return apiJson<ConversationPage>(`/api/v1/conversations?${params.toString()}`);
+}
+
+export const renameConversation = (id: string, title: string, expectedRevision: number) =>
+  apiSend<ConversationSummary>(`/api/v1/conversations/${encodeURIComponent(id)}`, 'PATCH', {
+    title,
+    expected_revision: expectedRevision,
+  });
+
+export const deleteConversation = (id: string, expectedRevision: number) =>
+  apiSend<{ deleted: true }>(`/api/v1/conversations/${encodeURIComponent(id)}`, 'DELETE', {
+    expected_revision: expectedRevision,
+  });

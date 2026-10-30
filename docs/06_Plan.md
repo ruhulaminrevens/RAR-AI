@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T17 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T18 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -212,13 +212,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T18 — Implement history, search and multi-device reconciliation.
 
-- Phase / priority / status: 3 / P1 / TODO
+- Phase / priority / status: 3 / P1 / DONE
 - Dependencies: T08,T17
 - PRD: R04,R05; specifications: 02_AppFlow.md + 03_UI_Spec.md.
 - Expected outcome: Cursor pagination, rename/delete, focus refresh, draft-safe conflict UI.
 - Verification: npm run test:e2e -- history-sync
 - Definition of Done: Two contexts see revision updates and preserve unsent draft on conflict.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (Playwright with a stateful in-test conversation server shared by two browser contexts; Worker CAS/BUSY semantics are covered by T08 integration tests). HistoryPage (250 ms debounced title search, cursor Load more, empty vs no-results states, overflow menu with Rename/Delete, focus refresh), shared RenameDialog/DeleteDialog (also on the chat page), and ChatPage focus reconciliation. `npm run test:e2e -- history-sync` 16/16 passed on desktop and mobile: newest-first list and Bangla title search; empty state offers New chat; 35 items page 30 + 5, an invalid cursor reloads the first page; keyboard-opened overflow menu, rename dialog Escape cancels, blank title shows an inline error, Enter saves; a rename conflict from a second device keeps the typed title and saves after Reload; delete dialog shows the exact title with Cancel focused, deletes, and a live generation (409 BUSY) is explained without deleting; a revision change from another device appears on focus, keeps the unsent draft and blocks Send until acknowledged; a conversation deleted on another device returns to /chat with a notice and the draft kept. Full e2e 67 passed/1 skipped twice (after fixing an order-dependent mock in the T17 lost-request test), unit 120/120, typecheck, lint, secret-scan OK.
 
 ### T19 — Implement settings and backup preview/import/export UI.
 
@@ -943,3 +943,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T16): app shell, routing and auth lifecycle verified with Playwright (27 e2e tests). Next eligible: T17.
 
 2026-10-31 (T17): model picker, composer and streamed message UI verified with Playwright (24 e2e tests across two viewports). Next eligible: T18 (T20 also eligible).
+
+2026-10-31 (T18): history, search and multi-device reconciliation verified with two browser contexts (16 e2e tests). Next eligible: T19, T20.

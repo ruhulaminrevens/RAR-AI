@@ -213,6 +213,20 @@ test.describe('chat composer and streamed messages (T17)', () => {
         conversation_revision: 2,
       });
     });
+    // After a terminal result the page re-reads the thread; the server holds the replayed turn.
+    ctx.api.handlers.set('GET conversation', (route) =>
+      ok(route, {
+        conversation: {
+          id: ctx.conversationId(),
+          title: 'প্রশ্ন',
+          revision: 2,
+          created_at: 1,
+          updated_at: 2,
+        },
+        turns: [turn({ input_text: 'প্রশ্ন', output_text: 'আগেই হয়েছিল' })],
+        next_cursor: null,
+      }),
+    );
     await page.goto('/chat');
     await composer(page).fill('প্রশ্ন');
     await page.getByRole('button', { name: 'পাঠান' }).click();

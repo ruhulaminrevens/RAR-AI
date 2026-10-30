@@ -1,0 +1,106 @@
+/* History (docs/03_UI_Spec.md ConversationList, TitleSearch). Tokens only. */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.newChat {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--layout-touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-label);
+  text-decoration: none;
+}
+
+.newChat:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.itemLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--layout-touch-min);
+  justify-content: center;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.itemLink:hover .itemTitle {
+  text-decoration: underline;
+}
+
+.itemTitle {
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
+.itemTime {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  color: var(--color-text-muted);
+}
+
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.menuPanel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+}

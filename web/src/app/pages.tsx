@@ -90,17 +90,6 @@ export function NotFoundPage() {
   );
 }
 
-/** Temporary private screens until T17-T19 replace them. */
-export function PlaceholderPage({ titleKey }: { titleKey: 'history.title' }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <h1>{t(titleKey)}</h1>
-      <p>{t('app.notProductionReady')}</p>
-    </>
-  );
-}
-
 export function SettingsPlaceholder() {
   const { t } = useI18n();
   const { logout } = useSession();

@@ -1,14 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ChatPage } from '../features/chat/ChatPage';
+import { HistoryPage } from '../features/history/HistoryPage';
 import { PrivateLayout } from './AppShell';
-import {
-  AccessDeniedPage,
-  HelpPage,
-  LandingPage,
-  NotFoundPage,
-  PlaceholderPage,
-  SettingsPlaceholder,
-} from './pages';
+import { AccessDeniedPage, HelpPage, LandingPage, NotFoundPage, SettingsPlaceholder } from './pages';
 import { SessionProvider } from './session';
 
 /** Client routes from docs/02_AppFlow.md. /api is never routed here (the Worker owns it). */
@@ -23,7 +17,7 @@ export function App() {
           <Route element={<PrivateLayout />}>
             {/* One optional-segment route keeps the page mounted while a new chat gets its ID. */}
             <Route path="/chat/:id?" element={<ChatPage />} />
-            <Route path="/history" element={<PlaceholderPage titleKey="history.title" />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<SettingsPlaceholder />} />
           </Route>
           <Route path="/index.html" element={<Navigate to="/" replace />} />

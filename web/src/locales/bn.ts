@@ -89,6 +89,16 @@ export const bn: Record<MessageKey, string> = {
   'history.changedElsewhere':
     'এই কথোপকথন অন্য device-এ বদলেছে। সর্বশেষ সংস্করণ দেখতে আবার লোড করুন; আপনার লেখা থেকে যাবে।',
 
+  'history.more': '“{title}”-এর আরও অপশন',
+  'history.renamed': 'কথোপকথনের নাম বদলানো হয়েছে।',
+  'history.deleted': 'কথোপকথন মুছে ফেলা হয়েছে।',
+  'history.searchHint': 'শুধু শিরোনামে খোঁজে, সর্বোচ্চ ১২০ অক্ষর।',
+  'chat.remoteChanged':
+    'এই কথোপকথন অন্য device-এ হালনাগাদ হয়েছে। পাঠানোর আগে সর্বশেষ বার্তাগুলো দেখে নিন; আপনার লেখা থেকে যাবে।',
+  'chat.remoteAck': 'দেখে নিয়েছি',
+  'chat.remoteDeleted':
+    'এই কথোপকথন অন্য device-এ মুছে ফেলা হয়েছে। আপনার লেখা থেকে যাবে; পাঠালে নতুন চ্যাট শুরু হবে।',
+
   'settings.title': 'সেটিংস',
   'settings.theme': 'থিম',
   'settings.theme.system': 'সিস্টেম',

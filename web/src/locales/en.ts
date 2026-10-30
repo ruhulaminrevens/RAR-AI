@@ -89,6 +89,16 @@ export const en = {
   'history.changedElsewhere':
     'This conversation changed on another device. Reload to see the latest version; your typed text is kept.',
 
+  'history.more': 'More options for “{title}”',
+  'history.renamed': 'Conversation renamed.',
+  'history.deleted': 'Conversation deleted.',
+  'history.searchHint': 'Searches titles only, up to 120 characters.',
+  'chat.remoteChanged':
+    'This conversation was updated on another device. Review the latest messages before sending; your typed text is kept.',
+  'chat.remoteAck': 'I have reviewed it',
+  'chat.remoteDeleted':
+    'This conversation was deleted on another device. Your typed text is kept; sending starts a new chat.',
+
   'settings.title': 'Settings',
   'settings.theme': 'Theme',
   'settings.theme.system': 'System',

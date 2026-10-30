@@ -11,6 +11,8 @@ import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { titleFromPrompt } from '../../lib/sse';
 import { errorKey } from '../../locales';
+import { Button } from '../../components/Button';
+import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { cancelTurn, createConversation, getConversation, getTurn, listModels, sendTurn } from './chatApi';
 import { Composer } from './Composer';
 import { MessageList, type DisplayTurn } from './MessageList';
@@ -64,6 +66,10 @@ export function ChatPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  /** Another device changed this thread while a draft was typed: sending needs explicit acknowledgement. */
+  const [remoteChanged, setRemoteChanged] = useState(false);
+  const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
+  const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const liveTurnId = useRef<string | null>(null);
@@ -143,15 +149,56 @@ export function ChatPage() {
     void loadConversation(routeId);
   }, [routeId, loadConversation]);
 
-  const disabledReason: string | null = generating
-    ? t('chat.disabled.busy')
-    : !online
-      ? t('status.offline')
-      : !modelId
-        ? t('chat.disabled.noModel')
-        : draft.trim() === ''
-          ? t('chat.disabled.blank')
-          : null;
+  // Focus refresh (no realtime sockets): pick up other devices' changes, never erase the draft.
+  const conversationRef = useRef(conversation);
+  conversationRef.current = conversation;
+  const generatingRef = useRef(generating);
+  generatingRef.current = generating;
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  useEffect(() => {
+    const onFocus = async () => {
+      const current = conversationRef.current;
+      if (document.visibilityState !== 'visible' || !current || generatingRef.current) return;
+      try {
+        const detail = await getConversation(current.id);
+        if (detail.conversation.revision !== current.revision) {
+          setConversation(detail.conversation);
+          setTurns(detail.turns.map(fromTurn));
+          if (draftRef.current.trim() !== '') setRemoteChanged(true);
+        }
+      } catch (err) {
+        reportFailure(err);
+        if (err instanceof ApiFailure && err.code === 'NOT_FOUND') {
+          createdHere.current = null;
+          setConversation(null);
+          setTurns([]);
+          setRemoteChanged(false);
+          setAlert({ key: 'chat.remoteDeleted', requestId: null });
+          navigate('/chat', { replace: true });
+        }
+      }
+    };
+    const handler = () => void onFocus();
+    window.addEventListener('focus', handler);
+    document.addEventListener('visibilitychange', handler);
+    return () => {
+      window.removeEventListener('focus', handler);
+      document.removeEventListener('visibilitychange', handler);
+    };
+  }, [navigate, reportFailure]);
+
+  const disabledReason: string | null = remoteChanged
+    ? t('chat.remoteChanged')
+    : generating
+      ? t('chat.disabled.busy')
+      : !online
+        ? t('status.offline')
+        : !modelId
+          ? t('chat.disabled.noModel')
+          : draft.trim() === ''
+            ? t('chat.disabled.blank')
+            : null;
 
   const upsertTurn = (id: string, patch: Partial<DisplayTurn>) =>
     setTurns((list) => list.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)));
@@ -349,7 +396,35 @@ export function ChatPage() {
 
   return (
     <div className={styles.chat}>
-      <h1>{conversation?.title ?? t('chat.title')}</h1>
+      <div className={styles.titleRow}>
+        <h1>{conversation?.title ?? t('chat.title')}</h1>
+        {conversation ? (
+          <div className={styles.titleActions}>
+            <Button
+              onClick={() => setRenaming(conversation)}
+              disabled={generating}
+              {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+            >
+              {t('action.rename')}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => setDeleting(conversation)}
+              disabled={generating}
+              {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+            >
+              {t('action.delete')}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      {remoteChanged ? (
+        <InlineAlert
+          tone="warning"
+          heading={t('chat.remoteChanged')}
+          action={{ label: t('chat.remoteAck'), onClick: () => setRemoteChanged(false) }}
+        />
+      ) : null}
       <ModelPicker
         models={models}
         failed={modelsFailed}
@@ -416,6 +491,27 @@ export function ChatPage() {
           setNoticeOpen(false);
           const pending = pendingRef.current;
           if (pending) void run(pending);
+        }}
+      />
+      <RenameDialog
+        conversation={renaming}
+        onClose={() => setRenaming(null)}
+        onRenamed={(summary) => {
+          setRenaming(null);
+          setConversation(summary);
+          setToast(t('history.renamed'));
+        }}
+      />
+      <DeleteDialog
+        conversation={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => {
+          setDeleting(null);
+          createdHere.current = null;
+          setConversation(null);
+          setTurns([]);
+          setToast(t('history.deleted'));
+          navigate('/chat', { replace: true });
         }}
       />
       <StatusToast message={toast} onDone={() => setToast(null)} />
