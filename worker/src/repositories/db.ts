@@ -59,5 +59,7 @@ export async function snapshotRead(db: D1Database, statements: D1PreparedStateme
   return results;
 }
 
+// Note (T08 finding): local D1 reports cascaded foreign-key child deletes in
+// meta.changes, so a parent DELETE must detect its own row with RETURNING.
 // Note (T03 finding): D1 rejects sqlite_version() ("not authorized to use function"),
 // so the engine is characterised by feature tests, not by a version string.

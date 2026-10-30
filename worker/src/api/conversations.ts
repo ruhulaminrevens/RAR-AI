@@ -1,12 +1,20 @@
 import type { ConversationDetail, ConversationPage, Turn } from '../../../shared/contracts/conversations';
 import { ApiError } from '../errors';
 import { json } from '../http';
-import { createConversation, listConversations, readConversationPage } from '../repositories/conversations';
+import {
+  createConversation,
+  deleteConversation,
+  listConversations,
+  readConversationPage,
+  renameConversation,
+} from '../repositories/conversations';
 import {
   likeContains,
   listCursor,
   parseCreateConversation,
+  parseDelete,
   parseListQuery,
+  parseRename,
   parseTurnPageQuery,
   turnCursor,
 } from '../validation/conversations';
@@ -72,4 +80,23 @@ export const getConversation: RouteHandler = async ({ request, env, ownerId, par
       result.turnsDesc.length > parsed.value.limit && oldest ? turnCursor(id, oldest.ordinal) : null,
   };
   return json(detail);
+};
+
+/** PATCH /api/v1/conversations/:id {title, expected_revision} -> summary with revision + 1. */
+export const patchConversation: RouteHandler = async ({ request, env, ownerId, params, now }) => {
+  const id = params.id;
+  if (!isUuid(id)) throw new ApiError('NOT_FOUND');
+  const parsed = parseRename(await readJsonBody(request));
+  if (!parsed.ok) throw new ApiError('VALIDATION');
+  return json(await renameConversation(env.DB, ownerId, id, parsed.value, now()));
+};
+
+/** DELETE /api/v1/conversations/:id {expected_revision} -> {deleted:true}; 409 BUSY while generating. */
+export const removeConversation: RouteHandler = async ({ request, env, ownerId, params, now }) => {
+  const id = params.id;
+  if (!isUuid(id)) throw new ApiError('NOT_FOUND');
+  const parsed = parseDelete(await readJsonBody(request));
+  if (!parsed.ok) throw new ApiError('VALIDATION');
+  await deleteConversation(env.DB, ownerId, id, parsed.value.expectedRevision, now());
+  return json({ deleted: true });
 };

@@ -1,6 +1,6 @@
 import { DEFAULT_CONVERSATION_TITLE } from '../../../shared/contracts/conversations';
 import { LIMITS } from '../../../shared/limits';
-import { hasOnlyKeys, isPlainObject, type Parsed } from './common';
+import { hasOnlyKeys, isPlainObject, isRevision, type Parsed } from './common';
 import { decodeCursor, encodeCursor } from './cursor';
 import { codePointLength, isSingleLine, isUuid } from './text';
 
@@ -103,4 +103,19 @@ export function turnCursor(conversationId: string, beforeOrdinal: number): strin
 /** Escapes LIKE wildcards so title search is literal (used with ESCAPE '\'). */
 export function likeContains(query: string): string {
   return `%${query.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+}
+
+/** PATCH /api/v1/conversations/:id {title, expected_revision}. */
+export function parseRename(body: unknown): Parsed<{ title: string; expectedRevision: number }> {
+  if (!isPlainObject(body) || !hasOnlyKeys(body, ['title', 'expected_revision'])) return { ok: false };
+  const title = parseTitle(body.title);
+  if (!title.ok || !isRevision(body.expected_revision)) return { ok: false };
+  return { ok: true, value: { title: title.value, expectedRevision: body.expected_revision } };
+}
+
+/** DELETE /api/v1/conversations/:id {expected_revision}. */
+export function parseDelete(body: unknown): Parsed<{ expectedRevision: number }> {
+  if (!isPlainObject(body) || !hasOnlyKeys(body, ['expected_revision'])) return { ok: false };
+  if (!isRevision(body.expected_revision)) return { ok: false };
+  return { ok: true, value: { expectedRevision: body.expected_revision } };
 }

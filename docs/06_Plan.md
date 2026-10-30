@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T07 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T08 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -110,13 +110,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T08 — Implement rename/delete and revision guards.
 
-- Phase / priority / status: 2 / P1 / TODO
+- Phase / priority / status: 2 / P1 / DONE
 - Dependencies: T07
 - PRD: R04,R05; specifications: 04_TRD.md.
 - Expected outcome: CAS mutation, active-generation delete block and hard-delete cascade.
 - Verification: npm run test:integration -- conversation-write
 - Definition of Done: Concurrent rename/delete and stale revisions cannot silently overwrite.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1). PATCH and DELETE /api/v1/conversations/:id. `npm run test:integration -- conversation-write` 24/24 passed: rename trims Unicode title, revision+1, updated_at advances; stale rename 409 REVISION_CONFLICT keeps the winner; 2 concurrent renames -> one 200 + one 409; invalid title/revision/unknown fields 400 with no write; unknown/malformed ID 404; foreign Origin 403; delete hard-deletes and cascades only that conversation's turns while other conversations, settings and usage_buckets remain; stale delete 409; live generation (active turn holding an unexpired owner lease) -> 409 BUSY with nothing deleted; a live generation in another conversation does not block; an active turn with an expired (stale) lease does not block; concurrent rename+delete -> exactly one winner; 2 concurrent deletes -> 200 + 404; missing body 400, text/plain 415, missing Origin and cross-site 403. Full integration 108/108, unit 20/20, typecheck, lint, build, secret-scan OK. Finding: local D1 counts cascaded child deletes in meta.changes, so delete detects its row with RETURNING (recorded in 04_TRD.md).
 
 ### T09 — Implement free-only model registry.
 
@@ -923,3 +923,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T06): /me and settings persistence implemented and verified locally (22 integration tests). Staging redeploy is an owner step on the Windows PC. Next eligible: see the first TODO task whose dependencies are DONE.
 
 2026-10-31 (T07): conversation create/list/read implemented and verified locally (31 integration tests). Next eligible: T08.
+
+2026-10-31 (T08): rename/delete with revision and live-generation guards verified locally (24 integration tests). Next eligible: T09.

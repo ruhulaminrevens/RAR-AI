@@ -1,6 +1,12 @@
 import type { Env } from '../env';
 import { ApiError } from '../errors';
-import { getConversation, getConversations, postConversation } from './conversations';
+import {
+  getConversation,
+  getConversations,
+  patchConversation,
+  postConversation,
+  removeConversation,
+} from './conversations';
 import { assertSameOrigin } from './guards';
 import { getMe } from './me';
 import { patchSettings, readSettings } from './settings';
@@ -27,7 +33,10 @@ const ROUTES: Route[] = [
   { path: '/api/v1/me', methods: { GET: getMe } },
   { path: '/api/v1/settings', methods: { GET: readSettings, PATCH: patchSettings } },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
-  { path: '/api/v1/conversations/:id', methods: { GET: getConversation } },
+  {
+    path: '/api/v1/conversations/:id',
+    methods: { GET: getConversation, PATCH: patchConversation, DELETE: removeConversation },
+  },
 ].map(({ path, methods }) => ({ segments: path.split('/'), methods }));
 
 function match(route: Route, segments: string[]): Record<string, string> | null {

@@ -119,3 +119,82 @@ export function readConversationPage(
     return { conversation, turnsDesc: (turns?.results ?? []) as (Turn & { ordinal: number })[] };
   });
 }
+
+async function diagnoseMiss(
+  db: D1Database,
+  ownerId: string,
+  id: string,
+): Promise<{ revision: number } | null> {
+  return db
+    .prepare('SELECT revision FROM conversations WHERE id = ?1 AND owner_id = ?2')
+    .bind(id, ownerId)
+    .first<{ revision: number }>();
+}
+
+/** Rename with revision compare-and-set; updated_at never moves backwards. */
+export function renameConversation(
+  db: D1Database,
+  ownerId: string,
+  id: string,
+  input: { title: string; expectedRevision: number },
+  now: number,
+): Promise<ConversationSummary> {
+  return guarded(async () => {
+    const row = await db
+      .prepare(
+        `UPDATE conversations
+            SET title = ?3, revision = revision + 1, updated_at = max(updated_at, ?4)
+          WHERE id = ?1 AND owner_id = ?2 AND revision = ?5
+          RETURNING ${SUMMARY_COLUMNS}`,
+      )
+      .bind(id, ownerId, input.title, now, input.expectedRevision)
+      .first<ConversationSummary>();
+    if (row) return row;
+    if (!(await diagnoseMiss(db, ownerId, id))) throw new ApiError('NOT_FOUND');
+    throw new ApiError('REVISION_CONFLICT');
+  });
+}
+
+/**
+ * Active generation in this conversation: an accepted/dispatching turn whose
+ * request still holds the owner's unexpired model-call lease. An active turn
+ * whose lease has expired is stale (crash/abandoned) and does not block delete;
+ * its quota attempt stays recorded in usage_buckets, which delete never touches.
+ */
+const LIVE_GENERATION_IN_CONVERSATION = `EXISTS (
+  SELECT 1 FROM turns t JOIN owners o ON o.id = t.owner_id
+   WHERE t.conversation_id = ?1 AND t.owner_id = ?2
+     AND t.status IN ('accepted', 'dispatching')
+     AND o.lease_request_id = t.request_id
+     AND o.lease_expires_at > ?4)`;
+
+/**
+ * Hard delete in one conditional statement: owned + expected revision + no live
+ * generation. Turns cascade through the composite ownership FK. On a miss the
+ * cause is classified afterwards (NOT_FOUND, REVISION_CONFLICT or BUSY).
+ */
+export function deleteConversation(
+  db: D1Database,
+  ownerId: string,
+  id: string,
+  expectedRevision: number,
+  now: number,
+): Promise<void> {
+  return guarded(async () => {
+    const deleted = await db
+      .prepare(
+        `DELETE FROM conversations
+          WHERE id = ?1 AND owner_id = ?2 AND revision = ?3
+            AND NOT ${LIVE_GENERATION_IN_CONVERSATION}
+          RETURNING id`,
+      )
+      .bind(id, ownerId, expectedRevision, now)
+      .first<{ id: string }>();
+    // RETURNING, not meta.changes: D1 counts cascaded child deletes in `changes`.
+    if (deleted) return;
+    const current = await diagnoseMiss(db, ownerId, id);
+    if (!current) throw new ApiError('NOT_FOUND');
+    if (current.revision !== expectedRevision) throw new ApiError('REVISION_CONFLICT');
+    throw new ApiError('BUSY');
+  });
+}
