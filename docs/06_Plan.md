@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T04 DONE, T00b/T05 BLOCKED on owner Cloudflare account; all other tasks TODO.** Deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T04 and T00b DONE; T05 IN PROGRESS (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -28,13 +28,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T00b — Owner Cloudflare account, Access team/audience and hostname proof (G2 child of T00).
 
-- Phase / priority / status: 0 / P0 / BLOCKED
+- Phase / priority / status: 0 / P0 / DONE
 - Dependencies: T00
 - PRD: R01,R07; specifications: 04_TRD.md T00 register G2.
 - Expected outcome: Owner's Cloudflare account with Zero Trust Free enabled, team domain, Worker-level or hostname Access application on the workers.dev hostname, AUD tag, verified owner sub, D1 database created; all values kept private (never committed).
 - Verification: Manual dashboard/account review with the owner; no purchase.
 - Definition of Done: Private values available to the operator; proof that workers.dev + Access works at $0; otherwise BLOCKED with an alternative for review.
-- Evidence / blockers: 2026-10-31 IN PROGRESS (owner dashboard, screenshots reviewed in chat): Zero Trust Free active at $0/month with 50 seats; team domain chosen; Cloudflare identity provider present (one-time PIN optional); workers.dev subdomain set; D1 database `rar-ai-staging` created. Remaining: Access application + AUD tag, owner sub after first login. Account identifiers are kept only in the git-ignored `wrangler.staging.jsonc` (template `wrangler.staging.example.jsonc`).
+- Evidence / blockers: 2026-10-31 DONE (owner dashboard, screenshots reviewed in chat; no purchase): Zero Trust Free active at $0/month (50 seats); team domain chosen; Cloudflare identity provider; workers.dev subdomain set; D1 database `rar-ai-staging` created; self-hosted Access application on the staging workers.dev hostname with a single Allow policy limited to the owner's email, 24h session; AUD tag recorded; owner sub obtained from `/cdn-cgi/access/get-identity` after a real login. Account identifiers are kept only in the git-ignored `wrangler.staging.jsonc` (template `wrangler.staging.example.jsonc`) and are not recorded here.
 
 ### T01 — Create runtime/package foundation and repository folders.
 
@@ -78,13 +78,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T05 — Configure staging Access topology and validate direct-origin protection.
 
-- Phase / priority / status: 1 / P0 / BLOCKED
+- Phase / priority / status: 1 / P0 / IN PROGRESS
 - Dependencies: T04,T00b
 - PRD: R01,R07; specifications: 05_Schema.md + 04_TRD.md.
 - Expected outcome: Same-origin protected hostname, preview restrictions, PWA session behavior and logout procedure.
 - Verification: Manual real-host Access and direct-origin negative tests
 - Definition of Done: Owner login succeeds on Windows/Android; no direct-origin data or quota access; no unapproved purchases.
-- Evidence / blockers: 2026-10-30 BLOCKED on T00b (owner Cloudflare account, Access application, AUD, owner sub, D1 database). Code side is ready: JWT verification (T04) and provisioning script exist. Tasks T06 onward depend on T05 and wait.
+- Evidence / blockers: 2026-10-31 IN PROGRESS. Staging deploy authorized by the owner in chat (staging only). Executed on the owner's Windows PC: `npm run deploy:staging` (wrangler 4.156.0) succeeded; owner provisioned in remote staging D1 with `node scripts/provision-owner.mjs --remote --config wrangler.staging.jsonc`; `preview_urls` false. Windows Chrome: owner Access login succeeded; app shell served; authenticated `GET /api/v1/test` returned JSON `NOT_FOUND` with request_id, proving Access JWT verification (RS256/JWKS/iss/aud), OWNER_SUB match and owners-row lookup passed on real Cloudflare (a 401/403 would have appeared otherwise). Remaining for DONE: unauthenticated request redirected by Access (no app data), Android login, logout procedure (`/cdn-cgi/access/logout`), remote migration list recorded. Direct-origin note: workers.dev is the only hostname (no custom route), and the Worker itself rejects missing/forged JWTs (T04 tests).
 
 ### T06 — Implement /me and settings persistence.
 
@@ -917,3 +917,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-30:Revision4 updates all six architecture docs and root guidance for Research & Intelligence,source-backed claims,citation timestamps/conflicts and optional research-provider gating. Main-branch publication authorized;app implementation remains unstarted.
 
 2026-10-30 (implementation start): Owner authorized implementation. T00 gate register added to 04_TRD.md; G2 split into child T00b. T01-T04 completed with executed evidence above. Decisions recorded: Node 26.13.0, TypeScript 6.0.3 (TS 7 blocked by typescript-eslint peer range), @cloudflare/vitest-plugin replaces the deprecated vitest-pool-workers, compatibility_date 2026-10-23, run_worker_first=true, migration 0005 implemented within T03, x-request-id header. Next eligible: T00b (owner), then T05.
+
+2026-10-31 (staging): T00b DONE; T05 IN PROGRESS after the first authorized staging deploy and real owner login. Private account identifiers stay outside the repository.
