@@ -53,8 +53,8 @@ Names: AppShell, ChatLayout, HistoryDrawer, ConversationList, TitleSearch, Model
 
 - Button primary: primary/onPrimary, 44px height, 16px horizontal padding; small icon buttons still 44x44. Secondary uses surface/text/border; danger uses danger-colored text on surface. Hover adds underline for text or 2px inset primary outline; active uses 1px inset outline. Loading retains label and adds spinner; disabled uses opacity 0.55 and native disabled, with adjacent reason.
 - Input/select/textarea: surface/text/border, 44px minimum height, 12px padding, visible label. Focus uses focus ring; errors add danger border and inline message linked by aria-describedby. Placeholder never replaces label. Success is explicit status text, not a persistent green border on every field.
-- ModelPicker: one model selected, searchable list, visible Free badge; unavailable model disabled with reason. No paid upsell or multiple-model compare in MVP.
-- MessageBubble: user on surfaceMuted, assistant on surface, role and actual model displayed. Preserve Unicode, paragraphs, fenced code; no raw HTML. No tool-execution buttons. Copy copies plain text/code only.
+- ModelPicker: one model selected, searchable list, visible provider and Free badge; unavailable model disabled with reason. No paid upsell or multiple-model compare in MVP. Agent mode additionally requires a verified planning-capable model.
+- MessageBubble: user on surfaceMuted, assistant on surface, role and actual model displayed. Preserve Unicode, paragraphs, fenced code; no raw HTML. No inline execution of model text in Chat. Agent tools run only through the validated task flow. Copy copies plain text/code only.
 - Composer: text counter near limit; Send on right, Stop replaces send during live generation; no disabled control without reason. IME-aware key handling.
 - ConversationList: title, last-updated time, selected border; overflow menu exposes Rename/Delete with keyboard support. Empty state has New chat. Search results empty differs from no conversations.
 - Cards: surface with border/radius.card, 16px padding. Tables limited to settings/import preview; on narrow screens use labeled rows or contained scroll, never hide information.
@@ -75,3 +75,22 @@ Reduced-motion disables smooth scrolling, spinner rotation and nonessential tran
 ## Implementation policy
 
 One tokens.css maps these tokens to CSS custom properties; components consume variables. No arbitrary palette/spacing additions without updating this document. Plain CSS modules, no second component framework. Markdown renderer/sanitizer choice is version-gated in TRD. UI checks: light/dark screenshots at 360, 768 and 1440px; keyboard, Bengali wrapping, error and pending states in T20–T23.
+
+
+## Chat + Agent design extension
+
+Existing theme/type/spacing tokens apply unchanged. No second dashboard design system. New components: ModeSwitch, TaskComposer, DevicePicker, WorkspacePicker, BudgetSummary, TaskCard, TaskPlan, StepTimeline, ApprovalCard, EvidenceList, TaskReport, DeviceCard, PairDeviceDialog, WorkspaceGrant, DomainGrant, RecipeList, ConnectivityBadge, ProviderStatusPanel. Agent UI uses product labels, not raw JSON/token/SQL details.
+
+Desktop sidebar: Chat, Agent, Devices, Settings, Help. ModeSwitch remains visible in header on mobile; task list uses cards rather than wide tables. Task details at>=1200px split plan/timeline and report/evidence into two columns within a1120px task content width token (layout.taskMax=1120px). Below1200px single column, primary task status and Stop reachable before long logs. Chat contentMax remains880px. No nested scrolling trap around composer.
+
+Status mapping: queued/waiting_device neutral text, running primary, needs_input/paused_budget warning, completed success, failed danger, cancelled muted. Every badge includes icon + text, never color alone. Unknown step is warning with “Outcome needs checking”, not a red retry button. StepTimeline shows ordinal, tool label, state, timestamp and expandable safe evidence. Tool logs max300 lines in UI with a visible truncation label; no raw secret output.
+
+TaskComposer: command textarea, target device selector, allowed workspace selector, enabled capability chips and task budget estimate. “Create task” is explicit; the ordinary Chat Send never operates devices. Offline device remains selectable for queued work with visible “Wait for device” notice; revoked device cannot be selected. No capabilities -> pairing/permission guidance.
+
+ApprovalCard: persistent inline block, exact action/target/scope and data-sharing notice, expiry countdown, Approve once and Reject. No broad “trust AI” grant. Conflicting/mutated plan disables Approve and asks refresh. Accessible screen-reader announcement once when owner input needed. While waiting, no repeated toast prompts. Permission editor shows server grant and local ceiling; app cannot expand the ceiling remotely.
+
+PairDeviceDialog: device label, safe handle and fingerprint, expiry and comparison instruction, Confirm / Cancel; never displays device bearer token, provider key or absolute home directory. Companion profile paths can remain private locally; cloud displays friendly workspace name/id. ProviderStatusPanel shows configured/unavailable/quota-limited, verification date and data-policy notice; provider keys cannot be entered into browser. Operator setup instructions explain secret binding.
+
+TaskReport: outcome first, completed checks, changed files with relative path/hash, source links, failures/unknowns, usage estimates and next action. “Completed” only when deterministic acceptance checks and persisted receipts agree. Distinguish downloadable cloud report from artifacts available only on named computer. Copy/Download report accessible by keyboard. Task delete modal explicitly says local files remain.
+
+Responsiveness and accessibility tests extend to pairing expiry, waiting_device, unknown action, cancellation pending, long Bengali command, device name collisions, empty permission lists and provider quota pause. Live status announcements coalesce to one per state change; polling does not reset focus/scroll. Local emergency-stop control must be keyboard accessible in companion interface/CLI documentation.

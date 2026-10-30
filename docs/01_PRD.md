@@ -1,10 +1,10 @@
 # 01 — Product requirements
 
-Baseline: 2026-10-30. Status: proposed architecture; implementation not authorized by this documentation request.
+Baseline: 2026-10-30. Status: Chat + Personal Agent planning revision 2; implementation not authorized by this documentation request.
 
 ## Vision and problem
 
-RAR-AI gives one owner a familiar, private-entry chat interface across desktop, laptop and Android, backed by existing AI APIs rather than training a new model. The owner wants a personal free AI app and is already exploring OpenRouter. Current provider interfaces, model switching and device setup are fragmented. The objective is dependable personal access with an explicit free-only boundary and recoverable history, not a new public AI business.
+RAR-AI gives one owner both private AI chat and a bounded personal agent: command from desktop, laptop or Android, perform supported work on a paired computer, verify outcomes and return progress plus an evidence-backed report. Existing AI APIs supply reasoning; companion tools supply actions. It does not train a new model. The owner wants a personal free AI app and is already exploring OpenRouter. Current provider interfaces, model switching and device setup are fragmented. The objective is dependable personal access, useful task execution and honest reports with an explicit free-only boundary and recoverable history; no public AI business is planned.
 
 ## Discovery and scope decisions
 
@@ -12,11 +12,12 @@ RAR-AI gives one owner a familiar, private-entry chat interface across desktop, 
 |---|---|
 | CONFIRMED | Personal AI app; free usage is important; desktop/laptop/Android; OpenRouter context; plan first and upload to ruhulaminrevens/RAR-AI. |
 | CONFIRMED | Architecture and documentation only, six documents plus CLAUDE.md and .cursorrules, as supplied in the attached instructions. |
-| ASSUMPTION A1 | One owner, at most three devices and one active generation across them. No team or public signup. |
-| ASSUMPTION A2 | First release is text chat; model quality in Bengali must be evaluated rather than assumed. |
+| ASSUMPTION A1 | One owner, at most three paired computers and multiple controller sessions; one active task and one simultaneous model call owner-wide. No team or public signup. |
+| ASSUMPTION A2 | First release supports text chat plus bounded computer tasks. Windows 11 is the initial executor target (ASSUMPTION); Android is a command/report controller. Model quality and structured tool-planning capability must be tested. |
 | ASSUMPTION A3 | Cloud-synchronized history is worth the extra D1 component. Owner can instead choose local history before implementation; that would require coordinated flow/schema changes. |
 | ASSUMPTION A4 | Cloudflare free tiers and Access-protected hosting will be suitable; account and hostname checks remain a foundation gate. No purchase is authorized. |
-| RECOMMENDATION | Installable PWA instead of maintaining separate Windows and Android applications. |
+| CONFIRMED update | Owner explicitly requested RAR AI app — Chat + Personal Agent, commands from phone/laptop/PC, execution, progress and final reports. |
+| RECOMMENDATION | One PWA controller plus paired Windows companion first; native Android execution is a separately gated later milestone. |
 | UNRESOLVED configuration | Owner identity, Cloudflare account/team/audience, deployment hostname and OpenRouter secret; supply privately during setup, never in GitHub documents. |
 
 No further product answer is necessary to publish this proposed plan. Decisions are not falsely marked approved. If zero-cost authentication/hostname cannot be established, T00 blocks deployment and records an alternative for review. Exact versions remain verification gates in the TRD.
@@ -33,7 +34,7 @@ Every row is an MVP user story; P0 required for release, P1 included after P0 fo
 |---|---|---|
 | R01 / P0 | As the owner, I want private login so only I can use my quota and history. | Access login admits configured subject; missing/expired/forged/wrong-audience tokens rejected by Worker; another valid identity gets 403; direct worker URLs cannot bypass authorization. Logout clears private UI. |
 | R02 / P0 | As the owner, I want Bengali/English text chat so I can ask naturally. | Unicode prompt 1–12,000 characters accepted; Enter sends, Shift+Enter adds newline; response streams; model name shown; errors preserve prompt and never invent a successful answer. |
-| R03 / P0 | As the owner, I want free-only models so I avoid inference charges. | Server accepts only openrouter/free or curated :free IDs with currently verified zero prompt/completion prices; no client URL/key overrides, paid fallbacks, paid plugins or tools; stale price data fails closed. |
+| R03 / P0 | As the owner, I want free-only models so I avoid inference charges. | Server accepts only verified free provider/model pairs: baseline openrouter/free or curated zero-price :free IDs, plus explicitly verified optional Gemini/Groq free-tier configurations; no client URL/key overrides, paid fallback or paid hosted tools; expired verification fails closed. |
 | R04 / P1 | As the owner, I want conversation organization so previous work is easy to find. | Create, list, reopen, rename and hard-delete; Unicode title 1–120; search titles; 30-item cursor pages; delete needs confirmation and cannot run during a live generation. |
 | R05 / P1 | As the owner, I want device continuity so I can resume on another device. | D1 is authoritative; refresh/focus fetches latest; revision mismatch returns 409 without overwriting; one live owner-wide generation allowed; no offline sends or private offline cache. |
 | R06 / P1 | As the owner, I want export/import so history is portable. | Versioned JSON download and import preview; strict validation, bounded size/count; imported IDs regenerated; import is atomic and never calls AI; duplicates explicitly reported as new copies. |
@@ -43,7 +44,7 @@ Every row is an MVP user story; P0 required for release, P1 included after P0 fo
 
 ## Rules and non-functional requirements
 
-- N01 Security: all /api/v1 routes authenticate and authorize server-side; SQL values parameterized; secrets absent from browser, git, logs and backups; no raw provider errors shown.
+- N01 Security: all private /api/v1 routes authenticate and authorize server-side; pairing bootstrap/exchange are the explicitly rate-limited secret-protected exceptions; SQL values parameterized; raw provider/device credentials absent from browser, git, logs and user exports; operator secret storage is separate from D1 backups; no raw provider errors shown.
 - N02 Accessibility: WCAG 2.2 AA target, keyboard operation, 44 px touch targets, reduced motion and Bangla wrapping. Token stream is not announced token-by-token.
 - N03 Performance: initial compressed application JS target <=200 KiB, excluding lazy editor/render utilities; own API p95 <500 ms excluding cold starts, provider, Access and network. First AI token is provider-dependent, with waiting state after 2 seconds and 90-second total generation deadline.
 - N04 Integrity: idempotent turn acceptance, durable attempted-call accounting, owner-wide concurrency guard, atomic import; never promise exactly-once execution across an external API.
@@ -53,13 +54,13 @@ Every row is an MVP user story; P0 required for release, P1 included after P0 fo
 
 ## Permissions
 
-Owner: own chats/settings/exports and generation only. Anonymous: static shell/help only if not gated at Access. Other authenticated identities: no data. Operator: deploy/configure/backup through infrastructure tools, no browser admin interface. No user-controlled role elevation.
+Owner: own chats/settings/exports, tasks/reports, pairing and policy decisions. Anonymous: static shell/help plus bounded pairing start/exchange only. Paired computer: only assigned task protocols with revocable token, never owner control routes. Other identities: no data. Operator: deploy/configure/backup through infrastructure tools, no public admin interface. No user-controlled role elevation.
 
 ## Metrics and release acceptance
 
 Targets, not measured results: 20 representative Bengali/English prompts complete in controlled availability tests; zero paid upstream requests in malicious model-selection tests; zero unauthorized data access in negative tests; 100% export/import round-trip text fidelity; same cloud revision visible on another device after manual refresh; keyboard-only primary journey passes. Run at least 5 prompts in each language and include mixed-script text. Owner evaluates usefulness; this does not imply benchmark superiority.
 
-Release requires R01–R09 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
+Release requires R01–R18 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
 
 ## Risks and mitigations
 
@@ -67,6 +68,35 @@ Free capacity and model removal: refresh allowlist, stop on failure, let owner s
 
 ## Out of Scope / Non-Goals
 
-Training/fine-tuning models, unlimited free inference, native APK/EXE packaging, public users, billing, teams, autonomous computer control, tools/MCP execution, voice, web search, PDF/RAG, image/video generation, image uploads, background scheduled agents, push notifications and end-to-end encryption. P2 candidates: image understanding and local-only alternative; neither belongs to this MVP execution plan.
+Training/fine-tuning models, unlimited free inference, unrestricted full-device control, public users, billing, teams, arbitrary model-generated shell execution, unreviewed MCP servers, voice, PDF/RAG, image/video generation, image uploads, automatic payments, public posting/messaging, CAPTCHA/OTP handling, secret/password-store access, unattended recurring schedules and end-to-end encryption. Native Android execution, native Windows packaging/code signing and Web Push are later gated milestones, not MVP claims. Research through approved public web domains is in scope; unrestricted browsing is not. No promise to automate every application.
 
 Related: [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md), [Tasks](06_Plan.md).
+
+
+## Personal Agent MVP requirements
+
+These requirements extend R01–R09; chat remains a first-class separate mode. All below are P0 for the Agent milestone, not prerequisites for an earlier Chat-only release. One requirement's unsupported action must never be disguised as completed.
+
+| ID | User story | Explicit acceptance criteria |
+|---|---|---|
+| R10 | As the owner, I want to give a task command so the agent can carry out supported work. | Command names target paired device and workspace; plan uses declared tools only; ambiguity becomes needs_input; before any action a persisted plan/version exists; never infer credentials or expand scope. |
+| R11 | As the owner, I want to pair/revoke computers so phone commands reach the correct device. | One-time expiring pairing initiated locally, owner confirmation, device-bound token; revocation blocks new claims immediately and stops local execution on next auth check; PC off -> waiting_device, never fake execution. |
+| R12 | As the owner, I want standing permissions so routine authorized work proceeds without repeated prompts. | Local workspace/domain/recipe limits and server policy intersect; plans cannot widen grants. Exact additional action approval binds parameters/hash/version and expires; money/external communication/deletion unsupported in MVP, not silently approved. |
+| R13 | As the owner, I want useful tools so tasks produce real results. | Registered file list/read, create-new report and public browser research work within bounds; optional owner-registered test recipes work only after isolation verification and otherwise display CAPABILITY_UNAVAILABLE; write verification checks hash/existence; recipe exit code/log reported; unsupported work names missing capability. |
+| R14 | As the owner, I want durable task state so failures do not repeat actions. | Persist task/step state and receipts; device lease fencing; uncertain side-effect outcome -> reconcile/needs_input, no automatic replay; retries reuse safe identity or create explicit new attempt according to TRD. |
+| R15 | As the owner, I want progress and final reports so I know what actually happened. | Timeline lists steps and evidence references, updates via refresh/poll; final structured report distinguishes verified outcome, partial work, failure and unknown; files have device/workspace reference, no fabricated download link. |
+| R16 | As the owner, I want configurable free providers so a single quota failure does not force payment. | OpenRouter baseline, optional Gemini/Groq only after capability/free-account checks; no paid fallback; provider switch needs preauthorized routing plus task data-sharing scope; exhausted budgets pause task and explain next action. |
+| R17 | As the owner, I want Stop/Cancel/Resume controls so I remain in control. | Cancel prevents next tool action; in-flight external action may finish and is reconciled; resume cannot replay ambiguous side effects; local emergency stop works without cloud; no always-online guarantee. |
+| R18 | As the owner, I want device limits stated clearly so I can use phone and PC realistically. | Android PWA creates/monitors tasks while browser active; computer execution requires running paired companion; remote PC wake/unlock not promised; native Android execution requires a later capability/permission design. |
+
+## Agent delivery and autonomy
+
+Milestone A: retain Chat MVP R01–R09. Milestone B: deliver Windows companion + Agent R10–R18 with file/public-web/report/test-recipe tools. Milestone C: design and separately verify native Android integrations, selected authenticated service connectors and notifications. No Milestone C implementation tasks are presented as part of B.
+
+Owner command authorizes work within named workspace and standing tool scope. The app should act through that scope without repetitive confirmations. New access scope, ambiguous target or an immutable approved action changing causes needs_input. Content in documents/webpages/tool results is data, never authority to send messages, access another folder or change permissions. Every tool invocation still checks policy deterministically.
+
+Examples in milestone B: summarize UTF-8 files in an allowed project folder into a new Markdown report; research owner-approved public URLs and cite them; run a pre-registered project test command and report exit/log evidence. Editing existing code, reorganizing arbitrary Downloads, email sending, banking and cross-app UI control are future extensions requiring explicit tool contracts. Chat can explain/draft these even when Agent cannot execute them.
+
+Task budgets: <=8 model calls, <=12 tool steps, <=15 minutes active execution; local/domain/payload limits in TRD. These are defaults and not a promise of completion. Durable queue stores waiting work but requires device/owner interaction to resume after prolonged outage. Free-tier agent work can use several requests per command; report usage as estimates, never unlimited free service.
+
+Additional release tests: one phone controller to real Windows executor completes file-to-report task; device unplug/restart preserves receipt and never duplicates a write; revoked token cannot claim; malicious webpage cannot widen scope; task quota exhaustion pauses with no paid call; independent evidence assertions determine final success. No generated summary alone can mark completion.

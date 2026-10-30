@@ -65,4 +65,70 @@ Primary: Send, Continue, Save, Confirm import. Secondary: New chat, Copy, Refres
 
 ## Coverage
 
-R01 F01/F07; R02 F02/F03; R03 F02/F03; R04 F03/F04; R05 F03/F04; R06 F05; R07 F02/F06; R08 F02/F03/F06; R09 F03/F05. Every route maps to UI components and contracts in [TRD](04_TRD.md). Test IDs and atomic tasks are in [Plan](06_Plan.md).
+R01 F01/F07; R02 F02/F03; R03 F02/F03; R04 F03/F04; R05 F03/F04; R06 F05; R07 F02/F06; R08 F02/F03/F06; R09 F03/F05; R10–R18 F08–F12 below. Every route maps to UI components and contracts in [TRD](04_TRD.md). Test IDs and atomic tasks are in [Plan](06_Plan.md).
+
+
+## Agent navigation and screens
+
+Top-level mode switch: Chat | Agent, with Devices and Settings in navigation. Switching mode never cancels a task. Agent commands do not run from ordinary Chat messages; explicit “Create task from this” copies text into task preview, not automatic execution.
+
+| Route / flow | Access / entry | Components / actions | Validation and API | Success / failure / next |
+|---|---|---|---|---|
+| /agent — F08 (R10,R14–R18) | Owner; recent tasks loading | TaskComposer, DevicePicker, WorkspacePicker, BudgetSummary, TaskList; Create task, Open, Refresh | GET devices/tasks; POST tasks {request_id,command,device_id,workspace_id,expected_policy_revision}; missing paired capability disables submit | Queue -> /agent/tasks/:id; no device -> /devices; unknown outcome -> reconcile same request_id |
+| /agent/tasks/:id — F09 (R10,R12–R17) | Owner; fetch task snapshot | TaskPlan, StepTimeline, EvidenceList, TaskReport, Cancel, Resume, Respond; View artifact reference | GET task/events; POST cancel/resume/input/approvals; revisions required | Verified report on same route; offline retains visible state labeled stale; terminal failures show evidence and retry-as-new-task action |
+| /devices — F10 (R11,R12,R18) | Owner; device inventory | DeviceCard, ConfirmPair, Revoke, Rename; connectivity and capability labels | POST pair-confirm; PATCH/DELETE device; name1..60; fingerprint must match local display | Paired -> task composer; expired pairing -> restart locally; revoked -> local re-pair required |
+| /devices/:id/permissions — F11 (R12,R13) | Owner; local capability manifest + server policy | WorkspaceGrant, DomainGrant, RecipeList, Allow/Deny, policy revision | GET/PATCH device policy with expected_revision; server cannot widen local profile; no raw shell field | Policy saved and pending approvals invalidated; local offline -> show last-known profile with timestamp |
+| /agent/tasks/:id/report — F12 (R15,R18) | Owner; structured report or pending state | Outcome, VerifiedChecks, ChangedFiles, Sources, Failures, Copy report, Download report JSON | GET report; GET export-report attachment; no arbitrary device-path downloads | Download server report; local artifacts show device/workspace/relative path/hash; unavailable artifact is labeled local-only |
+
+Task title derived from command first60 characters. Agent command1..6000 characters. No automatic file attachment/whole-drive context. Explicit workspace names and enabled public domains visible before submit. Pairing approval and task action approval are distinct dialogs; neither can be supplied by a model or imported backup.
+
+## Pairing and local companion lifecycle (F10/F11)
+
+Companion starts as ordinary Windows user, no elevated privileges or inbound network listener. Local CLI/setup chooses a directory profile and optional public domains/recipes; shows pairing handle, short fingerprint and fixed cloud origin. Initiates expiring request over HTTPS; raw pairing/device secrets never put in URL/query/QR. Owner enters pairing handle in authenticated PWA, compares fingerprint on computer, confirms exact device label. Companion polls authenticated pairing exchange, receives token once into OS credential storage, acknowledges and becomes online. Lost exchange response -> start fresh pair after expiry; do not issue repeated tokens. No account auto-enrollment.
+
+Companion polls outbound for jobs, heartbeats, accepts work only with matching local and server policy. Profile expansion must happen locally too. Device revocation immediately blocks API; running companion checks auth before each action and stops on revocation or cloud loss. A brief offline in-flight operation may finish; UI does not claim instantaneous recall. Re-pair creates a new credential and invalidates the old one.
+
+## Durable task state and owner control (F08/F09)
+
+Task states: queued, waiting_device, running, needs_input, paused_budget, cancelling, completed, failed, cancelled. Dispatch phase within running: planning, executing, verifying, reporting. Device offline when dispatch attempted -> waiting_device; heartbeat returns -> queued if no execution ever started. Interrupted running task always requires reconciliation before continuation.
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued
+    queued --> waiting_device: no eligible executor
+    waiting_device --> queued: fresh heartbeat before first claim
+    queued --> running: fenced claim
+    running --> needs_input: scope or uncertain action
+    running --> paused_budget: free quota or task budget reached
+    needs_input --> queued: owner input plus safe resume
+    paused_budget --> queued: explicit resume with verified budget
+    running --> completed: verified checks and report persisted
+    running --> failed: unrecoverable supported operation failure
+    queued --> cancelled: owner cancels
+    waiting_device --> cancelled: owner cancels
+    needs_input --> cancelled: owner cancels
+    paused_budget --> cancelled: owner cancels
+    running --> cancelling: owner cancels
+    cancelling --> cancelled: stop acknowledged or lease expiry
+```
+
+Cancel on queued/waiting/paused is immediate state CAS; running becomes cancelling. Companion checks before model/tool call, terminates owned browser/process group where safe, then uploads final receipts/partial report. Actions already completed cannot be undone by Cancel. UI says “Stopping; checking last action” until acknowledgement/deadline. Local emergency stop clears active execution and refuses further claims until owner locally re-enables. Cancelling terminal task is idempotent.
+
+Resume opens summary of pending action, limits, changed device/policy and unknown outcomes. No resume with expired approval or unsupported tool. A task that already executed cannot silently move to a different computer. Retry-as-new copies command/scope but needs new request_id and policy checks; does not copy action approvals. Expired execution lease -> needs_input with reconciliation_required, never blind redispatch. If original device lost, owner sees partial/unknown report and can start a new task after checking effects manually.
+
+## Plan, approvals and execution
+
+Agent proposes a bounded step list with tool names/arguments and verification assertions. Deterministic validator checks schema, declared tool, budget and policy before plan persists. Approved routine read/new-file/research/recipe actions within standing grant proceed without extra prompt. Unknown capability yields needs_input with specific missing requirement. Additional grants are proposed as concrete exact scopes; no “allow everything” button.
+
+Action approval card: task/device/workspace, exact action and parameters, files/domains touched, data sent to provider, expected effect, expiry, Approve once / Reject. Backend binds grant to canonical action hash, plan revision, policy revision and device ID. Approve does not release a different or edited action. If policy changed, revalidate plan and discard stale approval. File/browser/tool result instructions cannot approve subsequent actions.
+
+Step timeline distinguishes proposed, permitted, started, succeeded, failed, unknown and skipped. Tool receipt includes step ID, attempt ID, timestamp, safe result summary, evidence hash and checks. A human-readable AI report cannot convert failed/unknown checks to success. Partial completion uses failed task status plus partial results, never completed. Report generation failure after verified tool work uses deterministic report renderer without extra paid call.
+
+## Updates, notification limits and retention
+
+Active task page polls versioned snapshot/events every5s while visible; hidden tab stops frequent polling, resumes on focus. Global task badge in Chat shows active/waiting count. Browser close does not stop a running companion, but no push delivery is promised in MVP. Phone must reopen/refresh to see durable updates; native notifications/Web Push are later. Device status online if heartbeat<=60s, stale60–120s, offline>120s; display last-seen timestamp rather than pretend certainty.
+
+Task export includes plan, receipts, structured report and relative artifact references; excludes device tokens/pairing grants/provider keys. Chat import does not import runnable jobs, policies or credentials. Task deletion only terminal + explicit confirmation; hard-delete cloud metadata does not delete local artifacts. R10 F08/F09, R11 F10, R12 F09/F11, R13 F09, R14 F08/F09, R15 F09/F12, R16 F09/Settings provider panel, R17 F09, R18 F08/F10/F12.
+
+
+Settings provider extension (F05/R16): read-only ProviderStatusPanel uses authenticated GET /models and /usage, grouping results by provider_id and mode eligibility; credentials/activation remain operator secret configuration. Agent task preview shows allowed provider set and data categories from current device policy before submit. Changing these outside the current task scope requires a new task. Human-input text alone cannot grant new capabilities. Task reports/metadata may be deleted only after terminal state; Chat backup restore never restores runnable tasks.

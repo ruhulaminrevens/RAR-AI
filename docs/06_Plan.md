@@ -10,6 +10,10 @@ Read all six docs and agent file; select one task whose dependencies are DONE; i
 
 Task priority is release importance, not permission to skip prerequisites. Every task includes phase, priority, requirement traceability, exact expected result, verification and Definition of Done. Tests run with provider mocks except T26's explicitly invoked smoke. No paid service/purchase is authorized by this document.
 
+## Milestone A — Chat foundation
+
+Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat release T27 is optional before Agent implementation and is not an Agent dependency.
+
 ## Phase 0 — Project Foundation
 
 ### T00 — Verify proposed assumptions, authorization to implement, exact versions, free-tier eligibility, Access hostname and D1 capacity.
@@ -318,10 +322,303 @@ Task priority is release importance, not permission to skip prerequisites. Every
 
 ## Documentation review record
 
-Reviewed proposed baseline for requirement-flow-component-contract-entity-task-test links. All nine requirements mapped above. No application source, migrations, dependencies, model requests or deployments were created. Exact package versions, real Access topology/eligibility, D1 import transaction limits, and provider contract behavior remain openly gated in T00. Documents are suitable for architecture review; implementation readiness is conditional on those checks and separate authorization. No production-readiness claim is made.
+Reviewed proposed baseline for requirement-flow-component-contract-entity-task-test links. All Chat requirements mapped above; the Agent matrix below maps R10–R18. No application source, migrations, dependencies, model requests or deployments were created. Exact package versions, real Access topology/eligibility, D1 import transaction limits, and provider contract behavior remain openly gated in T00. Documents are suitable for architecture review; implementation readiness is conditional on those checks and separate authorization. No production-readiness claim is made.
 
-Local documentation checks performed for this baseline: file presence, nonempty documents, relative Markdown links, all R01–R09 coverage and dependency references/order. These structural checks do not substitute for runtime, security, UI or provider testing. GitHub publication evidence belongs in the completion report, not invented task completion states.
+Local documentation checks performed for this baseline: file presence, nonempty documents, relative Markdown links, all R01–R18 coverage and dependency references/order. These structural checks do not substitute for runtime, security, UI or provider testing. GitHub publication evidence belongs in the completion report, not invented task completion states.
 
 ## Change log
 
 2026-10-30: Proposed planning baseline; assumptions A1–A4 recorded; implementation statuses TODO. Future entries must name changed decisions, affected specs and executed verification.
+
+
+## Milestone B — Personal Agent execution
+
+Confirmed scope update2026-10-30: owner requested “RAR AI app — Chat + Personal Agent”. Architecture update/upload authorized; application implementation/deployment remains separate. Windows companion first is an explicit platform assumption; Android PWA controls and monitors work, native Android execution remains Milestone C and is not quietly scheduled here.
+
+T28–T52 extend shared Chat foundation. All statuses TODO; none are completed merely by this document. Phase numbers below follow the same0–5 implementation sequence. Optional recipe gate T37 is complete only when a proven sandbox exists OR the capability is visibly disabled and negative tests prove no shell fallback. Disabling an optional tool must not mark its unsupported task successful.
+
+### Agent Phase 0
+
+#### T28 — Verify Agent scope and executor environment
+
+- Phase / priority / status: 0 / P0 / TODO
+- Dependencies: T00,T23
+- PRD: R10,R11,R12,R16,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Windows version, companion packaging/runtime/SQLite/credential store, browser egress and optional sandbox feasibility; exact versions updated in TRD.
+- Verification: Manual official/runtime compatibility review
+- Definition of Done: Owner assumptions reviewed; capability gates explicit; no guessed package pins.
+- Evidence / blockers: Not executed; planning only.
+
+### Agent Phase 1
+
+#### T29 — Implement Agent schema and repository primitives
+
+- Phase / priority / status: 1 / P0 / TODO
+- Dependencies: T28
+- PRD: R11,R12,R14,R15,R16; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: devices/policies/pairing/tasks/steps/attempts/approvals/events/reports/model-calls; indexes and conditional-batch helpers.
+- Verification: npm run test:integration -- agent-schema
+- Definition of Done: Constraints, capped admission, cross-owner references and batch rollback tested against D1 binding.
+- Evidence / blockers: Not executed; planning only.
+
+#### T30 — Implement pairing, machine credentials and revocation
+
+- Phase / priority / status: 1 / P0 / TODO
+- Dependencies: T29
+- PRD: R11; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Expiring start/confirm/exchange, hashed tokens, OS credential store, one-time issuance and deny revoked credentials.
+- Verification: npm run test:integration -- device-pairing
+- Definition of Done: Wrong secret, expiry, replay, other-device and revoke races rejected; no plaintext credential fallback.
+- Evidence / blockers: Not executed; planning only.
+
+### Agent Phase 2
+
+#### T31 — Implement local/server policy intersection and scoped approvals
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T30
+- PRD: R12; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Typed tool registry, local ceiling, provider/data scope, exact action hashing,10min grants and30s permits.
+- Verification: npm run test:unit -- agent-policy; npm run test:integration -- approvals
+- Definition of Done: Policy changes invalidate grants; models/tool output cannot approve or widen access; duplicates consume once.
+- Evidence / blockers: Not executed; planning only.
+
+#### T32 — Implement verified provider registry and optional adapters
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T28,T09
+- PRD: R03,R16; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: OpenRouter baseline plus optional Gemini/Groq configured only after account/free/model/capability checks; normalized proposals and bounded routing.
+- Verification: npm run test:unit -- provider-adapters
+- Definition of Done: Paid IDs/features denied; unavailable provider disabled; data-sharing changes paused; no quota bypass.
+- Evidence / blockers: Not executed; planning only.
+
+#### T33 — Implement durable task APIs, claim and lease fencing
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T29,T31
+- PRD: R10,R11,R14,R17; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Idempotent task creation, queue pages, heartbeat/claim/renew, occupied owner slot, CAS cancel/resume.
+- Verification: npm run test:integration -- task-state
+- Definition of Done: Two executors cannot run same task; stale fence denied; no reassignment after side effects; offline status honest.
+- Evidence / blockers: Not executed; planning only.
+
+#### T34 — Implement task model broker and plan persistence
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T32,T33,T12
+- PRD: R10,R14,R16; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Shared Chat/Agent model lock/provider quotas, call idempotency,8call budget and strict12step plan schema.
+- Verification: npm run test:integration -- task-model
+- Definition of Done: Chat/Agent race consumes one model lease; lost response never auto-replays; invalid plan executes nothing.
+- Evidence / blockers: Not executed; planning only.
+
+#### T35 — Implement confined filesystem tools and local journal
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T31,T33
+- PRD: R13,R14; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: list/read/write_new, native filesystem confinement, exclusive creation, deterministic artifacts and hash verification.
+- Verification: npm run test:integration -- companion-files
+- Definition of Done: Windows junction/traversal/ADS/TOCTOU cases blocked; crash-write-reconcile does not overwrite or duplicate.
+- Evidence / blockers: Not executed; planning only.
+
+#### T36 — Implement public web research tool
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T28,T31
+- PRD: R13; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Isolated Chromium profile, explicit domains, URL/read limits, redirect/DNS/subresource private-network blocking and source receipts.
+- Verification: npm run test:integration -- companion-web
+- Definition of Done: Local/private/metadata access and prompt injection cannot escape; no personal cookies/forms or hidden downloads.
+- Evidence / blockers: Not executed; planning only.
+
+#### T37 — Resolve optional trusted recipe execution gate
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T28,T31
+- PRD: R13; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Either verified resource/network/credential-isolated recipe runner or visibly disabled capability with CAPABILITY_UNAVAILABLE.
+- Verification: npm run test:integration -- recipe-isolation
+- Definition of Done: No arbitrary shell strings/model-generated code; disabled tool cannot execute; isolation evidence before enablement.
+- Evidence / blockers: Not executed; planning only.
+
+#### T38 — Implement bounded companion task loop
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T34,T35,T36,T37
+- PRD: R10,R12,R13,R14; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Plan->policy->permit->journal->execute->receipt->verification sequence, local emergency stop and strict budgets.
+- Verification: npm run test:integration -- companion-loop
+- Definition of Done: Eight-call/twelve-attempt/15minute caps enforced; no action without active permit and local grant.
+- Evidence / blockers: Not executed; planning only.
+
+#### T39 — Implement reconnect, unknown-outcome reconciliation and cancellation
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T38
+- PRD: R14,R17; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Crash-boundary recovery, duplicate receipt ack, stopped process/browser handling and no unsafe replay.
+- Verification: npm run test:integration -- agent-recovery
+- Definition of Done: Kill at intent/write/receipt/ack points; exact artifacts reconcile and ambiguous effects require input.
+- Evidence / blockers: Not executed; planning only.
+
+#### T40 — Implement evidence-based reports and events
+
+- Phase / priority / status: 2 / P0 / TODO
+- Dependencies: T39
+- PRD: R15; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Structured checks, safe event seq/caps, deterministic report fallback, cloud JSON download and local-artifact references.
+- Verification: npm run test:integration -- agent-report
+- Definition of Done: Failed/unknown checks cannot become completed; report budget/schema and export secret exclusions verified.
+- Evidence / blockers: Not executed; planning only.
+
+### Agent Phase 3
+
+#### T41 — Implement Agent task composer/list/detail UI
+
+- Phase / priority / status: 3 / P0 / TODO
+- Dependencies: T33,T40,T16
+- PRD: R10,R14,R15,R17,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Chat|Agent mode switch, command/device/workspace scope, timeline and cancel/resume/input flows.
+- Verification: npm run test:e2e -- agent-task-ui
+- Definition of Done: Chat Send cannot execute tasks; offline queue and uncertain outcome render explicit state.
+- Evidence / blockers: Not executed; planning only.
+
+#### T42 — Implement pairing, devices and permission UI
+
+- Phase / priority / status: 3 / P0 / TODO
+- Dependencies: T30,T31,T41
+- PRD: R11,R12; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Fingerprint comparison, revoke, local ceiling display and action approval cards.
+- Verification: npm run test:e2e -- device-policy-ui
+- Definition of Done: No raw token/root/key leakage; modified/expired grants cannot approve action; refresh preserves focus.
+- Evidence / blockers: Not executed; planning only.
+
+#### T43 — Implement report, provider status and durable update UI
+
+- Phase / priority / status: 3 / P0 / TODO
+- Dependencies: T40,T42
+- PRD: R15,R16,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Evidence/source links, local-only artifacts, safe JSON report download, visible-only polling and quota pause.
+- Verification: npm run test:e2e -- agent-report-ui
+- Definition of Done: No fake file download/push guarantee; status catches up after phone tab reopen; provider settings not a key-entry form.
+- Evidence / blockers: Not executed; planning only.
+
+#### T44 — Prepare companion installation/update/uninstall workflow
+
+- Phase / priority / status: 3 / P0 / TODO
+- Dependencies: T39,T42
+- PRD: R11,R17,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Document and test ordinary-user Windows setup, versions, credential storage, stop/revoke and local journal preservation.
+- Verification: Manual clean Windows setup/revoke/uninstall drill
+- Definition of Done: No admin/inbound ports required; unsupported runtime/capability fails clearly; no unapproved installer/signing purchase.
+- Evidence / blockers: Not executed; planning only.
+
+### Agent Phase 4
+
+#### T45 — Run Agent security and policy regression suite
+
+- Phase / priority / status: 4 / P0 / TODO
+- Dependencies: T43,T44
+- PRD: R01,R03,R11,R12,R13,R14,R16; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Pairing abuse, device isolation, stale leases, receipt tampering, prompt injection, SSRF, root escapes and paid-routing attacks.
+- Verification: npm run test:unit; npm run test:integration -- agent-security
+- Definition of Done: All mandatory attacks covered with executed tests; gated tools stay disabled on failed proof.
+- Evidence / blockers: Not executed; planning only.
+
+#### T46 — Run real phone-to-Windows task acceptance
+
+- Phase / priority / status: 4 / P0 / TODO
+- Dependencies: T45
+- PRD: R10,R11,R13,R14,R15,R17,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Read approved Unicode fixture->new Markdown report; public URL research; cancel; network loss and stale device cases.
+- Verification: Manual Android PWA+Windows companion scenario; npm run test:e2e -- agent-cross-device
+- Definition of Done: Verify actual artifact/hash and report status, no blind replay after process crash; mocks not claimed as real-device evidence.
+- Evidence / blockers: Not executed; planning only.
+
+#### T47 — Verify Agent accessibility/responsive localization
+
+- Phase / priority / status: 4 / P0 / TODO
+- Dependencies: T46
+- PRD: R07,R09,R12,R15; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Keyboard approval/cancel, coalesced progress announcements and Bengali task/report layout on target sizes.
+- Verification: npm run test:a11y; manual screen-reader/zoom/device review
+- Definition of Done: No clipped labels, hidden Stop or focus reset; all milestone Agent states reviewed.
+- Evidence / blockers: Not executed; planning only.
+
+#### T48 — Verify quotas, polling and companion resource budgets
+
+- Phase / priority / status: 4 / P0 / TODO
+- Dependencies: T47
+- PRD: R14,R16,R17,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Daily D1/Worker call estimates,15s poll/30s heartbeat backoff, task/model limits, process/browser cleanup and outage behavior.
+- Verification: npm run test:integration -- agent-resilience; manual resource measurements
+- Definition of Done: No always-on/free/unlimited claim; configured quotas respected and failures pause, no automatic paid fallback.
+- Evidence / blockers: Not executed; planning only.
+
+### Agent Phase 5
+
+#### T49 — Verify Agent backup/restore and credential invalidation
+
+- Phase / priority / status: 5 / P0 / TODO
+- Dependencies: T48,T25
+- PRD: R11,R14,R15; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Restore into separate D1, invalidate device secrets, clear live leases and mark active work reconciliation_required.
+- Verification: Manual restore drill; npm run test:integration -- agent-restore
+- Definition of Done: Restored tasks never auto-run; local artifacts not falsely restored; paired identity must re-enroll.
+- Evidence / blockers: Not executed; planning only.
+
+#### T50 — Prepare protected Agent staging and operator runbook
+
+- Phase / priority / status: 5 / P0 / TODO
+- Dependencies: T49
+- PRD: R01,R11,R16,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Least-privilege config/secrets, human vs device endpoint rules, pairing rate caps, provider policy dates and rollback.
+- Verification: Staging configuration audit and direct-origin negative tests
+- Definition of Done: No public execution API, policy override or purchase; manual production gate preserved.
+- Evidence / blockers: Not executed; planning only.
+
+#### T51 — Complete Chat+Agent milestone acceptance review
+
+- Phase / priority / status: 5 / P0 / TODO
+- Dependencies: T50
+- PRD: R10,R11,R12,R13,R14,R15,R16,R17,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Execute R01–R18 matrix, confirm optional disabled tools and platform limits, collect real-device/provider evidence within free quotas.
+- Verification: All npm quality gates; manual milestone acceptance
+- Definition of Done: Owner sees actual supported capabilities and unresolved limitations; critical failures block release.
+- Evidence / blockers: Not executed; planning only.
+
+#### T52 — Release Chat+Agent only with explicit deployment/install authorization
+
+- Phase / priority / status: 5 / P0 / TODO
+- Dependencies: T51
+- PRD: R01,R10,R15,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
+- Expected outcome: Authorized protected deployment and locally authorized companion installation; post-release checks and rollback reference.
+- Verification: Manual authorization record; real-host/device smoke
+- Definition of Done: Healthy supported release or rollback/BLOCKED; never mark complete based on generated source.
+- Evidence / blockers: Not executed; planning only.
+
+## Agent traceability matrix
+
+| Requirement | Flow | UI | API/service | Data | Tasks | Required verification |
+|---|---|---|---|---|---|---|
+| R10 | F08/F09 | TaskComposer,TaskPlan | tasks,device plan/model | tasks,task_steps,task_model_calls | T33,T34,T38,T41 | No action from Chat/invalid plan; exact command/scope |
+| R11 | F10 | DeviceCard,PairDeviceDialog | pairing,heartbeat,claim,revoke | devices,pairing_requests | T30,T33,T42,T44 | Expiry/replay/revocation/other-device denial |
+| R12 | F09/F11 | ApprovalCard,WorkspaceGrant | policy,step authorize,approvals | device_policies,approvals,step_attempts | T31,T42,T45 | Local ceiling/intersection/hash-bound single-use grant |
+| R13 | F09 | StepTimeline,EvidenceList | companion file/web/recipe tools | task_steps,step_attempts,local journal | T35–T38,T46 | Real artifact hashes,public URL evidence,optional sandbox/disabled gate |
+| R14 | F08/F09 | TaskCard,GenerationStatus | claim,renew,result,reconcile | tasks fences,step_attempts,events | T29,T33,T39,T49 | Crash boundaries,no replay,restored jobs cannot run |
+| R15 | F09/F12 | TaskReport,EvidenceList | events,finalize,report/export | task_events,task_reports | T40,T43,T46 | Unknown/partial cannot report completed; local-only reference honesty |
+| R16 | F09/Settings | ProviderStatusPanel,BudgetSummary | model broker,registry,usage | task_model_calls,usage_buckets | T32,T34,T48 | Verified free configuration,no paid fallback/data sharing outside grant |
+| R17 | F09 | Cancel,Resume,local Stop | cancel/renew/local stop | tasks,step_attempts,journal | T38,T39,T44,T46 | In-flight uncertainty shown,next action prevented |
+| R18 | F08/F10/F12 | DevicePicker,ConnectivityBadge | heartbeat/status/report | devices.last_seen_at,tasks | T43,T44,T46,T48 | Phone controller vs executor limits,offline wait,notification limits |
+
+## Revision2 review and remaining gates
+
+All18 requirements map to story, flow, component, API/service, storage, tasks and tests across the two matrices. All53 tasks remain TODO. Shared dependencies keep all referenced prerequisites earlier than their dependents; optional Chat releaseT27 is not a hidden blocker for Agent work. Proposed native Android execution and authenticated service connectors are Milestone C, not promised by Windows tools.
+
+Uploaded report revision(1) adds model-by-task recommendations. Treat these as candidate categories (fast general, reasoning/planning, coding, vision), not benchmark proof or API entitlement. Vision/RAG/paid suggestions remain out of MVP. Verify exact provider/model/capability/account constraints before registry enablement; free quotas do not imply unlimited Agent calls.
+
+Unverified: exact dependency pins, Access/free hostname eligibility, D1 batch/capacity, owner scope settings, Windows filesystem confinement/credential store/local SQLite, browser egress isolation, optional recipe sandbox and provider account/free mode. These are explicit T00/T28–T37 gates. Documentation structure/links/IDs can pass while runtime remains untested; do not conflate them.
+
+2026-10-30: Revision2 updates Chat-only planning to Chat + Personal Agent at owner's request. No application code, dependencies, migrations, model calls, deployed services or local agent installation created in this revision.
