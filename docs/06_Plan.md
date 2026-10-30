@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T10 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T11 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -140,13 +140,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T11 — Implement provider streaming adapter and context assembly.
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T10
 - PRD: R02,R03,R08; specifications: 04_TRD.md.
 - Expected outcome: Bounded successful-turn context; safe SSE parsing, timeouts, no hidden retries or tools.
 - Verification: npm run test:unit -- provider-stream
 - Definition of Done: Chunk split/error/DONE/empty/context-limit fixtures pass with mocked upstream.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (mocked upstream only). Streaming format re-checked against https://openrouter.ai/docs/api-reference/streaming the same day (`: OPENROUTER PROCESSING` comments, `data: [DONE]`, pre-stream HTTP errors with JSON `error`, mid-stream `error` event with `finish_reason: "error"` on HTTP 200, top-level `model` per chunk, abort stops supported providers). `npm run test:unit -- provider-stream` 30/30 passed: one POST to the fixed /chat/completions URL with bearer auth and only model/messages/stream/max_tokens; text reassembled across 3-byte chunks splitting UTF-8, CRLF and keep-alive comments; stops at [DONE]; usage-only final chunk is not output; mid-stream error keeps partial text and never exposes the upstream message; numeric 429/402 mid-stream codes mapped; finish_reason error without object fails; malformed chunk fails (no corrupted 'completed'); stream ending without [DONE]/finish reason fails; empty or whitespace output -> PROVIDER_EMPTY; HTTP 400 context-length -> CONTEXT_LIMIT, 400/401/502/503 -> PROVIDER_ERROR, 402 -> UPSTREAM_ACCOUNT_REQUIRED, 404 -> MODEL_UNAVAILABLE, 408 -> PROVIDER_TIMEOUT, 429 -> PROVIDER_RATE_LIMIT; network failure not retried (1 fetch); idle timeout and overall deadline (even with keep-alives) -> PROVIDER_TIMEOUT; caller abort -> aborted with partial text; 32,000 code-point cap -> OUTPUT_LIMIT with exactly 32,000 kept; unsafe actual-model ignored; reasoning fields ignored; context: system + oldest-first successful turns + new text, max 12 turns with omission flag, whole oldest turns dropped to stay <= 24,000 code points, new 12,000-code-point text never trimmed, no gaps. Full unit 76/76, integration 135/135, typecheck, lint, build, secret-scan OK.
 
 ### T12 — Connect generation finalization/status/cancel.
 
@@ -929,3 +929,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T09): free-only model registry and GET /models verified with mocked upstream. Next eligible: T10.
 
 2026-10-31 (T10): turn reservation, stale recovery and local quota verified locally (23 integration tests). Next eligible: T11.
+
+2026-10-31 (T11): provider streaming adapter and context assembly verified with mocked upstream (30 unit tests). Next eligible: T12.

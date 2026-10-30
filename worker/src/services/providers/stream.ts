@@ -1,0 +1,250 @@
+/**
+ * OpenRouter streaming adapter (docs/04_TRD.md). One upstream request per call:
+ * no hidden retry, no fan-out, no tools. Parses SSE incrementally across chunk
+ * and UTF-8 boundaries, skips `:` keep-alive comments, stops at `[DONE]`, and
+ * treats mid-stream `error` events, `finish_reason: "error"`, malformed chunks
+ * and truncated streams as failures. Raw upstream messages are never returned.
+ */
+import { LIMITS } from '../../../../shared/limits';
+import { OPENROUTER_API_BASE, type Fetcher } from './openrouter';
+
+export type ProviderFailureCode =
+  | 'PROVIDER_RATE_LIMIT'
+  | 'UPSTREAM_ACCOUNT_REQUIRED'
+  | 'PROVIDER_ERROR'
+  | 'PROVIDER_EMPTY'
+  | 'PROVIDER_TIMEOUT'
+  | 'MODEL_UNAVAILABLE'
+  | 'CONTEXT_LIMIT'
+  | 'OUTPUT_LIMIT';
+
+export type StreamOutcome =
+  | { kind: 'completed'; text: string; actualModel: string | null }
+  | { kind: 'failed'; code: ProviderFailureCode; text: string; actualModel: string | null }
+  /** The caller aborted (Stop or client disconnect); provider work may have continued. */
+  | { kind: 'aborted'; text: string; actualModel: string | null };
+
+export interface StreamOptions {
+  fetcher: Fetcher;
+  apiKey: string;
+  body: object;
+  onDelta?: (text: string) => void | Promise<void>;
+  signal?: AbortSignal;
+  deadlineMs?: number;
+  idleTimeoutMs?: number;
+  maxOutputChars?: number;
+}
+
+const MAX_EVENT_BYTES = 1024 * 1024;
+
+export function mapHttpStatus(status: number, message: string): ProviderFailureCode {
+  if (status === 402) return 'UPSTREAM_ACCOUNT_REQUIRED';
+  if (status === 429) return 'PROVIDER_RATE_LIMIT';
+  if (status === 408 || status === 504 || status === 524) return 'PROVIDER_TIMEOUT';
+  if (status === 404) return 'MODEL_UNAVAILABLE';
+  if ((status === 400 || status === 413) && /context|too long|maximum.*tokens|token limit/i.test(message)) {
+    return 'CONTEXT_LIMIT';
+  }
+  return 'PROVIDER_ERROR';
+}
+
+function errorCodeFromEvent(error: unknown): ProviderFailureCode {
+  if (typeof error === 'object' && error !== null) {
+    const e = error as { code?: unknown; message?: unknown };
+    const message = typeof e.message === 'string' ? e.message : '';
+    if (typeof e.code === 'number') return mapHttpStatus(e.code, message);
+    if (/context/i.test(message)) return 'CONTEXT_LIMIT';
+  }
+  return 'PROVIDER_ERROR';
+}
+
+function sanitizeModel(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0 || value.length > LIMITS.modelIdMaxChars) return null;
+  return /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(value) ? value : null;
+}
+
+async function safeJson(res: Response): Promise<string> {
+  try {
+    const text = (await res.text()).slice(0, 4096);
+    const parsed = JSON.parse(text) as { error?: { message?: unknown } };
+    return typeof parsed.error?.message === 'string' ? parsed.error.message : '';
+  } catch {
+    return '';
+  }
+}
+
+class Timeout extends Error {}
+
+export async function streamCompletion(opts: StreamOptions): Promise<StreamOutcome> {
+  const deadlineMs = opts.deadlineMs ?? LIMITS.providerDeadlineMs;
+  const idleMs = opts.idleTimeoutMs ?? LIMITS.providerIdleTimeoutMs;
+  const maxChars = opts.maxOutputChars ?? LIMITS.outputMaxChars;
+
+  const upstream = new AbortController();
+  let timedOut = false;
+  // Rejects when the overall deadline passes or the caller aborts, so a body
+  // stream that ignores the abort signal still cannot hold the request open.
+  let stop: (reason: Error) => void = () => undefined;
+  const stopped = new Promise<never>((_, reject) => {
+    stop = reject;
+  });
+  stopped.catch(() => undefined);
+  const deadline = setTimeout(() => {
+    timedOut = true;
+    upstream.abort(new Timeout());
+    stop(new Timeout());
+  }, deadlineMs);
+  const onCallerAbort = () => {
+    upstream.abort(opts.signal?.reason);
+    stop(new Error('aborted'));
+  };
+  opts.signal?.addEventListener('abort', onCallerAbort, { once: true });
+
+  let text = '';
+  let chars = 0;
+  let actualModel: string | null = null;
+  const result = (kind: 'completed' | 'aborted') => ({ kind, text, actualModel }) as StreamOutcome;
+  const fail = (code: ProviderFailureCode): StreamOutcome => ({ kind: 'failed', code, text, actualModel });
+
+  try {
+    if (opts.signal?.aborted) return result('aborted');
+    let res: Response;
+    try {
+      res = await Promise.race([
+        stopped,
+        opts.fetcher(
+          new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              authorization: `Bearer ${opts.apiKey}`,
+              'content-type': 'application/json',
+              accept: 'text/event-stream',
+            },
+            body: JSON.stringify(opts.body),
+            redirect: 'manual',
+            signal: upstream.signal,
+          }),
+        ),
+      ]);
+    } catch {
+      if (opts.signal?.aborted) return result('aborted');
+      return fail(timedOut ? 'PROVIDER_TIMEOUT' : 'PROVIDER_ERROR');
+    }
+    if (!res.ok) return fail(mapHttpStatus(res.status, await safeJson(res)));
+    if (!res.body) return fail('PROVIDER_EMPTY');
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let dataLines: string[] = [];
+    let done = false;
+    let finishReason: string | null = null;
+
+    // Returns a failure outcome, or null to continue.
+    const dispatchEvent = async (): Promise<StreamOutcome | null> => {
+      if (dataLines.length === 0) return null;
+      const data = dataLines.join('\n');
+      dataLines = [];
+      if (data === '[DONE]') {
+        done = true;
+        return null;
+      }
+      let chunk: Record<string, unknown>;
+      try {
+        const parsed: unknown = JSON.parse(data);
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+          return fail('PROVIDER_ERROR');
+        chunk = parsed as Record<string, unknown>;
+      } catch {
+        return fail('PROVIDER_ERROR');
+      }
+      actualModel = sanitizeModel(chunk.model) ?? actualModel;
+      if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
+      const choice = Array.isArray(chunk.choices)
+        ? (chunk.choices[0] as Record<string, unknown> | undefined)
+        : undefined;
+      if (choice && typeof choice.finish_reason === 'string') finishReason = choice.finish_reason;
+      if (finishReason === 'error') return fail('PROVIDER_ERROR');
+      const delta = choice?.delta as { content?: unknown } | undefined;
+      if (typeof delta?.content === 'string' && delta.content !== '') {
+        let piece = delta.content;
+        const pieceChars = Array.from(piece).length;
+        if (chars + pieceChars > maxChars) {
+          piece = Array.from(piece)
+            .slice(0, maxChars - chars)
+            .join('');
+          text += piece;
+          chars = maxChars;
+          if (piece) await opts.onDelta?.(piece);
+          return fail('OUTPUT_LIMIT');
+        }
+        text += piece;
+        chars += pieceChars;
+        await opts.onDelta?.(piece);
+      }
+      return null;
+    };
+
+    const handleLine = async (line: string): Promise<StreamOutcome | null> => {
+      if (line === '') return dispatchEvent();
+      if (line.startsWith(':')) return null;
+      const colon = line.indexOf(':');
+      const field = colon === -1 ? line : line.slice(0, colon);
+      let value = colon === -1 ? '' : line.slice(colon + 1);
+      if (value.startsWith(' ')) value = value.slice(1);
+      if (field === 'data') dataLines.push(value);
+      return null;
+    };
+
+    while (!done) {
+      let idle: ReturnType<typeof setTimeout> | null = null;
+      let chunk: Awaited<ReturnType<typeof reader.read>>;
+      try {
+        chunk = await Promise.race([
+          reader.read(),
+          stopped,
+          new Promise<never>((_, reject) => {
+            idle = setTimeout(() => {
+              timedOut = true;
+              reject(new Timeout());
+            }, idleMs);
+          }),
+        ]);
+      } catch {
+        reader.cancel().catch(() => undefined);
+        if (opts.signal?.aborted) return result('aborted');
+        return fail(timedOut ? 'PROVIDER_TIMEOUT' : 'PROVIDER_ERROR');
+      } finally {
+        if (idle !== null) clearTimeout(idle);
+      }
+      if (chunk.done) {
+        buffer += decoder.decode();
+      } else {
+        buffer += decoder.decode(chunk.value, { stream: true });
+      }
+      const lines = buffer.split(/\r\n|\r|\n/);
+      buffer = chunk.done ? '' : (lines.pop() ?? '');
+      if (buffer.length > MAX_EVENT_BYTES) return fail('PROVIDER_ERROR');
+      for (const line of lines) {
+        const outcome = await handleLine(line);
+        if (outcome) return outcome;
+        if (done) break;
+      }
+      if (chunk.done && !done) {
+        const outcome = await dispatchEvent();
+        if (outcome) return outcome;
+        break;
+      }
+    }
+
+    const finishedCleanly = done || finishReason === 'stop' || finishReason === 'length';
+    if (!finishedCleanly) return fail('PROVIDER_ERROR');
+    if (text.trim() === '') return fail('PROVIDER_EMPTY');
+    return result('completed');
+  } finally {
+    clearTimeout(deadline);
+    opts.signal?.removeEventListener('abort', onCallerAbort);
+    // Stop provider work as soon as we are done reading (no-op if already finished).
+    upstream.abort();
+  }
+}
