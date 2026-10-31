@@ -170,20 +170,24 @@ export function HistoryPage() {
                     onKeyDown={(e) => e.key === 'Escape' && setMenuFor(null)}
                   >
                     <Button
+                      className={styles.menuItem}
                       onClick={() => {
                         setMenuFor(null);
                         setRenaming(c);
                       }}
                     >
+                      <Icon name="edit" size={18} />
                       {t('action.rename')}
                     </Button>
                     <Button
                       variant="danger"
+                      className={styles.menuItem}
                       onClick={() => {
                         setMenuFor(null);
                         setDeleting(c);
                       }}
                     >
+                      <Icon name="trash" size={18} />
                       {t('action.delete')}
                     </Button>
                   </div>

@@ -4,7 +4,6 @@ import { App } from './app/App';
 import '@fontsource/noto-sans-bengali/400.css';
 import '@fontsource/noto-sans-bengali/500.css';
 import '@fontsource/noto-sans-bengali/600.css';
-import '@fontsource/tiro-bangla/400.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import { registerServiceWorker } from './lib/swUpdate';

@@ -472,54 +472,62 @@ export function ChatPage() {
     return { label: t('action.retry'), onClick: () => pendingRef.current && void run(pendingRef.current) };
   })();
 
+  const empty = !loading && turns.length === 0 && !conversation;
+
   return (
-    <div className={styles.chat}>
-      <div className={styles.titleRow}>
-        <h1>{conversation?.title ?? t('chat.title')}</h1>
-        {conversation ? (
-          <div className={styles.menu} ref={menuRef}>
-            <Button
-              iconOnly
-              aria-label={t('history.more', { title: conversation.title })}
-              aria-expanded={menuOpen}
-              aria-controls="chat-title-menu"
-              onClick={() => setMenuOpen((open) => !open)}
-              onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
-            >
-              <Icon name="more" />
-            </Button>
-            {menuOpen ? (
-              <div
-                id="chat-title-menu"
-                className={styles.menuPanel}
+    <div className={`${styles.chat} ${empty ? styles.chatEmpty : ''}`}>
+      {empty ? null : (
+        <div className={styles.titleRow}>
+          <h1>{conversation?.title ?? t('chat.title')}</h1>
+          {conversation ? (
+            <div className={styles.menu} ref={menuRef}>
+              <Button
+                iconOnly
+                aria-label={t('history.more', { title: conversation.title })}
+                aria-expanded={menuOpen}
+                aria-controls="chat-title-menu"
+                onClick={() => setMenuOpen((open) => !open)}
                 onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
               >
-                <Button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setRenaming(conversation);
-                  }}
-                  disabled={generating}
-                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                <Icon name="more" />
+              </Button>
+              {menuOpen ? (
+                <div
+                  id="chat-title-menu"
+                  className={styles.menuPanel}
+                  onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
                 >
-                  {t('action.rename')}
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setDeleting(conversation);
-                  }}
-                  disabled={generating}
-                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
-                >
-                  {t('action.delete')}
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+                  <Button
+                    className={styles.menuItem}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setRenaming(conversation);
+                    }}
+                    disabled={generating}
+                    {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                  >
+                    <Icon name="edit" size={18} />
+                    {t('action.rename')}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className={styles.menuItem}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setDeleting(conversation);
+                    }}
+                    disabled={generating}
+                    {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                  >
+                    <Icon name="trash" size={18} />
+                    {t('action.delete')}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      )}
       {remoteChanged ? (
         <InlineAlert
           tone="warning"
@@ -538,6 +546,11 @@ export function ChatPage() {
       ) : null}
       {loading ? (
         <Skeleton lines={4} />
+      ) : empty ? (
+        <div className={styles.hero}>
+          <h1>{t('chat.greeting')}</h1>
+          <p className={styles.muted}>{t('chat.empty')}</p>
+        </div>
       ) : turns.length === 0 ? (
         <p className={styles.muted}>{t('chat.empty')}</p>
       ) : (

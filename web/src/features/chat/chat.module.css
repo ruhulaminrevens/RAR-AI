@@ -1,4 +1,5 @@
-/* Chat screen (docs/03_UI_Spec.md ChatLayout, MessageBubble, Composer; Revision5 layout). Tokens only. */
+/* Chat screen (docs/03_UI_Spec.md ChatLayout, MessageBubble, Composer; Revision5 layout and the
+   2026-10-31 chat-style refresh). Tokens only. */
 .chat {
   width: 100%;
   max-width: var(--layout-thread-max);
@@ -15,18 +16,47 @@
   margin: 0;
 }
 
+/* New chat: a centred greeting; the composer sits right under it on wide screens. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-6) 0 var(--space-2);
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: var(--type-xl);
+  line-height: var(--type-xl-line);
+  font-weight: var(--weight-heading);
+}
+
+.hero .muted {
+  max-width: 480px;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
 .titleRow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  min-height: var(--layout-touch-min);
 }
 
 .titleRow h1 {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: var(--type-lg);
-  line-height: var(--type-lg-line);
+  font-size: var(--type-base);
+  line-height: var(--type-base-line);
+  font-weight: var(--weight-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .menu {
@@ -34,6 +64,7 @@
   flex: none;
 }
 
+/* Overflow menu: quiet rows with an icon, the destructive one in danger text. */
 .menuPanel {
   position: absolute;
   right: 0;
@@ -41,13 +72,30 @@
   z-index: var(--z-drawer);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  min-width: calc(var(--space-12) * 4);
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
+  min-width: 200px;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-overlay);
+}
+
+.menuPanel .menuItem {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-weight: var(--weight-body);
+  text-align: left;
+}
+
+.menuPanel .menuItem:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  box-shadow: none;
+  text-decoration: none;
 }
 
 .messages {
@@ -56,7 +104,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .turn {
@@ -69,9 +117,9 @@
 
 .user {
   align-self: flex-end;
-  max-width: 85%;
+  max-width: 80%;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-dialog) var(--radius-dialog) var(--space-1) var(--radius-dialog);
+  border-radius: var(--radius-composer);
   background: var(--color-user-bubble);
   min-width: 0;
 }
@@ -85,30 +133,66 @@
   white-space: pre-wrap;
 }
 
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.pulse {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
+}
+
+/* Answer actions: small icon buttons, then the model name. */
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0;
   margin-top: var(--space-1);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
   color: var(--color-text-muted);
 }
 
+.meta:has(.metaButton) {
+  /* Lines the first icon up with the answer text (the 44px target is wider than the icon). */
+  margin-left: calc(var(--space-3) * -1);
+}
+
 .modelName {
-  padding-right: var(--space-2);
+  padding: 0 var(--space-2);
   overflow-wrap: anywhere;
 }
 
+.meta > .modelName:first-child {
+  padding-left: 0;
+}
+
 .meta .metaButton {
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
   border-color: transparent;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text-muted);
-  font-size: var(--type-xs);
-  line-height: var(--type-xs-line);
+}
+
+.meta .metaButton:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  box-shadow: none;
 }
 
 .turnStatus {
@@ -132,30 +216,62 @@
   margin-top: var(--space-2);
 }
 
+.retryRow .retryButton {
+  border-radius: var(--radius-pill);
+}
+
 .composer {
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  padding: var(--space-2) 0 max(var(--space-3), env(safe-area-inset-bottom));
+  padding: var(--space-2) 0 max(var(--space-2), env(safe-area-inset-bottom));
   background: var(--color-bg);
 }
 
+/* On a new chat the composer follows the greeting instead of docking to the bottom (wide screens). */
+@media (min-width: 768px) {
+  .chatEmpty {
+    justify-content: center;
+  }
+
+  .chatEmpty .hero {
+    margin-top: 0;
+  }
+
+  .chatEmpty .composer {
+    position: static;
+    margin-top: 0;
+  }
+
+  /* Optical centre: a little above the middle of the screen. */
+  .chatEmpty {
+    padding-bottom: calc(var(--space-12) * 3);
+  }
+}
+
 .composerCard {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  padding: var(--space-2);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-dialog);
+  border-radius: var(--radius-composer);
   background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  transition: border-color var(--motion-fast);
 }
 
+/* The caret and a stronger primary edge show focus; no thick outline around the whole card. */
 .composerCard:focus-within {
-  outline: var(--focus-ring) solid var(--color-focus);
-  outline-offset: var(--focus-offset);
+  border-color: var(--color-primary);
+  box-shadow:
+    0 0 0 var(--border-width) var(--color-primary),
+    var(--shadow-overlay);
 }
 
-.composerInvalid {
+.composerInvalid,
+.composerInvalid:focus-within {
   border-color: var(--color-danger);
 }
 
@@ -166,7 +282,7 @@
   max-height: 240px;
   field-sizing: content;
   resize: none;
-  padding: var(--space-2) 0;
+  padding: var(--space-2) var(--space-2) 0;
   border: 0;
   background: transparent;
   color: var(--color-text);
@@ -186,11 +302,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
-/* Attach, model and memory chips. A 200px basis keeps one row at 360px and wraps Mic/Send below at 320px. */
+/* Attach, model and memory. A 200px basis keeps one row at 360px and wraps Mic/Send below at 320px. */
 .composerLeft {
   display: flex;
   flex: 1 1 200px;
@@ -207,15 +323,18 @@
   margin-left: auto;
 }
 
+/* One quiet line under the card: hint, reason, counter, listening or error. */
 .composerStatus {
-  flex: 1 1 0;
-  min-width: 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0 var(--space-2);
+  min-height: var(--type-xs-line);
+  padding: var(--space-1) var(--space-3) 0;
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
   color: var(--color-text-muted);
+  text-align: center;
 }
 
 .composerError {
@@ -224,7 +343,7 @@
 
 .sendButton {
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
 }
 
 .modelChip {
@@ -235,21 +354,33 @@
   flex: 0 1 auto;
 }
 
+/* Model picker: a quiet text button with the native arrow; boxed only on hover. */
 .modelSelect {
   /* Shrinks (ellipsis) before anything overlaps; the full name stays in the accessible name and title. */
   flex: 0 1 auto;
   min-width: 0;
   min-height: var(--layout-touch-min);
-  max-width: 200px;
+  max-width: 220px;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: var(--type-xs);
-  line-height: var(--type-xs-line);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  font-weight: var(--weight-label);
   text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.modelSelect:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+}
+
+.modelSelect option {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .badge {
@@ -258,8 +389,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-success);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
   color: var(--color-success);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
@@ -271,38 +402,27 @@
     display: none;
   }
 
-  /* Phones: a visible reason, counter or error gets its own full-width line under the controls
-     instead of being squeezed into a vertical strip between them. */
-  .composerBar {
-    row-gap: 0;
-  }
-
   .composerStatus {
-    order: 3;
-    flex: 1 1 100%;
-  }
-
-  .composerStatus:has(> :not(:global(.visually-hidden))) {
-    padding-top: var(--space-1);
+    min-height: 0;
   }
 
   .modelSelect {
     max-width: 140px;
   }
 
-  .composerBar {
-    gap: var(--space-1);
+  .user {
+    max-width: 88%;
   }
 
-  .user {
-    max-width: 90%;
+  .hero {
+    padding-bottom: var(--space-12);
   }
 }
 
 /* MicButton (docs/03_UI_Spec.md Revision 5): quiet until listening, then primary fill. */
 .micButton {
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   border-color: transparent;
 }
 

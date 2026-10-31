@@ -1,11 +1,14 @@
-/* MemoryIndicator chip (docs/03_UI_Spec.md Revision 5). Tokens only. */
+/* MemoryIndicator chip (docs/03_UI_Spec.md Revision 5, chat-style refresh). Tokens only. */
 .chip {
   display: inline-flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   min-height: var(--layout-touch-min);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-control);
+  min-width: var(--layout-touch-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
   color: var(--color-text-muted);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
@@ -14,11 +17,30 @@
 }
 
 .chip:hover {
+  background: var(--color-surface-muted);
   color: var(--color-text);
-  text-decoration: underline;
 }
 
 .chip:focus-visible {
   outline: var(--focus-ring) solid var(--color-focus);
   outline-offset: var(--focus-offset);
+}
+
+.off {
+  color: var(--color-text-muted);
+}
+
+/* Phones: "Memory on" is icon only (text stays the accessible name and tooltip); "off" keeps its text. */
+@media (max-width: 767px) {
+  .chip:not(.off) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
 }

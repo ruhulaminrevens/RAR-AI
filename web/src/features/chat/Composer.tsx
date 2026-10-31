@@ -183,23 +183,6 @@ export function Composer({
               {attachSlot}
               {modelSlot}
             </div>
-            <span id={statusId} className={styles.composerStatus} aria-live="polite">
-              {listening ? <span>{t('dictation.listening')}</span> : null}
-              {tooLong ? (
-                <span className={styles.composerError}>
-                  {t('chat.tooLong', { max: formatNumber(LIMITS.promptMaxChars) })}
-                </span>
-              ) : null}
-              {visibleReason ? <span>{visibleReason}</span> : null}
-              {counter ? <span>{counter}</span> : null}
-              {!generating && !listening && !tooLong && !visibleReason && !counter ? (
-                <span className={styles.composerHint}>{t('chat.composerHint')}</span>
-              ) : null}
-              {disabledReason === blankReason && !listening ? (
-                <span className="visually-hidden">{blankReason}</span>
-              ) : null}
-              {listening ? <span className="visually-hidden">{t('dictation.sendBlocked')}</span> : null}
-            </span>
             <div className={styles.composerRight}>
               {Recognition ? (
                 <Button
@@ -239,6 +222,23 @@ export function Composer({
             </div>
           </div>
         </div>
+        <span id={statusId} className={styles.composerStatus} aria-live="polite">
+          {listening ? <span>{t('dictation.listening')}</span> : null}
+          {tooLong ? (
+            <span className={styles.composerError}>
+              {t('chat.tooLong', { max: formatNumber(LIMITS.promptMaxChars) })}
+            </span>
+          ) : null}
+          {visibleReason ? <span>{visibleReason}</span> : null}
+          {counter ? <span>{counter}</span> : null}
+          {!generating && !listening && !tooLong && !visibleReason && !counter ? (
+            <span className={styles.composerHint}>{t('chat.composerHint')}</span>
+          ) : null}
+          {disabledReason === blankReason && !listening ? (
+            <span className="visually-hidden">{blankReason}</span>
+          ) : null}
+          {listening ? <span className="visually-hidden">{t('dictation.sendBlocked')}</span> : null}
+        </span>
         {dictationError ? (
           <p id={dictationErrorId} className={styles.dictationError} role="alert">
             <Icon name="warning" size={16} /> {t(`dictation.error.${dictationError}`)}

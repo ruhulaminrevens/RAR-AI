@@ -496,6 +496,13 @@ R03 already allows explicitly verified optional Gemini and Groq free-tier config
 - Definition of Done: Evidence of restored Unicode fidelity and successful rollback; production untouched by drill.
 - Evidence / blockers: Not executed; implementation not started.
 
+### Owner-requested change 2026-10-31 — chat-style UI refresh and provider diagnostics (not a numbered task)
+
+- Request: the owner found the deployed UI cluttered ("ChatGPT-এর মতো করে দিন", colours kept) and Gemini 3.8 Flash failed on staging with "The AI provider returned an error".
+- Done: 03_UI_Spec "Chat-style refresh" (sans headings, quiet sidebar rows with icons, centred greeting on a new chat, rounded composer with borderless model picker, status line under the card, icon-only answer actions, row-style overflow menus, pill buttons; tokens radius.composer 24px and radius.pill 999px; Tiro Bangla removed). Safe generation-log diagnostics: provider, upstream HTTP status and enum reason, never message text (04_TRD Logs note).
+- Evidence 2026-10-31: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 186 passed (adds a diagnostics test: 400 INVALID_ARGUMENT kept, message and key text dropped, non-enum reason dropped, SAFETY finish reason kept); `npm run test:integration` 330 passed; `npx playwright test` 209 passed, 3 project-skipped (axe light/dark at 360px and 1440px, keyboard, 320px reflow, production CSP); `npm run secret-scan` clean. Light/dark screenshots at 360px and 1440px were reviewed. One finding was fixed during the work: the AttachMenu covered the text area (axe target-size), so it now opens above the composer card.
+- Open: the cause of the staging Gemini error needs the owner's `wrangler tail` line after redeploy.
+
 ### T26 — Run final acceptance and optional real-provider smoke.
 
 - Phase / priority / status: 5 / P0 / TODO

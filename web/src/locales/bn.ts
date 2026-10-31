@@ -38,6 +38,7 @@ export const bn: Record<MessageKey, string> = {
   'status.requestId': 'রেফারেন্স: {id}',
   'status.offline': 'আপনি অফলাইনে আছেন। সংযোগ ফিরলে আবার পাঠানো যাবে।',
 
+  'chat.greeting': 'আজ কী নিয়ে সাহায্য করতে পারি?',
   'chat.title': 'চ্যাট',
   'chat.composerLabel': 'বার্তা',
   'chat.composerHint': 'Enter চাপলে পাঠানো হবে, Shift+Enter দিলে নতুন লাইন।',

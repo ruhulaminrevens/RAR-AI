@@ -15,7 +15,7 @@ Phone, laptop বা PC থেকে command দিন — AI কাজ কর�
 
 > [!IMPORTANT]
 > **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T22 ও T00b সম্পন্ন**। Staging-এ Chat চলছে, Windows ও Android-এ app install করা যায়।
-> নতুন **হালখাতা design** বসানো হয়েছে: কাগজের মতো পটভূমি, Tiro Bangla শিরোনাম, sidebar-এ সাম্প্রতিক chat, ছোট composer। Light/dark দুটোতেই accessibility test পাস করেছে।
+> **নতুন ChatGPT-ধাঁচের UI** (৩১ অক্টোবর ২০২৬): রং আগের মতোই আছে। শিরোনাম এখন sans font-এ। Sidebar-এ icon-সহ সারি আছে। নতুন chat-এর মাঝখানে "আজ কী নিয়ে সাহায্য করতে পারি?" লেখা থাকে। Composer গোল কোণের, তাতে model বাছাই, mic আর Send আছে। উত্তরের নিচে copy আর স্মৃতির icon থাকে। Light/dark দুটো theme-এই accessibility test চালানো হয়েছে।
 > সামনে আসছে: কথা বলে লেখা, PDF/Word/Excel/ছবি, স্মৃতি, opt-in paid fallback আর পরিবারের সদস্যদের Gmail login।
 > App এখনো **production-ready নয়**; production deploy-এর জন্য আলাদা অনুমতি লাগবে।
 

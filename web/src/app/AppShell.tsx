@@ -12,9 +12,9 @@ import { useSession } from './session';
 import styles from './AppShell.module.css';
 
 const NAV = [
-  { to: '/history', key: 'nav.history' },
-  { to: '/settings', key: 'nav.settings' },
-  { to: '/help', key: 'nav.help' },
+  { to: '/history', key: 'nav.history', icon: 'history' },
+  { to: '/settings', key: 'nav.settings', icon: 'settings' },
+  { to: '/help', key: 'nav.help', icon: 'help' },
 ] as const;
 
 const RECENT_MAX = 12;
@@ -133,6 +133,16 @@ export function ShellFrame({
           <Icon name={drawerOpen ? 'close' : 'menu'} />
         </Button>
         <Brand />
+        {privateNav ? (
+          <Link
+            to="/chat"
+            className={styles.headerNewChat}
+            aria-label={t('action.newChat')}
+            title={t('action.newChat')}
+          >
+            <Icon name="edit" />
+          </Link>
+        ) : null}
       </header>
       <nav
         id="primary-nav"
@@ -144,7 +154,8 @@ export function ShellFrame({
         </div>
         {privateNav ? (
           <Link to="/chat" className={styles.newChat}>
-            <Icon name="plus" /> {t('action.newChat')}
+            <Icon name="edit" size={18} />
+            {t('action.newChat')}
           </Link>
         ) : null}
         {privateNav ? <RecentConversations /> : <div className={styles.spacer} />}
@@ -152,6 +163,7 @@ export function ShellFrame({
           {NAV.map((item) => (
             <li key={item.to}>
               <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
+                <Icon name={item.icon} size={18} />
                 {t(item.key)}
               </NavLink>
             </li>

@@ -73,7 +73,7 @@
 
 :root {
   --font-sans: 'Noto Sans Bengali', system-ui, sans-serif;
-  --font-heading: 'Tiro Bangla', 'Noto Sans Bengali', serif;
+  --font-heading: 'Noto Sans Bengali', system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --weight-body: 400;
   --weight-label: 500;
@@ -102,6 +102,8 @@
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-dialog: 16px;
+  --radius-composer: 24px;
+  --radius-pill: 999px;
   --shadow-overlay: 0 12px 32px #00000033;
   --border-width: 1px;
   --focus-ring: 2px;

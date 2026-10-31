@@ -6,7 +6,7 @@ test.describe('app shell, routing and auth lifecycle (T16)', () => {
   test('owner bootstrap applies saved theme and language, marks the active route', async ({ page }) => {
     await mockApi(page, { theme: 'dark', locale: 'en', memory_enabled: true, revision: 3 });
     await page.goto('/chat');
-    await expect(page.getByRole('heading', { level: 1, name: 'Chat' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'What can I help with?' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('#primary-nav a[href="/chat"]')).toHaveText('New chat');
@@ -17,7 +17,9 @@ test.describe('app shell, routing and auth lifecycle (T16)', () => {
   test('deep links render the SPA shell for navigation paths', async ({ page }) => {
     await mockApi(page);
     await page.goto('/chat/00000000-0000-4000-8000-000000000001');
-    await expect(page.getByRole('heading', { level: 1, name: 'চ্যাট' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'আজ কী নিয়ে সাহায্য করতে পারি?' }),
+    ).toBeVisible();
     await page.goto('/history');
     await expect(page.getByRole('heading', { level: 1, name: 'ইতিহাস' })).toBeVisible();
   });
@@ -93,7 +95,9 @@ test.describe('app shell, routing and auth lifecycle (T16)', () => {
     await expect(page.getByRole('alert')).toContainText('Server-এ পৌঁছানো যায়নি');
     down = false;
     await page.getByRole('button', { name: 'আবার চেষ্টা' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'চ্যাট' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'আজ কী নিয়ে সাহায্য করতে পারি?' }),
+    ).toBeVisible();
   });
 
   test('logout leaves through the fixed Access path and keeps nothing in browser storage', async ({

@@ -36,6 +36,7 @@ export const en = {
   'status.requestId': 'Reference: {id}',
   'status.offline': 'You are offline. Sending is paused until the connection returns.',
 
+  'chat.greeting': 'What can I help with?',
   'chat.title': 'Chat',
   'chat.composerLabel': 'Message',
   'chat.composerHint': 'Enter sends, Shift+Enter adds a new line.',

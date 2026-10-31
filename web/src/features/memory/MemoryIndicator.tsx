@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../../app/session';
+import { Icon } from '../../components/Icon';
 import { useI18n } from '../../lib/i18n';
 import { getMemories } from './memoryApi';
 import styles from './indicator.module.css';
@@ -29,9 +30,11 @@ export function MemoryIndicator() {
   }, [enabled]);
 
   if (enabled === null || (enabled === false && !hasContent)) return null;
+  const label = enabled ? t('memory.indicatorOn') : t('memory.indicatorOff');
   return (
-    <Link to="/settings/memory" className={styles.chip}>
-      {enabled ? t('memory.indicatorOn') : t('memory.indicatorOff')}
+    <Link to="/settings/memory" className={`${styles.chip} ${enabled ? '' : styles.off}`} title={label}>
+      <Icon name="bookmark" size={16} />
+      <span className={styles.label}>{label}</span>
     </Link>
   );
 }

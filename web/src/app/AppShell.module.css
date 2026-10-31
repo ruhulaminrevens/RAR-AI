@@ -1,4 +1,4 @@
-/* App shell (docs/03_UI_Spec.md Revision5 layout). Tokens only. */
+/* App shell (docs/03_UI_Spec.md Revision5 layout, 2026-10-31 chat-style refresh). Tokens only. */
 .shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -13,11 +13,25 @@
   z-index: var(--z-header);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   height: var(--layout-header);
   padding: 0 var(--space-2);
   background: var(--color-bg);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.headerNewChat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--layout-touch-min);
+  height: var(--layout-touch-min);
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+}
+
+.headerNewChat:hover {
+  background: var(--color-surface-muted);
 }
 
 .brand {
@@ -27,11 +41,12 @@
   font-family: var(--font-heading);
   font-size: var(--type-lg);
   line-height: var(--type-lg-line);
+  font-weight: var(--weight-heading);
 }
 
 .brandMark {
   width: var(--space-1);
-  height: var(--space-6);
+  height: var(--space-4);
   border-radius: var(--space-1);
   background: var(--color-brand);
 }
@@ -46,11 +61,10 @@
   z-index: var(--z-drawer);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
   overflow-y: auto;
   background: var(--color-surface-muted);
-  border-right: var(--border-width) solid var(--color-border-subtle);
   visibility: hidden;
   transform: translateX(-100%);
   transition:
@@ -65,24 +79,32 @@
 
 .navBrand {
   display: none;
-  padding: 0 var(--space-1);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+
+/* Sidebar rows share one quiet shape: no box until hover, a filled row when current. */
+.newChat,
+.recentLink,
+.navLinks a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--layout-touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--motion-fast);
 }
 
 .newChat {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--layout-touch-min);
-  border-radius: var(--radius-control);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
   font-weight: var(--weight-label);
-  text-decoration: none;
 }
 
-.newChat:hover {
-  text-decoration: underline;
+.newChat:hover,
+.recentLink:hover,
+.navLinks a:hover {
+  background: var(--color-surface);
 }
 
 .recent {
@@ -99,7 +121,7 @@
 
 .sectionLabel {
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-1);
   font-family: var(--font-sans);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
@@ -109,7 +131,7 @@
 
 .recentEmpty {
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
   color: var(--color-text-muted);
@@ -122,15 +144,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0;
 }
 
 .recentLink {
   display: block;
+  min-height: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--color-text);
-  text-decoration: none;
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
   overflow: hidden;
@@ -139,39 +159,26 @@
   overflow-wrap: normal;
 }
 
-.recentLink:hover {
-  text-decoration: underline;
-}
-
-.recentActive {
+.recentActive,
+.active {
   background: var(--color-surface);
   font-weight: var(--weight-label);
-  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .navLinks {
-  padding-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: var(--border-width) solid var(--color-border-subtle);
 }
 
 .navLinks a {
-  display: flex;
-  align-items: center;
-  min-height: var(--layout-touch-min);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--color-text);
-  text-decoration: none;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }
 
-.navLinks a:hover {
-  text-decoration: underline;
-}
-
-.active {
-  background: var(--color-surface);
-  font-weight: var(--weight-label);
-  box-shadow: inset 3px 0 0 var(--color-primary);
+.navLinks svg,
+.newChat svg {
+  flex: none;
+  color: var(--color-text-muted);
 }
 
 .scrim {
@@ -185,7 +192,7 @@
   width: 100%;
   max-width: var(--layout-content-max);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-2);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -225,6 +232,6 @@
   }
 
   .main {
-    padding: var(--space-6) var(--space-6) var(--space-4);
+    padding: var(--space-4) var(--space-6) var(--space-2);
   }
 }

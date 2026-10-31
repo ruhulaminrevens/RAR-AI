@@ -34,7 +34,6 @@ h3 {
 
 h1 {
   font-family: var(--font-heading);
-  font-weight: var(--weight-body);
   font-size: var(--type-xl);
   line-height: var(--type-xl-line);
 }

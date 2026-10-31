@@ -1,11 +1,12 @@
 /* AttachButton, AttachMenu and AttachmentChip (docs/03_UI_Spec.md Revision 5). Tokens only. */
+/* The menu is placed against the composer card (its positioned ancestor), so it opens above the
+   whole card and never covers the text area. */
 .attachWrap {
-  position: relative;
   flex: none;
 }
 
 .attachButton {
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   border-color: transparent;
 }
 
@@ -14,9 +15,11 @@
   bottom: calc(100% + var(--space-2));
   left: 0;
   z-index: 5;
+  width: max-content;
   min-width: 240px;
+  max-width: min(360px, calc(100vw - 2 * var(--space-6)));
   padding: var(--space-1);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-overlay);
@@ -28,7 +31,7 @@
   gap: var(--space-2);
   width: 100%;
   min-height: 48px;
-  padding: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -92,7 +95,7 @@
   max-width: 100%;
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
 }
@@ -170,7 +173,7 @@
   max-width: 100%;
   padding: 0 var(--space-2);
   border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   color: var(--color-text-muted);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);

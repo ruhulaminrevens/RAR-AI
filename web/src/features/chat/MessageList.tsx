@@ -57,7 +57,9 @@ function CopyButton({ text, onResult }: { text: string; onResult: (ok: boolean) 
   const { t } = useI18n();
   return (
     <Button
+      iconOnly
       className={styles.metaButton}
+      aria-label={t('action.copy')}
       onClick={() => {
         navigator.clipboard.writeText(text).then(
           () => onResult(true),
@@ -65,7 +67,7 @@ function CopyButton({ text, onResult }: { text: string; onResult: (ok: boolean) 
         );
       }}
     >
-      <Icon name="copy" size={16} /> {t('action.copy')}
+      <Icon name="copy" size={18} />
     </Button>
   );
 }
@@ -106,7 +108,12 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
             <article className={styles.assistant} aria-busy={streaming || undefined}>
               <h2 className="visually-hidden">{t('chat.assistant')}</h2>
               {turn.output ? <Markdown text={turn.output} /> : null}
-              {streaming && !turn.output ? <p className={styles.muted}>{t('chat.generating')}</p> : null}
+              {streaming && !turn.output ? (
+                <p className={styles.thinking}>
+                  <span className={styles.pulse} aria-hidden="true" />
+                  {t('chat.generating')}
+                </p>
+              ) : null}
               {failed ? (
                 <p className={styles.turnStatus}>
                   <Icon name="warning" /> {t('chat.notCompleted')}: {t(errorKey(turn.errorCode))}
@@ -120,10 +127,12 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
               {failed && turn === lastRetryable ? (
                 <div className={styles.retryRow}>
                   <Button
+                    className={styles.retryButton}
                     onClick={() => onRetry(turn)}
                     disabled={Boolean(retryDisabledReason)}
                     {...(retryDisabledReason ? { disabledReason: retryDisabledReason } : {})}
                   >
+                    <Icon name="refresh" size={18} />
                     {t('action.retry')}
                   </Button>
                   <span className={styles.muted}>{t('chat.retryHint')}</span>
@@ -131,13 +140,18 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
               ) : null}
               {turn.model || turn.output ? (
                 <div className={styles.meta}>
-                  {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
                   {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
                   {onRemember && turn.status === 'completed' ? (
-                    <Button className={styles.metaButton} onClick={() => onRemember(turn.input)}>
-                      {t('memory.remember')}
+                    <Button
+                      iconOnly
+                      className={styles.metaButton}
+                      aria-label={t('memory.remember')}
+                      onClick={() => onRemember(turn.input)}
+                    >
+                      <Icon name="bookmark" size={18} />
                     </Button>
                   ) : null}
+                  {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
                 </div>
               ) : null}
             </article>

@@ -28,7 +28,7 @@ Direction "হালখাতা" (approved 2026-10-31): paper ground, ink-navy 
 
 ## Typography and geometry
 
-Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; font.heading "Tiro Bangla", "Noto Sans Bengali", serif for the brand name and conversation/page titles only. Both are self-hosted from the exact-pinned @fontsource packages (OFL-1.1) with unicode-range subsets and font-display swap; no remote font request. Body weights 400/500/600 of Noto Sans Bengali; Tiro Bangla 400 only. Code: ui-monospace, SFMono-Regular, Consolas, monospace. Weights 400 body, 500 labels, 600 heading; no artificial extra-bold Bengali.
+Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; font.heading uses the same sans stack at weight 600 (owner-approved chat-style refresh, 2026-10-31; Tiro Bangla removed). Self-hosted from the exact-pinned @fontsource/noto-sans-bengali package (OFL-1.1) with unicode-range subsets and font-display swap; no remote font request. Weights 400/500/600. Code: ui-monospace, SFMono-Regular, Consolas, monospace. Weights 400 body, 500 labels, 600 heading; no artificial extra-bold Bengali.
 
 | Token | Value |
 |---|---|
@@ -39,6 +39,7 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 | type.xl | 24px / 34px |
 | space.0 / 1 / 2 / 3 / 4 / 6 / 8 / 12 | 0 / 4 / 8 / 12 / 16 / 24 / 32 / 48px |
 | radius.control / card / dialog | 8 / 12 / 16px |
+| radius.composer / pill | 24 / 999px |
 | shadow.overlay | 0 12px 32px #00000033 |
 | border.width | 1px |
 | focus.ring / offset | 2px / 2px |
@@ -54,7 +55,7 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 
 Names: AppShell, ChatLayout, HistoryDrawer, ConversationList, TitleSearch, ModelPicker, MessageList, MessageBubble, Composer, GenerationStatus, InlineAlert, ConfirmDialog, ImportPreview, SettingsForm, InstallHelp, StatusToast.
 
-- Button primary: primary/onPrimary, 44px height, 16px horizontal padding; small icon buttons still 44x44. Secondary uses surface/text/border; danger uses danger-colored text on surface. Icon-only secondary buttons (menu toggle, overflow ⋯) are transparent with no border until hover (2px inset primary outline) or focus ring; Send/Stop icon buttons keep their primary/danger fill. Hover adds underline for text or 2px inset primary outline; active uses 1px inset outline. Loading retains label and adds spinner; disabled uses opacity 0.55 and native disabled, with adjacent reason.
+- Button primary: primary/onPrimary, 44px height, 16px horizontal padding, radius.pill; small icon buttons still 44x44 (round). Secondary uses surface/text/border; danger uses danger-colored text on surface. Icon-only secondary buttons (menu toggle, overflow ⋯, answer actions) are transparent with no border; hover gives a surfaceMuted fill. Send/Stop icon buttons keep their primary/danger fill. Secondary/danger hover fills surfaceMuted; primary hover adds a 2px inset onPrimary ring; active uses a 1px inset border ring. Loading retains label and adds spinner; disabled uses opacity 0.55 and native disabled, with adjacent reason.
 - Input/select/textarea: surface/text/border, 44px minimum height, 12px padding, visible label. Focus uses focus ring; errors add danger border and inline message linked by aria-describedby. Placeholder never replaces label. Success is explicit status text, not a persistent green border on every field.
 - ModelPicker: one model selected, searchable list, visible provider and Free badge; unavailable model disabled with reason. No paid upsell or multiple-model compare in MVP. Agent mode additionally requires a verified planning-capable model.
 - MessageBubble: owner message on userBubble aligned right; assistant unboxed on bg; role announced to screen readers and actual model displayed in the meta line. Preserve Unicode, paragraphs, fenced code; no raw HTML. No inline execution of model text in Chat. Agent tools run only through the validated task flow. Copy copies plain text/code only.
@@ -153,3 +154,15 @@ Settings gains "AI provider ও খরচ" (owner only). Components: ProviderKey
 ## Revision7 — members admin and member experience
 
 Settings gains "সদস্য" for the owner: MemberList as a list of cards on mobile and a table on desktop (email, name, status chip active/suspended, daily limit input, today's use as "১২ / ২০", last active); InviteForm with labelled email, name and daily-limit fields; PoolSummary line ("পরিবারের free সীমা: ৪৫ · সদস্যদের দেওয়া: ৩০ · আপনার জন্য: ১৫"); Suspend/Remove use ConfirmDialog, Remove offers a separate "তাদের সব data মুছে দিন" checkbox defaulting off. Members see the same app shell without admin, provider, members, devices, Agent and Team entries; the account menu shows their name/email and role "সদস্য". A blocked page for suspended or uninvited identities uses the existing InlineAlert pattern with no app data. No new tokens.
+
+## Chat-style refresh (owner request 2026-10-31)
+
+The owner found the revision5 screens cluttered and asked for a ChatGPT-like layout with the same colours. Colour tokens are unchanged; these rules replace the conflicting parts above.
+
+- Typography: all headings in Noto Sans Bengali 600 (no serif); brand "RAR-AI" 20px 600 with the small brand mark.
+- Sidebar: quiet rows (44px, radius.card) for New chat (pencil icon), recent conversations and History/Settings/Help (each with an icon); hover and current row use a surface fill, no inset bar, no filled New chat button. Mobile header: menu toggle, brand and a pencil "New chat" icon link on the right.
+- New chat: no title row; a centred h1 greeting "আজ কী নিয়ে সাহায্য করতে পারি?" / "What can I help with?" with the free-model line under it. At ≥768px the composer sits directly under the greeting, slightly above the vertical centre; on phones the greeting is centred and the composer stays docked at the bottom.
+- Conversation: a 44px title row (16px, 500, ellipsised) with the ⋯ menu; the menu is a surface panel (radius.card, borderSubtle, shadow) of 44px rows with icon + label (pencil Rename, trash Delete in danger text), surfaceMuted hover.
+- Messages: owner message on userBubble with radius.composer on all corners, max 80% (88% on phones); assistant unboxed; turns 32px apart. Under a completed answer: icon-only Copy and Save-to-memory buttons (accessible names and tooltips unchanged), then the model ID in muted xs text. A pending answer shows a small pulsing dot (static under reduced motion) with "উত্তর লেখা হচ্ছে…". Retry is a pill button with a refresh icon.
+- Composer: surface card with radius.composer, color.border edge and shadow.overlay; focus shows a primary edge (1px border + 1px ring) instead of the thick focus outline around the card, while inner controls keep their own focus rings. Bottom row: [+] [model picker] [Free] [memory] · [mic] [Send]. The model picker is a borderless native select (sm, 500, pill hover). Free is a small surfaceMuted pill in success text. MemoryIndicator is a bookmark icon plus "স্মৃতি চালু"/"স্মৃতি বন্ধ" (phones: icon only when on; the text stays its accessible name and tooltip; "off" always shows text). The hint, reason, counter, listening and error text moved to one centred xs line under the card (hint hidden on phones). The AttachMenu opens above the whole composer card (never over the text area), width fits its labels up to 360px.
+- Inputs use radius.card; buttons radius.pill.
