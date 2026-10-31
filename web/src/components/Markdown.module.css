@@ -30,9 +30,9 @@
   overflow-x: auto;
   max-width: 100%;
   padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
 }
 
 .pre code {
@@ -51,7 +51,7 @@
 
 .tableWrap th,
 .tableWrap td {
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-border-subtle);
   padding: var(--space-1) var(--space-2);
   text-align: left;
 }

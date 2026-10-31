@@ -23,7 +23,12 @@ const components: Components = {
     return <span className={styles.imageAlt}>{alt ? `[${alt}]` : ''}</span>;
   },
   pre({ children }) {
-    return <pre className={styles.pre}>{children}</pre>;
+    // Focusable so keyboard users can scroll wide code horizontally.
+    return (
+      <pre className={styles.pre} tabIndex={0}>
+        {children}
+      </pre>
+    );
   },
   table({ children }) {
     return (

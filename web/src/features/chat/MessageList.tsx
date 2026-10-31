@@ -21,8 +21,7 @@ function CopyButton({ text, onResult }: { text: string; onResult: (ok: boolean) 
   const { t } = useI18n();
   return (
     <Button
-      iconOnly
-      aria-label={t('action.copy')}
+      className={styles.metaButton}
       onClick={() => {
         navigator.clipboard.writeText(text).then(
           () => onResult(true),
@@ -30,7 +29,7 @@ function CopyButton({ text, onResult }: { text: string; onResult: (ok: boolean) 
         );
       }}
     >
-      <Icon name="copy" />
+      <Icon name="copy" size={16} /> {t('action.copy')}
     </Button>
   );
 }
@@ -54,21 +53,12 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
         const failed = turn.status === 'failed' || turn.status === 'interrupted';
         return (
           <li key={turn.id} className={styles.turn}>
-            <article className={`${styles.bubble} ${styles.user}`}>
-              <header className={styles.bubbleHead}>
-                <span className={styles.role}>{t('chat.you')}</span>
-                <CopyButton text={turn.input} onResult={onCopied} />
-              </header>
+            <article className={styles.user}>
+              <h2 className="visually-hidden">{t('chat.you')}</h2>
               <p className={styles.userText}>{turn.input}</p>
             </article>
-            <article className={`${styles.bubble} ${styles.assistant}`} aria-busy={streaming || undefined}>
-              <header className={styles.bubbleHead}>
-                <span className={styles.role}>
-                  {t('chat.assistant')}
-                  {turn.model ? <span className={styles.modelName}> · {turn.model}</span> : null}
-                </span>
-                {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
-              </header>
+            <article className={styles.assistant} aria-busy={streaming || undefined}>
+              <h2 className="visually-hidden">{t('chat.assistant')}</h2>
               {turn.output ? <Markdown text={turn.output} /> : null}
               {streaming && !turn.output ? <p className={styles.muted}>{t('chat.generating')}</p> : null}
               {failed ? (
@@ -91,6 +81,12 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
                     {t('action.retry')}
                   </Button>
                   <span className={styles.muted}>{t('chat.retryHint')}</span>
+                </div>
+              ) : null}
+              {turn.model || turn.output ? (
+                <div className={styles.meta}>
+                  {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
+                  {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
                 </div>
               ) : null}
             </article>

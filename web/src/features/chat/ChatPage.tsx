@@ -12,6 +12,7 @@ import { useI18n } from '../../lib/i18n';
 import { titleFromPrompt } from '../../lib/sse';
 import { errorKey } from '../../locales';
 import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { cancelTurn, createConversation, getConversation, getTurn, listModels, sendTurn } from './chatApi';
 import { Composer } from './Composer';
@@ -70,6 +71,8 @@ export function ChatPage() {
   const [remoteChanged, setRemoteChanged] = useState(false);
   const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
   const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const liveTurnId = useRef<string | null>(null);
@@ -187,6 +190,15 @@ export function ChatPage() {
       document.removeEventListener('visibilitychange', handler);
     };
   }, [navigate, reportFailure]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onPointer = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [menuOpen]);
 
   const disabledReason: string | null = remoteChanged
     ? t('chat.remoteChanged')
@@ -399,22 +411,46 @@ export function ChatPage() {
       <div className={styles.titleRow}>
         <h1>{conversation?.title ?? t('chat.title')}</h1>
         {conversation ? (
-          <div className={styles.titleActions}>
+          <div className={styles.menu} ref={menuRef}>
             <Button
-              onClick={() => setRenaming(conversation)}
-              disabled={generating}
-              {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+              iconOnly
+              aria-label={t('history.more', { title: conversation.title })}
+              aria-expanded={menuOpen}
+              aria-controls="chat-title-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+              onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
             >
-              {t('action.rename')}
+              <Icon name="more" />
             </Button>
-            <Button
-              variant="danger"
-              onClick={() => setDeleting(conversation)}
-              disabled={generating}
-              {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
-            >
-              {t('action.delete')}
-            </Button>
+            {menuOpen ? (
+              <div
+                id="chat-title-menu"
+                className={styles.menuPanel}
+                onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+              >
+                <Button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setRenaming(conversation);
+                  }}
+                  disabled={generating}
+                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                >
+                  {t('action.rename')}
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleting(conversation);
+                  }}
+                  disabled={generating}
+                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                >
+                  {t('action.delete')}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -425,14 +461,6 @@ export function ChatPage() {
           action={{ label: t('chat.remoteAck'), onClick: () => setRemoteChanged(false) }}
         />
       ) : null}
-      <ModelPicker
-        models={models}
-        failed={modelsFailed}
-        value={modelId}
-        onChange={setModelId}
-        onRetry={loadModels}
-        disabled={generating}
-      />
       {alert ? (
         <InlineAlert
           tone={alert.action === 'refresh' ? 'warning' : 'danger'}
@@ -476,6 +504,17 @@ export function ChatPage() {
         onStop={onStop}
         generating={generating}
         disabledReason={disabledReason}
+        blankReason={t('chat.disabled.blank')}
+        modelSlot={
+          <ModelPicker
+            models={models}
+            failed={modelsFailed}
+            value={modelId}
+            onChange={setModelId}
+            onRetry={loadModels}
+            disabled={generating}
+          />
+        }
       />
       <ConfirmDialog
         open={noticeOpen}

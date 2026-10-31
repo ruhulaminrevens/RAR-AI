@@ -57,6 +57,12 @@
   width: var(--layout-touch-min);
 }
 
+/* Icon-only secondary buttons (menu, overflow) are quiet: no box until hover/focus. */
+.secondary.iconOnly {
+  background: transparent;
+  border-color: transparent;
+}
+
 .spinner {
   width: var(--space-4);
   height: var(--space-4);

@@ -1,5 +1,9 @@
-/* Chat screen (docs/03_UI_Spec.md ChatLayout, MessageBubble, Composer). Tokens only. */
+/* Chat screen (docs/03_UI_Spec.md ChatLayout, MessageBubble, Composer; Revision5 layout). Tokens only. */
 .chat {
+  width: 100%;
+  max-width: var(--layout-thread-max);
+  margin: 0 auto;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -11,37 +15,39 @@
   margin: 0;
 }
 
-.modelRow {
+.titleRow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.modelSelect {
-  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
 }
 
-.modelMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--type-sm);
-  line-height: var(--type-sm-line);
-  color: var(--color-text-muted);
+.titleRow h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--type-lg);
+  line-height: var(--type-lg-line);
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-success);
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.menuPanel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 180px;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-control);
-  color: var(--color-success);
-  font-weight: var(--weight-label);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
 }
 
 .messages {
@@ -50,51 +56,57 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 .turn {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.bubble {
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-card);
-  min-width: 0;
+  gap: var(--space-4);
 }
 
 .user {
-  background: var(--color-surface-muted);
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-dialog) var(--radius-dialog) var(--space-1) var(--radius-dialog);
+  background: var(--color-user-bubble);
+  min-width: 0;
 }
 
 .assistant {
-  background: var(--color-surface);
-}
-
-.bubbleHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.role {
-  font-weight: var(--weight-label);
-  font-size: var(--type-sm);
-  line-height: var(--type-sm-line);
-}
-
-.modelName {
-  color: var(--color-text-muted);
-  font-weight: var(--weight-body);
+  min-width: 0;
 }
 
 .userText {
   margin: 0;
   white-space: pre-wrap;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  color: var(--color-text-muted);
+}
+
+.modelName {
+  padding-right: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.meta .metaButton {
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
 }
 
 .turnStatus {
@@ -121,37 +133,124 @@
 .composer {
   position: sticky;
   bottom: 0;
+  margin-top: auto;
+  padding: var(--space-2) 0 max(var(--space-3), env(safe-area-inset-bottom));
+  background: var(--color-bg);
+}
+
+.composerCard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom));
-  background: var(--color-bg);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+}
+
+.composerCard:focus-within {
+  outline: var(--focus-ring) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.composerInvalid {
+  border-color: var(--color-danger);
+}
+
+.composerInput {
+  display: block;
+  width: 100%;
+  min-height: var(--layout-touch-min);
+  max-height: 240px;
+  field-sizing: content;
+  resize: none;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.composerInput:focus-visible {
+  outline: none;
+}
+
+.composerInput::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 .composerBar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-.counter {
-  margin-right: auto;
-  color: var(--color-text-muted);
-  font-size: var(--type-sm);
-  line-height: var(--type-sm-line);
-}
-
-.titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.titleActions {
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.composerStatus {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  color: var(--color-text-muted);
+}
+
+.composerError {
+  color: var(--color-danger);
+}
+
+.sendButton {
+  flex: none;
+  border-radius: 50%;
+}
+
+.modelChip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.modelSelect {
+  min-height: var(--layout-touch-min);
+  max-width: 200px;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  text-overflow: ellipsis;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-success);
+  border-radius: var(--radius-control);
+  color: var(--color-success);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  font-weight: var(--weight-label);
+}
+
+@media (max-width: 767px) {
+  .composerHint {
+    display: none;
+  }
+
+  .modelSelect {
+    max-width: 140px;
+  }
+
+  .user {
+    max-width: 90%;
+  }
 }

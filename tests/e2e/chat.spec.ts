@@ -252,7 +252,7 @@ test.describe('chat composer and streamed messages (T17)', () => {
     await composer(page).fill('থামানোর পরীক্ষা');
     await page.getByRole('button', { name: 'পাঠান' }).click();
     await acceptNotice(page);
-    const stop = page.getByRole('button', { name: 'থামান' });
+    const stop = page.getByRole('button', { name: 'থামান', exact: true });
     await expect(stop).toBeVisible();
     await stop.click();
     // Intercepted requests settle only when the mock route finishes; real fetch aborts immediately.

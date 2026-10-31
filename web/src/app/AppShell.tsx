@@ -1,23 +1,96 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
+import type { ConversationSummary } from '../../../shared/contracts/conversations';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { InlineAlert } from '../components/InlineAlert';
 import { Skeleton } from '../components/Skeleton';
+import { CONVERSATIONS_CHANGED, listConversations } from '../features/history/historyApi';
 import { useI18n } from '../lib/i18n';
 import { applyUpdate, onUpdateAvailable } from '../lib/swUpdate';
 import { useSession } from './session';
 import styles from './AppShell.module.css';
 
 const NAV = [
-  { to: '/chat', key: 'nav.chat' },
   { to: '/history', key: 'nav.history' },
   { to: '/settings', key: 'nav.settings' },
   { to: '/help', key: 'nav.help' },
 ] as const;
 
-/** Header, navigation (sidebar >= 768px, drawer below) and the main landmark. */
-export function ShellFrame({ children }: { children: React.ReactNode }) {
+const RECENT_MAX = 12;
+
+function Brand() {
+  const { t } = useI18n();
+  return (
+    <span className={styles.brand}>
+      <span className={styles.brandMark} aria-hidden="true" />
+      {t('app.name')}
+    </span>
+  );
+}
+
+/** First page of the signed-in person's conversations, refreshed on navigation and focus. */
+function RecentConversations() {
+  const { t } = useI18n();
+  const location = useLocation();
+  const [items, setItems] = useState<ConversationSummary[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      listConversations('', null).then(
+        (page) => alive && setItems(page.items.slice(0, RECENT_MAX)),
+        () => alive && setItems((current) => current ?? []),
+      );
+    };
+    load();
+    window.addEventListener('focus', load);
+    window.addEventListener(CONVERSATIONS_CHANGED, load);
+    return () => {
+      alive = false;
+      window.removeEventListener('focus', load);
+      window.removeEventListener(CONVERSATIONS_CHANGED, load);
+    };
+  }, [location.pathname]);
+
+  if (items === null) return null;
+  return (
+    <section className={styles.recent} aria-labelledby="recent-heading">
+      <h2 id="recent-heading" className={styles.sectionLabel}>
+        {t('nav.recent')}
+      </h2>
+      {items.length === 0 ? (
+        <p className={styles.recentEmpty}>{t('nav.recentEmpty')}</p>
+      ) : (
+        <ul className={styles.recentList}>
+          {items.map((c) => (
+            <li key={c.id}>
+              <NavLink
+                to={`/chat/${c.id}`}
+                className={({ isActive }) => `${styles.recentLink} ${isActive ? styles.recentActive : ''}`}
+              >
+                {c.title}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Sidebar (>= 768px) or drawer (below) with brand, New chat, recent
+ * conversations and secondary navigation, plus the main landmark.
+ */
+export function ShellFrame({
+  children,
+  privateNav = false,
+}: {
+  children: React.ReactNode;
+  privateNav?: boolean;
+}) {
   const { t } = useI18n();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -59,14 +132,23 @@ export function ShellFrame({ children }: { children: React.ReactNode }) {
         >
           <Icon name={drawerOpen ? 'close' : 'menu'} />
         </Button>
-        <span className={styles.brand}>{t('app.name')}</span>
+        <Brand />
       </header>
       <nav
         id="primary-nav"
         aria-label={t('nav.primary')}
         className={`${styles.nav} ${drawerOpen ? styles.navOpen : ''}`}
       >
-        <ul>
+        <div className={styles.navBrand}>
+          <Brand />
+        </div>
+        {privateNav ? (
+          <Link to="/chat" className={styles.newChat}>
+            <Icon name="plus" /> {t('action.newChat')}
+          </Link>
+        ) : null}
+        {privateNav ? <RecentConversations /> : <div className={styles.spacer} />}
+        <ul className={styles.navLinks}>
           {NAV.map((item) => (
             <li key={item.to}>
               <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
@@ -145,5 +227,5 @@ export function PrivateLayout() {
       </>
     );
   }
-  return <ShellFrame>{body}</ShellFrame>;
+  return <ShellFrame privateNav={session.state.kind === 'ready'}>{body}</ShellFrame>;
 }

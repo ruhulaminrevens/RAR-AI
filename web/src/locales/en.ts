@@ -39,6 +39,7 @@ export const en = {
   'chat.title': 'Chat',
   'chat.composerLabel': 'Message',
   'chat.composerHint': 'Enter sends, Shift+Enter adds a new line.',
+  'chat.composerPlaceholder': 'Write a message…',
   'chat.counter': '{count} / {max} characters',
   'chat.tooLong': 'The message is longer than {max} characters. Shorten it to send.',
   'chat.empty': 'Start a new conversation. Your message is sent to a free AI model.',
@@ -158,6 +159,8 @@ export const en = {
   'help.online': 'online',
   'help.offline': 'offline',
   'nav.primary': 'Main navigation',
+  'nav.recent': 'Recent',
+  'nav.recentEmpty': 'No recent conversations.',
 
   'error.VALIDATION': 'Some information is not valid. Check it and try again.',
   'error.AUTH_REQUIRED': 'Your session ended. Sign in again to continue.',

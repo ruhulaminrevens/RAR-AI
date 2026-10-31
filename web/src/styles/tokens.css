@@ -6,64 +6,74 @@
  */
 :root,
 :root[data-theme='light'] {
-  --color-bg: #f8fafc;
+  --color-bg: #f3f5f2;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f5f9;
-  --color-text: #0f172a;
-  --color-text-muted: #475569;
-  --color-border: #64748b;
-  --color-primary: #1d4ed8;
+  --color-surface-muted: #e8ece5;
+  --color-text: #14213d;
+  --color-text-muted: #4a5468;
+  --color-border: #6b7568;
+  --color-border-subtle: #c9d0c6;
+  --color-primary: #1f3a93;
   --color-on-primary: #ffffff;
-  --color-secondary: #334155;
-  --color-success: #166534;
-  --color-warning: #854d0e;
-  --color-danger: #b91c1c;
-  --color-focus: #1d4ed8;
-  --color-overlay: #0f172acc;
+  --color-secondary: #33415c;
+  --color-success: #2d6a4f;
+  --color-warning: #8a4b08;
+  --color-danger: #b42318;
+  --color-focus: #1f3a93;
+  --color-overlay: #14213dcc;
+  --color-user-bubble: #e1e7f3;
+  --color-brand: #a4161a;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --color-bg: #0f172a;
-  --color-surface: #1e293b;
-  --color-surface-muted: #334155;
-  --color-text: #f8fafc;
-  --color-text-muted: #cbd5e1;
-  --color-border: #94a3b8;
-  --color-primary: #93c5fd;
-  --color-on-primary: #0f172a;
-  --color-secondary: #e2e8f0;
-  --color-success: #86efac;
-  --color-warning: #fde047;
-  --color-danger: #fca5a5;
-  --color-focus: #fde047;
-  --color-overlay: #020617cc;
+  --color-bg: #0e1420;
+  --color-surface: #172030;
+  --color-surface-muted: #1b2638;
+  --color-text: #e8ecf1;
+  --color-text-muted: #a9b4c4;
+  --color-border: #7d8ba3;
+  --color-border-subtle: #2c3a52;
+  --color-primary: #9db4f5;
+  --color-on-primary: #0e1420;
+  --color-secondary: #d3dae5;
+  --color-success: #74c69d;
+  --color-warning: #f2c14e;
+  --color-danger: #f4a3a3;
+  --color-focus: #f2c14e;
+  --color-overlay: #05080fcc;
+  --color-user-bubble: #1e2b45;
+  --color-brand: #f08a8c;
   color-scheme: dark;
 }
 
 /* System theme before (or without) a saved preference. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not([data-theme='dark']) {
-    --color-bg: #0f172a;
-    --color-surface: #1e293b;
-    --color-surface-muted: #334155;
-    --color-text: #f8fafc;
-    --color-text-muted: #cbd5e1;
-    --color-border: #94a3b8;
-    --color-primary: #93c5fd;
-    --color-on-primary: #0f172a;
-    --color-secondary: #e2e8f0;
-    --color-success: #86efac;
-    --color-warning: #fde047;
-    --color-danger: #fca5a5;
-    --color-focus: #fde047;
-    --color-overlay: #020617cc;
+    --color-bg: #0e1420;
+    --color-surface: #172030;
+    --color-surface-muted: #1b2638;
+    --color-text: #e8ecf1;
+    --color-text-muted: #a9b4c4;
+    --color-border: #7d8ba3;
+    --color-border-subtle: #2c3a52;
+    --color-primary: #9db4f5;
+    --color-on-primary: #0e1420;
+    --color-secondary: #d3dae5;
+    --color-success: #74c69d;
+    --color-warning: #f2c14e;
+    --color-danger: #f4a3a3;
+    --color-focus: #f2c14e;
+    --color-overlay: #05080fcc;
+    --color-user-bubble: #1e2b45;
+    --color-brand: #f08a8c;
     color-scheme: dark;
   }
 }
 
 :root {
-  --font-sans: system-ui, 'Noto Sans Bengali', sans-serif;
+  --font-sans: 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-heading: 'Tiro Bangla', 'Noto Sans Bengali', serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --weight-body: 400;
   --weight-label: 500;
@@ -99,6 +109,7 @@
 
   --layout-sidebar: 264px;
   --layout-content-max: 880px;
+  --layout-thread-max: 760px;
   --layout-task-max: 1120px;
   --layout-header: 56px;
   --layout-touch-min: 44px;

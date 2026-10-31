@@ -6,26 +6,29 @@ Reference [PRD](01_PRD.md) and [Flows](02_AppFlow.md). Direction: quiet personal
 
 | Token | Light | Dark |
 |---|---|---|
-| color.bg | #F8FAFC | #0F172A |
-| color.surface | #FFFFFF | #1E293B |
-| color.surfaceMuted | #F1F5F9 | #334155 |
-| color.text | #0F172A | #F8FAFC |
-| color.textMuted | #475569 | #CBD5E1 |
-| color.border | #64748B | #94A3B8 |
-| color.primary | #1D4ED8 | #93C5FD |
-| color.onPrimary | #FFFFFF | #0F172A |
-| color.secondary | #334155 | #E2E8F0 |
-| color.success | #166534 | #86EFAC |
-| color.warning | #854D0E | #FDE047 |
-| color.danger | #B91C1C | #FCA5A5 |
-| color.focus | #1D4ED8 | #FDE047 |
-| color.overlay | #0F172ACC | #020617CC |
+| color.bg | #F3F5F2 | #0E1420 |
+| color.surface | #FFFFFF | #172030 |
+| color.surfaceMuted | #E8ECE5 | #1B2638 |
+| color.text | #14213D | #E8ECF1 |
+| color.textMuted | #4A5468 | #A9B4C4 |
+| color.border | #6B7568 | #7D8BA3 |
+| color.borderSubtle | #C9D0C6 | #2C3A52 |
+| color.primary | #1F3A93 | #9DB4F5 |
+| color.onPrimary | #FFFFFF | #0E1420 |
+| color.secondary | #33415C | #D3DAE5 |
+| color.success | #2D6A4F | #74C69D |
+| color.warning | #8A4B08 | #F2C14E |
+| color.danger | #B42318 | #F4A3A3 |
+| color.focus | #1F3A93 | #F2C14E |
+| color.overlay | #14213DCC | #05080FCC |
+| color.userBubble | #E1E7F3 | #1E2B45 |
+| color.brand | #A4161A | #F08A8C |
 
-Semantic status text uses surface background plus icon and text, not color alone. Verify actual combinations with automated contrast checks: normal text >=4.5:1, large text and UI boundaries >=3:1. Status colors never become decorative low-contrast text. Tokens are a specification, not a claim that rendered WCAG checks have passed.
+Direction "হালখাতা" (approved 2026-10-31): paper ground, ink-navy text, ink-blue primary. color.border is for control boundaries (inputs, chips) and must keep 3:1; color.borderSubtle is only for decorative separators (sidebar edge, header rule, code block outline) and never the sole boundary of a control. color.userBubble is the owner-message background. color.brand (khata red) is reserved for the small brand mark next to the RAR-AI name; it is never used for text, errors or the margin of the thread. Semantic status text uses surface background plus icon and text, not color alone. Verify actual combinations with automated contrast checks: normal text >=4.5:1, large text and UI boundaries >=3:1. Status colors never become decorative low-contrast text. Tokens are a specification, not a claim that rendered WCAG checks have passed.
 
 ## Typography and geometry
 
-Font stack: system-ui, "Noto Sans Bengali", sans-serif; Bengali fallback must render correctly on target devices. Prefer system fonts; no remote font dependency. Code: ui-monospace, SFMono-Regular, Consolas, monospace. Weights 400 body, 500 labels, 600 heading; no artificial extra-bold Bengali.
+Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; font.heading "Tiro Bangla", "Noto Sans Bengali", serif for the brand name and conversation/page titles only. Both are self-hosted from the exact-pinned @fontsource packages (OFL-1.1) with unicode-range subsets and font-display swap; no remote font request. Body weights 400/500/600 of Noto Sans Bengali; Tiro Bangla 400 only. Code: ui-monospace, SFMono-Regular, Consolas, monospace. Weights 400 body, 500 labels, 600 heading; no artificial extra-bold Bengali.
 
 | Token | Value |
 |---|---|
@@ -39,24 +42,24 @@ Font stack: system-ui, "Noto Sans Bengali", sans-serif; Bengali fallback must re
 | shadow.overlay | 0 12px 32px #00000033 |
 | border.width | 1px |
 | focus.ring / offset | 2px / 2px |
-| layout.sidebar / contentMax | 264 / 880px |
+| layout.sidebar / contentMax / threadMax | 264 / 880 / 760px |
 | layout.header / touchMin | 56 / 44px |
 | breakpoint.md / lg | 768 / 1200px |
 | z.header / drawer / modal / toast | 10 / 20 / 30 / 40 |
 | motion.fast / normal | 120 / 180ms ease-out |
 
-360–767px: full-width single column, 16px gutter, drawer history, sticky composer respecting safe-area and visual viewport keyboard. >=768px: sidebar 264px, chat max 880px with 24px gutter. >=1200px remains constrained; do not stretch text lines. No horizontal page overflow; code blocks scroll internally. Composer min-height 88px, max-height 240px before internal scroll. Application uses dynamic viewport height with fallback.
+360–767px: full-width single column, 16px gutter, drawer history, sticky composer respecting safe-area and visual viewport keyboard. >=768px: sidebar 264px, chat max 880px with 24px gutter. >=1200px remains constrained; do not stretch text lines. No horizontal page overflow; code blocks scroll internally. Composer (revision5 layout): a surface card with radius.dialog and color.border boundary; the text area starts at one line (44px) and grows with content to 240px before internal scroll; the bottom row holds the model chip, a status/hint line and the 44×44 Send/Stop icon button. The chat thread is centred at layout.threadMax; owner messages align right on color.userBubble with radius 16/16/4/16, assistant answers have no box and end with a small meta line (model, Copy, Retry when allowed). Desktop: sidebar with brand, New chat, recent conversations (first page, up to 12) and links to History/Settings/Help; no global header row. Mobile: a 56px header with menu toggle, brand and the same sidebar content in the drawer. Application uses dynamic viewport height with fallback.
 
 ## Components and states
 
 Names: AppShell, ChatLayout, HistoryDrawer, ConversationList, TitleSearch, ModelPicker, MessageList, MessageBubble, Composer, GenerationStatus, InlineAlert, ConfirmDialog, ImportPreview, SettingsForm, InstallHelp, StatusToast.
 
-- Button primary: primary/onPrimary, 44px height, 16px horizontal padding; small icon buttons still 44x44. Secondary uses surface/text/border; danger uses danger-colored text on surface. Hover adds underline for text or 2px inset primary outline; active uses 1px inset outline. Loading retains label and adds spinner; disabled uses opacity 0.55 and native disabled, with adjacent reason.
+- Button primary: primary/onPrimary, 44px height, 16px horizontal padding; small icon buttons still 44x44. Secondary uses surface/text/border; danger uses danger-colored text on surface. Icon-only secondary buttons (menu toggle, overflow ⋯) are transparent with no border until hover (2px inset primary outline) or focus ring; Send/Stop icon buttons keep their primary/danger fill. Hover adds underline for text or 2px inset primary outline; active uses 1px inset outline. Loading retains label and adds spinner; disabled uses opacity 0.55 and native disabled, with adjacent reason.
 - Input/select/textarea: surface/text/border, 44px minimum height, 12px padding, visible label. Focus uses focus ring; errors add danger border and inline message linked by aria-describedby. Placeholder never replaces label. Success is explicit status text, not a persistent green border on every field.
 - ModelPicker: one model selected, searchable list, visible provider and Free badge; unavailable model disabled with reason. No paid upsell or multiple-model compare in MVP. Agent mode additionally requires a verified planning-capable model.
-- MessageBubble: user on surfaceMuted, assistant on surface, role and actual model displayed. Preserve Unicode, paragraphs, fenced code; no raw HTML. No inline execution of model text in Chat. Agent tools run only through the validated task flow. Copy copies plain text/code only.
+- MessageBubble: owner message on userBubble aligned right; assistant unboxed on bg; role announced to screen readers and actual model displayed in the meta line. Preserve Unicode, paragraphs, fenced code; no raw HTML. No inline execution of model text in Chat. Agent tools run only through the validated task flow. Copy copies plain text/code only.
 - Composer: text counter near limit; Send on right, Stop replaces send during live generation; no disabled control without reason. IME-aware key handling.
-- ConversationList: title, last-updated time, selected border; overflow menu exposes Rename/Delete with keyboard support. Empty state has New chat. Search results empty differs from no conversations.
+- ConversationList: title, last-updated time, selected state (surface background with a 3px primary inset bar); overflow menu exposes Rename/Delete with keyboard support. The chat title row uses the same overflow (⋯) disclosure for Rename/Delete instead of two always-visible buttons. Empty state has New chat. Search results empty differs from no conversations.
 - Cards: surface with border/radius.card, 16px padding. Tables limited to settings/import preview; on narrow screens use labeled rows or contained scroll, never hide information.
 - Dialog: max-width 480px, 24px padding, heading/description/actions, focus trap and return. Destructive confirmation defaults to Cancel; cannot dismiss via accidental background tap while import is submitting.
 - InlineAlert: icon, heading, recovery action and safe request ID. Errors persist until resolved/dismissed; critical auth errors cannot be dismissed to continue sending.
@@ -126,7 +129,7 @@ AggregateReport includes as-of date,claim->source mapping,methods/limits,unopene
 
 ## Revision5 — approved redesign direction, inputs and memory
 
-Design decision 2026-10-31: the owner reviewed three directions on the design canvas and chose direction 1 "হালখাতা" (paper ground, ink-navy text, ink-blue primary, khata-red reserved for the brand mark only, ledger-green for success; Tiro Bangla for headings and self-hosted Noto Sans Bengali for text), without the double red margin rule. The exact light/dark token values, font loading and the new chat layout (sidebar with recent conversations, 760px thread, right-aligned tinted user messages, unboxed assistant answers with a small model/Copy/Retry line, Rename/Delete in an overflow menu, compact docked composer) replace the Theme tokens and affected component rules in T22, in the same change as tokens.css and its test. Until T22 lands, the tables above remain authoritative.
+Design decision 2026-10-31: the owner reviewed three directions on the design canvas and chose direction 1 "হালখাতা" (paper ground, ink-navy text, ink-blue primary, khata-red reserved for the brand mark only, ledger-green for success; Tiro Bangla for headings and self-hosted Noto Sans Bengali for text), without the double red margin rule. The exact light/dark token values, font loading and the new chat layout (sidebar with recent conversations, 760px thread, right-aligned tinted user messages, unboxed assistant answers with a small model/Copy/Retry line, Rename/Delete in an overflow menu, compact docked composer) replace the Theme tokens and affected component rules in T22, in the same change as tokens.css and its test. T22 applied these values to the tables above on 2026-10-31.
 
 New components (names reserved; states follow the shared Button/Input/Dialog rules above):
 

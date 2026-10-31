@@ -25,6 +25,8 @@
     "deploy:staging": "npm run build:web && wrangler deploy --config wrangler.staging.jsonc"
   },
   "dependencies": {
+    "@fontsource/noto-sans-bengali": "5.3.0",
+    "@fontsource/tiro-bangla": "5.3.0",
     "jose": "6.2.14",
     "react": "19.3.1",
     "react-dom": "19.3.1",

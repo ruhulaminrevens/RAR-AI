@@ -9,7 +9,9 @@ test.describe('app shell, routing and auth lifecycle (T16)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Chat' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#primary-nav a[aria-current="page"]')).toHaveText('Chat');
+    await expect(page.locator('#primary-nav a[href="/chat"]')).toHaveText('New chat');
+    await page.goto('/history');
+    await expect(page.locator('#primary-nav a[aria-current="page"]')).toHaveText('History');
   });
 
   test('deep links render the SPA shell for navigation paths', async ({ page }) => {

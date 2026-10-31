@@ -9,6 +9,7 @@ const PATHS = {
   copy: 'M16 1H4a2 2 0 0 0-2 2v14h2V3h12Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11Z',
   stop: 'M6 6h12v12H6Z',
   send: 'M2 21 23 12 2 3v7l15 2-15 2Z',
+  plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z',
   more: 'M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
 } as const;
 

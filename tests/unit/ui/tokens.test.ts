@@ -49,15 +49,15 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
   const system = block(":root:not([data-theme='light']):not([data-theme='dark'])");
   const colors = specColors();
 
-  it('maps all 14 color tokens for light, dark and system-dark', () => {
-    expect(colors).toHaveLength(14);
+  it('maps all 17 color tokens for light, dark and system-dark', () => {
+    expect(colors).toHaveLength(17);
     for (const { token, light: l, dark: d } of colors) {
       expect(light[cssName(token)], token).toBe(l);
       expect(dark[cssName(token)], token).toBe(d);
       expect(system[cssName(token)], token).toBe(d);
     }
-    expect(Object.keys(light)).toHaveLength(14);
-    expect(Object.keys(dark)).toHaveLength(14);
+    expect(Object.keys(light)).toHaveLength(17);
+    expect(Object.keys(dark)).toHaveLength(17);
   });
 
   it('maps typography, spacing, geometry, layout, z-index and motion tokens', () => {
@@ -90,6 +90,7 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'focus-offset': '2px',
       'layout-sidebar': '264px',
       'layout-content-max': '880px',
+      'layout-thread-max': '760px',
       'layout-task-max': '1120px',
       'layout-header': '56px',
       'layout-touch-min': '44px',
@@ -99,7 +100,8 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'z-toast': '40',
       'motion-fast': '120ms ease-out',
       'motion-normal': '180ms ease-out',
-      'font-sans': "system-ui, 'Noto Sans Bengali', sans-serif",
+      'font-sans': "'Noto Sans Bengali', system-ui, sans-serif",
+      'font-heading': "'Tiro Bangla', 'Noto Sans Bengali', serif",
       'font-mono': 'ui-monospace, SFMono-Regular, Consolas, monospace',
       'weight-body': '400',
       'weight-label': '500',
@@ -134,7 +136,13 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       ['color.success', 'color.surface', 4.5],
       ['color.warning', 'color.surface', 4.5],
       ['color.secondary', 'color.surface', 4.5],
+      ['color.text', 'color.userBubble', 4.5],
+      ['color.textMuted', 'color.surfaceMuted', 4.5],
+      ['color.primary', 'color.bg', 4.5],
+      ['color.primary', 'color.surfaceMuted', 4.5],
       ['color.border', 'color.surface', 3],
+      ['color.border', 'color.bg', 3],
+      ['color.brand', 'color.bg', 3],
       ['color.focus', 'color.bg', 3],
     ];
     for (const theme of ['light', 'dark'] as const) {

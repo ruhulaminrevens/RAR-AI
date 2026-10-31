@@ -12,9 +12,11 @@ test.describe('stored XSS and browser storage (T21)', () => {
     await server.install(context);
     const conv = server.add(HOSTILE);
     await page.goto('/history');
-    await expect(page.getByText(HOSTILE)).toBeVisible();
-    await page.getByRole('link', { name: HOSTILE }).click();
+    const main = page.getByRole('main');
+    await expect(main.getByText(HOSTILE)).toBeVisible();
+    await main.getByRole('link', { name: HOSTILE }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(HOSTILE);
+    await page.getByRole('button', { name: `“${HOSTILE}”-এর আরও অপশন` }).click();
     await page.getByRole('button', { name: 'নাম বদলান' }).click();
     await expect(page.getByRole('textbox', { name: 'শিরোনাম' })).toHaveValue(HOSTILE);
     expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();

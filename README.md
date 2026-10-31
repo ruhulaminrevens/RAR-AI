@@ -7,15 +7,16 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-5%20of%2075%20done-2ea043)
-![Policy](https://img.shields.io/badge/AI%20models-free%20only-8250df)
-![Deploy](https://img.shields.io/badge/deploy-not%20yet-lightgrey)
+![Progress](https://img.shields.io/badge/tasks-24%20of%2094%20done-2ea043)
+![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
+![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
 </div>
 
 > [!IMPORTANT]
-> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T19 ও T00b সম্পন্ন**, T20-এর automated অংশ শেষ; GitHub CI সবুজ ✅।
-> **Milestone A — Chat** এখন ব্যবহারযোগ্য: login, live AI উত্তর, history, search, settings, backup ও installable PWA।
+> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T22 ও T00b সম্পন্ন**। Staging-এ Chat চলছে, Windows ও Android-এ app install করা যায়।
+> নতুন **হালখাতা design** বসানো হয়েছে: কাগজের মতো পটভূমি, Tiro Bangla শিরোনাম, sidebar-এ সাম্প্রতিক chat, ছোট composer। Light/dark দুটোতেই accessibility test পাস করেছে।
+> সামনে আসছে: কথা বলে লেখা, PDF/Word/Excel/ছবি, স্মৃতি, opt-in paid fallback আর পরিবারের সদস্যদের Gmail login।
 > App এখনো **production-ready নয়**; production deploy-এর জন্য আলাদা অনুমতি লাগবে।
 
 ---
@@ -73,9 +74,11 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T17** | Chat screen — model বাছাই, live উত্তর, Stop, Copy, Retry | ✅ ২৪টি e2e test |
 | **T18** | History, search, rename/delete, একাধিক device-এ সমন্বয় | ✅ ১৬টি e2e test |
 | **T19** | Settings ও backup import/export screen | ✅ ২০টি e2e test |
-| **T20** | Installable PWA, offline-এ শুধু খালি shell | ✅ ৭টি e2e test · Windows/Android-এ install যাচাই বাকি |
+| **T20** | Installable PWA, offline-এ শুধু খালি shell | ✅ ৭টি e2e test · Windows ও Android-এ install করে দেখা হয়েছে |
+| **T21** | Security regression ও OWASP Top 10 audit, নিরাপদ request log | ✅ একটি Medium finding ঠিক করা হয়েছে · [audit report](docs/audits/2026-10-31-owasp-t21.md) |
+| **T22** | হালখাতা redesign, accessibility ও responsive বাংলা | ✅ axe light/dark · ৩২০px ও ২০০% zoom · owner-এর staging review বাকি |
 
-**মোট test:** unit ১২০টি · integration ১৯২টি · browser (Playwright, desktop ও mobile) ৯৪টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ১২০টি · integration ২২৮টি · browser (Playwright, desktop ও mobile) ১০৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -92,15 +95,20 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **Owner-এর করণীয় — staging-এ Chat চালু করা** (E:\GitHub\RAR-AI-এ PowerShell):
+> **Owner-এর করণীয় — নতুন design staging-এ দেখা** (E:\GitHub\RAR-AI-এ PowerShell):
 >
 > 1. `git pull`
-> 2. `npm.cmd ci`
-> 3. `npx.cmd wrangler secret put OPENROUTER_API_KEY --config wrangler.staging.jsonc` — OpenRouter key শুধু Worker secret-এ থাকবে, কোথাও commit হবে না।
-> 4. `npm.cmd run deploy:staging`
+> 2. `npm.cmd ci` (নতুন font package আসবে)
+> 3. `npm.cmd run deploy:staging`
 >
-> এরপর PC ও Android-এ chat করে দেখা, আর browser মেনু থেকে **Install app** করে দেখা (T20-এর manual অংশ)।
-> পরের task: **T21–T27** — security/accessibility যাচাই, staging-এ পুনঃপরীক্ষা ও release gate।
+> তারপর PC ও Android-এ app খুলে দেখুন। Install করা app একবার বন্ধ করে আবার খুললে "নতুন version" notice আসবে।
+
+| ধাপ | কাজ | Task |
+|---|---|---|
+| 4b | 🎤 কথা বলে লেখা · 📄 txt/csv/PDF/Word/Excel · 📷 ছবি/camera (যাচাইয়ের পরে) · 🧠 স্মৃতি | T76–T82 |
+| 4c | 💸 Opt-in paid fallback — আগে free, তারপর owner-এর দেওয়া key ও খরচ-সীমার মধ্যে (শুধু Chat) | T83–T87 |
+| 4d | 👨‍👩‍👧 পরিবারের সদস্য — Gmail login, প্রত্যেকের chat গোপন, দৈনিক সীমা | T88–T92 |
+| 4–5 | Performance, production config, backup restore, final acceptance, release (আলাদা অনুমতিতে) | T23–T27 |
 
 ---
 
@@ -124,6 +132,7 @@ npm ci                                   # exact pinned dependency install
 npm run lint && npm run typecheck        # ESLint + Prettier + TypeScript
 npm run test:unit                        # Node unit test
 npm run test:integration                 # workerd + local D1 integration test
+npm run test:e2e                         # web build + Playwright (desktop/mobile) + axe accessibility
 npm run build                            # web build + worker dry-run bundle
 ```
 
@@ -131,11 +140,11 @@ Node version: **26.13.0** (`.nvmrc`)। CI কোনো credential বা AI quo
 
 ```text
 RAR-AI/
-├── web/            # React PWA controller (UI আসবে T15/T16-এ)
+├── web/            # React PWA (হালখাতা design, বাংলা/English, chat, history, settings)
 ├── worker/src/     # Cloudflare Worker: auth, errors, repositories
 ├── shared/         # web ও worker-এর common contract ও limit
 ├── migrations/     # D1 SQL 0001–0005
-├── tests/          # unit (Node) ও integration (workerd + local D1)
+├── tests/          # unit, integration (workerd + local D1), e2e (Playwright + axe)
 ├── scripts/        # secret scan, owner provisioning
 └── docs/           # ছয়টি architecture document
 ```

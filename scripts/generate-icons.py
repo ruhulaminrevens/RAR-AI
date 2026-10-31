@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Generates the PWA icons in web/public/icons from design tokens (docs/03_UI_Spec.md).
 
-color.primary #1D4ED8 background, color.onPrimary #FFFFFF chat bubble. Maskable
+color.primary #1F3A93 background, color.onPrimary #FFFFFF chat bubble. Maskable
 icons keep the bubble inside the central 80% safe zone. Run: python3 scripts/generate-icons.py
 """
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-PRIMARY = (0x1D, 0x4E, 0xD8, 255)
+PRIMARY = (0x1F, 0x3A, 0x93, 255)
 ON_PRIMARY = (0xFF, 0xFF, 0xFF, 255)
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "icons"
 

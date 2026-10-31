@@ -69,7 +69,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await field.fill('চূড়ান্ত রিপোর্ট');
     await field.press('Enter');
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('link', { name: /চূড়ান্ত রিপোর্ট/ })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: /চূড়ান্ত রিপোর্ট/ })).toBeVisible();
   });
 
   test('a rename conflict from another device keeps the typed title and saves after Reload', async ({
@@ -88,6 +88,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await server.install(other);
     const otherPage = await other.newPage();
     await otherPage.goto(`/chat/${conv.id}`);
+    await otherPage.getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
     await otherPage.getByRole('button', { name: 'নাম বদলান' }).click();
     const otherDialog = otherPage.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
     await otherDialog.getByRole('textbox', { name: 'শিরোনাম' }).fill('অন্য device-এর নাম');

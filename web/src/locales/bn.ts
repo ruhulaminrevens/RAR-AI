@@ -41,6 +41,7 @@ export const bn: Record<MessageKey, string> = {
   'chat.title': 'চ্যাট',
   'chat.composerLabel': 'বার্তা',
   'chat.composerHint': 'Enter চাপলে পাঠানো হবে, Shift+Enter দিলে নতুন লাইন।',
+  'chat.composerPlaceholder': 'বার্তা লিখুন…',
   'chat.counter': '{count} / {max} অক্ষর',
   'chat.tooLong': 'বার্তাটি {max} অক্ষরের বেশি। পাঠাতে ছোট করুন।',
   'chat.empty': 'নতুন কথোপকথন শুরু করুন। আপনার বার্তা একটি free AI model-এ পাঠানো হবে।',
@@ -157,6 +158,8 @@ export const bn: Record<MessageKey, string> = {
   'help.online': 'অনলাইন',
   'help.offline': 'অফলাইন',
   'nav.primary': 'প্রধান নেভিগেশন',
+  'nav.recent': 'সাম্প্রতিক',
+  'nav.recentEmpty': 'কোনো সাম্প্রতিক কথোপকথন নেই।',
 
   'error.VALIDATION': 'কিছু তথ্য সঠিক নয়। দেখে আবার চেষ্টা করুন।',
   'error.AUTH_REQUIRED': 'আপনার session শেষ হয়েছে। চালিয়ে যেতে আবার sign in করুন।',

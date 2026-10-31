@@ -18,3 +18,10 @@ export const deleteConversation = (id: string, expectedRevision: number) =>
   apiSend<{ deleted: true }>(`/api/v1/conversations/${encodeURIComponent(id)}`, 'DELETE', {
     expected_revision: expectedRevision,
   });
+
+/** Window event that asks list views (sidebar recents) to refetch after a local change. */
+export const CONVERSATIONS_CHANGED = 'rar:conversations-changed';
+
+export function notifyConversationsChanged(): void {
+  window.dispatchEvent(new Event(CONVERSATIONS_CHANGED));
+}

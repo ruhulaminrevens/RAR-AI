@@ -9,7 +9,7 @@ import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
 import { getConversation } from '../chat/chatApi';
-import { deleteConversation, renameConversation } from './historyApi';
+import { deleteConversation, renameConversation, notifyConversationsChanged } from './historyApi';
 
 interface RenameProps {
   conversation: ConversationSummary | null;
@@ -42,7 +42,9 @@ export function RenameDialog({ conversation, onClose, onRenamed }: RenameProps) 
     if (Array.from(trimmed).length > LIMITS.titleMaxChars) return setError(t('error.VALIDATION'));
     setBusy(true);
     try {
-      onRenamed(await renameConversation(conversation.id, trimmed, revision));
+      const renamed = await renameConversation(conversation.id, trimmed, revision);
+      notifyConversationsChanged();
+      onRenamed(renamed);
     } catch (err) {
       reportFailure(err);
       const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
@@ -131,12 +133,15 @@ export function DeleteDialog({ conversation, onClose, onDeleted }: DeleteProps) 
     setBusy(true);
     try {
       await deleteConversation(conversation.id, revision);
+      notifyConversationsChanged();
       onDeleted(conversation.id);
     } catch (err) {
       reportFailure(err);
       const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
-      if (code === 'NOT_FOUND') onDeleted(conversation.id);
-      else if (code === 'REVISION_CONFLICT') {
+      if (code === 'NOT_FOUND') {
+        notifyConversationsChanged();
+        onDeleted(conversation.id);
+      } else if (code === 'REVISION_CONFLICT') {
         setProblem('history.changedElsewhere');
         getConversation(conversation.id).then((d) => setRevision(d.conversation.revision), reportFailure);
       } else setProblem(errorKey(code));
