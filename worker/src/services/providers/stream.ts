@@ -23,7 +23,14 @@ export type ProviderFailureCode =
 
 export type StreamOutcome =
   | { kind: 'completed'; text: string; actualModel: string | null }
-  | { kind: 'failed'; code: ProviderFailureCode; text: string; actualModel: string | null }
+  | {
+      kind: 'failed';
+      code: ProviderFailureCode;
+      text: string;
+      actualModel: string | null;
+      /** Safe diagnostics for logs only: HTTP status and an upstream enum such as INVALID_ARGUMENT. */
+      upstream?: UpstreamDiagnostic;
+    }
   /** The caller aborted (Stop or client disconnect); provider work may have continued. */
   | { kind: 'aborted'; text: string; actualModel: string | null };
 
@@ -42,6 +49,17 @@ export interface StreamOptions {
 }
 
 const MAX_EVENT_BYTES = 1024 * 1024;
+
+/** Never message text: only a numeric status and an upper-case enum token. */
+export interface UpstreamDiagnostic {
+  status?: number;
+  reason?: string;
+}
+
+/** Keeps only enum-shaped tokens (e.g. PERMISSION_DENIED, SAFETY); anything else is dropped. */
+export function safeReason(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,47}$/.test(value) ? value : undefined;
+}
 
 export function mapHttpStatus(status: number, message: string): ProviderFailureCode {
   if (status === 402) return 'UPSTREAM_ACCOUNT_REQUIRED';
@@ -64,18 +82,32 @@ function errorCodeFromEvent(error: unknown): ProviderFailureCode {
   return 'PROVIDER_ERROR';
 }
 
+function eventDiagnostic(error: unknown): UpstreamDiagnostic {
+  if (typeof error !== 'object' || error === null) return {};
+  const e = error as { code?: unknown; status?: unknown };
+  const reason = safeReason(e.status);
+  return {
+    ...(typeof e.code === 'number' && Number.isInteger(e.code) ? { status: e.code } : {}),
+    ...(reason ? { reason } : {}),
+  };
+}
+
 function sanitizeModel(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > LIMITS.modelIdMaxChars) return null;
   return /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(value) ? value : null;
 }
 
-async function safeJson(res: Response): Promise<string> {
+async function safeJson(res: Response): Promise<{ message: string; reason?: string }> {
   try {
     const text = (await res.text()).slice(0, 4096);
-    const parsed = JSON.parse(text) as { error?: { message?: unknown } };
-    return typeof parsed.error?.message === 'string' ? parsed.error.message : '';
+    const parsed = JSON.parse(text) as { error?: { message?: unknown; status?: unknown } };
+    const reason = safeReason(parsed.error?.status);
+    return {
+      message: typeof parsed.error?.message === 'string' ? parsed.error.message : '',
+      ...(reason ? { reason } : {}),
+    };
   } catch {
-    return '';
+    return { message: '' };
   }
 }
 
@@ -110,7 +142,13 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
   let chars = 0;
   let actualModel: string | null = null;
   const result = (kind: 'completed' | 'aborted') => ({ kind, text, actualModel }) as StreamOutcome;
-  const fail = (code: ProviderFailureCode): StreamOutcome => ({ kind: 'failed', code, text, actualModel });
+  const fail = (code: ProviderFailureCode, upstreamInfo?: UpstreamDiagnostic): StreamOutcome => ({
+    kind: 'failed',
+    code,
+    text,
+    actualModel,
+    ...(upstreamInfo ? { upstream: upstreamInfo } : {}),
+  });
 
   const gemini = opts.provider === 'gemini';
 
@@ -142,7 +180,10 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       if (opts.signal?.aborted) return result('aborted');
       return fail(timedOut ? 'PROVIDER_TIMEOUT' : 'PROVIDER_ERROR');
     }
-    if (!res.ok) return fail(mapHttpStatus(res.status, await safeJson(res)));
+    if (!res.ok) {
+      const { message, reason } = await safeJson(res);
+      return fail(mapHttpStatus(res.status, message), { status: res.status, ...(reason ? { reason } : {}) });
+    }
     if (!res.body) return fail('PROVIDER_EMPTY');
 
     const reader = res.body.getReader();
@@ -191,10 +232,11 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
 
       if (gemini) {
         actualModel = sanitizeModel(chunk.modelVersion) ?? actualModel;
-        if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
+        if (chunk.error !== undefined)
+          return fail(errorCodeFromEvent(chunk.error), eventDiagnostic(chunk.error));
         const feedback = chunk.promptFeedback as { blockReason?: unknown } | undefined;
         if (typeof feedback?.blockReason === 'string' && feedback.blockReason !== 'BLOCK_REASON_UNSPECIFIED')
-          return fail('PROVIDER_ERROR');
+          return fail('PROVIDER_ERROR', { reason: safeReason(feedback.blockReason) ?? 'BLOCKED' });
         const candidate = Array.isArray(chunk.candidates)
           ? (chunk.candidates[0] as Record<string, unknown> | undefined)
           : undefined;
@@ -211,7 +253,8 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
         const reason = candidate?.finishReason;
         if (typeof reason === 'string' && reason !== 'FINISH_REASON_UNSPECIFIED') {
           finishReason = reason === 'STOP' ? 'stop' : reason === 'MAX_TOKENS' ? 'length' : 'error';
-          if (finishReason === 'error') return fail('PROVIDER_ERROR');
+          if (finishReason === 'error')
+            return fail('PROVIDER_ERROR', { reason: safeReason(reason) ?? 'FINISH' });
         }
         return null;
       }

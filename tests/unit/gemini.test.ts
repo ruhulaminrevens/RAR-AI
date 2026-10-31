@@ -192,7 +192,9 @@ describe('Gemini stream parsing (T95)', () => {
       code: 'PROVIDER_RATE_LIMIT',
       text: '',
       actualModel: null,
+      upstream: { status: 429, reason: 'RESOURCE_EXHAUSTED' },
     });
+    expect(JSON.stringify(http.outcome)).not.toContain('secret detail');
     const ctx = await run(
       new Response(
         JSON.stringify({ error: { code: 400, message: 'input exceeds the maximum number of tokens' } }),
@@ -204,5 +206,28 @@ describe('Gemini stream parsing (T95)', () => {
     expect(ctx.outcome).toMatchObject({ code: 'CONTEXT_LIMIT' });
     const inStream = await run(sse([chunk('ক'), ev({ error: { code: 503, message: 'overloaded' } })]));
     expect(inStream.outcome).toMatchObject({ kind: 'failed', code: 'PROVIDER_ERROR', text: 'ক' });
+  });
+
+  it('keeps only safe diagnostics for logs: HTTP status and an enum reason, never message text', async () => {
+    const badKey = await run(
+      new Response(
+        JSON.stringify({
+          error: { code: 400, message: 'API key not valid. key=AIza-synthetic', status: 'INVALID_ARGUMENT' },
+        }),
+        { status: 400 },
+      ),
+    );
+    expect(badKey.outcome).toMatchObject({
+      code: 'PROVIDER_ERROR',
+      upstream: { status: 400, reason: 'INVALID_ARGUMENT' },
+    });
+    expect(JSON.stringify(badKey.outcome)).not.toContain('AIza');
+    const odd = await run(
+      new Response(JSON.stringify({ error: { status: 'not an enum; DROP' } }), { status: 403 }),
+    );
+    expect(odd.outcome).toMatchObject({ upstream: { status: 403 } });
+    expect(JSON.stringify(odd.outcome)).not.toContain('DROP');
+    const safety = await run(sse([chunk('ক'), chunk('', 'SAFETY')]));
+    expect(safety.outcome).toMatchObject({ upstream: { reason: 'SAFETY' } });
   });
 });

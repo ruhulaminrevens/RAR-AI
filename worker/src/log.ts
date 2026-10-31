@@ -25,6 +25,10 @@ export interface LogFields {
   code?: string;
   ms?: number;
   turn_status?: string;
+  /** generation only: which provider, its HTTP status and an enum reason (never message text). */
+  provider?: string;
+  upstream_status?: number;
+  upstream_reason?: string;
 }
 
 export function logEvent(fields: LogFields): void {

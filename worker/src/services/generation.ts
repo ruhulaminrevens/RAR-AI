@@ -156,7 +156,14 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       event: 'generation',
       request_id: input.apiRequestId,
       turn_status: final.turn.status,
+      provider: request.providerId,
       ...(final.turn.error_code ? { code: final.turn.error_code } : {}),
+      ...(outcome.kind === 'failed' && outcome.upstream?.status !== undefined
+        ? { upstream_status: outcome.upstream.status }
+        : {}),
+      ...(outcome.kind === 'failed' && outcome.upstream?.reason
+        ? { upstream_reason: outcome.upstream.reason }
+        : {}),
     });
     if (final.won && final.turn.status === 'completed') {
       send('completed', {
