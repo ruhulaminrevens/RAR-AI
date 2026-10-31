@@ -7,6 +7,8 @@ import { errorKey } from '../../locales';
 import type { AttachmentMeta } from '../../../../shared/contracts/conversations';
 import { typeLabel, useFormatBytes } from '../attachments/AttachControls';
 import attachStyles from '../attachments/attachments.module.css';
+import { formatUsd } from '../../lib/money';
+import type { BillingInfo } from './chatApi';
 import styles from './chat.module.css';
 
 export interface DisplayTurn {
@@ -20,6 +22,10 @@ export interface DisplayTurn {
   /** Visible text exists only in this tab's memory (not persisted). */
   unsaved: boolean;
   attachments?: AttachmentMeta[];
+  /** Paid answer cost (R32); undefined while unknown, null for a free answer. */
+  billing?: BillingInfo | null;
+  /** Paid notice shown while this tab generates (ask confirmation accepted, or auto fallback). */
+  notice?: string;
 }
 
 function SentAttachments({ list }: { list: AttachmentMeta[] }) {
@@ -83,7 +89,7 @@ interface Props {
 
 /** User prompts as plain text; assistant output through safe Markdown only. */
 export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onRemember }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const lastRetryable = turns.at(-1);
   const endRef = useRef<HTMLLIElement>(null);
   // Show the latest exchange (not the top of a long thread) when turns load or a new turn starts.
@@ -108,6 +114,11 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
             <article className={styles.assistant} aria-busy={streaming || undefined}>
               <h2 className="visually-hidden">{t('chat.assistant')}</h2>
               {turn.output ? <Markdown text={turn.output} /> : null}
+              {turn.notice && streaming ? (
+                <p className={styles.turnStatus}>
+                  <Icon name="info" /> {turn.notice}
+                </p>
+              ) : null}
               {streaming && !turn.output ? (
                 <p className={styles.thinking}>
                   <span className={styles.pulse} aria-hidden="true" />
@@ -152,6 +163,18 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
                     </Button>
                   ) : null}
                   {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
+                  {turn.status === 'completed' && turn.billing !== undefined ? (
+                    <span className={turn.billing ? styles.paidLabel : styles.modelName}>
+                      {turn.billing
+                        ? t('paid.label', {
+                            cost: formatUsd(
+                              locale,
+                              turn.billing.actualMicroUsd ?? turn.billing.estimateMicroUsd,
+                            ),
+                          })
+                        : t('paid.labelFree')}
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
             </article>

@@ -235,6 +235,16 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <section className={styles.card} aria-labelledby="paid-card-heading">
+        <h2 id="paid-card-heading">{t('paid.cardTitle')}</h2>
+        <p className={styles.muted}>{t('paid.cardBody')}</p>
+        <div className={styles.row}>
+          <Link to="/settings/providers" className={styles.linkButton}>
+            {t('paid.open')}
+          </Link>
+        </div>
+      </section>
+
       <section className={styles.card} aria-labelledby="backup-heading">
         <h2 id="backup-heading">{t('backup.title')}</h2>
         <InlineAlert tone="warning" heading={t('backup.warning')} />

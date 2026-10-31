@@ -1,0 +1,105 @@
+/* AI provider & cost (docs/03_UI_Spec.md Revision6). Tokens only; warnings use the warning token. */
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
+.warning {
+  color: var(--color-warning);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
+.ready {
+  margin: 0;
+  color: var(--color-success);
+  font-weight: var(--weight-label);
+}
+
+.chip {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  overflow-wrap: anywhere;
+}
+
+.keyForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-size: var(--type-lg);
+  line-height: var(--type-lg-line);
+  font-weight: var(--weight-heading);
+}
+
+.radioRow,
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--layout-touch-min);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.radioRow input,
+.checkRow input {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 3px;
+  accent-color: var(--color-primary);
+}
+
+.modelList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modelRow + .modelRow {
+  border-block-start: var(--border-width) solid var(--color-border-subtle);
+}
+
+.modelText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.modelName {
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
+.modelId {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  overflow-wrap: anywhere;
+}

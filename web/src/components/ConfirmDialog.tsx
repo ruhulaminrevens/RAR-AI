@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   /** While submitting, Escape and Cancel cannot dismiss the dialog. */
   busy?: boolean;
+  /** Which button gets focus on open; defaults to Cancel for destructive dialogs, else the confirm button. */
+  initialFocus?: 'cancel' | 'confirm';
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   confirmLabel,
   destructive = false,
   busy = false,
+  initialFocus,
   onConfirm,
   onCancel,
   children,
@@ -46,12 +49,13 @@ export function ConfirmDialog({
     if (open && !dialog.open) {
       opener.current = document.activeElement;
       dialog.showModal();
-      (destructive ? cancelRef.current : confirmRef.current)?.focus();
+      const focusCancel = initialFocus ? initialFocus === 'cancel' : destructive;
+      (focusCancel ? cancelRef.current : confirmRef.current)?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
       if (opener.current instanceof HTMLElement) opener.current.focus();
     }
-  }, [open, destructive]);
+  }, [open, destructive, initialFocus]);
 
   return (
     <dialog

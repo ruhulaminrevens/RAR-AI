@@ -6,6 +6,7 @@
 import type {
   ApprovedPaidModelDto,
   PaidBlocker,
+  PaidModelList,
   PaidPolicyDto,
   PaidProviderId,
   ProviderKeyList,
@@ -252,4 +253,24 @@ export const patchPaidPolicy: RouteHandler = async ({ request, env, ownerId, reg
     t,
   );
   return json(await policyDto(env, ownerId, saved, t));
+};
+
+/**
+ * GET /api/v1/admin/paid-models -> the approvable paid models (text in/out, only
+ * prompt and completion priced, no overrides) from the live registry snapshot,
+ * sorted by ID, so the owner can choose which to approve (T86 PaidModelList).
+ * Read-only; no registry = MODEL_UNAVAILABLE.
+ */
+export const getPaidModels: RouteHandler = async ({ env, registry, now }) => {
+  const snapshot = await registry.get(env, now());
+  const models = [...(snapshot.paidPrices?.values() ?? [])]
+    .map((m) => ({
+      model_id: m.id,
+      label: m.label,
+      prompt_price: m.prompt,
+      completion_price: m.completion,
+    }))
+    .sort((a, b) => (a.model_id < b.model_id ? -1 : a.model_id > b.model_id ? 1 : 0));
+  const body: PaidModelList = { models, checked_at: snapshot.fetchedAt };
+  return json(body);
 };

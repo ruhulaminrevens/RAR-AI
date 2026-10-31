@@ -16,13 +16,23 @@ import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure } from '../../lib/api';
+import { formatUsd } from '../../lib/money';
+import type { PaidConfirmationDetails } from '../../../../shared/contracts/errors';
 import { useI18n } from '../../lib/i18n';
 import { titleFromPrompt } from '../../lib/sse';
 import { errorKey } from '../../locales';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
-import { cancelTurn, createConversation, getConversation, getTurn, listModels, sendTurn } from './chatApi';
+import {
+  billingFrom,
+  cancelTurn,
+  createConversation,
+  getConversation,
+  getTurn,
+  listModels,
+  sendTurn,
+} from './chatApi';
 import { Composer } from './Composer';
 import { MessageList, type DisplayTurn } from './MessageList';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
@@ -43,6 +53,7 @@ function fromTurn(t: Turn): DisplayTurn {
     model: t.actual_model ?? t.requested_model,
     unsaved: false,
     ...(t.attachments ? { attachments: t.attachments } : {}),
+    ...(t.status === 'completed' ? { billing: billingFrom(t.billing) } : {}),
   };
 }
 
@@ -62,11 +73,13 @@ interface Pending {
   retryOf: string | null;
   /** Extracted text payload, fixed when Send was pressed (budget already applied). Chips stay until acceptance. */
   attachments: AttachmentInput[];
+  /** Ask-mode paid confirmation token, set only after the owner confirmed the paid answer (R32). */
+  paidConfirmation?: string;
 }
 
 /** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
 export function ChatPage() {
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
   const { reportFailure } = useSession();
   const params = useParams();
   const navigate = useNavigate();
@@ -84,8 +97,10 @@ export function ChatPage() {
   const [alert, setAlert] = useState<{
     key: Parameters<typeof t>[0];
     requestId: string | null;
-    action?: 'reload' | 'refresh' | 'resend';
+    action?: 'reload' | 'refresh' | 'resend' | 'paidSettings';
   } | null>(null);
+  /** Ask mode: the server needs the owner's confirmation before a paid answer (F23). */
+  const [paidAsk, setPaidAsk] = useState<{ pending: Pending; details: PaidConfirmationDetails } | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -289,6 +304,7 @@ export function ChatPage() {
         expected_revision: conv.revision,
         ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
         ...(pending.attachments.length > 0 ? { attachments: pending.attachments } : {}),
+        ...(pending.paidConfirmation ? { paid_confirmation: pending.paidConfirmation } : {}),
       };
       let terminal = false;
       let keepLocal = false;
@@ -313,17 +329,43 @@ export function ChatPage() {
               output: '',
               status: 'streaming',
               errorCode: null,
-              model: modelId,
+              model: ev.paid ? ev.paid.model : modelId,
               unsaved: false,
+              ...(ev.paid
+                ? {
+                    notice: t('paid.acceptedNotice', {
+                      model: ev.paid.model,
+                      cost: formatUsd(locale, ev.paid.estimateMicroUsd),
+                    }),
+                  }
+                : {}),
               ...(pending.attachments.length > 0 ? { attachments: metaOf(pending.attachments) } : {}),
             },
           ]);
           setAnnouncement(t('chat.responseStarted'));
+        } else if (ev.type === 'fallback') {
+          const notice = t('paid.fallbackNotice', {
+            model: ev.toModel,
+            cost: formatUsd(locale, ev.estimateMicroUsd),
+          });
+          upsertTurn(localId, { model: ev.toModel, notice });
+          setAnnouncement(notice);
         } else if (ev.type === 'delta') {
           setTurns((list) => list.map((x) => (x.id === localId ? { ...x, output: x.output + ev.text } : x)));
         } else if (ev.type === 'completed') {
           terminal = true;
-          upsertTurn(localId, { status: 'completed', model: ev.actualModel ?? modelId });
+          setTurns((list) =>
+            list.map((x) =>
+              x.id === localId
+                ? {
+                    ...x,
+                    status: 'completed',
+                    model: ev.actualModel ?? x.model ?? modelId,
+                    billing: ev.billing,
+                  }
+                : x,
+            ),
+          );
           setConversation((c) => (c ? { ...c, revision: ev.revision } : c));
           setAnnouncement(t('chat.responseComplete'));
         } else if (ev.type === 'error') {
@@ -353,6 +395,12 @@ export function ChatPage() {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       reportFailure(err);
       const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
+      if (code === 'PAID_CONFIRMATION_REQUIRED' && err instanceof ApiFailure && err.details) {
+        // Nothing was sent or reserved: ask, keeping the draft and files as they are.
+        pendingRef.current = null;
+        setPaidAsk({ pending, details: err.details });
+        return;
+      }
       if (liveTurnId.current) {
         await reconcile(liveTurnId.current);
       } else if (code === 'NETWORK') {
@@ -364,6 +412,11 @@ export function ChatPage() {
           key: code === 'REVISION_CONFLICT' ? 'history.changedElsewhere' : errorKey(code),
           requestId: err instanceof ApiFailure ? err.requestId : null,
           ...(code === 'REVISION_CONFLICT' ? { action: 'reload' as const } : {}),
+          ...(code === 'PAID_BUDGET_EXHAUSTED' ||
+          code === 'PAID_DAILY_CAP' ||
+          code === 'PAID_CONFIRMATION_INVALID'
+            ? { action: 'paidSettings' as const }
+            : {}),
         });
       }
     } finally {
@@ -464,6 +517,8 @@ export function ChatPage() {
         label: t('action.reload'),
         onClick: () => conversation && void loadConversation(conversation.id),
       };
+    if (alert.action === 'paidSettings')
+      return { label: t('paid.openSettings'), onClick: () => navigate('/settings/providers') };
     if (alert.action === 'refresh') {
       return {
         label: t('chat.refreshStatus'),
@@ -654,6 +709,31 @@ export function ChatPage() {
           setTurns([]);
           setToast(t('history.deleted'));
           navigate('/chat', { replace: true });
+        }}
+      />
+      <ConfirmDialog
+        open={paidAsk !== null}
+        heading={t('paid.confirmHeading')}
+        description={
+          paidAsk ? (
+            <>
+              <p>{t('paid.confirmBody')}</p>
+              <p>{t('paid.confirmModel', { model: paidAsk.details.model_id })}</p>
+              <p>
+                {t('paid.confirmEstimate', { cost: formatUsd(locale, paidAsk.details.estimate_micro_usd) })}
+              </p>
+              <p>{t('paid.confirmBudget', { left: formatUsd(locale, paidAsk.details.budget_remaining) })}</p>
+            </>
+          ) : null
+        }
+        confirmLabel={t('paid.confirmSend')}
+        initialFocus="cancel"
+        onCancel={() => setPaidAsk(null)}
+        onConfirm={() => {
+          if (!paidAsk) return;
+          const next = { ...paidAsk.pending, paidConfirmation: paidAsk.details.confirmation_token };
+          setPaidAsk(null);
+          void run(next);
         }}
       />
       <RememberDialog

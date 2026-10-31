@@ -70,3 +70,17 @@ export interface PaidPolicyPatch {
   approved_models?: string[];
   expected_revision: number;
 }
+
+/** GET /api/v1/admin/paid-models: approvable paid models from the live OpenRouter registry (T86). */
+export interface PaidModelDto {
+  model_id: string;
+  label: string;
+  /** Current price, micro-USD per million tokens. */
+  prompt_price: number;
+  completion_price: number;
+}
+
+export interface PaidModelList {
+  models: PaidModelDto[];
+  checked_at: number;
+}

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ChatPage } from '../features/chat/ChatPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { MemoryPage } from '../features/memory/MemoryPage';
+import { ProvidersPage } from '../features/providers/ProvidersPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { PrivateLayout } from './AppShell';
 import { AccessDeniedPage, HelpPage, LandingPage, NotFoundPage } from './pages';
@@ -22,6 +23,7 @@ export function App() {
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/memory" element={<MemoryPage />} />
+            <Route path="/settings/providers" element={<ProvidersPage />} />
           </Route>
           <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFoundPage />} />

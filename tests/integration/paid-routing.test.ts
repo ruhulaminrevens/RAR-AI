@@ -322,6 +322,21 @@ describe('paid policy, budget reservation and free-first routing (T85)', () => {
       expect(await scalar('SELECT COUNT(*) FROM paid_policy')).toBe(0);
     });
 
+    it('lists approvable paid models with current prices, sorted, without free or unapprovable ones', async () => {
+      const res = await call('GET', '/api/v1/admin/paid-models');
+      expect(res.status).toBe(200);
+      const { data } = (await res.json()) as {
+        data: { models: { model_id: string; prompt_price: number; completion_price: number }[] };
+      };
+      expect(data.models.map((m) => [m.model_id, m.prompt_price, m.completion_price])).toEqual([
+        [PAID_2, 1_000_000, 2_000_000],
+        [PAID, 3_000_000, 15_000_000],
+      ]);
+      registryPayload = { nope: true };
+      sharedDeps = deps();
+      expect((await call('GET', '/api/v1/admin/paid-models')).status).toBe(503);
+    });
+
     it('rejects cross-origin and unauthenticated policy changes', async () => {
       const h = new Headers({
         'cf-access-jwt-assertion': await signer.sign({}),

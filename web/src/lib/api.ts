@@ -6,7 +6,7 @@
  * - Anything that is not the JSON envelope is never rendered or trusted.
  * - No tokens are stored in the browser; Access owns its cookie.
  */
-import type { ErrorCode } from '../../../shared/contracts/errors';
+import type { ErrorCode, PaidConfirmationDetails } from '../../../shared/contracts/errors';
 
 export type ClientErrorCode = ErrorCode | 'NETWORK' | 'UNKNOWN';
 
@@ -16,14 +16,35 @@ export class ApiFailure extends Error {
     readonly status: number,
     readonly requestId: string | null,
     readonly retryable: boolean,
+    /** Only for PAID_CONFIRMATION_REQUIRED (model, estimate, budget left, one-time token). */
+    readonly details: PaidConfirmationDetails | null = null,
   ) {
     super(code);
   }
 }
 
+/** Accepts the server's confirmation details only when every field has the expected type. */
+export function confirmationDetails(value: unknown): PaidConfirmationDetails | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const d = value as Record<string, unknown>;
+  return typeof d.model_id === 'string' &&
+    typeof d.confirmation_token === 'string' &&
+    typeof d.estimate_micro_usd === 'number' &&
+    typeof d.budget_remaining === 'number' &&
+    typeof d.expires_at === 'number'
+    ? {
+        model_id: d.model_id,
+        confirmation_token: d.confirmation_token,
+        estimate_micro_usd: d.estimate_micro_usd,
+        budget_remaining: d.budget_remaining,
+        expires_at: d.expires_at,
+      }
+    : null;
+}
+
 interface Envelope<T> {
   data?: T;
-  error?: { code: ErrorCode; request_id?: string; retryable?: boolean };
+  error?: { code: ErrorCode; request_id?: string; retryable?: boolean; details?: unknown };
 }
 
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -72,6 +93,7 @@ async function readEnvelope<T>(res: Response): Promise<T> {
       res.status,
       body.error?.request_id ?? requestId,
       body.error?.retryable ?? false,
+      code === 'PAID_CONFIRMATION_REQUIRED' ? confirmationDetails(body.error?.details) : null,
     );
   }
   return body.data as T;

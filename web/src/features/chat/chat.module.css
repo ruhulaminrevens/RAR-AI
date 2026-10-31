@@ -178,6 +178,12 @@
   overflow-wrap: anywhere;
 }
 
+.paidLabel {
+  padding: 0 var(--space-2);
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
 .meta > .modelName:first-child {
   padding-left: 0;
 }
