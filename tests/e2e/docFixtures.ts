@@ -234,3 +234,72 @@ export function jpegSize(bytes: Buffer): { width: number; height: number } | nul
   }
   return null;
 }
+
+/** Workbook with several sheets of string/number rows (for the 20-sheet and 5,000-row caps). */
+export function xlsxSheets(sheets: { name: string; rows: (string | number)[][] }[]): Buffer {
+  const cell = (v: string | number, ref: string) =>
+    typeof v === 'number'
+      ? `<c r="${ref}"><v>${v}</v></c>`
+      : `<c r="${ref}" t="inlineStr"><is><t>${v.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</t></is></c>`;
+  const files: Record<string, string> = {
+    '[Content_Types].xml':
+      '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      sheets
+        .map(
+          (_, i) =>
+            `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+        )
+        .join('') +
+      '</Types>',
+    '_rels/.rels':
+      '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml':
+      '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') +
+      '</sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':
+      '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets
+        .map(
+          (_, i) =>
+            `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`,
+        )
+        .join('') +
+      '</Relationships>',
+  };
+  sheets.forEach((s, i) => {
+    const rows = s.rows
+      .map(
+        (row, r) =>
+          `<row r="${r + 1}">${row.map((v, c) => cell(v, `${'ABCDEFGHIJ'[c]}${r + 1}`)).join('')}</row>`,
+      )
+      .join('');
+    files[`xl/worksheets/sheet${i + 1}.xml`] =
+      '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      `<sheetData>${rows}</sheetData></worksheet>`;
+  });
+  return zip(files);
+}
+
+/** A PDF whose trailer declares standard-security encryption (it cannot be read without a password). */
+export function encryptedPdf(): Buffer {
+  const base = pdf(['Secret']).toString('latin1');
+  const encObj =
+    '6 0 obj\n<< /Filter /Standard /V 2 /R 3 /Length 128 /P -44 /O <' +
+    'ab'.repeat(32) +
+    '> /U <' +
+    'cd'.repeat(32) +
+    '> >>\nendobj\n';
+  const xrefAt = base.indexOf('xref');
+  const head = base.slice(0, xrefAt) + encObj;
+  const offsets = [...head.matchAll(/(\d+) 0 obj/g)].map((m) => m.index ?? 0);
+  let out = head + `xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n`;
+  for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`;
+  out += `trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R /Encrypt 6 0 R /ID [<${'01'.repeat(16)}> <${'01'.repeat(16)}>] >>\nstartxref\n${head.length}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}

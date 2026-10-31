@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-33%20of%2096%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-34%20of%2096%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -85,10 +85,11 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T79** | 🎤 কথা বলে লেখা — browser speech, বাংলা/English, কখনো নিজে পাঠায় না, audio RAR-AI-তে যায় না | ✅ ১০টি unit ও ১৮টি e2e test · owner-এর ফোন/PC-তে বাংলা পরীক্ষা বাকি |
 | **T80** | 📄 File যুক্ত করা — txt, md, csv, PDF, Word, Excel; লেখা ফোন/PC-তেই বের হয়, আসল file upload হয় না | ✅ ২৩টি integration ও ৪২টি e2e test · zip bomb, password, scan করা PDF আটকায় |
 | **T81** | 📷 ছবি/Camera — ফোনেই ছোট করা হয়, location মুছে যায়; শুধু ছবি পড়তে পারে এমন free model-এ যায়; সংরক্ষিত হয় না | ✅ ২০টি integration ও ১৮টি e2e test · owner-এর Gemini key দিয়ে একটি আসল পরীক্ষা বাকি |
+| **T82** | 🛡️ Revision 5 regression — ক্ষতিকর file/স্মৃতি, বিশাল Excel, password PDF, বড় ছবি, notice, keyboard | ✅ ২৬টি নতুন test · notice-এর একটি পুরনো লেখা ঠিক করা হয়েছে |
 | **T83** | 💸 Paid fallback-এর যাচাই — OpenRouter দাম, খরচ, key, encryption | ✅ ছয়টি gate পাস · কোনো paid call হয়নি |
 | **T88** (আংশিক) | 👨‍👩‍👧 সদস্যদের login-এর যাচাই | ⚠️ TRD-এর database বদল পদ্ধতিতে data হারানোর ঝুঁকি ধরা পড়েছে; নিরাপদ পদ্ধতি পাস, owner-এর অনুমোদন ও dashboard ধাপ বাকি |
 
-**মোট test:** unit ১৮৫টি · integration ৩০৬টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ১৯৯টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ১৮৫টি · integration ৩১৪টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২০৯টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
