@@ -17,6 +17,8 @@ import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { cancelTurn, createConversation, getConversation, getTurn, listModels, sendTurn } from './chatApi';
 import { Composer } from './Composer';
 import { MessageList, type DisplayTurn } from './MessageList';
+import { MemoryIndicator } from '../memory/MemoryIndicator';
+import { RememberDialog } from '../memory/RememberDialog';
 import { ModelPicker } from './ModelPicker';
 import styles from './chat.module.css';
 
@@ -72,6 +74,7 @@ export function ChatPage() {
   const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
   const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [remembering, setRemembering] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -484,6 +487,7 @@ export function ChatPage() {
           onRetry={(turn) =>
             startSend({ requestId: crypto.randomUUID(), text: turn.input, retryOf: turn.id })
           }
+          onRemember={setRemembering}
           retryDisabledReason={
             generating
               ? t('chat.disabled.busy')
@@ -507,14 +511,17 @@ export function ChatPage() {
         disabledReason={disabledReason}
         blankReason={t('chat.disabled.blank')}
         modelSlot={
-          <ModelPicker
-            models={models}
-            failed={modelsFailed}
-            value={modelId}
-            onChange={setModelId}
-            onRetry={loadModels}
-            disabled={generating}
-          />
+          <>
+            <ModelPicker
+              models={models}
+              failed={modelsFailed}
+              value={modelId}
+              onChange={setModelId}
+              onRetry={loadModels}
+              disabled={generating}
+            />
+            <MemoryIndicator />
+          </>
         }
       />
       <ConfirmDialog
@@ -552,6 +559,14 @@ export function ChatPage() {
           setTurns([]);
           setToast(t('history.deleted'));
           navigate('/chat', { replace: true });
+        }}
+      />
+      <RememberDialog
+        source={remembering}
+        onClose={() => setRemembering(null)}
+        onSaved={() => {
+          setRemembering(null);
+          setToast(t('memory.saved'));
         }}
       />
       <StatusToast message={toast} onDone={() => setToast(null)} />

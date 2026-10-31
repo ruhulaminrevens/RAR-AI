@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import type { BackupDocument } from '../../../../shared/contracts/backup';
 import type { Locale, SettingsDto, Theme } from '../../../../shared/contracts/settings';
 import type { UsageDto } from '../../../../shared/contracts/usage';
@@ -219,6 +220,19 @@ export function SettingsPage() {
             })}
           </p>
         ) : null}
+      </section>
+
+      <section className={styles.card} aria-labelledby="memory-card-heading">
+        <h2 id="memory-card-heading">{t('memory.cardTitle')}</h2>
+        <p className={styles.muted}>
+          {t('memory.cardBody')}{' '}
+          {settings.memory_enabled ? t('memory.indicatorOn') : t('memory.indicatorOff')}
+        </p>
+        <div className={styles.row}>
+          <Link to="/settings/memory" className={styles.linkButton}>
+            {t('memory.open')}
+          </Link>
+        </div>
       </section>
 
       <section className={styles.card} aria-labelledby="backup-heading">

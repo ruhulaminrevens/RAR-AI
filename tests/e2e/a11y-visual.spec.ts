@@ -18,7 +18,7 @@ const ANSWER = [
 
 /** Synthetic owner with one conversation of two turns (fixture text only). */
 async function populated(page: Page, theme: 'light' | 'dark') {
-  const api = await mockApi(page, { theme, locale: 'bn', revision: 0 });
+  const api = await mockApi(page, { theme, locale: 'bn', memory_enabled: true, revision: 0 });
   const summary = { id: CONV_ID, title: TITLE, revision: 2, created_at: 1, updated_at: 2 };
   api.handlers.set('GET /api/v1/models', (route) => ok(route, MODELS));
   api.handlers.set('GET /api/v1/conversations', (route) =>

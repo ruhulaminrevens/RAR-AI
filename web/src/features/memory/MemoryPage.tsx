@@ -1,0 +1,272 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { MemoryListDto, MemoryNoteDto } from '../../../../shared/contracts/memory';
+import type { SettingsDto } from '../../../../shared/contracts/settings';
+import { LIMITS } from '../../../../shared/limits';
+import { useSession } from '../../app/session';
+import { Button } from '../../components/Button';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { TextArea } from '../../components/Field';
+import { InlineAlert } from '../../components/InlineAlert';
+import { Skeleton } from '../../components/Skeleton';
+import { StatusToast } from '../../components/StatusToast';
+import { ApiFailure, apiJson, apiSend } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { errorKey, type MessageKey } from '../../locales';
+import { createNote, deleteNote, getMemories, putProfile, updateNote } from './memoryApi';
+import styles from './memory.module.css';
+
+const chars = (s: string) => Array.from(s.trim()).length;
+
+/** /settings/memory — F21: owner-controlled profile and notes, on/off switch, usage (R31). */
+export function MemoryPage() {
+  const { t, formatNumber } = useI18n();
+  const session = useSession();
+  const { reportFailure, setSettings } = session;
+  const settings = session.state.kind === 'ready' ? session.state.settings : null;
+
+  const [data, setData] = useState<MemoryListDto | null>(null);
+  const [problem, setProblem] = useState<{ key: MessageKey; requestId: string | null } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [profile, setProfile] = useState('');
+  const [newNote, setNewNote] = useState('');
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [deleting, setDeleting] = useState<MemoryNoteDto | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const list = await getMemories();
+      setData(list);
+      setProfile(list.profile?.text ?? '');
+    } catch (err) {
+      reportFailure(err);
+      setProblem({
+        key: errorKey(err instanceof ApiFailure ? err.code : 'UNKNOWN'),
+        requestId: err instanceof ApiFailure ? err.requestId : null,
+      });
+    }
+  }, [reportFailure]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  /** Runs a write; a revision conflict reloads the list so the owner sees the current state. */
+  const run = async (work: () => Promise<void>, success: string) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await work();
+      setToast(success);
+      await load();
+    } catch (err) {
+      reportFailure(err);
+      const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
+      setProblem({
+        key: code === 'REVISION_CONFLICT' ? 'history.changedElsewhere' : errorKey(code),
+        requestId: err instanceof ApiFailure ? err.requestId : null,
+      });
+      if (code === 'REVISION_CONFLICT') await load();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = async (enabled: boolean) => {
+    if (!settings) return;
+    await run(async () => {
+      try {
+        const saved = await apiSend<SettingsDto>('/api/v1/settings', 'PATCH', {
+          theme: settings.theme,
+          locale: settings.locale,
+          memory_enabled: enabled,
+          expected_revision: settings.revision,
+        });
+        setSettings(saved);
+      } catch (err) {
+        if (err instanceof ApiFailure && err.code === 'REVISION_CONFLICT') {
+          apiJson<SettingsDto>('/api/v1/settings').then(setSettings, reportFailure);
+        }
+        throw err;
+      }
+    }, t('settings.saved'));
+  };
+
+  if (!settings) return null;
+  const enabled = settings.memory_enabled;
+
+  return (
+    <div className={styles.page}>
+      <h1>{t('memory.title')}</h1>
+      <p className={styles.intro}>{t('memory.intro')}</p>
+      <InlineAlert tone="info" heading={t('memory.notice')} />
+      {problem ? (
+        <InlineAlert
+          tone="danger"
+          heading={t(problem.key)}
+          {...(problem.requestId ? { requestId: problem.requestId } : {})}
+          onDismiss={() => setProblem(null)}
+        />
+      ) : null}
+
+      <section className={styles.card} aria-labelledby="memory-switch-heading">
+        <h2 id="memory-switch-heading" className="visually-hidden">
+          {t('memory.toggle')}
+        </h2>
+        <label className={styles.switchRow}>
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={busy}
+            onChange={(e) => void toggle(e.target.checked)}
+          />
+          <span>{t('memory.toggle')}</span>
+        </label>
+        {data ? (
+          <p className={styles.muted}>
+            {t('memory.usage', {
+              chars: formatNumber(data.usage.chars),
+              maxChars: formatNumber(data.usage.limits.total_chars),
+              count: formatNumber(data.usage.count),
+              maxNotes: formatNumber(data.usage.limits.notes),
+            })}
+          </p>
+        ) : null}
+      </section>
+
+      {data === null && !problem ? (
+        <Skeleton lines={4} />
+      ) : data ? (
+        <>
+          <section className={styles.card} aria-labelledby="memory-profile-heading">
+            <h2 id="memory-profile-heading" className="visually-hidden">
+              {t('memory.profileLabel')}
+            </h2>
+            <TextArea
+              label={t('memory.profileLabel')}
+              hint={t('memory.profileHint', { max: formatNumber(LIMITS.memoryProfileMaxChars) })}
+              value={profile}
+              maxLength={LIMITS.memoryProfileMaxChars}
+              rows={3}
+              onChange={(e) => setProfile(e.target.value)}
+            />
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                disabled={busy || profile.trim() === (data.profile?.text ?? '')}
+                onClick={() =>
+                  void run(async () => {
+                    await putProfile(profile, data.profile?.revision ?? 0);
+                  }, t('memory.saved'))
+                }
+              >
+                {t('memory.saveProfile')}
+              </Button>
+            </div>
+          </section>
+
+          <section className={styles.card} aria-labelledby="memory-notes-heading">
+            <h2 id="memory-notes-heading">{t('memory.notes')}</h2>
+            <form
+              className={styles.addForm}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (chars(newNote) === 0) return;
+                void run(async () => {
+                  await createNote(crypto.randomUUID(), newNote);
+                  setNewNote('');
+                }, t('memory.saved'));
+              }}
+            >
+              <TextArea
+                label={t('memory.noteLabel')}
+                hint={t('memory.noteHint', { max: formatNumber(LIMITS.memoryNoteMaxChars) })}
+                value={newNote}
+                maxLength={LIMITS.memoryNoteMaxChars}
+                rows={2}
+                onChange={(e) => setNewNote(e.target.value)}
+              />
+              <div className={styles.actions}>
+                <Button type="submit" variant="primary" disabled={busy || chars(newNote) === 0}>
+                  {t('memory.add')}
+                </Button>
+              </div>
+            </form>
+            {data.notes.length === 0 ? (
+              <p className={styles.muted}>{t('memory.empty')}</p>
+            ) : (
+              <ul className={styles.notes}>
+                {data.notes.map((note) => (
+                  <li key={note.id} className={styles.note}>
+                    {editing?.id === note.id ? (
+                      <form
+                        className={styles.editForm}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const text = editing.text;
+                          void run(async () => {
+                            await updateNote(note.id, text, note.revision);
+                            setEditing(null);
+                          }, t('memory.saved'));
+                        }}
+                      >
+                        <TextArea
+                          label={t('memory.editLabel')}
+                          value={editing.text}
+                          maxLength={LIMITS.memoryNoteMaxChars}
+                          rows={2}
+                          onChange={(e) => setEditing({ id: note.id, text: e.target.value })}
+                        />
+                        <div className={styles.actions}>
+                          <Button onClick={() => setEditing(null)}>{t('action.cancel')}</Button>
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={busy || chars(editing.text) === 0}
+                          >
+                            {t('action.save')}
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <p className={styles.noteText}>{note.text}</p>
+                        <div className={styles.noteActions}>
+                          <Button onClick={() => setEditing({ id: note.id, text: note.text })}>
+                            {t('memory.editLabel')}
+                          </Button>
+                          <Button variant="danger" onClick={() => setDeleting(note)}>
+                            {t('action.delete')}
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : null}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        heading={t('memory.deleteTitle')}
+        description={t('memory.deleteBody')}
+        confirmLabel={t('action.delete')}
+        destructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          const note = deleting;
+          if (!note) return;
+          void run(async () => {
+            await deleteNote(note.id, note.revision);
+            setDeleting(null);
+          }, t('memory.deleted'));
+        }}
+      />
+      <StatusToast message={toast} onDone={() => setToast(null)} />
+    </div>
+  );
+}

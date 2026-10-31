@@ -36,7 +36,7 @@ const DOC = {
 async function setup(page: Page) {
   const api = await mockApi(page);
   const bodies: Record<string, unknown>[] = [];
-  let settings = { theme: 'system', locale: 'bn', revision: 0 };
+  let settings = { theme: 'system', locale: 'bn', memory_enabled: true, revision: 0 };
   api.handlers.set('GET /api/v1/settings', (route) => ok(route, settings));
   api.handlers.set('PATCH /api/v1/settings', (route) => {
     const body = route.request().postDataJSON() as {
@@ -45,7 +45,7 @@ async function setup(page: Page) {
       expected_revision: number;
     };
     bodies.push({ kind: 'settings', ...body });
-    settings = { theme: body.theme, locale: body.locale, revision: settings.revision + 1 };
+    settings = { ...settings, theme: body.theme, locale: body.locale, revision: settings.revision + 1 };
     return ok(route, settings);
   });
   api.handlers.set('GET /api/v1/usage', (route) =>
@@ -61,7 +61,7 @@ async function setup(page: Page) {
   );
   api.handlers.set('POST /api/v1/import', (route) => {
     bodies.push({ kind: 'import', body: route.request().postDataJSON() });
-    settings = { theme: 'dark', locale: 'en', revision: settings.revision + 1 };
+    settings = { ...settings, theme: 'dark', locale: 'en', revision: settings.revision + 1 };
     return ok(route, { imported_conversations: 1, imported_turns: 2, settings_applied: true });
   });
   await page.goto('/settings');
@@ -98,7 +98,7 @@ test.describe('settings and backup UI (T19)', () => {
   test('a revision conflict reloads settings and explains it', async ({ page }) => {
     const { api, setSettings } = await setup(page);
     api.handlers.set('PATCH /api/v1/settings', (route) => {
-      setSettings({ theme: 'light', locale: 'bn', revision: 5 });
+      setSettings({ theme: 'light', locale: 'bn', memory_enabled: true, revision: 5 });
       return fail(route, 409, 'REVISION_CONFLICT');
     });
     await page.getByRole('combobox', { name: 'থিম' }).selectOption('dark');

@@ -1,0 +1,318 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { fail, MODELS, mockApi, ok, turn, type MockApi } from './fixtures';
+
+const CONV_ID = '00000000-0000-4000-8000-0000000000c1';
+const LIMITS = { notes: 100, note_chars: 500, profile_chars: 1500, total_chars: 8000 };
+
+interface Note {
+  id: string;
+  text: string;
+  created_at: number;
+  updated_at: number;
+  revision: number;
+}
+
+/** Stateful synthetic memory store mirroring the Worker contract (CAS revisions, idempotent create). */
+class MemoryStore {
+  notes: Note[] = [];
+  profile: { text: string; updated_at: number; revision: number } | null = null;
+  settings = { theme: 'system', locale: 'bn', memory_enabled: true, revision: 0 };
+  clock = 10;
+  bodies: { key: string; body: unknown }[] = [];
+  /** One-shot failure for the next matching write. */
+  failNext: { key: string; status: number; code: string } | null = null;
+
+  list() {
+    const chars =
+      this.notes.reduce((n, x) => n + Array.from(x.text).length, 0) +
+      (this.profile ? Array.from(this.profile.text).length : 0);
+    return {
+      profile: this.profile,
+      notes: [...this.notes].sort((a, b) => b.updated_at - a.updated_at),
+      enabled: this.settings.memory_enabled,
+      usage: { chars, count: this.notes.length, limits: LIMITS },
+    };
+  }
+
+  private failed(route: Route, key: string) {
+    if (this.failNext?.key !== key) return false;
+    const { status, code } = this.failNext;
+    this.failNext = null;
+    void fail(route, status, code);
+    return true;
+  }
+
+  install(api: MockApi, page: Page) {
+    api.handlers.set('GET /api/v1/settings', (route) => ok(route, this.settings));
+    api.handlers.set('PATCH /api/v1/settings', (route) => {
+      const body = route.request().postDataJSON() as {
+        memory_enabled: boolean;
+        expected_revision: number;
+      };
+      this.bodies.push({ key: 'PATCH settings', body });
+      if (this.failed(route, 'PATCH settings')) return;
+      if (body.expected_revision !== this.settings.revision) return fail(route, 409, 'REVISION_CONFLICT');
+      this.settings = {
+        ...this.settings,
+        memory_enabled: body.memory_enabled,
+        revision: this.settings.revision + 1,
+      };
+      return ok(route, this.settings);
+    });
+    api.handlers.set('GET /api/v1/memories', (route) => ok(route, this.list()));
+    api.handlers.set('POST /api/v1/memories', (route) => {
+      const body = route.request().postDataJSON() as { id: string; text: string };
+      this.bodies.push({ key: 'POST memories', body });
+      if (this.failed(route, 'POST memories')) return;
+      const existing = this.notes.find((n) => n.id === body.id);
+      if (existing) return ok(route, existing);
+      this.clock += 1;
+      const note = {
+        id: body.id,
+        text: body.text,
+        created_at: this.clock,
+        updated_at: this.clock,
+        revision: 0,
+      };
+      this.notes.push(note);
+      return ok(route, note);
+    });
+    api.handlers.set('PUT /api/v1/memories/profile', (route) => {
+      const body = route.request().postDataJSON() as { text: string; expected_revision: number };
+      this.bodies.push({ key: 'PUT profile', body });
+      if ((this.profile?.revision ?? 0) !== body.expected_revision)
+        return fail(route, 409, 'REVISION_CONFLICT');
+      this.clock += 1;
+      this.profile = {
+        text: body.text,
+        updated_at: this.clock,
+        revision: this.profile ? this.profile.revision + 1 : 0,
+      };
+      return ok(route, { profile: this.profile });
+    });
+    return page.route(/\/api\/v1\/memories\/[0-9a-f-]{36}$/, (route) => {
+      const id = new URL(route.request().url()).pathname.split('/').at(-1) ?? '';
+      const method = route.request().method();
+      const body = route.request().postDataJSON() as { text?: string; expected_revision: number };
+      this.bodies.push({ key: `${method} note`, body });
+      const note = this.notes.find((n) => n.id === id);
+      if (!note) return fail(route, 404, 'NOT_FOUND');
+      if (note.revision !== body.expected_revision) return fail(route, 409, 'REVISION_CONFLICT');
+      if (method === 'DELETE') {
+        this.notes = this.notes.filter((n) => n.id !== id);
+        return ok(route, { deleted: true });
+      }
+      this.clock += 1;
+      Object.assign(note, { text: body.text, revision: note.revision + 1, updated_at: this.clock });
+      return ok(route, note);
+    });
+  }
+}
+
+async function setup(page: Page) {
+  const api = await mockApi(page);
+  const store = new MemoryStore();
+  await store.install(api, page);
+  api.handlers.set('GET /api/v1/models', (route) => ok(route, MODELS));
+  api.handlers.set('GET /api/v1/conversations', (route) =>
+    ok(route, {
+      items: [{ id: CONV_ID, title: 'বাজেট', revision: 2, created_at: 1, updated_at: 2 }],
+      next_cursor: null,
+    }),
+  );
+  api.handlers.set(`GET /api/v1/conversations/${CONV_ID}`, (route) =>
+    ok(route, {
+      conversation: { id: CONV_ID, title: 'বাজেট', revision: 2, created_at: 1, updated_at: 2 },
+      turns: [
+        turn({
+          input_text: 'আমি Nabiad Distribution-এর inventory accounting দেখি। টাকা BDT-তে লিখবেন।',
+          output_text: 'ঠিক আছে।',
+        }),
+      ],
+      next_cursor: null,
+    }),
+  );
+  return { api, store };
+}
+
+const main = (page: Page) => page.getByRole('main');
+
+test.describe('memory UI (T78)', () => {
+  test('settings card opens the memory page; profile and notes are created, edited and deleted', async ({
+    page,
+  }) => {
+    const { store } = await setup(page);
+    await page.goto('/settings');
+    await main(page).getByRole('link', { name: 'স্মৃতি খুলুন' }).click();
+    await expect(page).toHaveURL(/\/settings\/memory$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'স্মৃতি' })).toBeVisible();
+    await expect(main(page).getByText('এখনো কোনো নোট নেই।')).toBeVisible();
+
+    const profile = main(page).getByRole('textbox', { name: 'আমার সম্পর্কে ও কীভাবে উত্তর দেবে' });
+    await profile.fill('আমি inventory accounting manager। বাংলায় সংক্ষেপে উত্তর দিন।');
+    await main(page).getByRole('button', { name: 'Profile সংরক্ষণ' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'স্মৃতিতে সংরক্ষিত হয়েছে' })).toBeVisible();
+    expect(store.profile?.text).toBe('আমি inventory accounting manager। বাংলায় সংক্ষেপে উত্তর দিন।');
+
+    await main(page).getByRole('textbox', { name: 'নতুন নোট' }).fill('টাকার অঙ্ক BDT-তে, লাখ-কোটি format-এ।');
+    await main(page).getByRole('button', { name: 'নোট যোগ করুন' }).click();
+    const notes = main(page).getByRole('list').last().getByRole('listitem');
+    await expect(notes).toHaveCount(1);
+    await expect(notes.first()).toContainText('লাখ-কোটি');
+    await expect(main(page).getByRole('textbox', { name: 'নতুন নোট' })).toHaveValue('');
+
+    await notes.first().getByRole('button', { name: 'নোট বদলান' }).click();
+    const edit = notes.first().getByRole('textbox', { name: 'নোট বদলান' });
+    await edit.fill('টাকার অঙ্ক BDT-তে।');
+    await notes.first().getByRole('button', { name: 'সংরক্ষণ' }).click();
+    await expect(notes.first()).toContainText('টাকার অঙ্ক BDT-তে।');
+    expect(store.bodies.find((b) => b.key === 'PATCH note')?.body).toEqual({
+      text: 'টাকার অঙ্ক BDT-তে।',
+      expected_revision: 0,
+    });
+
+    await notes.first().getByRole('button', { name: 'মুছুন' }).click();
+    const dialog = page.getByRole('dialog', { name: 'নোট মুছবেন?' });
+    await expect(dialog.getByRole('button', { name: 'বাতিল' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'মুছুন' }).click();
+    await expect(main(page).getByText('এখনো কোনো নোট নেই।')).toBeVisible();
+    expect(store.notes).toHaveLength(0);
+  });
+
+  test('the on/off switch saves memory_enabled with the current revision and keeps theme/locale', async ({
+    page,
+  }) => {
+    const { store } = await setup(page);
+    await page.goto('/settings/memory');
+    const toggle = main(page).getByRole('checkbox', { name: 'নতুন বার্তায় স্মৃতি ব্যবহার করুন' });
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    expect(store.bodies.find((b) => b.key === 'PATCH settings')?.body).toEqual({
+      theme: 'system',
+      locale: 'bn',
+      memory_enabled: false,
+      expected_revision: 0,
+    });
+    await toggle.press('Space');
+    await expect(toggle).toBeChecked();
+    expect(store.settings.revision).toBe(2);
+  });
+
+  test('a revision conflict or limit is shown and the list reloads from the server', async ({ page }) => {
+    const { store } = await setup(page);
+    store.notes.push({
+      id: '00000000-0000-4000-8000-0000000000b1',
+      text: 'পুরনো',
+      created_at: 1,
+      updated_at: 1,
+      revision: 0,
+    });
+    await page.goto('/settings/memory');
+    const note = main(page).getByRole('list').last().getByRole('listitem').first();
+    await expect(note).toContainText('পুরনো');
+    // Another device edits the note first.
+    Object.assign(store.notes[0] ?? {}, { text: 'অন্য device-এর লেখা', revision: 1, updated_at: 2 });
+    await note.getByRole('button', { name: 'নোট বদলান' }).click();
+    await note.getByRole('textbox', { name: 'নোট বদলান' }).fill('আমার লেখা');
+    await note.getByRole('button', { name: 'সংরক্ষণ' }).click();
+    await expect(main(page).getByRole('alert')).toBeVisible();
+    // The owner's unsaved edit is kept; cancelling shows the other device's text.
+    await expect(note.getByRole('textbox', { name: 'নোট বদলান' })).toHaveValue('আমার লেখা');
+    await note.getByRole('button', { name: 'বাতিল' }).click();
+    await expect(main(page).getByText('অন্য device-এর লেখা')).toBeVisible();
+
+    store.failNext = { key: 'POST memories', status: 409, code: 'MEMORY_LIMIT' };
+    await main(page).getByRole('textbox', { name: 'নতুন নোট' }).fill('আরেকটি');
+    await main(page).getByRole('button', { name: 'নোট যোগ করুন' }).click();
+    await expect(main(page).getByRole('alert')).toBeVisible();
+    await expect(main(page).getByRole('textbox', { name: 'নতুন নোট' })).toHaveValue('আরেকটি');
+  });
+
+  test('Save to memory from a chat turn opens an editable prefilled dialog and saves one note', async ({
+    page,
+  }) => {
+    const { store } = await setup(page);
+    await page.goto(`/chat/${CONV_ID}`);
+    await expect(main(page).getByRole('link', { name: 'স্মৃতি চালু' })).toHaveAttribute(
+      'href',
+      '/settings/memory',
+    );
+    await main(page).getByRole('button', { name: 'স্মৃতিতে রাখুন' }).click();
+    const dialog = page.getByRole('dialog', { name: 'স্মৃতিতে রাখবেন?' });
+    const field = dialog.getByRole('textbox', { name: 'নতুন নোট' });
+    await expect(field).toHaveValue(
+      'আমি Nabiad Distribution-এর inventory accounting দেখি। টাকা BDT-তে লিখবেন।',
+    );
+    await field.fill('টাকা BDT-তে লিখবেন।');
+    await dialog.getByRole('button', { name: 'সংরক্ষণ' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('status').filter({ hasText: 'স্মৃতিতে সংরক্ষিত হয়েছে' })).toBeVisible();
+    expect(store.notes.map((n) => n.text)).toEqual(['টাকা BDT-তে লিখবেন।']);
+
+    // Escape cancels without a write.
+    await main(page).getByRole('button', { name: 'স্মৃতিতে রাখুন' }).click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    expect(store.notes).toHaveLength(1);
+  });
+
+  test('the indicator says off when memory is off but has notes, and is hidden when off and empty', async ({
+    page,
+  }) => {
+    const { store } = await setup(page);
+    store.settings.memory_enabled = false;
+    store.notes.push({
+      id: '00000000-0000-4000-8000-0000000000b1',
+      text: 'নোট',
+      created_at: 1,
+      updated_at: 1,
+      revision: 0,
+    });
+    await page.goto(`/chat/${CONV_ID}`);
+    await expect(main(page).getByRole('link', { name: 'স্মৃতি বন্ধ' })).toBeVisible();
+    store.notes = [];
+    await page.reload();
+    await expect(main(page).getByRole('button', { name: 'স্মৃতিতে রাখুন' })).toBeVisible();
+    await expect(main(page).getByRole('link', { name: /স্মৃতি (চালু|বন্ধ)/ })).toHaveCount(0);
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`memory page and dialog have no serious axe violations; 360px has no overflow (${theme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      const { store } = await setup(page);
+      store.settings.theme = theme;
+      store.notes.push({
+        id: '00000000-0000-4000-8000-0000000000b1',
+        text: 'খুব লম্বা একটি নোট যাতে https://example.invalid/very/long/path/that/should/wrap/without/overflowing আছে',
+        created_at: 1,
+        updated_at: 1,
+        revision: 0,
+      });
+      await page.setViewportSize({ width: 360, height: 780 });
+      await page.goto('/settings/memory');
+      await expect(main(page).getByRole('list').last().getByRole('listitem')).toHaveCount(1);
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+
+      await page.goto(`/chat/${CONV_ID}`);
+      await main(page).getByRole('button', { name: 'স্মৃতিতে রাখুন' }).click();
+      await expect(page.getByRole('dialog', { name: 'স্মৃতিতে রাখবেন?' })).toBeVisible();
+      const dialogResults = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        dialogResults.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+      ).toEqual([]);
+    });
+  }
+});

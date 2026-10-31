@@ -4,7 +4,7 @@ import { fail, mockApi } from './fixtures';
 
 test.describe('app shell, routing and auth lifecycle (T16)', () => {
   test('owner bootstrap applies saved theme and language, marks the active route', async ({ page }) => {
-    await mockApi(page, { theme: 'dark', locale: 'en', revision: 3 });
+    await mockApi(page, { theme: 'dark', locale: 'en', memory_enabled: true, revision: 3 });
     await page.goto('/chat');
     await expect(page.getByRole('heading', { level: 1, name: 'Chat' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

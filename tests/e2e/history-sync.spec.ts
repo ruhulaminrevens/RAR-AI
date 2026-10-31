@@ -133,6 +133,8 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
   }) => {
     const conv = server.add('শেয়ার করা চ্যাট');
     await page.goto(`/chat/${conv.id}`);
+    // Wait for the loaded conversation before simulating the other device.
+    await expect(page.getByRole('heading', { level: 1, name: 'শেয়ার করা চ্যাট' })).toBeVisible();
     await composer(page).fill('অর্ধেক লেখা বার্তা');
     conv.title = 'অন্য device-এ বদলানো';
     conv.revision += 1;
@@ -149,6 +151,8 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
   }) => {
     const conv = server.add('মুছে যাবে');
     await page.goto(`/chat/${conv.id}`);
+    // Wait for the loaded conversation before simulating the other device.
+    await expect(page.getByRole('heading', { level: 1, name: 'মুছে যাবে' })).toBeVisible();
     await composer(page).fill('এই লেখা হারাবে না');
     server.conversations.delete(conv.id);
     await focus(page);

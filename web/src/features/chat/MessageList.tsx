@@ -40,10 +40,12 @@ interface Props {
   onCopied: (ok: boolean) => void;
   onRetry: (turn: DisplayTurn) => void;
   retryDisabledReason: string | null;
+  /** Opens the editable "Save to memory" dialog with the owner's prompt. */
+  onRemember?: (text: string) => void;
 }
 
 /** User prompts as plain text; assistant output through safe Markdown only. */
-export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: Props) {
+export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onRemember }: Props) {
   const { t } = useI18n();
   const lastRetryable = turns.at(-1);
   const endRef = useRef<HTMLLIElement>(null);
@@ -93,6 +95,11 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
                 <div className={styles.meta}>
                   {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
                   {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
+                  {onRemember && turn.status === 'completed' ? (
+                    <Button className={styles.metaButton} onClick={() => onRemember(turn.input)}>
+                      {t('memory.remember')}
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
             </article>

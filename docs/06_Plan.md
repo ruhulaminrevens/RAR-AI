@@ -286,13 +286,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T78 — Implement memory UI: memory page, save-from-message, composer indicator.
 
-- Phase / priority / status: 4b / P1 / TODO
+- Phase / priority / status: 4b / P1 / DONE
 - Dependencies: T77,T22
 - PRD: R31,R09; specifications: 02_AppFlow.md F21, 03_UI_Spec.md Revision5.
 - Expected outcome: Settings → স্মৃতি page (profile, notes, usage, switch, provider notice), editable "Save to memory" dialog on messages, MemoryIndicator; bn/en strings.
 - Verification: npm run test:e2e (memory flows, conflict reload, limit message, keyboard and axe)
 - Definition of Done: Chat text alone never saves memory; every state reachable by keyboard and announced correctly.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31. web/src/features/memory/ (memoryApi.ts; MemoryPage.tsx at /settings/memory with on/off switch that PATCHes settings with the current revision and keeps theme/locale, profile text area, add/edit/delete notes with ConfirmDialog, usage line, provider notice; RememberDialog.tsx opened by a "স্মৃতিতে রাখুন" button on each completed turn's meta line, prefilled with the owner's prompt clipped to 500 code points, editable, one idempotency UUID per text; MemoryIndicator.tsx chip after the model chip, "স্মৃতি চালু"/"স্মৃতি বন্ধ", hidden when memory is off and empty); Settings has a memory card linking to the page; apiSend accepts PUT. On a revision conflict the list reloads and an unsaved edit stays in its field (never silently discarded). Memory is written only by these explicit owner actions. Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 143 passed; `npm run test:integration` 255 passed; `npm run test:e2e` 121 passed, 3 project-skipped (new tests/e2e/memory.spec.ts, 7 tests × 2 projects: create/edit/delete with Cancel focus, switch by click and Space with revision, conflict reload keeping the draft, MEMORY_LIMIT keeping the typed note, save-from-turn with Escape cancel, indicator on/off/hidden, axe light/dark on page and dialog at 360px with no horizontal overflow; two history-sync tests now wait for the loaded conversation before simulating another device, which removed a timing race seen under parallel load); `npm run secret-scan` clean. Visual check at 360px: composer row keeps model chip, Free badge, memory chip and Send without overlap.
 
 ### T79 — Implement voice dictation.
 
@@ -1191,3 +1191,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T76): revision5 gates recorded (libraries pinned and audited, speech partial, Gemini free image input verified by contract, Workers AI candidate only, D1 estimate); owner confirmed the defaults. Next eligible: T77 (memory backend), T79 (voice), T80 (documents), T83.
 
 2026-10-31 (T77): memory backend done (migration 0006, API, settings flag, context block, backup v2). The staging deploy script now applies D1 migrations first. Next eligible: T78 (memory UI), T79 (voice), T80 (documents), T83.
+
+2026-10-31 (T78): memory UI done (memory page, Save to memory dialog, indicator; e2e 121 passed). Next eligible: T79 (voice), T80 (documents), T83.

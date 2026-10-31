@@ -24,7 +24,7 @@ export const fail = (route: Route, status: number, code: string, retryable = fal
  */
 export async function mockApi(
   page: Page,
-  settings = { theme: 'system', locale: 'bn', revision: 0 },
+  settings: Record<string, unknown> = { theme: 'system', locale: 'bn', memory_enabled: true, revision: 0 },
 ): Promise<MockApi> {
   const api: MockApi = { calls: [], handlers: new Map() };
   await page.route('**/api/**', async (route) => {

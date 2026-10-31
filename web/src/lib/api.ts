@@ -81,7 +81,11 @@ export async function apiJson<T>(path: string, init: RequestInit = {}): Promise<
   return readEnvelope<T>(await apiFetch(path, init));
 }
 
-export function apiSend<T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', body: unknown): Promise<T> {
+export function apiSend<T>(
+  path: string,
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  body: unknown,
+): Promise<T> {
   return apiJson<T>(path, { method, body: JSON.stringify(body) });
 }
 

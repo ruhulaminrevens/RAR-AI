@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-28%20of%2096%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-29%20of%2096%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -81,8 +81,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T96** | Groq free plan (gpt-oss-120b, llama-3.3-70b) Chat-এ | ✅ mock দিয়ে test · owner-এর free API key ও staging পরীক্ষা বাকি |
 | **T76** | ভয়েস/file/ছবির যাচাই — library বাছাই ও audit, Gemini-তে free ছবি | ✅ gate register · default অনুমোদিত |
 | **T77** | স্মৃতি (memory) backend — database, API, AI-কে পাঠানো, backup v2 | ✅ ১৪টি নতুন test |
+| **T78** | স্মৃতি screen — profile, নোট, চালু/বন্ধ, chat থেকে "স্মৃতিতে রাখুন", composer-এ চিহ্ন | ✅ ১৪টি নতুন e2e test · axe light/dark |
 
-**মোট test:** unit ১৪৩টি · integration ২৫৫টি · browser (Playwright, desktop ও mobile) ১০৭টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ১৪৩টি · integration ২৫৫টি · browser (Playwright, desktop ও mobile) ১২১টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
