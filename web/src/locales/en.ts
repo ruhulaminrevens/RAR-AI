@@ -194,6 +194,23 @@ export const en = {
   'memory.cardBody': 'See and change the facts and preferences the AI remembers.',
   'memory.open': 'Open memory',
 
+  'dictation.start': 'Dictate',
+  'dictation.stop': 'Stop dictation',
+  'dictation.listening': 'Listening… press the mic button again when done.',
+  'dictation.sendBlocked': 'Stop dictation before sending.',
+  'dictation.noticeTitle': 'Voice dictation',
+  'dictation.noticeBody':
+    'Your browser (for example Chrome or Edge) turns your speech into text; the audio usually goes to the browser vendor’s speech service. RAR-AI does not keep or send any audio, and dictation uses no AI quota. The text appears in the message box; review it and send it yourself.',
+  'dictation.noticeAccept': 'Got it, start',
+  'dictation.error.denied':
+    'Microphone access is blocked. Allow the microphone in the browser’s site settings and try again.',
+  'dictation.error.noSpeech': 'No speech was heard. Try again.',
+  'dictation.error.network': 'Could not reach the speech service. Check the connection and try again.',
+  'dictation.error.noMic': 'No microphone was found.',
+  'dictation.error.language':
+    'This browser cannot recognise speech in the selected language. Try changing the language in Settings.',
+  'dictation.error.failed': 'Could not start dictation. Try again.',
+
   'error.VALIDATION': 'Some information is not valid. Check it and try again.',
   'error.AUTH_REQUIRED': 'Your session ended. Sign in again to continue.',
   'error.UPSTREAM_ACCOUNT_REQUIRED': 'The AI provider account needs attention from the operator.',

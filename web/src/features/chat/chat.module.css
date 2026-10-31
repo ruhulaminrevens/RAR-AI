@@ -218,6 +218,9 @@
 }
 
 .modelSelect {
+  /* Shrinks (ellipsis) before anything overlaps; the full name stays in the accessible name and title. */
+  flex: 0 1 auto;
+  min-width: 0;
   min-height: var(--layout-touch-min);
   max-width: 200px;
   padding: 0 var(--space-2);
@@ -254,7 +257,28 @@
     max-width: 140px;
   }
 
+  .composerBar {
+    gap: var(--space-1);
+  }
+
   .user {
     max-width: 90%;
   }
+}
+
+/* MicButton (docs/03_UI_Spec.md Revision 5): quiet until listening, then primary fill. */
+.micButton {
+  flex: none;
+  border-radius: 50%;
+  border-color: transparent;
+}
+
+.dictationError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }

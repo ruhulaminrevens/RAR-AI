@@ -296,13 +296,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T79 — Implement voice dictation.
 
-- Phase / priority / status: 4b / P1 / TODO
+- Phase / priority / status: 4b / P1 / DONE
 - Dependencies: T76,T22
 - PRD: R28; specifications: 02_AppFlow.md F18, 03_UI_Spec.md Revision5, 04_TRD.md ADR09 Voice.
 - Expected outcome: Feature-detected MicButton, bn-BD/en-US recognition into the composer at the caret, first-use notice, specific error states, 60-second and silence stop, never auto-send.
 - Verification: unit tests with a mocked recognition object; npm run test:e2e (hidden when unsupported, insertion, errors); owner check on Windows and Android
 - Definition of Done: No audio reaches the Worker; no AI quota used; unsupported browsers see no broken control.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31 (automated part). web/src/features/chat/dictation.ts: feature detection of SpeechRecognition / webkitSpeechRecognition (no control when absent); bn-BD or en-US from the app language; continuous interim recognition; stop on owner action, 8 s without a new result, or 60 s; error mapping not-allowed/service-not-allowed → permission, no-speech, network, audio-capture → no microphone, language-not-supported, other → failed, aborted silent; on-device processing only when `available()` reports the language available; first-use notice acknowledged per device in localStorage (a non-secret flag; blocked storage just shows the notice again). Composer: MicButton (aria-pressed), "শুনছি…" in the polite status, text area read-only and Send disabled while listening, final text spliced at the saved caret with single spaces, unfinished interim text dropped, focus and caret restored, never sent automatically; errors in a role=alert line linked by aria-describedby; draft kept on every error. No RAR-AI request is made by dictation (e2e asserts no POST). A real bug found by e2e and fixed: browser timers called with a foreign `this` threw "Illegal invocation"; the dictation e2e now fails on any uncaught page error. Narrow-screen composer: model select shrinks with ellipsis so Free badge, memory chip, mic and Send never overlap (checked at 320/360/412px). Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 153 passed (10 new in tests/unit/ui/dictation.test.ts with a mocked recognition object and fake timers); `npm run test:integration` 255 passed; `npm run test:e2e` 139 passed, 3 project-skipped (new tests/e2e/dictation.spec.ts, 9 tests × 2 projects with a scripted fake recognition: hidden when unsupported, notice Cancel/accept/once per device, caret insertion with interim and final text and no send, five specific error messages keeping the draft, axe on notice and listening state at 360px with 44px targets); `npm run secret-scan` clean. Open item (owner, not executable here): try dictation on Windows Chrome/Edge and Android Chrome and report Bangla accuracy; carried into T82 acceptance.
 
 ### T80 — Implement document attachments (txt, md, csv, PDF, docx, xlsx).
 
@@ -332,7 +332,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Expected outcome: Prompt-injection documents and memory cannot change policy or enable tools; zip bomb, huge sheet, malformed/encrypted PDF and oversized images rejected or bounded; no attachment/memory/image content in logs or error bodies; notices shown before first send; axe and keyboard pass for all new controls.
 - Verification: npm run test:unit; npm run test:integration; npm run test:e2e; npm run lint; npm run typecheck
 - Definition of Done: All findings fixed or recorded for owner decision; revision5 acceptance criteria in 01_PRD.md met.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: Not executed. Carried in: owner device check of T79 dictation (Windows Chrome/Edge, Android Chrome, Bangla accuracy).
 
 ## Phase 4c — Opt-in paid fallback for Chat (revision6, R32)
 
@@ -1193,3 +1193,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T77): memory backend done (migration 0006, API, settings flag, context block, backup v2). The staging deploy script now applies D1 migrations first. Next eligible: T78 (memory UI), T79 (voice), T80 (documents), T83.
 
 2026-10-31 (T78): memory UI done (memory page, Save to memory dialog, indicator; e2e 121 passed). Next eligible: T79 (voice), T80 (documents), T83.
+
+2026-10-31 (T79): voice dictation done with mocked recognition (unit 153, e2e 139 passed); owner device check of Bangla accuracy is open. Next eligible: T80 (documents), T81 (image), T83.

@@ -192,6 +192,22 @@ export const bn: Record<MessageKey, string> = {
   'memory.cardBody': 'AI যেসব তথ্য ও পছন্দ মনে রাখবে, সেগুলো দেখুন ও বদলান।',
   'memory.open': 'স্মৃতি খুলুন',
 
+  'dictation.start': 'কথা বলে লিখুন',
+  'dictation.stop': 'শোনা বন্ধ করুন',
+  'dictation.listening': 'শুনছি… শেষ হলে mic বোতাম আবার চাপুন।',
+  'dictation.sendBlocked': 'পাঠানোর আগে শোনা বন্ধ করুন।',
+  'dictation.noticeTitle': 'কথা বলে লেখা',
+  'dictation.noticeBody':
+    'আপনার কথা লেখায় রূপান্তর করে আপনার browser (যেমন Chrome বা Edge); সাধারণত audio browser কোম্পানির speech service-এ যায়। RAR-AI কোনো audio রাখে না বা পাঠায় না, আর এতে AI-এর quota খরচ হয় না। লেখাটি বার্তার ঘরে আসবে; দেখে ঠিক করে নিয়ে আপনি নিজে পাঠাবেন।',
+  'dictation.noticeAccept': 'বুঝেছি, শুরু করুন',
+  'dictation.error.denied':
+    'Microphone-এর অনুমতি নেই। Browser-এর site settings থেকে microphone চালু করে আবার চেষ্টা করুন।',
+  'dictation.error.noSpeech': 'কোনো কথা শোনা যায়নি। আবার চেষ্টা করুন।',
+  'dictation.error.network': 'Speech service-এ পৌঁছানো যায়নি। Internet সংযোগ দেখে আবার চেষ্টা করুন।',
+  'dictation.error.noMic': 'কোনো microphone পাওয়া যায়নি।',
+  'dictation.error.language': 'এই browser নির্বাচিত ভাষায় কথা চিনতে পারে না। Settings-এ ভাষা বদলে দেখুন।',
+  'dictation.error.failed': 'কথা বলে লেখা শুরু করা যায়নি। আবার চেষ্টা করুন।',
+
   'error.VALIDATION': 'কিছু তথ্য সঠিক নয়। দেখে আবার চেষ্টা করুন।',
   'error.AUTH_REQUIRED': 'আপনার session শেষ হয়েছে। চালিয়ে যেতে আবার sign in করুন।',
   'error.UPSTREAM_ACCOUNT_REQUIRED': 'AI provider account-এ operator-এর মনোযোগ দরকার।',
