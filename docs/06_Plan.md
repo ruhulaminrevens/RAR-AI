@@ -266,13 +266,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T76 — Verify revision5 gates: speech, extraction libraries, free image models, storage growth.
 
-- Phase / priority / status: 4b / P1 / TODO
+- Phase / priority / status: 4b / P1 / DONE (2026-10-31; speech device check moves to T79, staged image call to T81)
 - Dependencies: T21
 - PRD: R28,R29,R30,R31; specifications: 04_TRD.md ADR09.
 - Expected outcome: Dated gate rows in 04_TRD.md: speech recognition support and Bangla/English behaviour on the owner's Windows Chrome/Edge and Android Chrome; exact versions, licences, advisories, maintenance and lazy bundle size for the PDF, docx and xlsx extraction libraries (or a documented reason to drop a format); OpenRouter model data showing which zero-price models accept image input and one real staged image call within quota; whether openrouter/free accepts images; Workers AI document conversion applicability recorded as candidate only; D1 growth estimate for attachments and memory.
 - Verification: npm view/registry metadata and official docs with URLs and dates; one manually invoked staging image call; owner device checks
 - Definition of Done: Every gate VERIFIED, PARTIAL or BLOCKED with evidence; a failed gate disables its feature rather than being worked around; owner confirms the proposed defaults.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31. Gate register "Revision5 gate register (T76)" in 04_TRD.md with sources: `npm view` and `npm audit` in a scratch folder for pdfjs-dist 6.4.299, mammoth 1.13.0, read-excel-file (pin 9.3.12 by the two-week rule) and xlsx 0.18.5 (excluded: two unfixed high advisories); gzip sizes measured from the packages; MDN SpeechRecognition (server-based in Chrome, on-device option); Gemini 3.8 Flash image input free on the Free Tier; OpenRouter openrouter/free lists image input; Workers AI conversion recorded as candidate only; D1 growth estimated. Owner confirmed all four proposed defaults by phone on 2026-10-31. Documentation/verification only; no app code changed.
 
 ### T77 — Implement memory backend: migration, API, settings flag, context block, backup v2.
 
@@ -1187,3 +1187,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T95): Gemini free-tier adapter for Chat implemented and verified with mocks (unit 137, integration 235, e2e 107 passed). Daily caps are now per provider (OpenRouter ≤45, Gemini owner-set ≤250) with the 10/minute cap shared; this supersedes the T10 note that day attempts are summed across providers. Owner key and staging call pending. Next eligible: T96, T76, T83, T88.
 
 2026-10-31 (T96): Groq free-plan adapter for Chat implemented and verified with mocks (unit 142, integration 239, e2e 107 passed). Owner key and staging call pending. Next eligible: T76, T83 (T88 needs the owner's dashboards).
+
+2026-10-31 (T76): revision5 gates recorded (libraries pinned and audited, speech partial, Gemini free image input verified by contract, Workers AI candidate only, D1 estimate); owner confirmed the defaults. Next eligible: T77 (memory backend), T79 (voice), T80 (documents), T83.
