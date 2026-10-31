@@ -80,13 +80,28 @@ function isTimestamp(v: unknown, now: number): v is number {
 const SHA256_RE = /^[0-9a-f]{64}$/;
 
 /** Same rules as the Worker's turn attachment validation (name, type, size, hash, recomputed chars). */
+function validName(name: unknown): name is string {
+  if (typeof name !== 'string') return false;
+  const nameLen = codePoints(name);
+  if (nameLen < 1 || nameLen > LIMITS.attachmentNameMaxChars || name.trim() !== name) return false;
+  return isSingleLine(name) && !/[\\/]/.test(name);
+}
+
+function parseImageAttachment(a: Record<string, unknown>): BackupAttachment | null {
+  if (!onlyKeys(a, ['kind', 'name', 'mime', 'bytes', 'sha256'])) return null;
+  const { name, mime, bytes, sha256 } = a;
+  if (!validName(name) || mime !== 'image/jpeg') return null;
+  if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 1 || bytes > LIMITS.imageMaxBytes)
+    return null;
+  if (typeof sha256 !== 'string' || !SHA256_RE.test(sha256)) return null;
+  return { kind: 'image', name, mime: 'image/jpeg', bytes, sha256 };
+}
+
 function parseAttachment(a: unknown): BackupAttachment | null {
+  if (isObject(a) && a.kind === 'image') return parseImageAttachment(a);
   if (!isObject(a) || !onlyKeys(a, ['kind', 'name', 'mime', 'bytes', 'sha256', 'chars', 'text'])) return null;
   const { kind, name, mime, bytes, sha256, chars, text } = a;
-  if (kind !== 'text' || typeof name !== 'string' || typeof text !== 'string') return null;
-  const nameLen = codePoints(name);
-  if (nameLen < 1 || nameLen > LIMITS.attachmentNameMaxChars || name.trim() !== name) return null;
-  if (!isSingleLine(name) || /[\\/]/.test(name)) return null;
+  if (kind !== 'text' || !validName(name) || typeof text !== 'string') return null;
   if (typeof mime !== 'string' || !(ATTACHMENT_TEXT_MIMES as readonly string[]).includes(mime)) return null;
   if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 1) return null;
   if (bytes > LIMITS.attachmentFileMaxBytes) return null;
@@ -121,6 +136,7 @@ function parseTurn(t: unknown, now: number, version: number): ImportTurn | null 
       if (!parsed) return null;
       attachments.push(parsed);
     }
+    if (attachments.filter((a) => a.kind === 'image').length > LIMITS.imagesPerTurn) return null;
   }
   const { input_text, output_text, model_id, status, created_at } = t;
   const provider_id = t.provider_id ?? 'openrouter';
@@ -137,7 +153,8 @@ function parseTurn(t: unknown, now: number, version: number): ImportTurn | null 
   if (!isSingleLine(model_id) || codePoints(model_id) < 0) return null;
   if (typeof provider_id !== 'string' || !PROVIDERS.includes(provider_id)) return null;
   if (!isTimestamp(created_at, now)) return null;
-  if (attachments.reduce((n, a) => n + a.chars, inLen) > LIMITS.turnInputMaxChars) return null;
+  if (attachments.reduce((n, a) => n + (a.kind === 'text' ? a.chars : 0), inLen) > LIMITS.turnInputMaxChars)
+    return null;
   return {
     input_text,
     output_text,

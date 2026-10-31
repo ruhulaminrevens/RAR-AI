@@ -42,6 +42,13 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+/** True when the registry lists image input (R30); prices must still all be zero (isZeroPricing). */
+function acceptsImages(architecture: unknown): boolean {
+  return isObject(architecture) && Array.isArray(architecture.input_modalities)
+    ? architecture.input_modalities.includes('image')
+    : false;
+}
+
 function hasTextOnlyCapability(architecture: unknown): boolean {
   if (!isObject(architecture)) return false;
   const input = architecture.input_modalities;
@@ -106,7 +113,7 @@ export function buildRegistry(payload: unknown, allowlist: string[]): ModelEntry
       id,
       label: sanitizeLabel(model.name, id),
       provider_id: 'openrouter',
-      input_modalities: ['text'],
+      input_modalities: acceptsImages(model.architecture) ? ['text', 'image'] : ['text'],
       free: true,
     });
   }
@@ -123,4 +130,16 @@ export function isModelAllowed(snapshot: RegistrySnapshot | null, modelId: strin
   if (!snapshot || now - snapshot.fetchedAt > LIMITS.modelRegistryCacheMs || now < snapshot.fetchedAt)
     return false;
   return snapshot.models.some((m) => m.id === modelId);
+}
+
+/** As isModelAllowed, and the registry lists image input for the model at zero price. */
+export function isImageModelAllowed(
+  snapshot: RegistrySnapshot | null,
+  modelId: string,
+  now: number,
+): boolean {
+  return (
+    isModelAllowed(snapshot, modelId, now) &&
+    Boolean(snapshot?.models.some((m) => m.id === modelId && m.input_modalities.includes('image')))
+  );
 }

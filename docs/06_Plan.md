@@ -338,13 +338,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T83 — Verify paid-fallback gates: OpenRouter pricing, usage cost, key endpoint, crypto.
 
-- Phase / priority / status: 4c / P1-Paid / TODO
+- Phase / priority / status: 4c / P1-Paid / DONE
 - Dependencies: T21
 - PRD: R32,R03,N06; specifications: 04_TRD.md ADR10.
 - Expected outcome: Dated gate rows: /models price fields and units, usage-accounting cost field, GET /api/v1/key fields, single-model request semantics with no provider fallback, 402 key-limit behaviour, AES-GCM and HMAC in workerd.
 - Verification: Official docs with URLs and dates; mocked contract tests; no real paid call
 - Definition of Done: Every gate VERIFIED or BLOCKED; a failed gate keeps paid mode unavailable.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31 DONE (documentation gates plus a workerd test; no real paid call, no key used). All six gates VERIFIED; details, sources and consequences are in docs/04_TRD.md "Revision6 gate register (T83)": OpenRouter prices are USD-per-token strings (stored as micro-USD per million tokens; extra price kinds or overrides make a model unapprovable); usage.cost is always returned in the last stream chunk (the deprecated usage flag is not sent); GET /api/v1/key fields recorded; a single model is never switched without a models array, and paid requests will carry provider.max_price equal to the approval snapshot so no host can cost more; 402 limit_source values mapped; a negative account balance can also stop free requests (owner warning). New tests/integration/crypto-gate.test.ts (3 tests): AES-256-GCM with 96-bit IV and additional data, rejection of wrong owner data and tampering, HMAC-SHA-256 sign/verify and crypto.subtle.timingSafeEqual inside workerd. Command: `npx vitest run --config vitest.integration.config.ts tests/integration/crypto-gate.test.ts` 3 passed.
 
 ### T84 — Implement encrypted provider-key vault and admin key API.
 
@@ -396,7 +396,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Expected outcome: Owner creates the Google OAuth client and adds Google plus email code to the Access application with an email-list policy (guided steps, no credentials in git); dated gate rows for JWT email claim, seat counting, D1 table rebuild with deferred foreign keys on local and staging, and the provider free limit that bounds FREE_DAILY_POOL.
 - Verification: Owner sign-in with Google and with email code on Windows and Android; uninvited address stopped by Access; local D1 rebuild rehearsal
 - Definition of Done: Every gate VERIFIED or BLOCKED; no member data migration attempted before a verified backup.
-- Evidence / blockers: Not executed; needs the owner's Google and Cloudflare dashboards.
+- Evidence / blockers: 2026-10-31 partial (status stays TODO until the owner's dashboard and device checks). Gate register in docs/04_TRD.md "Revision7 gate register (T88)". VERIFIED from official docs: JWT email and sub claims (sub follows the email), seat counting and removal, OpenRouter free limit for the pool. BLOCKED: the ADR11 migration method — tests/integration/d1-rebuild-gate.test.ts (5 tests, scratch tables, local D1) shows a parent-only rebuild silently deletes all child rows even with deferred foreign keys, and that foreign_keys cannot be turned off and legacy_alter_table does not help; a full rebuild of owners plus all six dependent tables in one batch kept every row, ID, index and cascade. Proposed correction (needs owner approval before T89): T89 rebuilds owners, settings, conversations, turns, usage_buckets, memories and turn_attachments together after a verified Time Travel bookmark, rehearsed on local and staging D1 with before/after row counts. Owner steps still needed: (1) Google Cloud console: project, OAuth consent screen (External), OAuth client "Web application" with origin https://<team>.cloudflareaccess.com and redirect https://<team>.cloudflareaccess.com/cdn-cgi/access/callback; (2) Zero Trust → Integrations → Identity providers: add Google (paste client ID and secret there only) and One-time PIN, press Test; (3) Access application policy: Include → Emails → the owner's address plus invited members; (4) sign in with Google and with a code on Windows and Android, and confirm an uninvited address gets no code. Command: `npx vitest run --config vitest.integration.config.ts tests/integration/d1-rebuild-gate.test.ts` 5 passed.
 
 ### T89 — Implement users table rebuild, identity resolution, roles and member admin API.
 

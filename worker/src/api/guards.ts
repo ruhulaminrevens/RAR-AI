@@ -37,6 +37,14 @@ function normalizedOrigin(configured: string): string | null {
  * and well-formed JSON (400). The parsed value still needs schema validation.
  */
 export async function readJsonBody(request: Request, maxBytes = SMALL_JSON_MAX_BYTES): Promise<unknown> {
+  return (await readJsonBodySized(request, maxBytes)).value;
+}
+
+/** As readJsonBody, also returning the body size so a route can apply a tighter cap after parsing. */
+export async function readJsonBodySized(
+  request: Request,
+  maxBytes = SMALL_JSON_MAX_BYTES,
+): Promise<{ value: unknown; byteLength: number }> {
   const contentType = request.headers.get('content-type') ?? '';
   const mediaType = contentType.split(';')[0]?.trim().toLowerCase();
   if (mediaType !== 'application/json') throw new ApiError('UNSUPPORTED_MEDIA_TYPE');
@@ -65,7 +73,10 @@ export async function readJsonBody(request: Request, maxBytes = SMALL_JSON_MAX_B
     offset += chunk.byteLength;
   }
   try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes)) as unknown;
+    return {
+      value: JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes)) as unknown,
+      byteLength: total,
+    };
   } catch {
     throw new ApiError('VALIDATION');
   }

@@ -446,7 +446,7 @@ describe('generation finalization, status and cancel (T12)', () => {
         })
       ).status,
     ).toBe(403);
-    const huge = JSON.stringify(turnBody({ text: 'x', pad: 'y'.repeat(270_000) }));
+    const huge = JSON.stringify(turnBody({ text: 'x', pad: 'y'.repeat(2_700_000) }));
     expect((await call('POST', `/api/v1/conversations/${CONV}/turns`, huge)).status).toBe(413);
     expect(completionCalls).toHaveLength(0);
   });

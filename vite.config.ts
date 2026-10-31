@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { CONTENT_SECURITY_POLICY } from './worker/src/http';
 
 /**
  * Emits dist/client/sw.js from web/sw-template.js with the exact list of public
@@ -54,5 +55,9 @@ export default defineConfig({
     outDir: '../dist/client',
     emptyOutDir: true,
     sourcemap: false,
+  },
+  // e2e runs against `vite preview`: serve the Worker's exact CSP so tests catch anything production would block.
+  preview: {
+    headers: { 'content-security-policy': CONTENT_SECURITY_POLICY },
   },
 });

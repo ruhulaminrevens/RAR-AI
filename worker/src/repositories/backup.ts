@@ -99,9 +99,9 @@ export async function exportSnapshot(db: D1Database, ownerId: string, now: numbe
         .bind(ownerId),
       db
         .prepare(
-          `SELECT a.turn_id, a.name, a.mime, a.bytes, a.sha256, a.chars, a.text
+          `SELECT a.turn_id, a.kind, a.name, a.mime, a.bytes, a.sha256, a.chars, a.text
              FROM turn_attachments a JOIN turns t ON t.id = a.turn_id AND t.owner_id = a.owner_id
-            WHERE a.owner_id = ?1 AND a.kind = 'text' AND t.status IN ('completed', 'failed', 'interrupted')
+            WHERE a.owner_id = ?1 AND t.status IN ('completed', 'failed', 'interrupted')
             ORDER BY a.turn_id, a.ordinal`,
         )
         .bind(ownerId),
@@ -112,17 +112,30 @@ export async function exportSnapshot(db: D1Database, ownerId: string, now: numbe
   }
   const [settingsRes, convRes, turnRes, activeRes, memoryRes, attachmentRes] = results;
   const attachmentsByTurn = new Map<string, BackupAttachment[]>();
-  for (const a of (attachmentRes?.results ?? []) as (BackupAttachment & { turn_id: string })[]) {
+  for (const a of (attachmentRes?.results ?? []) as {
+    turn_id: string;
+    kind: 'text' | 'image';
+    name: string;
+    mime: string;
+    bytes: number;
+    sha256: string;
+    chars: number;
+    text: string | null;
+  }[]) {
     const list = attachmentsByTurn.get(a.turn_id) ?? [];
-    list.push({
-      kind: 'text',
-      name: a.name,
-      mime: a.mime,
-      bytes: a.bytes,
-      sha256: a.sha256,
-      chars: a.chars,
-      text: a.text,
-    });
+    list.push(
+      a.kind === 'image'
+        ? { kind: 'image', name: a.name, mime: 'image/jpeg', bytes: a.bytes, sha256: a.sha256 }
+        : {
+            kind: 'text',
+            name: a.name,
+            mime: a.mime,
+            bytes: a.bytes,
+            sha256: a.sha256,
+            chars: a.chars,
+            text: a.text ?? '',
+          },
+    );
     attachmentsByTurn.set(a.turn_id, list);
   }
   const settings = settingsRes?.results[0] as { theme: Theme; locale: Locale } | undefined;
@@ -256,12 +269,17 @@ export async function importBackup(
           ),
       );
       t.attachments.forEach((a, ordinal) => {
-        newBytes += utf8Bytes(a.text) + utf8Bytes(a.name) + utf8Bytes(a.mime) + ATTACHMENT_OVERHEAD_BYTES;
+        const isText = a.kind === 'text';
+        newBytes +=
+          (isText ? utf8Bytes(a.text) : 0) +
+          utf8Bytes(a.name) +
+          utf8Bytes(a.mime) +
+          ATTACHMENT_OVERHEAD_BYTES;
         inserts.push(
           db
             .prepare(
               `INSERT INTO turn_attachments (id, turn_id, owner_id, ordinal, kind, name, mime, bytes, sha256, chars, text, stored)
-               SELECT ?3, ?4, ?1, ?5, 'text', ?6, ?7, ?8, ?9, ?10, ?11, 1 WHERE ${held}`,
+               SELECT ?3, ?4, ?1, ?5, ?12, ?6, ?7, ?8, ?9, ?10, ?11, ?13 WHERE ${held}`,
             )
             .bind(
               ownerId,
@@ -273,8 +291,10 @@ export async function importBackup(
               a.mime,
               a.bytes,
               a.sha256,
-              a.chars,
-              a.text,
+              isText ? a.chars : 0,
+              isText ? a.text : null,
+              a.kind,
+              isText ? 1 : 0,
             ),
         );
       });

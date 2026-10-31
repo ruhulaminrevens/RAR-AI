@@ -15,6 +15,8 @@ export interface Env {
   GEMINI_API_KEY?: string;
   /** Comma-separated Gemini model codes verified free on the official pricing page; empty disables Gemini. */
   GEMINI_FREE_MODELS?: string;
+  /** Subset of GEMINI_FREE_MODELS verified to accept image input (R30, T81). */
+  GEMINI_IMAGE_MODELS?: string;
   /** App-local Gemini attempts per UTC day (default 20, never above LIMITS.geminiDailyAttemptMax). */
   GEMINI_DAILY_LIMIT?: string;
   /** Optional Groq free-plan adapter (T96): Worker secret, never exposed to the browser. */

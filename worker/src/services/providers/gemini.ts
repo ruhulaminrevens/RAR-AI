@@ -12,7 +12,7 @@
  */
 import type { ModelEntry } from '../../../../shared/contracts/models';
 import { LIMITS } from '../../../../shared/limits';
-import type { ChatMessage } from './openrouter';
+import type { ChatMessage, ImagePart } from './openrouter';
 
 export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -45,16 +45,25 @@ export function geminiLabel(id: string): string {
 export interface GeminiEnv {
   GEMINI_API_KEY?: string;
   GEMINI_FREE_MODELS?: string;
+  /** Comma-separated subset of GEMINI_FREE_MODELS verified to accept image input (R30). */
+  GEMINI_IMAGE_MODELS?: string;
 }
 
 /** Registry entries for Gemini: empty unless both the secret and the allowlist are set. */
+/** Free models the operator verified as image-capable (official model page), within GEMINI_FREE_MODELS. */
+export function isGeminiImageModel(env: GeminiEnv, modelId: string): boolean {
+  return (
+    isGeminiModelAllowed(env, modelId) && parseGeminiAllowlist(env.GEMINI_IMAGE_MODELS).includes(modelId)
+  );
+}
+
 export function geminiModels(env: GeminiEnv): ModelEntry[] {
   if (!env.GEMINI_API_KEY) return [];
   return parseGeminiAllowlist(env.GEMINI_FREE_MODELS).map((id) => ({
     id,
     label: geminiLabel(id),
     provider_id: 'gemini',
-    input_modalities: ['text'],
+    input_modalities: isGeminiImageModel(env, id) ? ['text', 'image'] : ['text'],
     free: true,
   }));
 }
@@ -63,9 +72,11 @@ export function isGeminiModelAllowed(env: GeminiEnv, modelId: string): boolean {
   return Boolean(env.GEMINI_API_KEY) && parseGeminiAllowlist(env.GEMINI_FREE_MODELS).includes(modelId);
 }
 
+type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
+
 export interface GeminiBody {
   systemInstruction?: { parts: { text: string }[] };
-  contents: { role: 'user' | 'model'; parts: { text: string }[] }[];
+  contents: { role: 'user' | 'model'; parts: GeminiPart[] }[];
   generationConfig: { maxOutputTokens: number };
 }
 
@@ -74,17 +85,30 @@ export interface GeminiBody {
  * values, so no caller object can add tools, safety overrides, cached content
  * or grounding.
  */
-export function buildGeminiBody(input: { messages: ChatMessage[]; maxTokens: number }): GeminiBody {
+export function buildGeminiBody(input: {
+  messages: ChatMessage[];
+  maxTokens: number;
+  image?: ImagePart | null;
+}): GeminiBody {
   const system = input.messages
     .filter((m) => m.role === 'system')
     .map((m) => m.content)
     .join('\n\n');
-  const contents = input.messages
-    .filter((m) => m.role !== 'system')
-    .map((m) => ({
-      role: m.role === 'assistant' ? ('model' as const) : ('user' as const),
-      parts: [{ text: m.content }],
-    }));
+  const turns = input.messages.filter((m) => m.role !== 'system');
+  const last = turns.length - 1;
+  const contents = turns.map((m, i) => {
+    const parts: GeminiPart[] = [{ text: m.content }];
+    // The image travels inline with the final user message only (base64 without the data URL prefix).
+    if (input.image && i === last && m.role === 'user') {
+      parts.push({
+        inlineData: {
+          mimeType: input.image.mime,
+          data: input.image.dataUrl.slice(input.image.dataUrl.indexOf(',') + 1),
+        },
+      });
+    }
+    return { role: m.role === 'assistant' ? ('model' as const) : ('user' as const), parts };
+  });
   return {
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     contents,

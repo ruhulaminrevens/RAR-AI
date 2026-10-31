@@ -2,9 +2,10 @@
  * Turn attachments (docs/05_Schema.md turn_attachments, R29). Rows are written
  * only inside the turn acceptance batch (see repositories/turns.ts); this module
  * holds the statements and the read helpers. Every query carries the owner
- * predicate. Raw file bytes are never stored, only extracted text.
+ * predicate. Raw file bytes are never stored, only extracted text; an image
+ * (R30) is recorded as metadata only (kind image, text NULL, stored 0).
  */
-import type { AttachmentMeta, TextAttachmentInput, Turn } from '../../../shared/contracts/conversations';
+import type { AttachmentInput, AttachmentMeta, Turn } from '../../../shared/contracts/conversations';
 import { ATTACHMENT_OVERHEAD_BYTES } from '../services/admission';
 
 export const ATTACHMENT_META_COLUMNS = 'turn_id, id, kind, name, mime, bytes, chars';
@@ -17,9 +18,10 @@ const encoder = new TextEncoder();
 const utf8 = (s: string) => encoder.encode(s).byteLength;
 
 /** Export bytes the attachments of one new turn add (same formula as the SQL estimate). */
-export function attachmentExportBytes(attachments: readonly TextAttachmentInput[]): number {
+export function attachmentExportBytes(attachments: readonly AttachmentInput[]): number {
   return attachments.reduce(
-    (n, a) => n + utf8(a.text) + utf8(a.name) + utf8(a.mime) + ATTACHMENT_OVERHEAD_BYTES,
+    (n, a) =>
+      n + (a.kind === 'text' ? utf8(a.text) : 0) + utf8(a.name) + utf8(a.mime) + ATTACHMENT_OVERHEAD_BYTES,
     0,
   );
 }
@@ -36,14 +38,15 @@ export function insertAttachmentStatement(
     requestId: string;
     turnId: string;
     ordinal: number;
-    attachment: TextAttachmentInput;
+    attachment: AttachmentInput;
   },
 ): D1PreparedStatement {
   const a = args.attachment;
+  const isText = a.kind === 'text';
   return db
     .prepare(
       `INSERT INTO turn_attachments (id, turn_id, owner_id, ordinal, kind, name, mime, bytes, sha256, chars, text, stored)
-       SELECT ?3, ?4, ?1, ?5, 'text', ?6, ?7, ?8, ?9, ?10, ?11, 1
+       SELECT ?3, ?4, ?1, ?5, ?12, ?6, ?7, ?8, ?9, ?10, ?11, ?13
         WHERE EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2)
           AND EXISTS (SELECT 1 FROM turns WHERE id = ?4 AND request_id = ?2 AND owner_id = ?1)`,
     )
@@ -57,8 +60,10 @@ export function insertAttachmentStatement(
       a.mime,
       a.bytes,
       a.sha256,
-      a.chars,
-      a.text,
+      isText ? a.chars : 0,
+      isText ? a.text : null,
+      a.kind,
+      isText ? 1 : 0,
     );
 }
 
@@ -99,15 +104,17 @@ export async function readAttachmentMeta(
 export interface StoredAttachment {
   turn_id: string;
   ordinal: number;
+  kind: 'text' | 'image';
   name: string;
   mime: string;
   bytes: number;
   sha256: string;
   chars: number;
-  text: string;
+  /** null for images (never stored). */
+  text: string | null;
 }
 
-/** Full text attachments for context assembly and replay comparison. */
+/** All attachments (text with content, images as metadata) for context assembly and replay comparison. */
 export async function readAttachmentText(
   db: D1Database,
   ownerId: string,
@@ -117,8 +124,8 @@ export async function readAttachmentText(
   if (turnIds.length === 0) return byTurn;
   const { results } = await db
     .prepare(
-      `SELECT turn_id, ordinal, name, mime, bytes, sha256, chars, text FROM turn_attachments
-        WHERE owner_id = ?1 AND kind = 'text' AND turn_id IN (SELECT value FROM json_each(?2))
+      `SELECT turn_id, ordinal, kind, name, mime, bytes, sha256, chars, text FROM turn_attachments
+        WHERE owner_id = ?1 AND turn_id IN (SELECT value FROM json_each(?2))
         ORDER BY turn_id, ordinal`,
     )
     .bind(ownerId, JSON.stringify(turnIds))
@@ -132,22 +139,13 @@ export async function readAttachmentText(
 }
 
 /** Identical-body check for request_id replay: same attachments in the same order. */
-export function sameAttachments(
-  stored: StoredAttachment[],
-  requested: readonly TextAttachmentInput[],
-): boolean {
+export function sameAttachments(stored: StoredAttachment[], requested: readonly AttachmentInput[]): boolean {
   if (stored.length !== requested.length) return false;
   return requested.every((a, i) => {
     const s = stored[i];
-    return (
-      s !== undefined &&
-      s.ordinal === i &&
-      s.name === a.name &&
-      s.mime === a.mime &&
-      s.bytes === a.bytes &&
-      s.sha256 === a.sha256 &&
-      s.chars === a.chars &&
-      s.text === a.text
-    );
+    if (s === undefined || s.ordinal !== i || s.kind !== a.kind) return false;
+    const same = s.name === a.name && s.mime === a.mime && s.bytes === a.bytes && s.sha256 === a.sha256;
+    // Image bytes are not stored: the hash of the JPEG identifies it.
+    return a.kind === 'image' ? same && s.text === null : same && s.chars === a.chars && s.text === a.text;
   });
 }

@@ -114,15 +114,39 @@ export interface ChatMessage {
  * values field by field, so caller objects cannot smuggle `models` (fallback
  * arrays), `plugins`, `tools`, `provider`, `transforms` or endpoint URLs.
  */
-export function buildCompletionBody(input: { model: string; messages: ChatMessage[]; maxTokens: number }): {
+/** One image for the final user message (R30): a validated JPEG data URL. */
+export interface ImagePart {
+  mime: 'image/jpeg';
+  dataUrl: string;
+}
+
+type OpenAiContent =
+  string | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[];
+
+export function buildCompletionBody(input: {
   model: string;
   messages: ChatMessage[];
+  maxTokens: number;
+  image?: ImagePart | null;
+}): {
+  model: string;
+  messages: { role: ChatMessage['role']; content: OpenAiContent }[];
   stream: true;
   max_tokens: number;
 } {
+  const last = input.messages.length - 1;
   return {
     model: input.model,
-    messages: input.messages.map((m) => ({ role: m.role, content: m.content })),
+    messages: input.messages.map((m, i) => ({
+      role: m.role,
+      content:
+        input.image && i === last && m.role === 'user'
+          ? [
+              { type: 'text' as const, text: m.content },
+              { type: 'image_url' as const, image_url: { url: input.image.dataUrl } },
+            ]
+          : m.content,
+    })),
     stream: true,
     max_tokens: Math.min(Math.max(1, Math.floor(input.maxTokens)), LIMITS.maxOutputTokens),
   };

@@ -65,7 +65,8 @@ describe('GET /api/v1/models (T09)', () => {
         id: 'openrouter/free',
         label: 'Free Models Router',
         provider_id: 'openrouter',
-        input_modalities: ['text'],
+        // The registry lists image input at zero price, so the router is image-capable (T81).
+        input_modalities: ['text', 'image'],
         free: true,
       },
     ]);

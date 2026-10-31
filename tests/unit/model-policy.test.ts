@@ -107,7 +107,8 @@ describe('model policy (T09)', () => {
         id: 'openrouter/free',
         label: 'Free Models Router',
         provider_id: 'openrouter',
-        input_modalities: ['text'],
+        // Listed with image input at zero price (T81).
+        input_modalities: ['text', 'image'],
         free: true,
       },
       {

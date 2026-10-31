@@ -19,6 +19,7 @@ import {
 } from '../repositories/turns';
 import type { TurnRequest } from '../validation/turns';
 import { memoryForContext } from '../repositories/memories';
+import { imageAttachment, textAttachments } from '../validation/attachments';
 import { assembleContext } from './context';
 import { buildGeminiBody } from './providers/gemini';
 import { buildGroqBody } from './providers/groq';
@@ -110,13 +111,16 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         request.text,
         new Date(input.now()),
         memory,
-        request.attachments,
+        textAttachments(request.attachments),
       );
       const provider = request.providerId;
+      const image = imageAttachment(request.attachments);
       const message = {
         model: request.modelId,
         messages: context.messages,
         maxTokens: LIMITS.maxOutputTokens,
+        // Validated JPEG; the acceptance path already proved this model is free and image-capable.
+        image: image ? { mime: image.mime, dataUrl: image.data_url } : null,
       };
       outcome = await streamCompletion({
         fetcher: input.upstream,
@@ -127,7 +131,11 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
           provider === 'gemini'
             ? buildGeminiBody(message)
             : provider === 'groq'
-              ? buildGroqBody(message)
+              ? buildGroqBody({
+                  messages: message.messages,
+                  model: message.model,
+                  maxTokens: message.maxTokens,
+                })
               : buildCompletionBody(message),
         signal: sink.gone,
         onDelta: (text) => {

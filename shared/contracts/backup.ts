@@ -18,7 +18,7 @@ export interface BackupMemories {
 export type BackupTurnStatus = 'completed' | 'failed' | 'interrupted';
 
 /** Extracted document text kept with a turn (no raw file bytes ever). */
-export interface BackupAttachment {
+export interface BackupTextAttachment {
   kind: 'text';
   name: string;
   mime: string;
@@ -27,6 +27,17 @@ export interface BackupAttachment {
   chars: number;
   text: string;
 }
+
+/** An image is never stored, so a backup carries only its metadata (R30). */
+export interface BackupImageAttachment {
+  kind: 'image';
+  name: string;
+  mime: 'image/jpeg';
+  bytes: number;
+  sha256: string;
+}
+
+export type BackupAttachment = BackupTextAttachment | BackupImageAttachment;
 
 export interface BackupTurn {
   input_text: string;

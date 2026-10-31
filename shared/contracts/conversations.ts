@@ -32,6 +32,23 @@ export interface TextAttachmentInput {
   text: string;
 }
 
+/**
+ * One re-encoded JPEG per turn (R30), sent only to a verified free image-capable
+ * model. sha256 is of the JPEG bytes in data_url. Not stored by default.
+ */
+export interface ImageAttachmentInput {
+  id: string;
+  kind: 'image';
+  name: string;
+  mime: 'image/jpeg';
+  bytes: number;
+  sha256: string;
+  /** data:image/jpeg;base64,... */
+  data_url: string;
+}
+
+export type AttachmentInput = TextAttachmentInput | ImageAttachmentInput;
+
 export interface Turn {
   id: string;
   conversation_id: string;

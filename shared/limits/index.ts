@@ -43,6 +43,11 @@ export const LIMITS = {
   attachmentZipMaxEntries: 2_000,
   attachmentZipMaxUncompressedBytes: 64 * 1024 * 1024,
   turnBodyMaxBytes: 256 * 1024,
+  /** R30: one re-encoded JPEG per turn, longest side and bytes capped on the device. */
+  imagesPerTurn: 1,
+  imageMaxBytes: 1_572_864,
+  imageMaxSidePx: 1_600,
+  turnImageBodyMaxBytes: 2_621_440,
 } as const;
 
 export const ATTACHMENT_TEXT_MIMES = [

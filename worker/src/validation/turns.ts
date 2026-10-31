@@ -1,4 +1,4 @@
-import type { TextAttachmentInput } from '../../../shared/contracts/conversations';
+import type { AttachmentInput } from '../../../shared/contracts/conversations';
 import { LIMITS } from '../../../shared/limits';
 import { parseAttachments } from './attachments';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision, type Parsed } from './common';
@@ -13,7 +13,7 @@ export interface TurnRequest {
   providerId: (typeof PROVIDER_IDS)[number];
   expectedRevision: number;
   retryOf: string | null;
-  attachments: TextAttachmentInput[];
+  attachments: AttachmentInput[];
 }
 
 const KEYS = [
