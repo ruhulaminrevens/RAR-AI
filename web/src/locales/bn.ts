@@ -230,7 +230,10 @@ export const bn: Record<MessageKey, string> = {
   'error.MEMORY_LIMIT': 'স্মৃতি পূর্ণ (১০০টি নোট বা ৮,০০০ অক্ষর)। আগে কোনো নোট মুছুন বা ছোট করুন।',
   'error.STORAGE_LIMIT': 'Storage-এর সীমা পূর্ণ। ইতিহাস export-যোগ্য রাখতে কিছু কথোপকথন মুছুন।',
   'error.PROVIDER_TIMEOUT': 'AI provider সময়মতো সাড়া দেয়নি। আবার চেষ্টা করতে পারেন।',
-  'error.CONTEXT_LIMIT': 'এই model-এর জন্য কথোপকথনটি অনেক দীর্ঘ। নতুন চ্যাট শুরু করুন বা বার্তা ছোট করুন।',
+  'error.ATTACHMENT_TOO_LARGE': 'File অনেক বড়, অথবা একবারে ৩টির বেশি file।',
+  'error.ATTACHMENT_UNSUPPORTED': 'এই ধরনের file সমর্থিত নয়।',
+  'error.CONTEXT_LIMIT':
+    'এই model-এর জন্য কথোপকথনটি অনেক দীর্ঘ। নতুন চ্যাট শুরু করুন, বার্তা ছোট করুন বা একটি file সরিয়ে দিন।',
   'error.OUTPUT_LIMIT': 'উত্তর সর্বোচ্চ দৈর্ঘ্যে পৌঁছে থেমে গেছে।',
   'error.LEASE_EXPIRED': 'উত্তর শেষ হওয়ার আগেই থেমে গেছে। আবার চেষ্টা করতে পারেন।',
   'error.CANCELLED': 'উত্তর থামানো হয়েছে।',

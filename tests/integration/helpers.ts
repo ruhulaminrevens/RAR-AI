@@ -10,8 +10,8 @@ export function uuid(): string {
 /** Clears all rows (children first) so each test starts from the migrated empty schema. */
 export async function resetDb(db: D1Database): Promise<void> {
   await db.batch(
-    ['memories', 'turns', 'conversations', 'usage_buckets', 'settings', 'owners'].map((t) =>
-      db.prepare(`DELETE FROM ${t}`),
+    ['turn_attachments', 'memories', 'turns', 'conversations', 'usage_buckets', 'settings', 'owners'].map(
+      (t) => db.prepare(`DELETE FROM ${t}`),
     ),
   );
 }

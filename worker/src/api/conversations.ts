@@ -59,20 +59,24 @@ export const getConversation: RouteHandler = async ({ request, env, ownerId, par
   if (!result) throw new ApiError('NOT_FOUND');
   const pageDesc = result.turnsDesc.slice(0, parsed.value.limit);
   const oldest = pageDesc[pageDesc.length - 1];
-  const turns: Turn[] = pageDesc.reverse().map((t) => ({
-    id: t.id,
-    conversation_id: t.conversation_id,
-    input_text: t.input_text,
-    output_text: t.output_text,
-    requested_model: t.requested_model,
-    provider_id: t.provider_id,
-    actual_model: t.actual_model,
-    status: t.status,
-    error_code: t.error_code,
-    created_at: t.created_at,
-    finished_at: t.finished_at,
-    retry_of: t.retry_of,
-  }));
+  const turns: Turn[] = pageDesc.reverse().map((t) => {
+    const attachments = result.attachments.get(t.id);
+    return {
+      id: t.id,
+      conversation_id: t.conversation_id,
+      input_text: t.input_text,
+      output_text: t.output_text,
+      requested_model: t.requested_model,
+      provider_id: t.provider_id,
+      actual_model: t.actual_model,
+      status: t.status,
+      error_code: t.error_code,
+      created_at: t.created_at,
+      finished_at: t.finished_at,
+      retry_of: t.retry_of,
+      ...(attachments ? { attachments } : {}),
+    };
+  });
   const detail: ConversationDetail = {
     conversation: result.conversation,
     turns,

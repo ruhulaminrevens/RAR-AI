@@ -12,6 +12,9 @@ import { LIMITS } from '../../../shared/limits';
 
 export const TURN_OVERHEAD_BYTES = 200;
 export const CONVERSATION_OVERHEAD_BYTES = 100;
+/** Matches repositories/attachments.ts ATTACHMENT_OVERHEAD_BYTES (kept here to avoid an import cycle). */
+export const ATTACHMENT_OVERHEAD_BYTES = 200;
+export const MEMORY_OVERHEAD_BYTES = 20;
 export const ADMISSION_BYTE_BUDGET = Math.floor(LIMITS.importMaxBytes * 0.9);
 /** Space reserved for a new turn's answer: 32,000 code points x 4 bytes. */
 export const OUTPUT_RESERVE_BYTES = LIMITS.outputMaxChars * 4;
@@ -22,7 +25,12 @@ export const OWNED_EXPORT_BYTES_SQL = `(
                        + length(CAST(requested_model AS BLOB)) + ${TURN_OVERHEAD_BYTES}), 0)
      FROM turns WHERE owner_id = ?1)
   + (SELECT COALESCE(SUM(length(CAST(title AS BLOB)) + ${CONVERSATION_OVERHEAD_BYTES}), 0)
-       FROM conversations WHERE owner_id = ?1))`;
+       FROM conversations WHERE owner_id = ?1)
+  + (SELECT COALESCE(SUM(length(CAST(COALESCE(text, '') AS BLOB)) + length(CAST(name AS BLOB))
+                         + length(CAST(mime AS BLOB)) + ${ATTACHMENT_OVERHEAD_BYTES}), 0)
+       FROM turn_attachments WHERE owner_id = ?1)
+  + (SELECT COALESCE(SUM(length(CAST(text AS BLOB)) + ${MEMORY_OVERHEAD_BYTES}), 0)
+       FROM memories WHERE owner_id = ?1))`;
 
 const encoder = new TextEncoder();
 export function utf8Bytes(s: string): number {

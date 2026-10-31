@@ -17,6 +17,15 @@ import {
 } from '../services/admission';
 import { MINUTE_LIMIT, utcDayStart, utcMinuteStart } from '../services/quota';
 import type { TurnRequest } from '../validation/turns';
+import {
+  attachmentExportBytes,
+  insertAttachmentStatement,
+  readAttachmentMeta,
+  readAttachmentText,
+  sameAttachments,
+  withAttachments,
+  type StoredAttachment,
+} from './attachments';
 import { atomicBatch, isConstraintError } from './db';
 
 const TURN_COLUMNS =
@@ -24,7 +33,13 @@ const TURN_COLUMNS =
 
 /** Estimated export bytes a new turn may add, reserving room for a maximum-length answer. */
 function newTurnBytes(req: TurnRequest): number {
-  return utf8Bytes(req.text) + utf8Bytes(req.modelId) + TURN_OVERHEAD_BYTES + OUTPUT_RESERVE_BYTES;
+  return (
+    utf8Bytes(req.text) +
+    utf8Bytes(req.modelId) +
+    TURN_OVERHEAD_BYTES +
+    OUTPUT_RESERVE_BYTES +
+    attachmentExportBytes(req.attachments)
+  );
 }
 
 /** Error code stored on turns interrupted by stale-lease recovery. */
@@ -123,6 +138,10 @@ function stripOwner(t: StoredTurn): Turn {
   };
 }
 
+async function withMeta(db: D1Database, ownerId: string, turn: Turn): Promise<Turn> {
+  return withAttachments(turn, await readAttachmentMeta(db, ownerId, [turn.id]));
+}
+
 /** Duplicate request_id: identical body replays the stored turn; anything else is a conflict. */
 async function replayOrConflict(
   db: D1Database,
@@ -139,8 +158,14 @@ async function replayOrConflict(
     existing.provider_id === req.providerId &&
     existing.retry_of === req.retryOf;
   if (!same) throw new ApiError('IDEMPOTENCY_CONFLICT');
+  const stored = (await readAttachmentText(db, ownerId, [existing.id])).get(existing.id) ?? [];
+  if (!sameAttachments(stored, req.attachments)) throw new ApiError('IDEMPOTENCY_CONFLICT');
   const revision = await conversationRevision(db, ownerId, conversationId);
-  return { turn: stripOwner(existing), conversationRevision: revision ?? 0, replay: true };
+  return {
+    turn: await withMeta(db, ownerId, stripOwner(existing)),
+    conversationRevision: revision ?? 0,
+    replay: true,
+  };
 }
 
 /**
@@ -229,6 +254,9 @@ export function reserveTurn(
             req.retryOf,
             now,
           ),
+        ...req.attachments.map((attachment, ordinal) =>
+          insertAttachmentStatement(db, { ownerId, requestId: req.requestId, turnId, ordinal, attachment }),
+        ),
         db
           .prepare(
             `UPDATE conversations SET revision = revision + 1, updated_at = max(updated_at, ?4)
@@ -265,7 +293,11 @@ export function reserveTurn(
     const inserted = results[results.length - 2]?.results[0] as StoredTurn | undefined;
     const revisionRow = results[results.length - 1]?.results[0] as { revision: number } | undefined;
     if (inserted && revisionRow) {
-      return { turn: stripOwner(inserted), conversationRevision: revisionRow.revision, replay: false };
+      return {
+        turn: await withMeta(db, ownerId, stripOwner(inserted)),
+        conversationRevision: revisionRow.revision,
+        replay: false,
+      };
     }
     return classifyRejection(db, ownerId, conversationId, req, now, opts.dailyLimit);
   });
@@ -431,7 +463,7 @@ export function readTurnState(db: D1Database, ownerId: string, turnId: string): 
     const row = turnRes?.results[0] as StoredTurn | undefined;
     const rev = revRes?.results[0] as { revision: number } | undefined;
     if (!row || !rev) return null;
-    return { turn: stripOwner(row), conversationRevision: rev.revision };
+    return { turn: await withMeta(db, ownerId, stripOwner(row)), conversationRevision: rev.revision };
   });
 }
 
@@ -514,12 +546,18 @@ export function lookupReplay(
 }
 
 /** Newest completed turns for context (excluding a retried turn), at most contextMaxTurns + 1. */
+export interface HistoryRow {
+  input_text: string;
+  output_text: string;
+  attachments: StoredAttachment[];
+}
+
 export function recentCompletedTurns(
   db: D1Database,
   ownerId: string,
   conversationId: string,
   exclude: string[],
-): Promise<{ input_text: string; output_text: string }[]> {
+): Promise<HistoryRow[]> {
   return guarded(async () => {
     const { results } = await db
       .prepare(
@@ -529,9 +567,16 @@ export function recentCompletedTurns(
       )
       .bind(ownerId, conversationId, LIMITS.contextMaxTurns + 1 + exclude.length)
       .all<{ id: string; input_text: string; output_text: string }>();
-    return results
-      .filter((r) => !exclude.includes(r.id))
-      .slice(0, LIMITS.contextMaxTurns + 1)
-      .map((r) => ({ input_text: r.input_text, output_text: r.output_text }));
+    const rows = results.filter((r) => !exclude.includes(r.id)).slice(0, LIMITS.contextMaxTurns + 1);
+    const text = await readAttachmentText(
+      db,
+      ownerId,
+      rows.map((r) => r.id),
+    );
+    return rows.map((r) => ({
+      input_text: r.input_text,
+      output_text: r.output_text,
+      attachments: text.get(r.id) ?? [],
+    }));
   });
 }

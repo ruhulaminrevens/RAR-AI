@@ -11,7 +11,7 @@ export const LIMITS = {
   conversationPageSize: 30,
   turnPageMax: 100,
   contextMaxTurns: 12,
-  contextMaxChars: 24_000,
+  contextMaxChars: 48_000,
   maxOutputTokens: 2_048,
   dailyAttemptLimit: 45,
   geminiDailyAttemptDefault: 20,
@@ -31,7 +31,29 @@ export const LIMITS = {
   memoryNoteMaxChars: 500,
   memoryProfileMaxChars: 1_500,
   memoryTotalMaxChars: 8_000,
+  /** Revision 5 (R29): prompt plus attachment text per turn, in code points. */
+  turnInputMaxChars: 32_000,
+  attachmentsPerTurn: 3,
+  attachmentNameMaxChars: 120,
+  attachmentFileMaxBytes: 10 * 1024 * 1024,
+  attachmentPdfMaxPages: 200,
+  attachmentSheetsMax: 20,
+  attachmentRowsPerSheetMax: 5_000,
+  /** Zip containers (docx/xlsx) are refused before parsing above these. */
+  attachmentZipMaxEntries: 2_000,
+  attachmentZipMaxUncompressedBytes: 64 * 1024 * 1024,
+  turnBodyMaxBytes: 256 * 1024,
 } as const;
+
+export const ATTACHMENT_TEXT_MIMES = [
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+] as const;
+export type AttachmentTextMime = (typeof ATTACHMENT_TEXT_MIMES)[number];
 
 /**
  * Verified Cloudflare D1 Free-plan limits recorded at T00 (2026-10-30,

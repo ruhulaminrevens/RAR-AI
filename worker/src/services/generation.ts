@@ -105,7 +105,13 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         request.retryOf ? [request.retryOf] : [],
       );
       const memory = await memoryForContext(db, ownerId);
-      const context = assembleContext(history, request.text, new Date(input.now()), memory);
+      const context = assembleContext(
+        history,
+        request.text,
+        new Date(input.now()),
+        memory,
+        request.attachments,
+      );
       const provider = request.providerId;
       const message = {
         model: request.modelId,

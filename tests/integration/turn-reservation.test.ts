@@ -30,6 +30,7 @@ function req(over: Partial<TurnRequest> = {}): TurnRequest {
     providerId: 'openrouter',
     expectedRevision: 0,
     retryOf: null,
+    attachments: [],
     ...over,
   };
 }

@@ -13,6 +13,10 @@ const MESSAGES: Record<ErrorCode, string> = {
   IDEMPOTENCY_CONFLICT: 'This request ID was already used with different content.',
   MEMORY_LIMIT: 'Memory is full. Delete or shorten a note first.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
+  CONTEXT_LIMIT:
+    'The conversation is too long for this model. Start a new chat, shorten the message or remove an attachment.',
+  ATTACHMENT_TOO_LARGE: 'An attachment is too large or there are too many attachments.',
+  ATTACHMENT_UNSUPPORTED: 'This attachment type is not supported.',
   EXPORT_TOO_LARGE:
     'Your history is larger than one backup file allows. Delete some conversations and try again.',
   UNSUPPORTED_MEDIA_TYPE: 'Unsupported content type.',
@@ -54,7 +58,6 @@ export function errorResponse(code: ErrorCode, requestId: string): Response {
 }
 
 const TURN_ONLY_MESSAGES: Record<Exclude<TurnErrorCode, ErrorCode>, string> = {
-  CONTEXT_LIMIT: 'The conversation is too long for this model. Start a new chat or shorten the message.',
   OUTPUT_LIMIT: 'The answer reached the maximum length and was stopped.',
   LEASE_EXPIRED: 'The answer was interrupted before it finished.',
   CANCELLED: 'The answer was stopped.',

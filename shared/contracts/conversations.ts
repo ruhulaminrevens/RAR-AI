@@ -10,6 +10,28 @@ export interface ConversationSummary {
   updated_at: number;
 }
 
+/** Attachment metadata shown with a turn (R29/R30). Text is never sent back in reads. */
+export interface AttachmentMeta {
+  id: string;
+  kind: 'text' | 'image';
+  name: string;
+  mime: string;
+  bytes: number;
+  chars: number;
+}
+
+/** Text attachment as sent with POST /conversations/:id/turns (extracted on the owner's device). */
+export interface TextAttachmentInput {
+  id: string;
+  kind: 'text';
+  name: string;
+  mime: string;
+  bytes: number;
+  sha256: string;
+  chars: number;
+  text: string;
+}
+
 export interface Turn {
   id: string;
   conversation_id: string;
@@ -23,6 +45,8 @@ export interface Turn {
   created_at: number;
   finished_at: number | null;
   retry_of: string | null;
+  /** Present only when the turn has attachments, in send order. */
+  attachments?: AttachmentMeta[];
 }
 
 export interface ConversationPage {

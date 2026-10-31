@@ -281,6 +281,7 @@ describe('validated atomic import and storage admission (T14)', () => {
         providerId: 'openrouter',
         expectedRevision: 0,
         retryOf: null,
+        attachments: [],
       },
       { now: Date.now(), dailyLimit: 45 },
     );

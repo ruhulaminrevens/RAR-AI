@@ -3,10 +3,15 @@
  * (always re-enforced server-side). Pure functions, no I/O. Unknown fields are
  * rejected at every level; nothing is silently dropped or coerced.
  */
-import { BACKUP_SCHEMA_VERSIONS, type BackupMemories, type BackupTurnStatus } from '../contracts/backup';
+import {
+  BACKUP_SCHEMA_VERSIONS,
+  type BackupAttachment,
+  type BackupMemories,
+  type BackupTurnStatus,
+} from '../contracts/backup';
 import type { ProviderId } from '../contracts/conversations';
 import type { Locale, Theme } from '../contracts/settings';
-import { LIMITS } from '../limits';
+import { ATTACHMENT_TEXT_MIMES, LIMITS } from '../limits';
 
 export interface ImportTurn {
   input_text: string;
@@ -15,6 +20,7 @@ export interface ImportTurn {
   provider_id: ProviderId;
   status: BackupTurnStatus;
   created_at: number;
+  attachments: BackupAttachment[];
 }
 
 export interface ImportConversation {
@@ -71,12 +77,50 @@ function isTimestamp(v: unknown, now: number): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= now + MAX_FUTURE_SKEW_MS;
 }
 
-function parseTurn(t: unknown, now: number): ImportTurn | null {
+const SHA256_RE = /^[0-9a-f]{64}$/;
+
+/** Same rules as the Worker's turn attachment validation (name, type, size, hash, recomputed chars). */
+function parseAttachment(a: unknown): BackupAttachment | null {
+  if (!isObject(a) || !onlyKeys(a, ['kind', 'name', 'mime', 'bytes', 'sha256', 'chars', 'text'])) return null;
+  const { kind, name, mime, bytes, sha256, chars, text } = a;
+  if (kind !== 'text' || typeof name !== 'string' || typeof text !== 'string') return null;
+  const nameLen = codePoints(name);
+  if (nameLen < 1 || nameLen > LIMITS.attachmentNameMaxChars || name.trim() !== name) return null;
+  if (!isSingleLine(name) || /[\\/]/.test(name)) return null;
+  if (typeof mime !== 'string' || !(ATTACHMENT_TEXT_MIMES as readonly string[]).includes(mime)) return null;
+  if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 1) return null;
+  if (bytes > LIMITS.attachmentFileMaxBytes) return null;
+  if (typeof sha256 !== 'string' || !SHA256_RE.test(sha256)) return null;
+  const textLen = codePoints(text);
+  if (text.trim() === '' || textLen < 1 || textLen > LIMITS.turnInputMaxChars || chars !== textLen)
+    return null;
+  return { kind, name, mime, bytes, sha256, chars: textLen, text };
+}
+
+function parseTurn(t: unknown, now: number, version: number): ImportTurn | null {
   if (
     !isObject(t) ||
-    !onlyKeys(t, ['input_text', 'output_text', 'model_id', 'provider_id', 'status', 'created_at'])
+    !onlyKeys(t, [
+      'input_text',
+      'output_text',
+      'model_id',
+      'provider_id',
+      'status',
+      'created_at',
+      'attachments',
+    ])
   ) {
     return null;
+  }
+  const attachments: BackupAttachment[] = [];
+  if (t.attachments !== undefined) {
+    if (version !== 2 || !Array.isArray(t.attachments) || t.attachments.length > LIMITS.attachmentsPerTurn)
+      return null;
+    for (const raw of t.attachments) {
+      const parsed = parseAttachment(raw);
+      if (!parsed) return null;
+      attachments.push(parsed);
+    }
   }
   const { input_text, output_text, model_id, status, created_at } = t;
   const provider_id = t.provider_id ?? 'openrouter';
@@ -93,6 +137,7 @@ function parseTurn(t: unknown, now: number): ImportTurn | null {
   if (!isSingleLine(model_id) || codePoints(model_id) < 0) return null;
   if (typeof provider_id !== 'string' || !PROVIDERS.includes(provider_id)) return null;
   if (!isTimestamp(created_at, now)) return null;
+  if (attachments.reduce((n, a) => n + a.chars, inLen) > LIMITS.turnInputMaxChars) return null;
   return {
     input_text,
     output_text,
@@ -100,6 +145,7 @@ function parseTurn(t: unknown, now: number): ImportTurn | null {
     provider_id: provider_id as ProviderId,
     status: status as BackupTurnStatus,
     created_at,
+    attachments,
   };
 }
 
@@ -214,7 +260,7 @@ export function parseBackup(doc: unknown, now: number): BackupParse {
     if (turnCount > LIMITS.importMaxTurns) return { ok: false, path: `${path}.turns` };
     const turns: ImportTurn[] = [];
     for (const [ti, t] of c.turns.entries()) {
-      const turn = parseTurn(t, now);
+      const turn = parseTurn(t, now, doc.schema_version as number);
       if (!turn) return { ok: false, path: `${path}.turns[${ti}]` };
       turns.push(turn);
     }

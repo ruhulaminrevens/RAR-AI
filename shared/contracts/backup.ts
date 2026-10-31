@@ -3,7 +3,8 @@ import type { ProviderId } from './conversations';
 
 /**
  * Versioned backup document (docs/04_TRD.md GET /export, POST /import).
- * Version 2 (T77) adds saved memory; version 1 files stay importable.
+ * Version 2 adds saved memory (T77) and text attachments on turns (T80);
+ * version 1 files stay importable.
  */
 export const BACKUP_SCHEMA_VERSION = 2;
 export const BACKUP_SCHEMA_VERSIONS = [1, 2] as const;
@@ -16,6 +17,17 @@ export interface BackupMemories {
 
 export type BackupTurnStatus = 'completed' | 'failed' | 'interrupted';
 
+/** Extracted document text kept with a turn (no raw file bytes ever). */
+export interface BackupAttachment {
+  kind: 'text';
+  name: string;
+  mime: string;
+  bytes: number;
+  sha256: string;
+  chars: number;
+  text: string;
+}
+
 export interface BackupTurn {
   input_text: string;
   output_text: string;
@@ -23,6 +35,8 @@ export interface BackupTurn {
   provider_id: ProviderId;
   status: BackupTurnStatus;
   created_at: number;
+  /** Version 2 only; omitted when the turn has none. */
+  attachments?: BackupAttachment[];
 }
 
 export interface BackupConversation {

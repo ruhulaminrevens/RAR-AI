@@ -1,6 +1,7 @@
-import type { ConversationSummary, Turn } from '../../../shared/contracts/conversations';
+import type { AttachmentMeta, ConversationSummary, Turn } from '../../../shared/contracts/conversations';
 import { LIMITS } from '../../../shared/limits';
 import { ApiError } from '../errors';
+import { ATTACHMENT_META_COLUMNS, groupMeta, type AttachmentMetaRow } from './attachments';
 import {
   ADMISSION_BYTE_BUDGET,
   CONVERSATION_OVERHEAD_BYTES,
@@ -117,10 +118,14 @@ export function readConversationPage(
   ownerId: string,
   conversationId: string,
   opts: { limit: number; beforeOrdinal: number | null },
-): Promise<{ conversation: ConversationSummary; turnsDesc: (Turn & { ordinal: number })[] } | null> {
+): Promise<{
+  conversation: ConversationSummary;
+  turnsDesc: (Turn & { ordinal: number })[];
+  attachments: Map<string, AttachmentMeta[]>;
+} | null> {
   return guarded(async () => {
     const before = opts.beforeOrdinal ?? Number.MAX_SAFE_INTEGER;
-    const [conv, turns] = await snapshotRead(db, [
+    const [conv, turns, attachments] = await snapshotRead(db, [
       db
         .prepare(`SELECT ${SUMMARY_COLUMNS} FROM conversations WHERE id = ?1 AND owner_id = ?2`)
         .bind(conversationId, ownerId),
@@ -132,10 +137,24 @@ export function readConversationPage(
             LIMIT ?4`,
         )
         .bind(conversationId, ownerId, before, opts.limit + 1),
+      // Attachment metadata for exactly the same page of turns, from the same snapshot.
+      db
+        .prepare(
+          `SELECT ${ATTACHMENT_META_COLUMNS} FROM turn_attachments
+            WHERE owner_id = ?2 AND turn_id IN (
+              SELECT id FROM turns WHERE conversation_id = ?1 AND owner_id = ?2 AND ordinal < ?3
+               ORDER BY ordinal DESC LIMIT ?4)
+            ORDER BY turn_id, ordinal`,
+        )
+        .bind(conversationId, ownerId, before, opts.limit + 1),
     ]);
     const conversation = conv?.results[0] as ConversationSummary | undefined;
     if (!conversation) return null;
-    return { conversation, turnsDesc: (turns?.results ?? []) as (Turn & { ordinal: number })[] };
+    return {
+      conversation,
+      turnsDesc: (turns?.results ?? []) as (Turn & { ordinal: number })[],
+      attachments: groupMeta((attachments?.results ?? []) as AttachmentMetaRow[]),
+    };
   });
 }
 

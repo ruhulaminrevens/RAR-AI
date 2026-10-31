@@ -233,8 +233,10 @@ export const en = {
   'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
   'error.STORAGE_LIMIT': 'Storage limit reached. Delete conversations to keep your history exportable.',
   'error.PROVIDER_TIMEOUT': 'The AI provider did not respond in time. You can retry.',
+  'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
+  'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':
-    'The conversation is too long for this model. Start a new chat or shorten the message.',
+    'The conversation is too long for this model. Start a new chat, shorten the message or remove a file.',
   'error.OUTPUT_LIMIT': 'The answer reached the maximum length and was stopped.',
   'error.LEASE_EXPIRED': 'The answer was interrupted before it finished. You can retry.',
   'error.CANCELLED': 'The answer was stopped.',

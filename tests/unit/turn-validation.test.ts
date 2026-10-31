@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dailyLimit, utcDayLabel, utcDayStart, utcMinuteStart } from '../../worker/src/services/quota';
+import { isAttachmentName, parseAttachments, turnInputChars } from '../../worker/src/validation/attachments';
 import { parseTurnRequest } from '../../worker/src/validation/turns';
 
 const BASE = {
@@ -20,6 +21,7 @@ describe('turn request validation (T10)', () => {
         providerId: 'openrouter',
         expectedRevision: 0,
         retryOf: null,
+        attachments: [],
       },
     });
   });
@@ -40,6 +42,53 @@ describe('turn request validation (T10)', () => {
 
   it('accepts exactly 12,000 code points', () => {
     expect(parseTurnRequest({ ...BASE, text: '🙂'.repeat(12_000) }).ok).toBe(true);
+  });
+});
+
+describe('attachment validation (T80)', () => {
+  const att = (over: Record<string, unknown> = {}) => ({
+    id: '00000000-0000-4000-8000-0000000000a1',
+    kind: 'text',
+    name: 'বিক্রি.csv',
+    mime: 'text/csv',
+    bytes: 10,
+    sha256: 'f'.repeat(64),
+    chars: 4,
+    text: 'ক,খ\n',
+    ...over,
+  });
+
+  it('accepts a valid list, recomputing chars by code points', () => {
+    const parsed = parseAttachments([att({ text: '🙂🙂', chars: 2 })]);
+    expect(parsed).toEqual({ ok: true, value: [att({ text: '🙂🙂', chars: 2 })] });
+    expect(parseAttachments(undefined)).toEqual({ ok: true, value: [] });
+    expect(parseTurnRequest({ ...BASE, attachments: [att()] }).ok).toBe(true);
+  });
+
+  it.each([
+    ['chars as UTF-16 length', att({ text: '🙂', chars: 2 })],
+    ['lone surrogate', att({ text: 'a\ud800', chars: 2 })],
+    ['zero bytes', att({ bytes: 0 })],
+    ['fractional bytes', att({ bytes: 1.5 })],
+    ['uppercase hash', att({ sha256: 'F'.repeat(64) })],
+    ['image mime', att({ mime: 'image/jpeg' })],
+    ['xls legacy mime', att({ mime: 'application/vnd.ms-excel' })],
+    ['non-UUID id', att({ id: 'file-1' })],
+  ])('rejects %s', (_n, a) => {
+    expect(parseAttachments([a])).toEqual({ ok: false });
+  });
+
+  it('checks names: one line, no path separators, trimmed, at most 120 code points', () => {
+    expect(isAttachmentName('রিপোর্ট ২০২৬.pdf')).toBe(true);
+    expect(isAttachmentName('অ'.repeat(120))).toBe(true);
+    for (const bad of ['', ' a.txt', 'a/b.txt', 'a\\b.txt', 'a\nb', 'অ'.repeat(121), 7]) {
+      expect(isAttachmentName(bad)).toBe(false);
+    }
+  });
+
+  it('sums the prompt and attachment text for the 32,000 budget', () => {
+    const list = parseAttachments([att({ text: 'ক'.repeat(10), chars: 10 })]);
+    expect(list.ok && turnInputChars('আমি', list.value)).toBe(13);
   });
 });
 

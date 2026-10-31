@@ -7,14 +7,35 @@ import { isGeminiModelAllowed } from '../services/providers/gemini';
 import { isGroqModelAllowed } from '../services/providers/groq';
 import { isModelAllowed } from '../services/providers/model-policy';
 import { providerDailyLimit } from '../services/quota';
-import { isPlainObject } from '../validation/common';
+import { ATTACHMENT_TEXT_MIMES, LIMITS } from '../../../shared/limits';
+import { turnInputChars } from '../validation/attachments';
+import { isOneOf, isPlainObject } from '../validation/common';
 import { isUuid } from '../validation/text';
 import { parseTurnRequest } from '../validation/turns';
 import { readJsonBody } from './guards';
 import type { RouteHandler } from './router';
 
-/** Turn bodies carry up to 12,000 code points (JSON escaping can multiply bytes). */
-const TURN_BODY_MAX_BYTES = 128 * 1024;
+/** Prompt plus extracted attachment text (32,000 code points; JSON escaping can multiply bytes). */
+const TURN_BODY_MAX_BYTES = LIMITS.turnBodyMaxBytes;
+
+/**
+ * Specific reasons before strict parsing: too many or too large attachments
+ * (413) and unsupported kinds or types (422). Anything else malformed is 400.
+ */
+function precheckAttachments(body: unknown): void {
+  if (!isPlainObject(body) || !Array.isArray(body.attachments)) return;
+  const list: unknown[] = body.attachments;
+  if (list.length > LIMITS.attachmentsPerTurn) throw new ApiError('ATTACHMENT_TOO_LARGE');
+  for (const item of list) {
+    if (!isPlainObject(item)) return;
+    if (item.kind !== 'text' || !isOneOf(item.mime, ATTACHMENT_TEXT_MIMES)) {
+      throw new ApiError('ATTACHMENT_UNSUPPORTED');
+    }
+    if (typeof item.bytes === 'number' && item.bytes > LIMITS.attachmentFileMaxBytes) {
+      throw new ApiError('ATTACHMENT_TOO_LARGE');
+    }
+  }
+}
 
 function statusDto(state: TurnState): TurnStatusDto {
   return { turn: state.turn, conversation_revision: state.conversationRevision };
@@ -29,9 +50,15 @@ export const postTurn: RouteHandler = async (ctx) => {
   const { request, env, ownerId, params, now } = ctx;
   const conversationId = params.id;
   if (!isUuid(conversationId)) throw new ApiError('NOT_FOUND');
-  const parsed = parseTurnRequest(await readJsonBody(request, TURN_BODY_MAX_BYTES));
+  const body = await readJsonBody(request, TURN_BODY_MAX_BYTES);
+  precheckAttachments(body);
+  const parsed = parseTurnRequest(body);
   if (!parsed.ok) throw new ApiError('VALIDATION');
   const turnReq = parsed.value;
+  // Revision5 per-turn budget: prompt plus attachment text, refused before any acceptance or quota.
+  if (turnInputChars(turnReq.text, turnReq.attachments) > LIMITS.turnInputMaxChars) {
+    throw new ApiError('CONTEXT_LIMIT');
+  }
 
   const replay = await lookupReplay(env.DB, ownerId, conversationId, turnReq);
   if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
