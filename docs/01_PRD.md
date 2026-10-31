@@ -186,7 +186,7 @@ Research release acceptance: one approved-source fixture task produces a report 
 
 On 2026-10-31 the owner reviewed the Chat redesign canvas, chose design direction 1 (হালখাতা, without the double margin rule) and explicitly approved adding voice dictation, text/document attachments (txt, md, csv, PDF, Word, Excel), image/camera input subject to verification, and an owner-controlled memory. These were previously listed as non-goals; this revision moves them into Milestone A scope. The owner also re-supplied Final_Complete_AI_Project_Report.html (the same research reference used in revision4). Its model and provider names, including vision models and Cloudflare Workers AI, remain candidate input only; nothing in it is adopted as a verified capability, free entitlement or price. The private attachment is not copied into this repository.
 
-All four features stay inside existing boundaries: Chat Send never executes actions; every AI call is still one owner-initiated turn under the same lease, 45/day and 10/min caps; free-only model policy is unchanged; no new paid service, plan or purchase. Content added through these features is sent to the selected free provider exactly like typed text and is disclosed as such.
+All four features stay inside existing boundaries: Chat Send never executes actions; every AI call is still one owner-initiated turn under the same lease, 45/day and 10/min caps; revision5 does not change the model policy (revision6 below adds the separate opt-in paid fallback); no new paid service, plan or purchase. Content added through these features is sent to the selected free provider exactly like typed text and is disclosed as such.
 
 | ID / priority | User story | Explicit acceptance criteria |
 |---|---|---|
