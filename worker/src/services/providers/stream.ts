@@ -120,6 +120,8 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
 
   const upstream = new AbortController();
   let timedOut = false;
+  /** Which limit fired, for logs only. */
+  let timeoutReason: 'DEADLINE' | 'IDLE_TIMEOUT' = 'DEADLINE';
   // Rejects when the overall deadline passes or the caller aborts, so a body
   // stream that ignores the abort signal still cannot hold the request open.
   let stop: (reason: Error) => void = () => undefined;
@@ -178,7 +180,7 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       ]);
     } catch {
       if (opts.signal?.aborted) return result('aborted');
-      return fail(timedOut ? 'PROVIDER_TIMEOUT' : 'PROVIDER_ERROR');
+      return timedOut ? fail('PROVIDER_TIMEOUT', { reason: 'HEADERS_TIMEOUT' }) : fail('PROVIDER_ERROR');
     }
     if (!res.ok) {
       const { message, reason } = await safeJson(res);
@@ -295,6 +297,7 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
           new Promise<never>((_, reject) => {
             idle = setTimeout(() => {
               timedOut = true;
+              timeoutReason = 'IDLE_TIMEOUT';
               reject(new Timeout());
             }, idleMs);
           }),
@@ -302,7 +305,7 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       } catch {
         reader.cancel().catch(() => undefined);
         if (opts.signal?.aborted) return result('aborted');
-        return fail(timedOut ? 'PROVIDER_TIMEOUT' : 'PROVIDER_ERROR');
+        return timedOut ? fail('PROVIDER_TIMEOUT', { reason: timeoutReason }) : fail('PROVIDER_ERROR');
       } finally {
         if (idle !== null) clearTimeout(idle);
       }

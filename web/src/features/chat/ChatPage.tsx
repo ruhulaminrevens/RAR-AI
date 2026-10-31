@@ -437,7 +437,10 @@ export function ChatPage() {
     setToast(t('chat.stopNotice'));
     if (!turnId) return;
     cancelTurn(turnId).then(
-      (state) =>
+      (state) => {
+        // Cancelling finalizes the turn and bumps the conversation revision; without this the next
+        // Send carried the old revision and was refused with REVISION_CONFLICT (staging log 2026-11-01).
+        setConversation((c) => (c ? { ...c, revision: state.conversation_revision } : c));
         setTurns((list) =>
           list.map((x) =>
             x.id === turnId
@@ -448,7 +451,8 @@ export function ChatPage() {
                 }
               : x,
           ),
-        ),
+        );
+      },
       (err: unknown) => reportFailure(err),
     );
   };

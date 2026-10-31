@@ -166,7 +166,12 @@ describe('provider stream adapter (T11)', () => {
 
   it('times out when the stream goes idle', async () => {
     const { outcome } = run(sse([delta('slow')], { hang: true }), { idleTimeoutMs: 30 });
-    expect(await outcome).toMatchObject({ kind: 'failed', code: 'PROVIDER_TIMEOUT', text: 'slow' });
+    expect(await outcome).toMatchObject({
+      kind: 'failed',
+      code: 'PROVIDER_TIMEOUT',
+      text: 'slow',
+      upstream: { reason: 'IDLE_TIMEOUT' },
+    });
   });
 
   it('enforces the overall deadline even while chunks keep arriving', async () => {
@@ -180,7 +185,11 @@ describe('provider stream adapter (T11)', () => {
       },
     });
     const { outcome } = run(new Response(stream), { deadlineMs: 60, idleTimeoutMs: 1_000 });
-    expect(await outcome).toMatchObject({ kind: 'failed', code: 'PROVIDER_TIMEOUT' });
+    expect(await outcome).toMatchObject({
+      kind: 'failed',
+      code: 'PROVIDER_TIMEOUT',
+      upstream: { reason: 'DEADLINE' },
+    });
     clearInterval(timer);
   });
 
