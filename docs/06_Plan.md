@@ -438,12 +438,36 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Definition of Done: Zero cross-person reads or writes; findings fixed or recorded for owner decision.
 - Evidence / blockers: Not executed.
 
+## Phase 4e — More free providers for Chat (R03 optional providers, scheduled 2026-10-31)
+
+R03 already allows explicitly verified optional Gemini and Groq free-tier configurations; on 2026-10-31 the owner asked for newer free models in Chat, so these adapters move ahead of Milestone B for Chat (Agent use stays in T32). xAI Grok has no free tier on its official model page (2026-10-31), so it can only arrive later as a paid provider under R32 with its own verified adapter task.
+
+### T95 — Add the Gemini Developer API free-tier adapter for Chat.
+
+- Phase / priority / status: 4e / P1 / TODO
+- Dependencies: T22
+- PRD: R03,R02,R08; specifications: 04_TRD.md optional providers table and fixed origins, ADR09/ADR10 boundaries.
+- Expected outcome: Owner creates a Gemini API key in a Google AI Studio project without billing (free tier) and stores it as Worker secret GEMINI_API_KEY; operator allowlist GEMINI_FREE_MODELS (initially gemini-3.8-flash) checked against the official pricing page; fixed origin https://generativelanguage.googleapis.com with the official streaming endpoint verified at implementation; provider_id gemini accepted only for allowlisted IDs; Gemini stream parser with the same completed/failed/aborted outcomes, 90s/30s timers and no hidden retry; provider-scoped usage bucket with an owner-set daily cap; ModelPicker shows provider; provider-data notice states that Google may use free-tier content to improve its products; no Search grounding (not offered on the free tier).
+- Verification: npm run test:unit (stream parser, errors, policy); npm run test:integration (mocked Gemini upstream: accept, stream, quota, unknown model rejected, missing secret fails closed); npm run test:e2e (picker and notice); one owner-attended staging call within the free quota
+- Definition of Done: No request leaves for an unlisted model or a billed project; CI uses mocks only.
+- Evidence / blockers: Not executed; needs the owner's free Gemini API key for the staging check only.
+
+### T96 — Add the Groq free-plan adapter for Chat.
+
+- Phase / priority / status: 4e / P2 / TODO
+- Dependencies: T95
+- PRD: R03,R02,R08; specifications: 04_TRD.md optional providers table and fixed origins.
+- Expected outcome: Worker secret GROQ_API_KEY, allowlist GROQ_FREE_MODELS from the official models and rate-limit pages (production models preferred, e.g. openai/gpt-oss-120b), fixed origin https://api.groq.com, adapter reusing the provider abstraction from T95, per-model daily cap below the published free limit.
+- Verification: npm run test:unit; npm run test:integration (mocked Groq upstream); owner-attended staging call
+- Definition of Done: Same fail-closed and no-paid guarantees as T95.
+- Evidence / blockers: Not executed.
+
 ## Phase 4 (continued) — Performance
 
 ### T23 — Verify performance and failure budgets.
 
 - Phase / priority / status: 4 / P0 / TODO
-- Dependencies: T22,T82,T87,T92
+- Dependencies: T22,T82,T87,T92,T96
 - PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
 - Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
 - Verification: npm run build; npm run test:e2e -- resilience
@@ -1156,3 +1180,6 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (revision7): After the impact was explained, the owner approved invited family members: Gmail sign-in through Access (Google main, email code alternative) limited to listed addresses, members Chat now and Agent on their own computers later (T94), owner-set daily share of the free pool, owner sees usage counts only and never members' content, no public signup. PRD R33–R34 and A1/R01 notes, AppFlow F24–F25, UI Spec Revision7, TRD ADR11, Schema revision7, CLAUDE.md rules 7/10/14 and tasks T88–T92, T94 added; T23 depends on T92. T93 is intentionally unused. Documentation change only. Next eligible: T22, T76, T83, T88.
 
 2026-10-31 (T22): approved হালখাতা redesign applied and accessibility/responsive checks automated (axe light/dark at 1440/360, 320px reflow, 200% zoom, keyboard menu). Owner staging review and manual screen-reader pass pending. Next eligible: T76, T83, T88 (gates), then T77–T81.
+
+
+2026-10-31 (owner feedback from Android screenshots): a model answered "knowledge cutoff September 2023" and another denied being RAR-AI. Fixed now: the Chat system instruction includes the current Asia/Dhaka date, forbids presenting the training cutoff as today and gives a consistent RAR-AI identity; the mobile composer no longer squeezes the Free badge or shows the busy text beside Stop. Checks: `npm run lint` pass, `npm run typecheck` pass, `npm run test:unit` 121 passed, `npm run test:integration` 228 passed, `npm run test:e2e` 105 passed, 3 project-skipped. The owner asked for Gemini, Grok and other newer free providers: T95 (Gemini free tier) and T96 (Groq) added before T23; Grok has no official free tier, so it stays a possible paid provider under R32. Next eligible: T95, T76, T83, T88.

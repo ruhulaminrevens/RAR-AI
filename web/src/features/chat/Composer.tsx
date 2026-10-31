@@ -55,7 +55,8 @@ export function Composer({
     length >= COUNTER_FROM
       ? t('chat.counter', { count: formatNumber(length), max: formatNumber(LIMITS.promptMaxChars) })
       : '';
-  const visibleReason = disabledReason && disabledReason !== blankReason ? disabledReason : '';
+  // While generating, the Stop button already says what is happening; the busy reason stays hidden.
+  const visibleReason = !generating && disabledReason && disabledReason !== blankReason ? disabledReason : '';
 
   return (
     <form
@@ -90,7 +91,7 @@ export function Composer({
             ) : null}
             {visibleReason ? <span>{visibleReason}</span> : null}
             {counter ? <span>{counter}</span> : null}
-            {!tooLong && !visibleReason && !counter ? (
+            {!generating && !tooLong && !visibleReason && !counter ? (
               <span className={styles.composerHint}>{t('chat.composerHint')}</span>
             ) : null}
             {disabledReason === blankReason ? <span className="visually-hidden">{blankReason}</span> : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assembleContext, CHAT_SYSTEM_INSTRUCTION } from '../../worker/src/services/context';
+import { assembleContext, chatSystemInstruction } from '../../worker/src/services/context';
 import { buildCompletionBody } from '../../worker/src/services/providers/openrouter';
 import { mapHttpStatus, streamCompletion } from '../../worker/src/services/providers/stream';
 
@@ -229,10 +229,19 @@ describe('context assembly (T11)', () => {
       'assistant',
       'user',
     ]);
-    expect(ctx.messages[0]?.content).toBe(CHAT_SYSTEM_INSTRUCTION);
+    expect(ctx.messages[0]?.content).toContain('RAR-AI');
     expect(ctx.messages[1]?.content.startsWith('q1')).toBe(true);
     expect(ctx.messages[5]?.content).toBe('নতুন প্রশ্ন');
     expect(ctx.olderHistoryOmitted).toBe(false);
+  });
+
+  it('states the current Asia/Dhaka date and the training-cutoff rule (no stale "today")', () => {
+    // 2026-10-30T20:30Z is already 31 October in Dhaka (UTC+6).
+    const text = chatSystemInstruction(new Date('2026-10-30T20:30:00Z'));
+    expect(text).toContain("Today's date is 2026-10-31 (Asia/Dhaka)");
+    expect(text).toContain('never present your training cutoff as the current date');
+    const ctx = assembleContext([], 'x', new Date('2026-10-30T20:30:00Z'));
+    expect(ctx.messages[0]?.content).toBe(text);
   });
 
   it('keeps at most 12 turns and flags omission', () => {

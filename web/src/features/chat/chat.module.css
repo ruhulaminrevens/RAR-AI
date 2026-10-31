@@ -232,6 +232,8 @@
 }
 
 .badge {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   padding: 0 var(--space-2);

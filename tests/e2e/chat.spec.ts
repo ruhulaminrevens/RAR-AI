@@ -254,6 +254,11 @@ test.describe('chat composer and streamed messages (T17)', () => {
     await acceptNotice(page);
     const stop = page.getByRole('button', { name: 'থামান', exact: true });
     await expect(stop).toBeVisible();
+    // The composer row stays one line while generating: the Free badge is not squeezed and
+    // the busy reason is not shown next to the Stop button (screenshot bug 2026-10-31).
+    await expect(page.getByText('চলমান উত্তর শেষ হওয়া পর্যন্ত অপেক্ষা করুন।')).toBeHidden();
+    const badge = await page.getByText('Free', { exact: true }).boundingBox();
+    expect(badge && badge.width > badge.height).toBe(true);
     await stop.click();
     // Intercepted requests settle only when the mock route finishes; real fetch aborts immediately.
     release();

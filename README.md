@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-24%20of%2094%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-24%20of%2096%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -108,6 +108,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | 4b | 🎤 কথা বলে লেখা · 📄 txt/csv/PDF/Word/Excel · 📷 ছবি/camera (যাচাইয়ের পরে) · 🧠 স্মৃতি | T76–T82 |
 | 4c | 💸 Opt-in paid fallback — আগে free, তারপর owner-এর দেওয়া key ও খরচ-সীমার মধ্যে (শুধু Chat) | T83–T87 |
 | 4d | 👨‍👩‍👧 পরিবারের সদস্য — Gmail login, প্রত্যেকের chat গোপন, দৈনিক সীমা | T88–T92 |
+| 4e | 🆕 আরও free model — Google Gemini (free tier) ও Groq; Grok-এর free tier নেই, তাই শুধু পরে paid হিসেবে | T95–T96 |
 | 4–5 | Performance, production config, backup restore, final acceptance, release (আলাদা অনুমতিতে) | T23–T27 |
 
 ---
@@ -160,7 +161,7 @@ RAR-AI/
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
-| 6 | [06_Plan.md](docs/06_Plan.md) | ৯৪টি task-এর roadmap ও progress tracker |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ৯৬টি task-এর roadmap ও progress tracker |
 
 Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.cursorrules)
 
