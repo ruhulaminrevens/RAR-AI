@@ -28,6 +28,10 @@ interface Props {
   blankReason: string;
   /** Model chip shown in the composer's bottom row. */
   modelSlot: ReactNode;
+  /** "+" attach button, first in the bottom row. */
+  attachSlot?: ReactNode;
+  /** Attachment chips, above the text area. */
+  topSlot?: ReactNode;
 }
 
 const COUNTER_FROM = Math.floor(LIMITS.promptMaxChars * 0.8);
@@ -46,6 +50,8 @@ export function Composer({
   disabledReason,
   blankReason,
   modelSlot,
+  attachSlot,
+  topSlot,
 }: Props) {
   const { t, formatNumber, locale } = useI18n();
   const inputId = useId();
@@ -155,6 +161,7 @@ export function Composer({
         }}
       >
         <div className={`${styles.composerCard} ${tooLong ? styles.composerInvalid : ''}`}>
+          {topSlot}
           <label htmlFor={inputId} className="visually-hidden">
             {t('chat.composerLabel')}
           </label>
@@ -172,7 +179,10 @@ export function Composer({
             onKeyDown={onKeyDown}
           />
           <div className={styles.composerBar}>
-            {modelSlot}
+            <div className={styles.composerLeft}>
+              {attachSlot}
+              {modelSlot}
+            </div>
             <span id={statusId} className={styles.composerStatus} aria-live="polite">
               {listening ? <span>{t('dictation.listening')}</span> : null}
               {tooLong ? (
@@ -190,41 +200,43 @@ export function Composer({
               ) : null}
               {listening ? <span className="visually-hidden">{t('dictation.sendBlocked')}</span> : null}
             </span>
-            {Recognition ? (
-              <Button
-                iconOnly
-                variant={listening ? 'primary' : 'secondary'}
-                className={styles.micButton}
-                aria-label={listening ? t('dictation.stop') : t('dictation.start')}
-                aria-pressed={listening}
-                onClick={onMic}
-              >
-                <Icon name={listening ? 'stop' : 'mic'} />
-              </Button>
-            ) : null}
-            {generating ? (
-              <Button
-                iconOnly
-                variant="danger"
-                className={styles.sendButton}
-                aria-label={t('action.stop')}
-                onClick={onStop}
-              >
-                <Icon name="stop" />
-              </Button>
-            ) : (
-              <Button
-                iconOnly
-                type="submit"
-                variant="primary"
-                className={styles.sendButton}
-                aria-label={t('action.send')}
-                aria-describedby={statusId}
-                disabled={blocked}
-              >
-                <Icon name="send" />
-              </Button>
-            )}
+            <div className={styles.composerRight}>
+              {Recognition ? (
+                <Button
+                  iconOnly
+                  variant={listening ? 'primary' : 'secondary'}
+                  className={styles.micButton}
+                  aria-label={listening ? t('dictation.stop') : t('dictation.start')}
+                  aria-pressed={listening}
+                  onClick={onMic}
+                >
+                  <Icon name={listening ? 'stop' : 'mic'} />
+                </Button>
+              ) : null}
+              {generating ? (
+                <Button
+                  iconOnly
+                  variant="danger"
+                  className={styles.sendButton}
+                  aria-label={t('action.stop')}
+                  onClick={onStop}
+                >
+                  <Icon name="stop" />
+                </Button>
+              ) : (
+                <Button
+                  iconOnly
+                  type="submit"
+                  variant="primary"
+                  className={styles.sendButton}
+                  aria-label={t('action.send')}
+                  aria-describedby={statusId}
+                  disabled={blocked}
+                >
+                  <Icon name="send" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
         {dictationError ? (

@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import type { ConversationSummary, Turn } from '../../../../shared/contracts/conversations';
+import type {
+  AttachmentMeta,
+  ConversationSummary,
+  TextAttachmentInput,
+  Turn,
+} from '../../../../shared/contracts/conversations';
+import { LIMITS } from '../../../../shared/limits';
+import { AttachButton, AttachmentList } from '../attachments/AttachControls';
+import { buildPayload, planAttachments, useAttachments } from '../attachments/useAttachments';
 import type { ModelEntry } from '../../../../shared/contracts/models';
 import { useSession } from '../../app/session';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -34,18 +42,24 @@ function fromTurn(t: Turn): DisplayTurn {
     errorCode: t.error_code,
     model: t.actual_model ?? t.requested_model,
     unsaved: false,
+    ...(t.attachments ? { attachments: t.attachments } : {}),
   };
 }
+
+const metaOf = (list: TextAttachmentInput[]): AttachmentMeta[] =>
+  list.map((a) => ({ id: a.id, kind: 'text', name: a.name, mime: a.mime, bytes: a.bytes, chars: a.chars }));
 
 interface Pending {
   requestId: string;
   text: string;
   retryOf: string | null;
+  /** Extracted text payload, fixed when Send was pressed (budget already applied). Chips stay until acceptance. */
+  attachments: TextAttachmentInput[];
 }
 
 /** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
 export function ChatPage() {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const { reportFailure } = useSession();
   const params = useParams();
   const navigate = useNavigate();
@@ -75,6 +89,9 @@ export function ChatPage() {
   const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [remembering, setRemembering] = useState<string | null>(null);
+  const attach = useAttachments();
+  /** Payloads sent from this tab, so Retry can resend the same files (never kept across reloads). */
+  const sentAttachments = useRef(new Map<string, TextAttachmentInput[]>());
   const menuRef = useRef<HTMLDivElement>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -203,6 +220,16 @@ export function ChatPage() {
     return () => document.removeEventListener('pointerdown', onPointer);
   }, [menuOpen]);
 
+  const promptChars = Array.from(draft).length;
+  const planned = planAttachments(promptChars, attach.drafts);
+  const attachmentReason = attach.drafts.some((d) => d.status === 'extracting')
+    ? t('attach.disabled.extracting')
+    : attach.drafts.some((d) => d.status === 'error')
+      ? t('attach.disabled.error')
+      : planned.some((p) => p.noRoom)
+        ? t('attach.disabled.noRoom', { max: formatNumber(LIMITS.turnInputMaxChars) })
+        : null;
+
   const disabledReason: string | null = remoteChanged
     ? t('chat.remoteChanged')
     : generating
@@ -213,7 +240,7 @@ export function ChatPage() {
           ? t('chat.disabled.noModel')
           : draft.trim() === ''
             ? t('chat.disabled.blank')
-            : null;
+            : attachmentReason;
 
   const upsertTurn = (id: string, patch: Partial<DisplayTurn>) =>
     setTurns((list) => list.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)));
@@ -240,6 +267,7 @@ export function ChatPage() {
         provider_id: models?.find((m) => m.id === modelId)?.provider_id ?? 'openrouter',
         expected_revision: conv.revision,
         ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
+        ...(pending.attachments.length > 0 ? { attachments: pending.attachments } : {}),
       };
       let terminal = false;
       let keepLocal = false;
@@ -253,6 +281,8 @@ export function ChatPage() {
           localId = ev.turnId;
           liveTurnId.current = ev.turnId;
           setDraft('');
+          if (pending.attachments.length > 0) sentAttachments.current.set(ev.turnId, pending.attachments);
+          if (!pending.retryOf) attach.clear();
           setConversation((c) => (c ? { ...c, revision: ev.revision } : c));
           setTurns((list) => [
             ...list,
@@ -264,6 +294,7 @@ export function ChatPage() {
               errorCode: null,
               model: modelId,
               unsaved: false,
+              ...(pending.attachments.length > 0 ? { attachments: metaOf(pending.attachments) } : {}),
             },
           ]);
           setAnnouncement(t('chat.responseStarted'));
@@ -367,7 +398,17 @@ export function ChatPage() {
     void run(pending);
   };
 
-  const onSend = () => startSend({ requestId: crypto.randomUUID(), text: draft, retryOf: null });
+  const onSend = () =>
+    startSend({
+      requestId: crypto.randomUUID(),
+      text: draft,
+      retryOf: null,
+      attachments: buildPayload(promptChars, attach.drafts),
+    });
+
+  // Retry resends the same extracted text only while this tab still has it.
+  const lastTurn = turns.at(-1);
+  const retryNeedsFiles = Boolean(lastTurn?.attachments?.length && !sentAttachments.current.has(lastTurn.id));
 
   const onStop = () => {
     const turnId = liveTurnId.current;
@@ -485,17 +526,24 @@ export function ChatPage() {
             ok ? setToast(t('action.copied')) : setAlert({ key: 'action.copyFailed', requestId: null })
           }
           onRetry={(turn) =>
-            startSend({ requestId: crypto.randomUUID(), text: turn.input, retryOf: turn.id })
+            startSend({
+              requestId: crypto.randomUUID(),
+              text: turn.input,
+              retryOf: turn.id,
+              attachments: sentAttachments.current.get(turn.id) ?? [],
+            })
           }
           onRemember={setRemembering}
           retryDisabledReason={
-            generating
-              ? t('chat.disabled.busy')
-              : !online
-                ? t('status.offline')
-                : !modelId
-                  ? t('chat.disabled.noModel')
-                  : null
+            retryNeedsFiles
+              ? t('attach.retryNeedsFiles')
+              : generating
+                ? t('chat.disabled.busy')
+                : !online
+                  ? t('status.offline')
+                  : !modelId
+                    ? t('chat.disabled.noModel')
+                    : null
           }
         />
       )}
@@ -510,6 +558,15 @@ export function ChatPage() {
         generating={generating}
         disabledReason={disabledReason}
         blankReason={t('chat.disabled.blank')}
+        attachSlot={<AttachButton onFiles={attach.add} />}
+        topSlot={
+          <>
+            {attach.limitHit ? (
+              <InlineAlert tone="warning" heading={t('attach.limitCount')} onDismiss={attach.dismissLimit} />
+            ) : null}
+            <AttachmentList planned={planned} onRemove={attach.remove} />
+          </>
+        }
         modelSlot={
           <>
             <ModelPicker

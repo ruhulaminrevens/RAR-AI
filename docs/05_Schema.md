@@ -483,7 +483,7 @@ migrations/0001_owners_settings.sql to 0005_provider_scope.sql implement the Cha
 
 ## Chat inputs and memory extension (revision5, R29–R31)
 
-T77 implemented migration C1 as migrations/0006_memories.sql (2026-10-31); C2 remains design until T80 and is expected to be 0007_turn_attachments.sql; the Agent/Team/Research migrations described above as 006–014 are logical order labels and take the next free numbers when implemented. Migrations add tables and a defaulted column only, so older Worker code keeps working against the new schema.
+T77 implemented migration C1 as migrations/0006_memories.sql (2026-10-31); T80 implemented C2 as migrations/0007_turn_attachments.sql (2026-10-31: row IDs are server-generated because a retry may resend the same client attachment IDs; text attachments store stored=1 with their extracted text; each text row is at most 32,000 code points; storage admission now also counts attachment and memory text); the Agent/Team/Research migrations described above as 006–014 are logical order labels and take the next free numbers when implemented. Migrations add tables and a defaulted column only, so older Worker code keeps working against the new schema.
 
 ### settings addition (migration C1)
 

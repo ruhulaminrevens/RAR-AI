@@ -4,6 +4,9 @@ import { Icon } from '../../components/Icon';
 import { Markdown } from '../../components/Markdown';
 import { useI18n } from '../../lib/i18n';
 import { errorKey } from '../../locales';
+import type { AttachmentMeta } from '../../../../shared/contracts/conversations';
+import { typeLabel, useFormatBytes } from '../attachments/AttachControls';
+import attachStyles from '../attachments/attachments.module.css';
 import styles from './chat.module.css';
 
 export interface DisplayTurn {
@@ -16,6 +19,26 @@ export interface DisplayTurn {
   model: string | null;
   /** Visible text exists only in this tab's memory (not persisted). */
   unsaved: boolean;
+  attachments?: AttachmentMeta[];
+}
+
+function SentAttachments({ list }: { list: AttachmentMeta[] }) {
+  const { t, formatNumber } = useI18n();
+  const formatBytes = useFormatBytes();
+  return (
+    <ul className={attachStyles.sentList} aria-label={t('attach.listLabel')}>
+      {list.map((a) => (
+        <li key={a.id} className={attachStyles.sentChip} title={a.name}>
+          <Icon name="file" size={14} />
+          <span>{a.name}</span>
+          <span>
+            {typeLabel(t, a.mime, a.name)} · {formatBytes(a.bytes)} ·{' '}
+            {t('attach.chars', { chars: formatNumber(a.chars) })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function CopyButton({ text, onResult }: { text: string; onResult: (ok: boolean) => void }) {
@@ -64,6 +87,9 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
             <article className={styles.user}>
               <h2 className="visually-hidden">{t('chat.you')}</h2>
               <p className={styles.userText}>{turn.input}</p>
+              {turn.attachments && turn.attachments.length > 0 ? (
+                <SentAttachments list={turn.attachments} />
+              ) : null}
             </article>
             <article className={styles.assistant} aria-busy={streaming || undefined}>
               <h2 className="visually-hidden">{t('chat.assistant')}</h2>

@@ -1,0 +1,162 @@
+/* AttachButton, AttachMenu and AttachmentChip (docs/03_UI_Spec.md Revision 5). Tokens only. */
+.attachWrap {
+  position: relative;
+  flex: none;
+}
+
+.attachButton {
+  border-radius: 50%;
+  border-color: transparent;
+}
+
+.menu {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 5;
+  min-width: 240px;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--color-surface-muted);
+}
+
+.menuItem:focus-visible {
+  outline: var(--focus-ring) solid var(--color-focus);
+  outline-offset: calc(var(--focus-ring) * -1);
+}
+
+.listWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.chip > svg {
+  flex: none;
+}
+
+.warning {
+  border-color: var(--color-warning);
+}
+
+.warning > svg {
+  color: var(--color-warning);
+}
+
+.error {
+  border-color: var(--color-danger);
+}
+
+.error > svg,
+.error .chipMeta {
+  color: var(--color-danger);
+}
+
+.chipText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chipName {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipMeta {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  overflow-wrap: anywhere;
+}
+
+.removeButton {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+}
+
+.notice {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+}
+
+/* Read-only chips shown under a sent message. */
+.sentList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sentChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+}
+
+.sentChip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

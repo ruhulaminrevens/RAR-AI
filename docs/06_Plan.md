@@ -306,13 +306,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T80 — Implement document attachments (txt, md, csv, PDF, docx, xlsx).
 
-- Phase / priority / status: 4b / P1 / TODO
+- Phase / priority / status: 4b / P1 / DONE
 - Dependencies: T76,T22
 - PRD: R29,R02,R06; specifications: 02_AppFlow.md F19, 03_UI_Spec.md Revision5, 04_TRD.md ADR09 Documents, 05_Schema.md revision5.
 - Expected outcome: + menu File item, lazy on-device extraction with caps, AttachmentChip states, turns contract attachments[] with server re-validation, 256 KiB turns body cap, revised context budget, turn_attachments in the acceptance batch, replay hash comparison, export/import v2.
 - Verification: unit tests per format with synthetic fixtures; npm run test:integration (validation, atomic acceptance, replay, budget, export/import); npm run test:e2e (attach, preview, reject reasons, retry keeps chips); bundle size check that parsers stay out of the initial bundle
 - Definition of Done: Raw files never uploaded; hostile fixtures bounded; Agent tool scope unaffected by document text.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31. Backend (commit 6687c28): migrations/0007_turn_attachments.sql; worker/src/validation/attachments.ts (strict keys, UUID, one-line name without path separators, MIME allowlist, 1 B–10 MiB, lowercase SHA-256, non-blank well-formed text, chars recomputed by code points, at most three, no duplicates); POST /turns body cap 256 KiB, 413 ATTACHMENT_TOO_LARGE, 422 ATTACHMENT_UNSUPPORTED, 413 CONTEXT_LIMIT for prompt plus attachments over 32,000 before acceptance or quota; attachments inserted in the acceptance batch under the lease guard with server row IDs; replay compares attachments (name, type, size, hash, text) and a mismatch is IDEMPOTENCY_CONFLICT; reads return metadata only (conversation page in the same snapshot, status, replay); history carries earlier turns' attachments as whole turns; context 48,000 code points with random-code delimited untrusted blocks; backup v2 exports/imports attachments (v1 cannot carry them); storage admission counts attachment and memory text. Browser: web/src/features/attachments/ (extract.ts with lazy pdfjs-dist 6.4.299 / mammoth 1.13.0 / read-excel-file 9.3.12, zipGuard.ts, budget.ts, useAttachments.ts, AttachControls.tsx); Composer gains the + menu, chips and grouped controls; ChatPage sends extracted text only, keeps chips until acceptance, Retry resends the same payload from this tab and explains re-attaching after a reload. Phone-width bug found and fixed: a visible composer reason was squeezed into a one-character vertical strip at 360px; the status now takes its own line on phones (regression check added). Bundle: initial index chunk 534 kB (514.6 kB before T80); parsers are separate lazy chunks (pdf 430 kB / gzip 129 kB plus pdf worker 1.26 MB, mammoth 308 kB / gzip 95 kB, read-excel-file 52 kB / gzip 16 kB) and are excluded from the service-worker precache; e2e asserts only the index script loads on /chat. `npm audit --omit=dev` 0 vulnerabilities. Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 177 passed (new tests/unit/ui/attachments.test.ts: type detection, names, text cleaning, SHA-256, zip guard, budget and payload, UTF-8/empty/oversize/200,000-character cap; attachment validation and 48,000 context tests); `npm run test:integration` 278 passed (new tests/integration/attachments.test.ts, 23 tests: atomic acceptance, delimited blocks, metadata-only reads, replay and conflict, retry with same client IDs, history, 13 reject cases with no turn/usage/provider call, budget, 256 KiB body, export/import v2 and v1 refusal, cascade delete, no names/text in logs); `npm run test:e2e` 177 passed, 3 project-skipped (new tests/e2e/attachments.spec.ts, 21 tests × 2 projects with synthetic txt/md/csv/PDF/docx/xlsx built in the test: lazy parsers, keyboard menu, extraction and payload shape, nine reject reasons blocking Send, three-file cap, budget cut marker, refused send keeps chips, Retry resends, reload explains re-attach, axe light/dark at 360px); `npm run secret-scan` clean. Not covered by automation: a real encrypted PDF (only the OLE/encrypted-ZIP paths are fixture-tested) and Bengali text inside real PDFs (fixture PDFs use a standard font); both go to the owner check in T82.
 
 ### T81 — Implement gated image/camera input.
 
@@ -332,7 +332,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Expected outcome: Prompt-injection documents and memory cannot change policy or enable tools; zip bomb, huge sheet, malformed/encrypted PDF and oversized images rejected or bounded; no attachment/memory/image content in logs or error bodies; notices shown before first send; axe and keyboard pass for all new controls.
 - Verification: npm run test:unit; npm run test:integration; npm run test:e2e; npm run lint; npm run typecheck
 - Definition of Done: All findings fixed or recorded for owner decision; revision5 acceptance criteria in 01_PRD.md met.
-- Evidence / blockers: Not executed. Carried in: owner device check of T79 dictation (Windows Chrome/Edge, Android Chrome, Bangla accuracy).
+- Evidence / blockers: Not executed. Carried in: owner device check of T79 dictation (Windows Chrome/Edge, Android Chrome, Bangla accuracy); owner check of T80 with a real password-protected PDF and a real Bengali PDF/Word/Excel file.
 
 ## Phase 4c — Opt-in paid fallback for Chat (revision6, R32)
 
@@ -1195,3 +1195,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T78): memory UI done (memory page, Save to memory dialog, indicator; e2e 121 passed). Next eligible: T79 (voice), T80 (documents), T83.
 
 2026-10-31 (T79): voice dictation done with mocked recognition (unit 153, e2e 139 passed); owner device check of Bangla accuracy is open. Next eligible: T80 (documents), T81 (image), T83.
+
+2026-10-31 (T80): document attachments done (unit 177, integration 278, e2e 177 passed); staging deploy will apply migration 0007. Next eligible: T81 (image input, Gemini first), then T82; T83 also eligible.

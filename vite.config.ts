@@ -13,8 +13,18 @@ function serviceWorker(): Plugin {
     name: 'rar-ai-service-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
+      // Document parsers (T80) load only when a file is attached: not precached, so installing the
+      // app does not download ~0.8 MB the owner may never use.
+      const lazyParser = (f: string) => {
+        const out = bundle[f];
+        return (
+          out?.type === 'chunk' &&
+          out.isDynamicEntry &&
+          out.moduleIds.some((id) => /node_modules\/(pdfjs-dist|mammoth|read-excel-file)\//.test(id))
+        );
+      };
       const files = Object.keys(bundle)
-        .filter((f) => /^assets\/.+\.(js|css)$/.test(f))
+        .filter((f) => /^assets\/.+\.(js|css)$/.test(f) && !lazyParser(f))
         .map((f) => `/${f}`)
         .sort();
       const precache = [

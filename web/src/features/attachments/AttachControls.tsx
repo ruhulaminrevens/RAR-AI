@@ -1,0 +1,182 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
+import { useI18n } from '../../lib/i18n';
+import type { MessageKey } from '../../locales';
+import { extensionOf, FILE_ACCEPT } from './extract';
+import type { PlannedAttachment } from './useAttachments';
+import styles from './attachments.module.css';
+
+const TYPE_KEY: Record<string, MessageKey> = {
+  'application/pdf': 'attach.type.pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'attach.type.docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'attach.type.xlsx',
+  'text/csv': 'attach.type.csv',
+  'text/markdown': 'attach.type.md',
+  'text/plain': 'attach.type.txt',
+};
+
+export function typeLabel(t: (k: MessageKey) => string, mime: string | undefined, name: string): string {
+  if (mime && TYPE_KEY[mime]) return t(TYPE_KEY[mime]);
+  return extensionOf(name).toUpperCase() || '—';
+}
+
+export function useFormatBytes() {
+  const { formatNumber } = useI18n();
+  return (bytes: number) =>
+    bytes < 1024
+      ? `${formatNumber(bytes)} B`
+      : bytes < 1024 * 1024
+        ? `${formatNumber(Math.round(bytes / 1024))} KB`
+        : `${formatNumber(Math.round((bytes / (1024 * 1024)) * 10) / 10)} MB`;
+}
+
+/**
+ * "+" button and its menu (docs/03_UI_Spec.md AttachButton/AttachMenu). Only
+ * available inputs are listed: File now; Camera and Gallery arrive with T81.
+ * The menu item opens a real file input. Escape or an outside tap closes the
+ * menu and returns focus to the button.
+ */
+export function AttachButton({
+  onFiles,
+  disabled,
+}: {
+  onFiles: (files: FileList) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const firstItemRef = useRef<HTMLButtonElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    firstItemRef.current?.focus();
+    const onPointer = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [open]);
+
+  const close = (focusButton: boolean) => {
+    setOpen(false);
+    if (focusButton) buttonRef.current?.focus();
+  };
+
+  return (
+    <div
+      className={styles.attachWrap}
+      ref={wrapRef}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation();
+          close(true);
+        }
+      }}
+    >
+      <Button
+        ref={buttonRef}
+        iconOnly
+        className={styles.attachButton}
+        aria-label={t('attach.button')}
+        aria-expanded={open}
+        aria-controls={menuId}
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Icon name="plus" />
+      </Button>
+      {open ? (
+        <div id={menuId} className={styles.menu} role="group" aria-label={t('attach.button')}>
+          <button
+            ref={firstItemRef}
+            type="button"
+            className={styles.menuItem}
+            onClick={() => {
+              close(false);
+              fileRef.current?.click();
+            }}
+          >
+            <Icon name="file" /> {t('attach.menuFile')}
+          </button>
+        </div>
+      ) : null}
+      <input
+        ref={fileRef}
+        type="file"
+        multiple
+        accept={FILE_ACCEPT}
+        className="visually-hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) onFiles(e.target.files);
+          e.target.value = '';
+          buttonRef.current?.focus();
+        }}
+      />
+    </div>
+  );
+}
+
+/** Labelled list of AttachmentChips with extracting / ready / warning / error states. */
+export function AttachmentList({
+  planned,
+  onRemove,
+  describedById,
+}: {
+  planned: PlannedAttachment[];
+  onRemove: (id: string) => void;
+  describedById?: string;
+}) {
+  const { t, formatNumber } = useI18n();
+  const formatBytes = useFormatBytes();
+  if (planned.length === 0) return null;
+  return (
+    <div className={styles.listWrap}>
+      <ul className={styles.list} aria-label={t('attach.listLabel')}>
+        {planned.map(({ draft, sendChars, cut, noRoom }) => {
+          const kind = typeLabel(t, draft.mime, draft.name);
+          const state =
+            draft.status === 'error' || noRoom
+              ? 'error'
+              : draft.status === 'ready' && cut
+                ? 'warning'
+                : draft.status;
+          let detail: string;
+          if (draft.status === 'extracting') detail = t('attach.extracting');
+          else if (draft.status === 'error') detail = t(`attach.error.${draft.error ?? 'corrupt'}`);
+          else if (noRoom) detail = t('attach.noRoom');
+          else if (cut) detail = t('attach.cut', { chars: formatNumber(sendChars) });
+          else detail = t('attach.chars', { chars: formatNumber(sendChars) });
+          return (
+            <li key={draft.id} className={`${styles.chip} ${styles[state] ?? ''}`} title={draft.name}>
+              <Icon name={state === 'error' || state === 'warning' ? 'warning' : 'file'} size={18} />
+              <span className={styles.chipText}>
+                <span className={styles.chipName}>{draft.name}</span>
+                <span className={styles.chipMeta}>
+                  {kind} · {formatBytes(draft.bytes)} · <span aria-live="polite">{detail}</span>
+                </span>
+              </span>
+              <Button
+                iconOnly
+                className={styles.removeButton}
+                aria-label={t('attach.remove', { name: draft.name })}
+                onClick={() => onRemove(draft.id)}
+              >
+                <Icon name="close" size={18} />
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={styles.notice} id={describedById}>
+        {t('attach.notice')}
+      </p>
+    </div>
+  );
+}
