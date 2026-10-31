@@ -40,6 +40,15 @@ describe('turn request validation (T10)', () => {
     expect(parseTurnRequest(body)).toEqual({ ok: false });
   });
 
+  it('accepts an optional paid confirmation token (T85) and rejects malformed ones', () => {
+    const parsed = parseTurnRequest({ ...BASE, paid_confirmation: 'v1.abc.def' });
+    expect(parsed.ok && parsed.value.paidConfirmation).toBe('v1.abc.def');
+    expect(parseTurnRequest({ ...BASE, paid_confirmation: null }).ok).toBe(true);
+    for (const bad of ['', 'x'.repeat(1_025), 42, {}]) {
+      expect(parseTurnRequest({ ...BASE, paid_confirmation: bad }).ok).toBe(false);
+    }
+  });
+
   it('accepts exactly 12,000 code points', () => {
     expect(parseTurnRequest({ ...BASE, text: '🙂'.repeat(12_000) }).ok).toBe(true);
   });

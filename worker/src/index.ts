@@ -65,7 +65,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
     } catch (err) {
       // Only catalogued codes leave the Worker; raw errors are never serialized or logged.
       code = err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE';
-      response = errorResponse(code, requestId);
+      response = errorResponse(code, requestId, err instanceof ApiError ? err.details : undefined);
     }
     logEvent({
       event: 'api',

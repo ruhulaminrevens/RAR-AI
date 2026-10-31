@@ -11,6 +11,9 @@ export function uuid(): string {
 export async function resetDb(db: D1Database): Promise<void> {
   await db.batch(
     [
+      'paid_confirmations',
+      'paid_usage_buckets',
+      'paid_policy',
       'provider_keys',
       'turn_attachments',
       'memories',

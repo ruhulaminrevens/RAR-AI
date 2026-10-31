@@ -20,6 +20,7 @@ import {
 } from '../validation/conversations';
 import { isUuid } from '../validation/text';
 import { readJsonBody } from './guards';
+import { billingOf } from '../repositories/turnBilling';
 import type { RouteHandler } from './router';
 
 /** POST /api/v1/conversations -> 201 new, 200 existing owned ID. */
@@ -75,6 +76,7 @@ export const getConversation: RouteHandler = async ({ request, env, ownerId, par
       finished_at: t.finished_at,
       retry_of: t.retry_of,
       ...(attachments ? { attachments } : {}),
+      ...billingOf(t),
     };
   });
   const detail: ConversationDetail = {

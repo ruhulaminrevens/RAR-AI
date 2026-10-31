@@ -3,7 +3,13 @@
  * write-only: responses carry the last four characters and provider limits,
  * never the key, ciphertext or IV. Bodies and keys are never logged.
  */
-import type { PaidProviderId, ProviderKeyList } from '../../../shared/contracts/admin';
+import type {
+  ApprovedPaidModelDto,
+  PaidBlocker,
+  PaidPolicyDto,
+  PaidProviderId,
+  ProviderKeyList,
+} from '../../../shared/contracts/admin';
 import { ApiError } from '../errors';
 import { json } from '../http';
 import {
@@ -14,7 +20,20 @@ import {
 } from '../repositories/providerKeys';
 import { additionalData, encryptSecret, importKek } from '../services/keyVault';
 import { checkOpenRouterKey, isOpenRouterKeyShape } from '../services/providers/openrouterKey';
-import { hasOnlyKeys, isPlainObject, isRevision } from '../validation/common';
+import {
+  hasProviderKey,
+  readPaidPolicy,
+  readPaidUsage,
+  writePaidPolicy,
+  type PaidPolicy,
+} from '../repositories/paidPolicy';
+import {
+  isPaidModelId,
+  MAX_APPROVED_MODELS,
+  MAX_DAILY_PAID_CALLS,
+  MAX_MONTHLY_BUDGET_MICRO_USD,
+} from '../services/paid/pricing';
+import { hasOnlyKeys, isOneOf, isPlainObject, isRevision } from '../validation/common';
 import { readJsonBody } from './guards';
 import type { RouteHandler } from './router';
 
@@ -100,4 +119,137 @@ export const removeProviderKey: RouteHandler = async ({ request, env, ownerId, p
   }
   await deleteProviderKey(env.DB, ownerId, provider, body.expected_revision);
   return json({ deleted: true });
+};
+
+const PAID_MODES = ['off', 'ask', 'auto'] as const;
+const POLICY_KEYS = [
+  'mode',
+  'monthly_budget_micro_usd',
+  'daily_paid_call_cap',
+  'approved_models',
+  'expected_revision',
+] as const;
+
+/** Everything that keeps paid answers from being sent, in a stable order for the panel. */
+export async function paidBlockers(
+  env: { DB: D1Database; KEY_ENCRYPTION_KEY?: string },
+  ownerId: string,
+  policy: PaidPolicy,
+): Promise<PaidBlocker[]> {
+  const blockers: PaidBlocker[] = [];
+  if (policy.mode === 'off') blockers.push('mode_off');
+  if (!(await hasProviderKey(env.DB, ownerId, 'openrouter'))) blockers.push('no_key');
+  if (!(await vaultReady(env.KEY_ENCRYPTION_KEY))) blockers.push('vault');
+  if (policy.approved.length === 0) blockers.push('no_model');
+  if (policy.monthlyBudget <= 0) blockers.push('no_budget');
+  if (policy.dailyCap <= 0) blockers.push('no_daily_cap');
+  return blockers;
+}
+
+async function policyDto(
+  env: { DB: D1Database; KEY_ENCRYPTION_KEY?: string },
+  ownerId: string,
+  policy: PaidPolicy,
+  now: number,
+): Promise<PaidPolicyDto> {
+  const blockers = await paidBlockers(env, ownerId, policy);
+  return {
+    mode: policy.mode,
+    monthly_budget_micro_usd: policy.monthlyBudget,
+    daily_paid_call_cap: policy.dailyCap,
+    approved_models: policy.approved,
+    usage: await readPaidUsage(env.DB, ownerId, now),
+    ready: blockers.length === 0,
+    blockers,
+    updated_at: policy.updatedAt,
+    revision: policy.revision,
+  };
+}
+
+/** GET /api/v1/admin/paid-policy -> PaidPolicyDto (defaults when never saved: mode off, revision 0). */
+export const getPaidPolicy: RouteHandler = async ({ env, ownerId, now }) => {
+  const t = now();
+  return json(await policyDto(env, ownerId, await readPaidPolicy(env.DB, ownerId), t));
+};
+
+/**
+ * PATCH /api/v1/admin/paid-policy. Strict fields; at least one change besides
+ * expected_revision. approved_models is the full ordered list of model IDs
+ * (owner preference order). An already-approved model keeps its approval price
+ * snapshot; a newly added one must be listed now as an approvable paid model
+ * (text in/out, only prompt and completion priced, no overrides) and its current
+ * prices become its snapshot. Unknown or unapprovable models: MODEL_UNAVAILABLE.
+ */
+export const patchPaidPolicy: RouteHandler = async ({ request, env, ownerId, registry, now }) => {
+  const body = await readJsonBody(request);
+  if (!isPlainObject(body) || !hasOnlyKeys(body, POLICY_KEYS) || !isRevision(body.expected_revision)) {
+    throw new ApiError('VALIDATION');
+  }
+  if (Object.keys(body).length < 2) throw new ApiError('VALIDATION');
+  const { mode, monthly_budget_micro_usd: budget, daily_paid_call_cap: cap, approved_models: models } = body;
+  if (mode !== undefined && !isOneOf(mode, PAID_MODES)) throw new ApiError('VALIDATION');
+  if (
+    budget !== undefined &&
+    (typeof budget !== 'number' ||
+      !Number.isSafeInteger(budget) ||
+      budget < 0 ||
+      budget > MAX_MONTHLY_BUDGET_MICRO_USD)
+  ) {
+    throw new ApiError('VALIDATION');
+  }
+  if (
+    cap !== undefined &&
+    (typeof cap !== 'number' || !Number.isSafeInteger(cap) || cap < 0 || cap > MAX_DAILY_PAID_CALLS)
+  ) {
+    throw new ApiError('VALIDATION');
+  }
+  if (
+    models !== undefined &&
+    (!Array.isArray(models) ||
+      models.length > MAX_APPROVED_MODELS ||
+      !models.every(isPaidModelId) ||
+      new Set(models).size !== models.length)
+  ) {
+    throw new ApiError('VALIDATION');
+  }
+
+  const t = now();
+  const current = await readPaidPolicy(env.DB, ownerId);
+  if (body.expected_revision !== current.revision) throw new ApiError('REVISION_CONFLICT');
+
+  let approved: ApprovedPaidModelDto[] = current.approved;
+  if (models !== undefined) {
+    const ids = models as string[];
+    const kept = new Map(current.approved.map((m) => [m.model_id, m]));
+    const fresh = ids.filter((id) => !kept.has(id));
+    const prices = fresh.length > 0 ? (await registry.get(env, t)).paidPrices : undefined;
+    approved = ids.map((id) => {
+      const existing = kept.get(id);
+      if (existing) return existing;
+      const price = prices?.get(id);
+      if (!price) throw new ApiError('MODEL_UNAVAILABLE');
+      return {
+        provider_id: 'openrouter' as const,
+        model_id: id,
+        prompt_price: price.prompt,
+        completion_price: price.completion,
+        approved_at: t,
+      };
+    });
+  }
+
+  const saved = await writePaidPolicy(
+    env.DB,
+    ownerId,
+    {
+      mode: (mode as PaidPolicy['mode'] | undefined) ?? current.mode,
+      monthlyBudget: (budget as number | undefined) ?? current.monthlyBudget,
+      dailyCap: (cap as number | undefined) ?? current.dailyCap,
+      approved,
+    },
+    body.expected_revision,
+    current.exists,
+    t,
+  );
+  return json(await policyDto(env, ownerId, saved, t));
 };

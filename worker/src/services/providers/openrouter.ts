@@ -4,6 +4,7 @@
  */
 import { LIMITS } from '../../../../shared/limits';
 import { ApiError } from '../../errors';
+import { buildPaidPrices, type PaidPrice } from '../paid/pricing';
 import { buildRegistry, parseAllowlist, type RegistrySnapshot } from './model-policy';
 
 export const OPENROUTER_API_BASE = 'https://openrouter.ai/api/v1';
@@ -56,9 +57,10 @@ async function fetchRegistry(
     }),
   );
   if (!res.ok) throw new Error('registry http error');
-  const models = buildRegistry(await readBoundedJson(res, REGISTRY_MAX_BYTES), allowlist);
+  const payload = await readBoundedJson(res, REGISTRY_MAX_BYTES);
+  const models = buildRegistry(payload, allowlist);
   if (models === null) throw new Error('registry malformed');
-  return { models, fetchedAt: now };
+  return { models, fetchedAt: now, paidPrices: buildPaidPrices(payload) };
 }
 
 /**
@@ -149,5 +151,30 @@ export function buildCompletionBody(input: {
     })),
     stream: true,
     max_tokens: Math.min(Math.max(1, Math.floor(input.maxTokens)), LIMITS.maxOutputTokens),
+  };
+}
+
+/**
+ * Paid request body (ADR10, T83 gate): the free body plus provider.max_price at
+ * the owner's approval snapshot, so no host may serve the model above the
+ * approved price. Still exactly one model; never `models`, plugins or tools.
+ */
+export function buildPaidCompletionBody(input: {
+  model: string;
+  messages: ChatMessage[];
+  maxTokens: number;
+  maxPrice: PaidPrice;
+}): ReturnType<typeof buildCompletionBody> & {
+  provider: { max_price: { prompt: number; completion: number } };
+} {
+  return {
+    ...buildCompletionBody({ model: input.model, messages: input.messages, maxTokens: input.maxTokens }),
+    // micro-USD per million tokens -> USD per million tokens.
+    provider: {
+      max_price: {
+        prompt: input.maxPrice.prompt / 1_000_000,
+        completion: input.maxPrice.completion / 1_000_000,
+      },
+    },
   };
 }

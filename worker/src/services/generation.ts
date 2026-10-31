@@ -23,8 +23,13 @@ import { imageAttachment, textAttachments } from '../validation/attachments';
 import { assembleContext } from './context';
 import { buildGeminiBody } from './providers/gemini';
 import { buildGroqBody } from './providers/groq';
-import { buildCompletionBody, type Fetcher } from './providers/openrouter';
+import { buildCompletionBody, buildPaidCompletionBody, type Fetcher } from './providers/openrouter';
+import { reportedCostMicroUsd } from './paid/pricing';
+import type { PaidDispatch } from './paid/routing';
+import { isDefinitiveFreeFailure } from './paid/switchRule';
 import { streamCompletion, type StreamOutcome } from './providers/stream';
+
+export type SseEvent = 'accepted' | 'delta' | 'fallback' | 'completed' | 'error';
 
 export interface SseSink {
   /**
@@ -32,7 +37,7 @@ export interface SseSink {
    * stalled client cannot block upstream reading or finalization. Returns false
    * once the client is known to be gone.
    */
-  send(event: 'accepted' | 'delta' | 'completed' | 'error', data: object): boolean;
+  send(event: SseEvent, data: object): boolean;
   close(): void;
   /** Aborted when a write fails (client disconnected). */
   readonly gone: AbortSignal;
@@ -50,6 +55,13 @@ export interface GenerationInput {
   sink: SseSink;
   now: () => number;
   streamOptions?: { deadlineMs?: number; idleTimeoutMs?: number };
+  /** Paid turn decided at acceptance (ADR10): reserved in the acceptance batch. */
+  paid?: PaidDispatch | null;
+  /**
+   * Auto mode only: after a definitive free failure before any output, tries to
+   * reserve one paid attempt for this same turn; null when not allowed.
+   */
+  switchToPaid?: (() => Promise<PaidDispatch | null>) | null;
 }
 
 function toTerminal(outcome: StreamOutcome): TerminalResult {
@@ -88,10 +100,15 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       request_id: input.apiRequestId,
     });
 
-  const send = (event: 'accepted' | 'delta' | 'completed' | 'error', data: object) => sink.send(event, data);
+  const send = (event: SseEvent, data: object) => sink.send(event, data);
+  let paid: PaidDispatch | null = input.paid ?? null;
 
   try {
-    send('accepted', { turn_id: turnId, conversation_revision: acceptance.conversationRevision });
+    send('accepted', {
+      turn_id: turnId,
+      conversation_revision: acceptance.conversationRevision,
+      ...(paid ? { billing_mode: 'paid', model_id: paid.modelId, estimate_micro_usd: paid.estimate } : {}),
+    });
 
     let outcome: StreamOutcome;
     const dispatched = await markDispatching(db, ownerId, turnId, request.requestId, input.now());
@@ -113,41 +130,96 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         memory,
         textAttachments(request.attachments),
       );
-      const provider = request.providerId;
-      const image = imageAttachment(request.attachments);
-      const message = {
-        model: request.modelId,
-        messages: context.messages,
-        maxTokens: LIMITS.maxOutputTokens,
-        // Validated JPEG; the acceptance path already proved this model is free and image-capable.
-        image: image ? { mime: image.mime, dataUrl: image.data_url } : null,
+      const onDelta = (text: string) => {
+        send('delta', { turn_id: turnId, text });
       };
-      outcome = await streamCompletion({
-        fetcher: input.upstream,
-        apiKey: input.apiKey,
-        provider,
-        model: request.modelId,
-        body:
-          provider === 'gemini'
-            ? buildGeminiBody(message)
-            : provider === 'groq'
-              ? buildGroqBody({
-                  messages: message.messages,
-                  model: message.model,
-                  maxTokens: message.maxTokens,
-                })
-              : buildCompletionBody(message),
-        signal: sink.gone,
-        onDelta: (text) => {
-          send('delta', { turn_id: turnId, text });
-        },
-        ...input.streamOptions,
-      });
+      // One paid provider call on OpenRouter with the owner's key and the approved price ceiling.
+      const paidCall = (plan: PaidDispatch) =>
+        streamCompletion({
+          fetcher: input.upstream,
+          apiKey: plan.apiKey,
+          provider: 'openrouter',
+          model: plan.modelId,
+          body: buildPaidCompletionBody({
+            model: plan.modelId,
+            messages: context.messages,
+            maxTokens: LIMITS.maxOutputTokens,
+            maxPrice: plan.maxPrice,
+          }),
+          signal: sink.gone,
+          onDelta,
+          ...input.streamOptions,
+        });
+
+      if (paid) {
+        outcome = await paidCall(paid);
+      } else {
+        const provider = request.providerId;
+        const image = imageAttachment(request.attachments);
+        const message = {
+          model: request.modelId,
+          messages: context.messages,
+          maxTokens: LIMITS.maxOutputTokens,
+          // Validated JPEG; the acceptance path already proved this model is free and image-capable.
+          image: image ? { mime: image.mime, dataUrl: image.data_url } : null,
+        };
+        outcome = await streamCompletion({
+          fetcher: input.upstream,
+          apiKey: input.apiKey,
+          provider,
+          model: request.modelId,
+          body:
+            provider === 'gemini'
+              ? buildGeminiBody(message)
+              : provider === 'groq'
+                ? buildGroqBody({
+                    messages: message.messages,
+                    model: message.model,
+                    maxTokens: message.maxTokens,
+                  })
+                : buildCompletionBody(message),
+          signal: sink.gone,
+          onDelta,
+          ...input.streamOptions,
+        });
+        // ADR10 same-turn switch: auto mode, definitive free failure before any delta,
+        // client still connected. Timeouts, partial streams and unknown outcomes never switch.
+        if (input.switchToPaid && !sink.gone.aborted && isDefinitiveFreeFailure(outcome)) {
+          const freeOutcome = outcome;
+          const plan = await input.switchToPaid();
+          if (plan) {
+            paid = plan;
+            logEvent({
+              event: 'paid_switch',
+              request_id: input.apiRequestId,
+              provider: request.providerId,
+              ...(freeOutcome.kind === 'failed' ? { code: freeOutcome.code } : {}),
+            });
+            send('fallback', {
+              turn_id: turnId,
+              from_model: request.modelId,
+              to_model: plan.modelId,
+              estimate_micro_usd: plan.estimate,
+            });
+            outcome = await paidCall(plan);
+          }
+        }
+      }
     }
 
     let final;
     try {
-      final = await finalizeTurn(db, ownerId, turnId, request.requestId, toTerminal(outcome), input.now());
+      final = await finalizeTurn(
+        db,
+        ownerId,
+        turnId,
+        request.requestId,
+        toTerminal(outcome),
+        input.now(),
+        paid
+          ? { estimate: paid.estimate, reported: reportedCostMicroUsd(outcome.cost), periods: paid.periods }
+          : null,
+      );
     } catch {
       sendError('STORAGE_UNAVAILABLE');
       return;
@@ -156,7 +228,8 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       event: 'generation',
       request_id: input.apiRequestId,
       turn_status: final.turn.status,
-      provider: request.providerId,
+      provider: paid ? 'openrouter' : request.providerId,
+      billing: paid ? 'paid' : 'free',
       ...(final.turn.error_code ? { code: final.turn.error_code } : {}),
       ...(outcome.kind === 'failed' && outcome.upstream?.status !== undefined
         ? { upstream_status: outcome.upstream.status }
@@ -171,6 +244,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         conversation_revision: final.conversationRevision,
         status: 'completed',
         actual_model: final.turn.actual_model,
+        ...(final.turn.billing ? { billing: final.turn.billing } : {}),
       });
     } else {
       // Either our own failure, or the winning state written by cancel/recovery.

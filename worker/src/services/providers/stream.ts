@@ -21,7 +21,12 @@ export type ProviderFailureCode =
   | 'CONTEXT_LIMIT'
   | 'OUTPUT_LIMIT';
 
-export type StreamOutcome =
+/** usage.cost from OpenRouter's final chunk (USD credits), when the provider reported one. */
+interface CostField {
+  cost?: number;
+}
+
+export type StreamOutcome = (
   | { kind: 'completed'; text: string; actualModel: string | null }
   | {
       kind: 'failed';
@@ -32,7 +37,9 @@ export type StreamOutcome =
       upstream?: UpstreamDiagnostic;
     }
   /** The caller aborted (Stop or client disconnect); provider work may have continued. */
-  | { kind: 'aborted'; text: string; actualModel: string | null };
+  | { kind: 'aborted'; text: string; actualModel: string | null }
+) &
+  CostField;
 
 export interface StreamOptions {
   fetcher: Fetcher;
@@ -143,13 +150,16 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
   let text = '';
   let chars = 0;
   let actualModel: string | null = null;
-  const result = (kind: 'completed' | 'aborted') => ({ kind, text, actualModel }) as StreamOutcome;
+  let cost: number | undefined;
+  const result = (kind: 'completed' | 'aborted') =>
+    ({ kind, text, actualModel, ...(cost !== undefined ? { cost } : {}) }) as StreamOutcome;
   const fail = (code: ProviderFailureCode, upstreamInfo?: UpstreamDiagnostic): StreamOutcome => ({
     kind: 'failed',
     code,
     text,
     actualModel,
     ...(upstreamInfo ? { upstream: upstreamInfo } : {}),
+    ...(cost !== undefined ? { cost } : {}),
   });
 
   const gemini = opts.provider === 'gemini';
@@ -262,6 +272,17 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       }
 
       actualModel = sanitizeModel(chunk.model) ?? actualModel;
+      // OpenRouter always reports usage in the last chunk (T83 gate); keep only a sane number.
+      const usage = chunk.usage as { cost?: unknown } | undefined;
+      if (
+        typeof usage === 'object' &&
+        usage !== null &&
+        typeof usage.cost === 'number' &&
+        Number.isFinite(usage.cost) &&
+        usage.cost >= 0
+      ) {
+        cost = usage.cost;
+      }
       if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
       const choice = Array.isArray(chunk.choices)
         ? (chunk.choices[0] as Record<string, unknown> | undefined)

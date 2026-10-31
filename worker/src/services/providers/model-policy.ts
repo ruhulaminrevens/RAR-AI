@@ -13,6 +13,7 @@
  */
 import type { ModelEntry } from '../../../../shared/contracts/models';
 import { LIMITS } from '../../../../shared/limits';
+import type { PaidRegistryEntry } from '../paid/pricing';
 
 export const FREE_ROUTER_ID = 'openrouter/free';
 
@@ -123,6 +124,8 @@ export function buildRegistry(payload: unknown, allowlist: string[]): ModelEntry
 export interface RegistrySnapshot {
   models: ModelEntry[];
   fetchedAt: number;
+  /** Approvable paid models from the same payload (ADR10); absent in older test fixtures. */
+  paidPrices?: ReadonlyMap<string, PaidRegistryEntry>;
 }
 
 /** True when the snapshot is fresh (<= 5 minutes) and lists the model. */

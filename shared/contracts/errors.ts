@@ -4,12 +4,15 @@ export const ERROR_STATUS = {
   KEY_INVALID: 400,
   AUTH_REQUIRED: 401,
   UPSTREAM_ACCOUNT_REQUIRED: 402,
+  PAID_BUDGET_EXHAUSTED: 402,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   REVISION_CONFLICT: 409,
   BUSY: 409,
   IDEMPOTENCY_CONFLICT: 409,
   MEMORY_LIMIT: 409,
+  PAID_CONFIRMATION_REQUIRED: 409,
+  PAID_CONFIRMATION_INVALID: 409,
   PAYLOAD_TOO_LARGE: 413,
   CONTEXT_LIMIT: 413,
   ATTACHMENT_TOO_LARGE: 413,
@@ -18,6 +21,7 @@ export const ERROR_STATUS = {
   ATTACHMENT_UNSUPPORTED: 422,
   LOCAL_QUOTA: 429,
   PROVIDER_RATE_LIMIT: 429,
+  PAID_DAILY_CAP: 429,
   PROVIDER_ERROR: 502,
   PROVIDER_EMPTY: 502,
   MODEL_UNAVAILABLE: 503,
@@ -29,11 +33,29 @@ export const ERROR_STATUS = {
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
+/**
+ * Ask-mode paid fallback (docs/04_TRD.md ADR10): the free path is ruled out and
+ * the owner must confirm this paid model and worst-case estimate. Resending the
+ * same request with `paid_confirmation` set to the token proceeds; the token is
+ * bound to the request ID, conversation revision, model, estimate and expiry and
+ * works once.
+ */
+export interface PaidConfirmationDetails {
+  model_id: string;
+  estimate_micro_usd: number;
+  /** Monthly budget minus this month's committed paid spending, in micro-USD. */
+  budget_remaining: number;
+  confirmation_token: string;
+  expires_at: number;
+}
+
 export interface ErrorBody {
   error: {
     code: ErrorCode;
     message: string;
     request_id: string;
     retryable: boolean;
+    /** Only on PAID_CONFIRMATION_REQUIRED. */
+    details?: PaidConfirmationDetails;
   };
 }

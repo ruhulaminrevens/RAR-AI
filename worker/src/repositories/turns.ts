@@ -27,9 +27,10 @@ import {
   type StoredAttachment,
 } from './attachments';
 import { atomicBatch, isConstraintError } from './db';
+import { hasProviderKey, readPaidPolicy } from './paidPolicy';
+import { BILLING_COLUMNS, billingOf, type BillingRow } from './turnBilling';
 
-const TURN_COLUMNS =
-  'id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of';
+const TURN_COLUMNS = `id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of, ${BILLING_COLUMNS}`;
 
 /** Estimated export bytes a new turn may add, reserving room for a maximum-length answer. */
 function newTurnBytes(req: TurnRequest): number {
@@ -39,6 +40,85 @@ function newTurnBytes(req: TurnRequest): number {
     TURN_OVERHEAD_BYTES +
     OUTPUT_RESERVE_BYTES +
     attachmentExportBytes(req.attachments)
+  );
+}
+
+/** A paid reservation made inside an acceptance batch (ADR10). */
+export interface PaidReservation {
+  modelId: string;
+  estimate: number;
+  periods: { month: string; day: string };
+  /** SHA-256 of the ask-mode confirmation token; null in auto mode. */
+  tokenHash: string | null;
+}
+
+/**
+ * Paid eligibility guard evaluated inside the same statement that claims the
+ * lease, so policy, key, confirmation, budget and daily cap are read in the
+ * writing transaction: two concurrent turns cannot both fit under the budget.
+ * Arguments are SQL parameter references (or the literal NULL).
+ */
+function paidGuardSql(p: {
+  owner: string;
+  request: string;
+  now: string;
+  model: string;
+  estimate: string;
+  month: string;
+  day: string;
+  token: string;
+}): string {
+  return `EXISTS (SELECT 1 FROM paid_policy p
+                   WHERE p.owner_id = ${p.owner} AND p.mode IN ('ask', 'auto')
+                     AND (p.mode = 'auto' OR ${p.token} IS NOT NULL)
+                     AND EXISTS (SELECT 1 FROM json_each(p.approved_models_json) j
+                                  WHERE json_extract(j.value, '$.model_id') = ${p.model})
+                     AND COALESCE((SELECT b.reserved_micro_usd FROM paid_usage_buckets b
+                                    WHERE b.owner_id = ${p.owner} AND b.period = ${p.month}), 0)
+                         + ${p.estimate} <= p.monthly_budget_micro_usd
+                     AND COALESCE((SELECT b.calls FROM paid_usage_buckets b
+                                    WHERE b.owner_id = ${p.owner} AND b.period = ${p.day}), 0)
+                         + 1 <= p.daily_paid_call_cap)
+          AND EXISTS (SELECT 1 FROM provider_keys k WHERE k.owner_id = ${p.owner} AND k.provider_id = 'openrouter')
+          AND (${p.token} IS NULL OR EXISTS (SELECT 1 FROM paid_confirmations c
+                WHERE c.token_hash = ${p.token} AND c.owner_id = ${p.owner} AND c.request_id = ${p.request}
+                  AND c.used_at IS NULL AND c.expires_at > ${p.now}))`;
+}
+
+const PAID_GUARD_SQL = paidGuardSql({
+  owner: '?1',
+  request: '?2',
+  now: '?4',
+  model: '?16',
+  estimate: '?17',
+  month: '?18',
+  day: '?19',
+  token: '?20',
+});
+
+/**
+ * Month and day paid buckets: committed (reserved) += estimate, calls += 1.
+ * `guard` may use ?1 owner, ?2 request and ?6.. for `extra`.
+ */
+function paidBucketReserve(
+  db: D1Database,
+  ownerId: string,
+  requestId: string,
+  plan: { estimate: number; periods: { month: string; day: string } },
+  now: number,
+  guard: string,
+  extra: unknown[] = [],
+): D1PreparedStatement[] {
+  return [plan.periods.month, plan.periods.day].map((period) =>
+    db
+      .prepare(
+        `INSERT INTO paid_usage_buckets (owner_id, period, reserved_micro_usd, recorded_micro_usd, calls, updated_at)
+         SELECT ?1, ?3, ?4, 0, 1, ?5 WHERE ${guard}
+         ON CONFLICT (owner_id, period) DO UPDATE
+           SET reserved_micro_usd = reserved_micro_usd + excluded.reserved_micro_usd,
+               calls = calls + 1, updated_at = max(updated_at, excluded.updated_at)`,
+      )
+      .bind(ownerId, requestId, period, plan.estimate, now, ...extra),
   );
 }
 
@@ -98,7 +178,7 @@ export interface Acceptance {
   replay: boolean;
 }
 
-interface StoredTurn extends Turn {
+interface StoredTurn extends Turn, BillingRow {
   owner_id: string;
 }
 
@@ -135,6 +215,7 @@ function stripOwner(t: StoredTurn): Turn {
     created_at: t.created_at,
     finished_at: t.finished_at,
     retry_of: t.retry_of,
+    ...billingOf(t),
   };
 }
 
@@ -182,7 +263,7 @@ export function reserveTurn(
   ownerId: string,
   conversationId: string,
   req: TurnRequest,
-  opts: { now: number; dailyLimit: number; turnId?: string },
+  opts: { now: number; dailyLimit: number; turnId?: string; paid?: PaidReservation },
 ): Promise<Acceptance> {
   return guarded(async () => {
     const existing = await findByRequestId(db, req.requestId);
@@ -196,6 +277,9 @@ export function reserveTurn(
     const day = utcDayStart(now);
     const minute = utcMinuteStart(now);
     const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2)';
+    const paid = opts.paid ?? null;
+    // A paid turn uses no free attempt: the free day cap does not apply and no free day bucket grows.
+    const dayLimit = paid ? Number.MAX_SAFE_INTEGER : opts.dailyLimit;
 
     let results: D1Result[];
     try {
@@ -215,7 +299,8 @@ export function reserveTurn(
                 AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
                       WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?10) < ?11
                 AND (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) < ?12
-                AND ${OWNED_EXPORT_BYTES_SQL} + ?13 <= ?14`,
+                AND ${OWNED_EXPORT_BYTES_SQL} + ?13 <= ?14
+                AND (?16 IS NULL OR (${PAID_GUARD_SQL}))`,
           )
           .bind(
             ownerId,
@@ -226,21 +311,27 @@ export function reserveTurn(
             req.expectedRevision,
             req.retryOf,
             day,
-            opts.dailyLimit,
+            dayLimit,
             minute,
             MINUTE_LIMIT,
             LIMITS.importMaxTurns,
             newTurnBytes(req),
             ADMISSION_BYTE_BUDGET,
             req.providerId,
+            paid?.modelId ?? null,
+            paid?.estimate ?? 0,
+            paid?.periods.month ?? '',
+            paid?.periods.day ?? '',
+            paid?.tokenHash ?? null,
           ),
         db
           .prepare(
             `INSERT INTO turns (id, request_id, owner_id, conversation_id, ordinal, input_text,
-                                requested_model, provider_id, retry_of, created_at)
+                                requested_model, provider_id, retry_of, created_at,
+                                billing_mode, estimate_micro_usd, actual_model)
              SELECT ?3, ?2, ?1, ?4,
                     COALESCE((SELECT MAX(ordinal) FROM turns WHERE conversation_id = ?4), 0) + 1,
-                    ?5, ?6, ?7, ?8, ?9
+                    ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
               WHERE ${held}`,
           )
           .bind(
@@ -253,6 +344,9 @@ export function reserveTurn(
             req.providerId,
             req.retryOf,
             now,
+            paid ? 'paid' : 'free',
+            paid ? paid.estimate : null,
+            paid ? paid.modelId : null,
           ),
         ...req.attachments.map((attachment, ordinal) =>
           insertAttachmentStatement(db, { ownerId, requestId: req.requestId, turnId, ordinal, attachment }),
@@ -264,7 +358,7 @@ export function reserveTurn(
                 AND ${held} AND EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)`,
           )
           .bind(ownerId, req.requestId, conversationId, now, req.expectedRevision),
-        ...(['day', 'minute'] as const).map((kind) =>
+        ...(paid ? (['minute'] as const) : (['day', 'minute'] as const)).map((kind) =>
           db
             .prepare(
               `INSERT INTO usage_buckets (owner_id, provider_id, kind, bucket_start, attempts, updated_at)
@@ -275,6 +369,25 @@ export function reserveTurn(
             )
             .bind(ownerId, req.requestId, req.providerId, kind, kind === 'day' ? day : minute, now),
         ),
+        ...(paid
+          ? [
+              ...paidBucketReserve(
+                db,
+                ownerId,
+                req.requestId,
+                paid,
+                now,
+                `${held} AND EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)`,
+              ),
+              db
+                .prepare(
+                  `UPDATE paid_confirmations SET used_at = ?4
+                    WHERE token_hash = ?3 AND owner_id = ?1 AND request_id = ?2 AND used_at IS NULL
+                      AND ${held} AND EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)`,
+                )
+                .bind(ownerId, req.requestId, paid.tokenHash, now),
+            ]
+          : []),
         db
           .prepare(`SELECT ${TURN_COLUMNS}, owner_id FROM turns WHERE request_id = ?1 AND id = ?2`)
           .bind(req.requestId, turnId),
@@ -299,7 +412,7 @@ export function reserveTurn(
         replay: false,
       };
     }
-    return classifyRejection(db, ownerId, conversationId, req, now, opts.dailyLimit);
+    return classifyRejection(db, ownerId, conversationId, req, now, dayLimit, paid);
   });
 }
 
@@ -310,6 +423,7 @@ async function classifyRejection(
   req: TurnRequest,
   now: number,
   limit: number,
+  paid: PaidReservation | null,
 ): Promise<Acceptance> {
   // A concurrent identical request may have won between the pre-check and the batch.
   const dup = await findByRequestId(db, req.requestId);
@@ -336,6 +450,7 @@ async function classifyRejection(
     .bind(ownerId, utcDayStart(now), utcMinuteStart(now), req.providerId)
     .first<{ day: number; minute: number }>();
   if (usage && (usage.day >= limit || usage.minute >= MINUTE_LIMIT)) throw new ApiError('LOCAL_QUOTA');
+  if (paid) await classifyPaidRejection(db, ownerId, req.requestId, paid, now);
   const storage = await db
     .prepare(
       `SELECT (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) AS turns, ${OWNED_EXPORT_BYTES_SQL} AS bytes`,
@@ -349,6 +464,112 @@ async function classifyRejection(
     throw new ApiError('STORAGE_LIMIT');
   }
   throw new ApiError('BUSY');
+}
+
+/** Classifies a refused paid acceptance (after the generic causes were ruled out). */
+async function classifyPaidRejection(
+  db: D1Database,
+  ownerId: string,
+  requestId: string,
+  paid: PaidReservation,
+  now: number,
+): Promise<void> {
+  const policy = await readPaidPolicy(db, ownerId);
+  if (
+    policy.mode === 'off' ||
+    !policy.approved.some((m) => m.model_id === paid.modelId) ||
+    !(await hasProviderKey(db, ownerId, 'openrouter'))
+  ) {
+    throw new ApiError('PAID_UNAVAILABLE');
+  }
+  if (paid.tokenHash === null && policy.mode === 'ask') throw new ApiError('PAID_CONFIRMATION_INVALID');
+  if (paid.tokenHash !== null) {
+    const row = await db
+      .prepare(
+        `SELECT 1 AS ok FROM paid_confirmations
+          WHERE token_hash = ?1 AND owner_id = ?2 AND request_id = ?3 AND used_at IS NULL AND expires_at > ?4`,
+      )
+      .bind(paid.tokenHash, ownerId, requestId, now)
+      .first();
+    if (!row) throw new ApiError('PAID_CONFIRMATION_INVALID');
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT period, reserved_micro_usd, calls FROM paid_usage_buckets
+        WHERE owner_id = ?1 AND period IN (?2, ?3)`,
+    )
+    .bind(ownerId, paid.periods.month, paid.periods.day)
+    .all<{ period: string; reserved_micro_usd: number; calls: number }>();
+  const month = results.find((r) => r.period === paid.periods.month);
+  const day = results.find((r) => r.period === paid.periods.day);
+  if ((day?.calls ?? 0) + 1 > policy.dailyCap) throw new ApiError('PAID_DAILY_CAP');
+  if ((month?.reserved_micro_usd ?? 0) + paid.estimate > policy.monthlyBudget) {
+    throw new ApiError('PAID_BUDGET_EXHAUSTED');
+  }
+}
+
+/**
+ * Auto-mode same-turn switch (ADR10): after a definitive free failure before any
+ * output, turn this still-dispatching free turn into a paid attempt. One batch:
+ * the turn changes to paid only while this request holds the unexpired lease,
+ * the policy is still auto, the model approved, a key present, and the budget and
+ * daily cap still fit; only then are the paid buckets reserved and the lease
+ * extended for the second provider call. Returns false (nothing written) otherwise.
+ */
+export function reservePaidSwitch(
+  db: D1Database,
+  ownerId: string,
+  turnId: string,
+  requestId: string,
+  plan: { modelId: string; estimate: number; periods: { month: string; day: string } },
+  now: number,
+): Promise<boolean> {
+  return guarded(async () => {
+    const isPaid = `EXISTS (SELECT 1 FROM turns WHERE id = ?6 AND request_id = ?2 AND billing_mode = 'paid')`;
+    let results: D1Result[];
+    try {
+      ({ results } = await atomicBatch(db, [
+        db
+          .prepare(
+            `UPDATE turns SET billing_mode = 'paid', estimate_micro_usd = ?4, actual_model = ?5
+              WHERE id = ?1 AND owner_id = ?2 AND request_id = ?3 AND status = 'dispatching'
+                AND billing_mode = 'free' AND output_text = ''
+                AND EXISTS (SELECT 1 FROM owners WHERE id = ?2 AND lease_request_id = ?3 AND lease_expires_at > ?6)
+                AND ${paidGuardSql({
+                  owner: '?2',
+                  request: '?3',
+                  now: '?6',
+                  model: '?5',
+                  estimate: '?4',
+                  month: '?7',
+                  day: '?8',
+                  token: 'NULL',
+                })}`,
+          )
+          .bind(
+            turnId,
+            ownerId,
+            requestId,
+            plan.estimate,
+            plan.modelId,
+            now,
+            plan.periods.month,
+            plan.periods.day,
+          ),
+        ...paidBucketReserve(db, ownerId, requestId, plan, now, isPaid, [turnId]),
+        db
+          .prepare(
+            `UPDATE owners SET lease_expires_at = ?3
+              WHERE id = ?1 AND lease_request_id = ?2
+                AND EXISTS (SELECT 1 FROM turns WHERE id = ?4 AND request_id = ?2 AND billing_mode = 'paid')`,
+          )
+          .bind(ownerId, requestId, now + LIMITS.modelLeaseMs, turnId),
+      ]));
+    } catch {
+      throw new ApiError('STORAGE_UNAVAILABLE');
+    }
+    return (results[0]?.meta.changes ?? 0) === 1;
+  });
 }
 
 /** accepted -> dispatching, only while this request holds the unexpired lease. */
@@ -380,6 +601,14 @@ export interface TerminalResult {
   errorCode: string | null;
 }
 
+/** Cost settlement for a paid turn: the provider-reported cost replaces the reservation. */
+export interface PaidSettlement {
+  estimate: number;
+  /** micro-USD reported by the provider; null = the estimate stands as the recorded figure. */
+  reported: number | null;
+  periods: { month: string; day: string };
+}
+
 export interface TurnState {
   turn: Turn;
   conversationRevision: number;
@@ -398,16 +627,19 @@ export function finalizeTurn(
   requestId: string,
   result: TerminalResult,
   now: number,
+  paid: PaidSettlement | null = null,
 ): Promise<TurnState & { won: boolean }> {
   return guarded(async () => {
     const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?2 AND lease_request_id = ?3)';
+    const recorded = paid ? (paid.reported ?? paid.estimate) : 0;
     let results: D1Result[];
     try {
       ({ results } = await atomicBatch(db, [
         db
           .prepare(
-            `UPDATE turns SET status = ?4, output_text = ?5, actual_model = ?6, error_code = ?7,
-                              finished_at = max(created_at, ?8)
+            `UPDATE turns SET status = ?4, output_text = ?5, actual_model = COALESCE(?6, actual_model),
+                              error_code = ?7, finished_at = max(created_at, ?8),
+                              actual_micro_usd = CASE WHEN billing_mode = 'paid' THEN ?9 ELSE actual_micro_usd END
               WHERE id = ?1 AND owner_id = ?2 AND request_id = ?3
                 AND status IN ('accepted', 'dispatching') AND ${held}`,
           )
@@ -420,7 +652,32 @@ export function finalizeTurn(
             result.actualModel,
             result.errorCode,
             now,
+            paid?.reported ?? null,
           ),
+        // Settles the reservation exactly once: only the lease holder's winning terminal write gets here.
+        ...(paid
+          ? [
+              db
+                .prepare(
+                  `UPDATE paid_usage_buckets
+                      SET reserved_micro_usd = max(0, reserved_micro_usd - ?4 + ?5),
+                          recorded_micro_usd = recorded_micro_usd + ?5, updated_at = max(updated_at, ?6)
+                    WHERE owner_id = ?2 AND period IN (?7, ?8) AND ${held}
+                      AND EXISTS (SELECT 1 FROM turns WHERE id = ?1 AND billing_mode = 'paid'
+                                    AND status NOT IN ('accepted', 'dispatching'))`,
+                )
+                .bind(
+                  turnId,
+                  ownerId,
+                  requestId,
+                  paid.estimate,
+                  recorded,
+                  now,
+                  paid.periods.month,
+                  paid.periods.day,
+                ),
+            ]
+          : []),
         db
           .prepare(
             `UPDATE conversations SET revision = revision + 1, updated_at = max(updated_at, ?4)

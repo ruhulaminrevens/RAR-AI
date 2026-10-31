@@ -281,6 +281,12 @@ export const en = {
   'error.PROVIDER_TIMEOUT': 'The AI provider did not respond in time. You can retry.',
   'error.KEY_INVALID': 'The provider did not accept this key. Check that it was copied completely.',
   'error.PAID_UNAVAILABLE': 'Paid models are not available right now.',
+  'error.PAID_CONFIRMATION_REQUIRED': 'Free models are used up. Confirm to answer with a paid model.',
+  'error.PAID_CONFIRMATION_INVALID':
+    'This paid confirmation is no longer valid. Send again to see the current cost.',
+  'error.PAID_BUDGET_EXHAUSTED':
+    "This month's paid budget does not cover this answer. Check the budget in Settings.",
+  'error.PAID_DAILY_CAP': "Today's paid answer limit has been reached. Check the limit in Settings.",
   'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
   'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':

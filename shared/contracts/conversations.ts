@@ -64,6 +64,16 @@ export interface Turn {
   retry_of: string | null;
   /** Present only when the turn has attachments, in send order. */
   attachments?: AttachmentMeta[];
+  /** Present only for a paid answer (R32): costs are owner estimates in micro-USD, not invoices. */
+  billing?: TurnBilling;
+}
+
+export interface TurnBilling {
+  mode: 'paid';
+  /** Worst-case reservation made before the paid call. */
+  estimate_micro_usd: number;
+  /** Provider-reported cost; null when none was reported (the estimate then stands). */
+  actual_micro_usd: number | null;
 }
 
 export interface ConversationPage {

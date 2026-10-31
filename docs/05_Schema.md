@@ -540,6 +540,8 @@ paid_confirmations: token_hash TEXT PK (SHA-256 of the token); owner_id FK; requ
 
 turns additions: billing_mode TEXT default 'free' CHECK IN('free','paid'); estimate_micro_usd INTEGER nullable; actual_micro_usd INTEGER nullable; paid_attempt_of TEXT nullable (self-reference within the same conversation). Export v2 includes billing_mode and the cost figures for history, never keys, tokens or policy.
 
+Implemented by T85 as migrations/0009_paid_policy.sql (2026-11-01) with these details: paid_policy adds updated_at, CHECK monthly_budget_micro_usd ≤ 10,000,000,000 (US$10,000) and approved_models_json must be a JSON array of ≤20 entries (≤16,000 chars); approval prices are integer micro-USD per million tokens; paid_usage_buckets adds updated_at and a period format CHECK; paid_confirmations has an (owner_id, expires_at) index and token_hash is 64 hex chars; turns.paid_attempt_of references turns(id) ON DELETE SET NULL and stays NULL because ADR10's same-turn switch keeps one row. All three tables reference owners, so the T89 full rebuild includes them.
+
 
 ## Invited members extension (revision7, R33–R34)
 

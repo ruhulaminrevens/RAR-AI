@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-35%20of%2096%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-36%20of%2096%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -88,9 +88,10 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T82** | 🛡️ Revision 5 regression — ক্ষতিকর file/স্মৃতি, বিশাল Excel, password PDF, বড় ছবি, notice, keyboard | ✅ ২৬টি নতুন test · notice-এর একটি পুরনো লেখা ঠিক করা হয়েছে |
 | **T83** | 💸 Paid fallback-এর যাচাই — OpenRouter দাম, খরচ, key, encryption | ✅ ছয়টি gate পাস · কোনো paid call হয়নি |
 | **T84** | 🔐 Paid key vault — admin API, key শুধু AES-GCM encrypted হয়ে থাকে, শেষ ৪ অক্ষর ছাড়া কিছু ফেরত আসে না | ✅ ১৬টি নতুন test · KEY_ENCRYPTION_KEY secret owner দেবেন |
+| **T85** | 💳 Paid policy ও free-first routing — free শেষ হলে তবেই paid; ask mode-এ নিশ্চিতকরণ token, auto mode-এ একবার দৃশ্যমান switch; budget ও দৈনিক সীমা concurrent request-এও পার হয় না | ✅ ২৬টি integration ও ১০টি unit test · admin panel UI পরের ধাপ (T86) |
 | **T88** (আংশিক) | 👨‍👩‍👧 সদস্যদের login-এর যাচাই | ⚠️ TRD-এর database বদল পদ্ধতিতে data হারানোর ঝুঁকি ধরা পড়েছিল; নিরাপদ পদ্ধতি owner অনুমোদন করেছেন · Google/email code-এর dashboard ধাপ বাকি |
 
-**মোট test:** unit ১৮৫টি · integration ৩৩০টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২০৯টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ১৯৭টি · integration ৩৫৬টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২০৯টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত

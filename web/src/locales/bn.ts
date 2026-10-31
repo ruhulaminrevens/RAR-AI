@@ -276,6 +276,10 @@ export const bn: Record<MessageKey, string> = {
   'error.PROVIDER_TIMEOUT': 'AI provider সময়মতো সাড়া দেয়নি। আবার চেষ্টা করতে পারেন।',
   'error.KEY_INVALID': 'Provider এই key গ্রহণ করেনি। key ঠিকমতো copy হয়েছে কি না দেখুন।',
   'error.PAID_UNAVAILABLE': 'এই মুহূর্তে paid model ব্যবহার করা যাচ্ছে না।',
+  'error.PAID_CONFIRMATION_REQUIRED': 'Free model শেষ। Paid model দিয়ে উত্তর নিতে নিশ্চিত করুন।',
+  'error.PAID_CONFIRMATION_INVALID': 'এই paid নিশ্চিতকরণ আর বৈধ নেই। আবার পাঠিয়ে বর্তমান খরচ দেখুন।',
+  'error.PAID_BUDGET_EXHAUSTED': 'এ মাসের paid budget-এ এই উত্তরের খরচ ধরছে না। Settings-এ budget দেখুন।',
+  'error.PAID_DAILY_CAP': 'আজকের paid উত্তরের সীমা পূর্ণ হয়েছে। Settings-এ সীমা দেখুন।',
   'error.ATTACHMENT_TOO_LARGE': 'File অনেক বড়, অথবা একবারে ৩টির বেশি file।',
   'error.ATTACHMENT_UNSUPPORTED': 'এই ধরনের file সমর্থিত নয়।',
   'error.CONTEXT_LIMIT':

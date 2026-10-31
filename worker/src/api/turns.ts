@@ -1,7 +1,33 @@
 import type { TurnStatusDto } from '../../../shared/contracts/turns';
 import { ApiError } from '../errors';
 import { json } from '../http';
-import { cancelTurn, lookupReplay, reserveTurn, turnStatus, type TurnState } from '../repositories/turns';
+import { recordConfirmation, readPaidPolicy } from '../repositories/paidPolicy';
+import {
+  cancelTurn,
+  lookupReplay,
+  reservePaidSwitch,
+  reserveTurn,
+  turnStatus,
+  type TurnState,
+} from '../repositories/turns';
+import {
+  CONFIRMATION_TTL_MS,
+  confirmationKey,
+  issueConfirmation,
+  readConfirmation,
+  tokenHash,
+} from '../services/paid/confirmation';
+import {
+  checkPaidHeadroom,
+  choosePaidModel,
+  freeProviderStates,
+  minuteCapReached,
+  otherFreeAvailable,
+  paidConsidered,
+  unlockPaidKey,
+  type PaidDispatch,
+  type PaidPlan,
+} from '../services/paid/routing';
 import { createSseStream, runGeneration } from '../services/generation';
 import { isGeminiImageModel, isGeminiModelAllowed } from '../services/providers/gemini';
 import { isGroqModelAllowed } from '../services/providers/groq';
@@ -11,9 +37,9 @@ import { ATTACHMENT_TEXT_MIMES, LIMITS } from '../../../shared/limits';
 import { decodeJpegDataUrl, imageAttachment, turnInputChars } from '../validation/attachments';
 import { isOneOf, isPlainObject } from '../validation/common';
 import { isUuid } from '../validation/text';
-import { parseTurnRequest } from '../validation/turns';
+import { parseTurnRequest, type TurnRequest } from '../validation/turns';
 import { readJsonBody, readJsonBodySized } from './guards';
-import type { RouteHandler } from './router';
+import type { RouteContext, RouteHandler } from './router';
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -56,6 +82,118 @@ function precheckAttachments(body: unknown): void {
   }
 }
 
+/**
+ * Free-only policy: OpenRouter against a fresh (<= 5 min) registry snapshot;
+ * Gemini and Groq against the operator's verified-free allowlists with their
+ * secret present. An image goes only to a model verified free and image-capable
+ * (R30); Groq models here are text-only. Returns the provider key or throws the
+ * free error (MODEL_UNAVAILABLE).
+ */
+async function freeModelKey(
+  ctx: RouteContext,
+  providerId: TurnRequest['providerId'],
+  modelId: string,
+  hasImage: boolean,
+): Promise<string> {
+  const { env, now } = ctx;
+  if (providerId === 'gemini') {
+    if (!env.GEMINI_API_KEY || !isGeminiModelAllowed(env, modelId)) throw new ApiError('MODEL_UNAVAILABLE');
+    if (hasImage && !isGeminiImageModel(env, modelId)) throw new ApiError('MODEL_UNAVAILABLE');
+    return env.GEMINI_API_KEY;
+  }
+  if (providerId === 'groq') {
+    if (!env.GROQ_API_KEY || !isGroqModelAllowed(env, modelId) || hasImage)
+      throw new ApiError('MODEL_UNAVAILABLE');
+    return env.GROQ_API_KEY;
+  }
+  if (providerId === 'openrouter' && env.OPENROUTER_API_KEY) {
+    const snapshot = await ctx.registry.get(env, now());
+    if (!isModelAllowed(snapshot, modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');
+    if (hasImage && !isImageModelAllowed(snapshot, modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');
+    return env.OPENROUTER_API_KEY;
+  }
+  throw new ApiError('MODEL_UNAVAILABLE');
+}
+
+/**
+ * Ask mode (ADR10 step 4). Without a token: record a new single-use token and
+ * answer 409 PAID_CONFIRMATION_REQUIRED with the model, estimate and budget
+ * left; nothing is reserved or dispatched. With a token: it must verify and
+ * match this request ID, conversation, expected revision, the model and
+ * estimate the server chose now, and be unexpired; otherwise
+ * PAID_CONFIRMATION_INVALID. Returns the token hash consumed by the acceptance batch.
+ */
+async function askConfirmation(
+  ctx: RouteContext,
+  conversationId: string,
+  req: TurnRequest,
+  plan: PaidPlan,
+  budgetRemaining: number,
+  now: number,
+): Promise<string> {
+  const key = await confirmationKey(ctx.env.KEY_ENCRYPTION_KEY);
+  if (!req.paidConfirmation) {
+    const expiresAt = now + CONFIRMATION_TTL_MS;
+    const token = await issueConfirmation(key, {
+      requestId: req.requestId,
+      conversationId,
+      revision: req.expectedRevision,
+      modelId: plan.modelId,
+      estimate: plan.estimate,
+      expiresAt,
+    });
+    await recordConfirmation(ctx.env.DB, ctx.ownerId, await tokenHash(token), req.requestId, expiresAt, now);
+    throw new ApiError('PAID_CONFIRMATION_REQUIRED', {
+      model_id: plan.modelId,
+      estimate_micro_usd: plan.estimate,
+      budget_remaining: budgetRemaining,
+      confirmation_token: token,
+      expires_at: expiresAt,
+    });
+  }
+  const claims = await readConfirmation(key, req.paidConfirmation);
+  if (
+    !claims ||
+    claims.requestId !== req.requestId ||
+    claims.conversationId !== conversationId ||
+    claims.revision !== req.expectedRevision ||
+    claims.modelId !== plan.modelId ||
+    claims.estimate !== plan.estimate ||
+    claims.expiresAt <= now
+  ) {
+    throw new ApiError('PAID_CONFIRMATION_INVALID');
+  }
+  return tokenHash(req.paidConfirmation);
+}
+
+/**
+ * Auto-mode same-turn switch preparation, run only after a definitive free
+ * failure: the policy must still be auto, no other free provider may be
+ * available, and a paid model, budget, daily cap and key must all be in place.
+ * Any refusal returns null and the free failure is reported unchanged.
+ */
+async function prepareSwitch(
+  ctx: RouteContext,
+  req: TurnRequest,
+  turnId: string,
+): Promise<PaidDispatch | null> {
+  const { env, ownerId } = ctx;
+  try {
+    const t = ctx.now();
+    const policy = await readPaidPolicy(env.DB, ownerId);
+    if (policy.mode !== 'auto' || !paidConsidered(policy, false)) return null;
+    const states = await freeProviderStates(env, ctx.registry, ownerId, t);
+    if (otherFreeAvailable(states, req.providerId)) return null;
+    const plan = await choosePaidModel(env, ctx.registry, policy, t);
+    await checkPaidHeadroom(env.DB, ownerId, policy, plan, t);
+    const apiKey = await unlockPaidKey(env, ownerId);
+    const reserved = await reservePaidSwitch(env.DB, ownerId, turnId, req.requestId, plan, t);
+    return reserved ? { ...plan, apiKey } : null;
+  } catch {
+    return null;
+  }
+}
+
 function statusDto(state: TurnState): TurnStatusDto {
   return { turn: state.turn, conversation_revision: state.conversationRevision };
 }
@@ -89,36 +227,51 @@ export const postTurn: RouteHandler = async (ctx) => {
   const replay = await lookupReplay(env.DB, ownerId, conversationId, turnReq);
   if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
 
-  // Free-only policy: OpenRouter against a fresh (<= 5 min) registry snapshot;
-  // Gemini and Groq against the operator's verified-free allowlists with their secret present.
-  let apiKey: string;
-  // An image goes only to a model verified free and image-capable (R30); Groq models here are text-only.
-  if (turnReq.providerId === 'gemini') {
-    if (!env.GEMINI_API_KEY || !isGeminiModelAllowed(env, turnReq.modelId))
-      throw new ApiError('MODEL_UNAVAILABLE');
-    if (image && !isGeminiImageModel(env, turnReq.modelId)) throw new ApiError('MODEL_UNAVAILABLE');
-    apiKey = env.GEMINI_API_KEY;
-  } else if (turnReq.providerId === 'groq') {
-    if (!env.GROQ_API_KEY || !isGroqModelAllowed(env, turnReq.modelId) || image)
-      throw new ApiError('MODEL_UNAVAILABLE');
-    apiKey = env.GROQ_API_KEY;
-  } else if (turnReq.providerId === 'openrouter' && env.OPENROUTER_API_KEY) {
-    const snapshot = await ctx.registry.get(env, now());
-    if (!isModelAllowed(snapshot, turnReq.modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');
-    if (image && !isImageModelAllowed(snapshot, turnReq.modelId, now()))
-      throw new ApiError('MODEL_UNAVAILABLE');
-    apiKey = env.OPENROUTER_API_KEY;
-  } else {
-    throw new ApiError('MODEL_UNAVAILABLE');
+  // Free model policy first (unchanged): its key, or the free error it would return.
+  let freeKey: string | null = null;
+  let freeError: ApiError | null = null;
+  try {
+    freeKey = await freeModelKey(ctx, turnReq.providerId, turnReq.modelId, image !== null);
+  } catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    freeError = err;
   }
+
+  // Free-first routing (ADR10): paid only when the owner opted in and every free provider is ruled out.
+  const policy = await readPaidPolicy(env.DB, ownerId);
+  let paid: PaidDispatch | null = null;
+  let tokenHash: string | null = null;
+  if (paidConsidered(policy, image !== null)) {
+    const t = now();
+    const states = await freeProviderStates(env, ctx.registry, ownerId, t);
+    const requestedOk = freeKey !== null && states[turnReq.providerId] === 'available';
+    const freeLeft = requestedOk || otherFreeAvailable(states, turnReq.providerId);
+    if (!freeLeft && !(await minuteCapReached(env.DB, ownerId, t))) {
+      const plan = await choosePaidModel(env, ctx.registry, policy, t);
+      const { budgetRemaining } = await checkPaidHeadroom(env.DB, ownerId, policy, plan, t);
+      if (policy.mode === 'ask') {
+        tokenHash = await askConfirmation(ctx, conversationId, turnReq, plan, budgetRemaining, t);
+      }
+      paid = { ...plan, apiKey: await unlockPaidKey(env, ownerId) };
+    }
+  }
+  if (!paid && (freeError || freeKey === null)) throw freeError ?? new ApiError('MODEL_UNAVAILABLE');
 
   const acceptance = await reserveTurn(env.DB, ownerId, conversationId, turnReq, {
     now: now(),
     dailyLimit: providerDailyLimit(env, turnReq.providerId),
+    ...(paid
+      ? { paid: { modelId: paid.modelId, estimate: paid.estimate, periods: paid.periods, tokenHash } }
+      : {}),
   });
   if (acceptance.replay) {
     return json({ turn: acceptance.turn, conversation_revision: acceptance.conversationRevision });
   }
+  const apiKey = paid ? paid.apiKey : (freeKey ?? '');
+  const autoSwitch =
+    !paid && policy.mode === 'auto' && paidConsidered(policy, image !== null)
+      ? () => prepareSwitch(ctx, turnReq, acceptance.turn.id)
+      : null;
 
   const { readable, sink } = createSseStream();
   const generation = runGeneration({
@@ -132,6 +285,8 @@ export const postTurn: RouteHandler = async (ctx) => {
     apiRequestId: ctx.requestId,
     sink,
     now,
+    paid,
+    switchToPaid: autoSwitch,
   });
   // Finalization must complete even if the client disconnects mid-stream.
   ctx.waitUntil(generation);

@@ -9,10 +9,10 @@ import {
   utf8Bytes,
 } from '../services/admission';
 import { atomicBatch, changesOf, isConstraintError, snapshotRead } from './db';
+import { BILLING_COLUMNS, type BillingRow } from './turnBilling';
 
 const SUMMARY_COLUMNS = 'id, title, revision, created_at, updated_at';
-const TURN_COLUMNS =
-  'id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of';
+const TURN_COLUMNS = `id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of, ${BILLING_COLUMNS}`;
 
 async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -120,7 +120,7 @@ export function readConversationPage(
   opts: { limit: number; beforeOrdinal: number | null },
 ): Promise<{
   conversation: ConversationSummary;
-  turnsDesc: (Turn & { ordinal: number })[];
+  turnsDesc: (Turn & BillingRow & { ordinal: number })[];
   attachments: Map<string, AttachmentMeta[]>;
 } | null> {
   return guarded(async () => {
@@ -152,7 +152,7 @@ export function readConversationPage(
     if (!conversation) return null;
     return {
       conversation,
-      turnsDesc: (turns?.results ?? []) as (Turn & { ordinal: number })[],
+      turnsDesc: (turns?.results ?? []) as (Turn & BillingRow & { ordinal: number })[],
       attachments: groupMeta((attachments?.results ?? []) as AttachmentMetaRow[]),
     };
   });

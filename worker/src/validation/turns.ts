@@ -1,5 +1,6 @@
 import type { AttachmentInput } from '../../../shared/contracts/conversations';
 import { LIMITS } from '../../../shared/limits';
+import { CONFIRMATION_TOKEN_MAX_CHARS } from '../services/paid/confirmation';
 import { parseAttachments } from './attachments';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision, type Parsed } from './common';
 import { codePointLength, isUuid, isWellFormedText } from './text';
@@ -14,6 +15,8 @@ export interface TurnRequest {
   expectedRevision: number;
   retryOf: string | null;
   attachments: AttachmentInput[];
+  /** Ask-mode paid confirmation token (ADR10); checked only when the server routes the turn to paid. */
+  paidConfirmation?: string | null;
 }
 
 const KEYS = [
@@ -24,6 +27,7 @@ const KEYS = [
   'expected_revision',
   'retry_of',
   'attachments',
+  'paid_confirmation',
 ] as const;
 
 /**
@@ -33,7 +37,16 @@ const KEYS = [
  */
 export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
   if (!isPlainObject(body) || !hasOnlyKeys(body, KEYS)) return { ok: false };
-  const { request_id, text, model_id, provider_id, expected_revision, retry_of, attachments } = body;
+  const {
+    request_id,
+    text,
+    model_id,
+    provider_id,
+    expected_revision,
+    retry_of,
+    attachments,
+    paid_confirmation,
+  } = body;
   if (!isUuid(request_id) || !isRevision(expected_revision)) return { ok: false };
   if (typeof text !== 'string' || text.trim() === '' || codePointLength(text) > LIMITS.promptMaxChars) {
     return { ok: false };
@@ -46,6 +59,15 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
   if (retry_of !== undefined && retry_of !== null && !isUuid(retry_of)) return { ok: false };
   const parsedAttachments = parseAttachments(attachments);
   if (!parsedAttachments.ok) return { ok: false };
+  if (
+    paid_confirmation !== undefined &&
+    paid_confirmation !== null &&
+    (typeof paid_confirmation !== 'string' ||
+      paid_confirmation === '' ||
+      paid_confirmation.length > CONFIRMATION_TOKEN_MAX_CHARS)
+  ) {
+    return { ok: false };
+  }
   return {
     ok: true,
     value: {
@@ -56,6 +78,7 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
       expectedRevision: expected_revision,
       retryOf: retry_of ?? null,
       attachments: parsedAttachments.value,
+      ...(typeof paid_confirmation === 'string' ? { paidConfirmation: paid_confirmation } : {}),
     },
   };
 }

@@ -1,4 +1,9 @@
-import { ERROR_STATUS, type ErrorBody, type ErrorCode } from '../../shared/contracts/errors';
+import {
+  ERROR_STATUS,
+  type ErrorBody,
+  type ErrorCode,
+  type PaidConfirmationDetails,
+} from '../../shared/contracts/errors';
 import type { TurnErrorCode } from '../../shared/contracts/turns';
 
 /** Safe, user-facing messages. Raw provider/database errors are never serialized. */
@@ -7,12 +12,15 @@ const MESSAGES: Record<ErrorCode, string> = {
   KEY_INVALID: 'The provider did not accept this key.',
   AUTH_REQUIRED: 'Sign-in is required.',
   UPSTREAM_ACCOUNT_REQUIRED: 'The AI provider account needs attention.',
+  PAID_BUDGET_EXHAUSTED: "This month's paid budget does not cover this answer.",
   FORBIDDEN: 'Access is denied.',
   NOT_FOUND: 'Not found.',
   REVISION_CONFLICT: 'This item changed on another device. Refresh and try again.',
   BUSY: 'Another request is in progress.',
   IDEMPOTENCY_CONFLICT: 'This request ID was already used with different content.',
   MEMORY_LIMIT: 'Memory is full. Delete or shorten a note first.',
+  PAID_CONFIRMATION_REQUIRED: 'Free models are used up. Confirm to answer with a paid model.',
+  PAID_CONFIRMATION_INVALID: 'This paid confirmation is no longer valid. Send again to see the current cost.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
   CONTEXT_LIMIT:
     'The conversation is too long for this model. Start a new chat, shorten the message or remove an attachment.',
@@ -23,6 +31,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   UNSUPPORTED_MEDIA_TYPE: 'Unsupported content type.',
   LOCAL_QUOTA: 'The local usage limit has been reached.',
   PROVIDER_RATE_LIMIT: 'The AI provider rate limit was reached.',
+  PAID_DAILY_CAP: "Today's paid answer limit has been reached.",
   PROVIDER_ERROR: 'The AI provider returned an error.',
   PROVIDER_EMPTY: 'The AI provider returned an empty answer.',
   MODEL_UNAVAILABLE: 'The selected model is not available.',
@@ -44,15 +53,28 @@ const RETRYABLE = new Set<ErrorCode>([
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
-  constructor(code: ErrorCode) {
+  /** Safe structured data for PAID_CONFIRMATION_REQUIRED only. */
+  readonly details: PaidConfirmationDetails | undefined;
+  constructor(code: ErrorCode, details?: PaidConfirmationDetails) {
     super(code);
     this.code = code;
+    this.details = details;
   }
 }
 
-export function errorResponse(code: ErrorCode, requestId: string): Response {
+export function errorResponse(
+  code: ErrorCode,
+  requestId: string,
+  details?: PaidConfirmationDetails,
+): Response {
   const body: ErrorBody = {
-    error: { code, message: MESSAGES[code], request_id: requestId, retryable: RETRYABLE.has(code) },
+    error: {
+      code,
+      message: MESSAGES[code],
+      request_id: requestId,
+      retryable: RETRYABLE.has(code),
+      ...(details && code === 'PAID_CONFIRMATION_REQUIRED' ? { details } : {}),
+    },
   };
   return new Response(JSON.stringify(body), {
     status: ERROR_STATUS[code],

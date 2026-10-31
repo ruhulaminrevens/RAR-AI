@@ -17,7 +17,7 @@ export function routeTemplate(pathname: string): string {
 }
 
 export interface LogFields {
-  event: 'api' | 'auth_denied' | 'generation';
+  event: 'api' | 'auth_denied' | 'generation' | 'paid_switch';
   request_id: string;
   method?: string;
   route?: string;
@@ -29,6 +29,8 @@ export interface LogFields {
   provider?: string;
   upstream_status?: number;
   upstream_reason?: string;
+  /** generation only: free or paid (R32). Never a model price, key or amount. */
+  billing?: 'free' | 'paid';
 }
 
 export function logEvent(fields: LogFields): void {
