@@ -386,16 +386,6 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Definition of Done: Findings fixed or recorded; R32 acceptance in 01_PRD.md met.
 - Evidence / blockers: Not executed.
 
-### T23 — Verify performance and failure budgets.
-
-- Phase / priority / status: 4 / P0 / TODO
-- Dependencies: T22,T82,T87,T92
-- PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
-- Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
-- Verification: npm run build; npm run test:e2e -- resilience
-- Definition of Done: Targets met or deviations documented for owner decision; no fabricated provider latency guarantee.
-- Evidence / blockers: Not executed; implementation not started.
-
 ## Phase 4d — Invited family members (revision7, R33–R34)
 
 ### T88 — Verify member gates: Access Google sign-in and email code, JWT email, D1 rebuild, seats.
@@ -447,6 +437,18 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Verification: npm run test:unit; npm run test:integration; npm run test:e2e; owner-attended staging check with a family Gmail
 - Definition of Done: Zero cross-person reads or writes; findings fixed or recorded for owner decision.
 - Evidence / blockers: Not executed.
+
+## Phase 4 (continued) — Performance
+
+### T23 — Verify performance and failure budgets.
+
+- Phase / priority / status: 4 / P0 / TODO
+- Dependencies: T22,T82,T87,T92
+- PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
+- Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
+- Verification: npm run build; npm run test:e2e -- resilience
+- Definition of Done: Targets met or deviations documented for owner decision; no fabricated provider latency guarantee.
+- Evidence / blockers: Not executed; implementation not started.
 
 ## Phase 5 — Deployment & Release Readiness
 
