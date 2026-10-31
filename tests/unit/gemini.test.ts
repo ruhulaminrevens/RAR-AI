@@ -113,6 +113,26 @@ describe('Gemini request body and endpoint (T95)', () => {
     expect(BODY).not.toHaveProperty('tools');
   });
 
+  it('asks Gemini 3 and later for the low thinking level only', () => {
+    const msgs = [{ role: 'user' as const, content: 'প্রশ্ন' }];
+    for (const model of [
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3-flash-preview',
+      'gemini-4-argon',
+    ])
+      expect(buildGeminiBody({ model, messages: msgs, maxTokens: 10 }).generationConfig).toEqual({
+        maxOutputTokens: 10,
+        thinkingConfig: { thinkingLevel: 'low' },
+      });
+    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash', undefined])
+      expect(
+        buildGeminiBody({ ...(model ? { model } : {}), messages: msgs, maxTokens: 10 }).generationConfig,
+      ).toEqual({
+        maxOutputTokens: 10,
+      });
+  });
+
   it('builds the fixed streaming URL with the key only in a header and refuses odd model codes', () => {
     const req = geminiStreamRequest('secret', 'gemini-3.8-flash', BODY, new AbortController().signal);
     expect(req.url).toBe(

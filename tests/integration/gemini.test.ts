@@ -210,7 +210,11 @@ describe('Gemini free-tier adapter for Chat (T95)', () => {
     expect(req.headers.get('authorization')).toBeNull();
     const sent = (await req.json()) as Record<string, unknown>;
     expect(Object.keys(sent).sort()).toEqual(['contents', 'generationConfig', 'systemInstruction']);
-    expect(sent.generationConfig).toEqual({ maxOutputTokens: 2048 });
+    // Gemini 3+: lowest documented thinking level, so answers start sooner and keep the token budget.
+    expect(sent.generationConfig).toEqual({
+      maxOutputTokens: 2048,
+      thinkingConfig: { thinkingLevel: 'low' },
+    });
     const contents = sent.contents as { role: string; parts: { text: string }[] }[];
     expect(contents.at(-1)).toEqual({ role: 'user', parts: [{ text: 'বাজেট সারাংশ দিন' }] });
     const system = sent.systemInstruction as { parts: { text: string }[] };

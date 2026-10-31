@@ -77,7 +77,16 @@ type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: str
 export interface GeminiBody {
   systemInstruction?: { parts: { text: string }[] };
   contents: { role: 'user' | 'model'; parts: GeminiPart[] }[];
-  generationConfig: { maxOutputTokens: number };
+  generationConfig: { maxOutputTokens: number; thinkingConfig?: { thinkingLevel: 'low' } };
+}
+
+/**
+ * Gemini 3 and later think before answering (default level medium), which adds
+ * latency and spends the output-token budget. Chat asks for the lowest level
+ * every Gemini 3 Flash model documents ("low"); older models never get the field.
+ */
+export function usesThinkingLevel(model: string | undefined): boolean {
+  return typeof model === 'string' && /^gemini-([3-9]|[1-9][0-9])(\.|-)/.test(model);
 }
 
 /**
@@ -86,6 +95,8 @@ export interface GeminiBody {
  * or grounding.
  */
 export function buildGeminiBody(input: {
+  /** Model code; decides whether the thinking level is sent. */
+  model?: string;
   messages: ChatMessage[];
   maxTokens: number;
   image?: ImagePart | null;
@@ -114,6 +125,7 @@ export function buildGeminiBody(input: {
     contents,
     generationConfig: {
       maxOutputTokens: Math.min(Math.max(1, Math.floor(input.maxTokens)), LIMITS.maxOutputTokens),
+      ...(usesThinkingLevel(input.model) ? { thinkingConfig: { thinkingLevel: 'low' as const } } : {}),
     },
   };
 }
