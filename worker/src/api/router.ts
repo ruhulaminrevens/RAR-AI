@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { ApiError } from '../errors';
+import { getProviderKeys, putProviderKey, removeProviderKey } from './admin';
 import { getExport, postImport } from './backup';
 import {
   getConversation,
@@ -52,6 +53,12 @@ const ROUTES: Route[] = [
   // Static segment before the :id pattern (first match wins).
   { path: '/api/v1/memories/profile', methods: { PUT: putMemoryProfile } },
   { path: '/api/v1/memories/:id', methods: { PATCH: patchMemory, DELETE: removeMemory } },
+  // Owner-only admin (ADR10). Every route is owner-only today; T89 adds the role check for members.
+  { path: '/api/v1/admin/provider-keys', methods: { GET: getProviderKeys } },
+  {
+    path: '/api/v1/admin/provider-keys/:provider',
+    methods: { PUT: putProviderKey, DELETE: removeProviderKey },
+  },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
   {
     path: '/api/v1/conversations/:id',

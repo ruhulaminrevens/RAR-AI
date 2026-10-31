@@ -278,6 +278,8 @@ export const en = {
   'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
   'error.STORAGE_LIMIT': 'Storage limit reached. Delete conversations to keep your history exportable.',
   'error.PROVIDER_TIMEOUT': 'The AI provider did not respond in time. You can retry.',
+  'error.KEY_INVALID': 'The provider did not accept this key. Check that it was copied completely.',
+  'error.PAID_UNAVAILABLE': 'Paid models are not available right now.',
   'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
   'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':

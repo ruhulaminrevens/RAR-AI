@@ -273,6 +273,8 @@ export const bn: Record<MessageKey, string> = {
   'error.MEMORY_LIMIT': 'স্মৃতি পূর্ণ (১০০টি নোট বা ৮,০০০ অক্ষর)। আগে কোনো নোট মুছুন বা ছোট করুন।',
   'error.STORAGE_LIMIT': 'Storage-এর সীমা পূর্ণ। ইতিহাস export-যোগ্য রাখতে কিছু কথোপকথন মুছুন।',
   'error.PROVIDER_TIMEOUT': 'AI provider সময়মতো সাড়া দেয়নি। আবার চেষ্টা করতে পারেন।',
+  'error.KEY_INVALID': 'Provider এই key গ্রহণ করেনি। key ঠিকমতো copy হয়েছে কি না দেখুন।',
+  'error.PAID_UNAVAILABLE': 'এই মুহূর্তে paid model ব্যবহার করা যাচ্ছে না।',
   'error.ATTACHMENT_TOO_LARGE': 'File অনেক বড়, অথবা একবারে ৩টির বেশি file।',
   'error.ATTACHMENT_UNSUPPORTED': 'এই ধরনের file সমর্থিত নয়।',
   'error.CONTEXT_LIMIT':

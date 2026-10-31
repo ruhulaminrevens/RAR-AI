@@ -348,13 +348,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T84 — Implement encrypted provider-key vault and admin key API.
 
-- Phase / priority / status: 4c / P1-Paid / TODO
+- Phase / priority / status: 4c / P1-Paid / DONE
 - Dependencies: T83
 - PRD: R32,N01; specifications: 04_TRD.md ADR10 Key vault, 05_Schema.md revision6.
 - Expected outcome: KEY_ENCRYPTION_KEY secret binding, provider_keys migration, PUT/DELETE /admin/provider-keys/:provider with provider validation, write-only responses (last four only).
 - Verification: npm run test:integration (encrypt/decrypt round trip, wrong AAD fails, key never in responses/logs/errors/export, invalid key stores nothing); npm run lint; npm run typecheck
 - Definition of Done: No path returns or logs key material; secret missing fails closed.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31 DONE (API and vault; the admin panel UI is T86). migrations/0008_provider_keys.sql; worker/src/services/keyVault.ts (KEK import from KEY_ENCRYPTION_KEY, AES-256-GCM with random 96-bit IV and owner|provider|record additional data, fail-closed decrypt); worker/src/services/providers/openrouterKey.ts (GET /api/v1/key check); worker/src/repositories/providerKeys.ts; worker/src/api/admin.ts with GET /api/v1/admin/provider-keys, PUT and DELETE /api/v1/admin/provider-keys/:provider; shared/contracts/admin.ts; errors KEY_INVALID and PAID_UNAVAILABLE (bn/en). Owner step before paid mode can be used: create the secret, e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` piped into `npx wrangler secret put KEY_ENCRYPTION_KEY --config wrangler.staging.jsonc` (the value is never shown to anyone or committed; changing it later invalidates saved keys). Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 185 passed; `npm run test:integration` 330 passed (new tests/integration/provider-keys.test.ts, 16 tests: provider check request shape, ciphertext without plaintext, decrypt round trip, wrong owner/record/KEK fails closed, list without key material and vault_ready, replace keeps the record ID and stale revisions are refused before the provider is contacted, five provider failure kinds store nothing, four malformed bodies refused before contacting the provider, missing/malformed KEK fails closed, delete with revision, unknown provider 404, nothing in export or logs, cross-origin 403 and unauthenticated 401); `npm run test:e2e` 209 passed, 3 project-skipped; `npm run secret-scan` clean (test keys are synthetic and not key-shaped for the scanner).
 
 ### T85 — Implement paid policy, budget reservation and free-first routing.
 
@@ -1199,3 +1199,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T80): document attachments done (unit 177, integration 278, e2e 177 passed); staging deploy will apply migration 0007. Next eligible: T81 (image input, Gemini first), then T82; T83 also eligible.
 
 2026-10-31 (T81, T83, T88): image input done (unit 185, integration 306, e2e 199 passed); T83 paid-fallback gates all verified; T88 partial — the ADR11 migration method is BLOCKED (silent data loss on local D1) and a safe full-rebuild method awaits owner approval; Google/email-code sign-in steps wait for the owner. Next eligible: T82 (revision5 regression), T84 (key vault).
+
+2026-10-31 (T82, T84, T88): revision5 regression done (notice wording fixed); key vault and admin key API done; owner approved the full dependent-table rebuild for T89 (docs synchronised) and received the T88 dashboard checklist. Next eligible: T85 (paid policy and routing), T23; T89 after the owner's T88 sign-in checks.

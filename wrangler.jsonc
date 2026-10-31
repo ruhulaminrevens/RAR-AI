@@ -1,5 +1,6 @@
 // RAR-AI Worker configuration. No account IDs, identities or secrets here.
-// Secrets (OPENROUTER_API_KEY) are set with `wrangler secret put`, never committed.
+// Secrets (OPENROUTER_API_KEY; optional GEMINI_API_KEY, GROQ_API_KEY; KEY_ENCRYPTION_KEY for the paid key vault,
+// 32 random bytes base64) are set with `wrangler secret put`, never committed.
 // Access/owner values are placeholders for local development only; staging/production
 // values are supplied privately by the operator (see docs/04_TRD.md, T05).
 {

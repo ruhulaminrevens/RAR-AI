@@ -4,6 +4,7 @@ import type { TurnErrorCode } from '../../shared/contracts/turns';
 /** Safe, user-facing messages. Raw provider/database errors are never serialized. */
 const MESSAGES: Record<ErrorCode, string> = {
   VALIDATION: 'The request is invalid.',
+  KEY_INVALID: 'The provider did not accept this key.',
   AUTH_REQUIRED: 'Sign-in is required.',
   UPSTREAM_ACCOUNT_REQUIRED: 'The AI provider account needs attention.',
   FORBIDDEN: 'Access is denied.',
@@ -25,12 +26,14 @@ const MESSAGES: Record<ErrorCode, string> = {
   PROVIDER_ERROR: 'The AI provider returned an error.',
   PROVIDER_EMPTY: 'The AI provider returned an empty answer.',
   MODEL_UNAVAILABLE: 'The selected model is not available.',
+  PAID_UNAVAILABLE: 'Paid models are not available right now.',
   STORAGE_UNAVAILABLE: 'Storage is temporarily unavailable.',
   PROVIDER_TIMEOUT: 'The AI provider did not respond in time.',
   STORAGE_LIMIT: 'Storage limit reached. Delete conversations to keep your history exportable.',
 };
 
 const RETRYABLE = new Set<ErrorCode>([
+  'PAID_UNAVAILABLE',
   'BUSY',
   'PROVIDER_RATE_LIMIT',
   'PROVIDER_ERROR',

@@ -25,4 +25,6 @@ export interface Env {
   GROQ_FREE_MODELS?: string;
   /** App-local Groq attempts per UTC day (default 50, never above LIMITS.groqDailyAttemptMax). */
   GROQ_DAILY_LIMIT?: string;
+  /** Paid-fallback key vault (T84): 32 random bytes, base64. Worker secret only; missing = paid unavailable. */
+  KEY_ENCRYPTION_KEY?: string;
 }
