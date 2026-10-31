@@ -14,7 +14,7 @@ describe('T83 crypto gate in workerd', () => {
     const key = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const aad = enc.encode('owner-id|openrouter|key-record-id');
-    const secret = 'sk-or-v1-synthetic-not-a-real-key-0000';
+    const secret = 'synthetic-provider-secret-value-0000';
     const ciphertext = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv, additionalData: aad },
       key,

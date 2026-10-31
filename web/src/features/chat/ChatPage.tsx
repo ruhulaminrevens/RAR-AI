@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import type {
   AttachmentMeta,
   ConversationSummary,
-  TextAttachmentInput,
+  AttachmentInput,
   Turn,
 } from '../../../../shared/contracts/conversations';
 import { LIMITS } from '../../../../shared/limits';
@@ -46,15 +46,22 @@ function fromTurn(t: Turn): DisplayTurn {
   };
 }
 
-const metaOf = (list: TextAttachmentInput[]): AttachmentMeta[] =>
-  list.map((a) => ({ id: a.id, kind: 'text', name: a.name, mime: a.mime, bytes: a.bytes, chars: a.chars }));
+const metaOf = (list: AttachmentInput[]): AttachmentMeta[] =>
+  list.map((a) => ({
+    id: a.id,
+    kind: a.kind,
+    name: a.name,
+    mime: a.mime,
+    bytes: a.bytes,
+    chars: a.kind === 'text' ? a.chars : 0,
+  }));
 
 interface Pending {
   requestId: string;
   text: string;
   retryOf: string | null;
   /** Extracted text payload, fixed when Send was pressed (budget already applied). Chips stay until acceptance. */
-  attachments: TextAttachmentInput[];
+  attachments: AttachmentInput[];
 }
 
 /** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
@@ -91,7 +98,7 @@ export function ChatPage() {
   const [remembering, setRemembering] = useState<string | null>(null);
   const attach = useAttachments();
   /** Payloads sent from this tab, so Retry can resend the same files (never kept across reloads). */
-  const sentAttachments = useRef(new Map<string, TextAttachmentInput[]>());
+  const sentAttachments = useRef(new Map<string, AttachmentInput[]>());
   const menuRef = useRef<HTMLDivElement>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -220,15 +227,29 @@ export function ChatPage() {
     return () => document.removeEventListener('pointerdown', onPointer);
   }, [menuOpen]);
 
+  // R30: a photo may go only to a verified free image-capable model; the picker narrows to those.
+  const imageModels = (models ?? []).filter((m) => m.input_modalities.includes('image'));
+  const hasImage = attach.drafts.some((d) => d.kind === 'image' && d.status !== 'error');
+  const pickerModels = hasImage ? imageModels : models;
+  const imageDisabledReason = models && imageModels.length === 0 ? t('attach.imageUnavailable') : null;
+  useEffect(() => {
+    if (hasImage && imageModels.length > 0 && !imageModels.some((m) => m.id === modelId)) {
+      setModelId(imageModels[0]?.id ?? '');
+    }
+  }, [hasImage, imageModels, modelId]);
+
   const promptChars = Array.from(draft).length;
   const planned = planAttachments(promptChars, attach.drafts);
-  const attachmentReason = attach.drafts.some((d) => d.status === 'extracting')
-    ? t('attach.disabled.extracting')
-    : attach.drafts.some((d) => d.status === 'error')
-      ? t('attach.disabled.error')
-      : planned.some((p) => p.noRoom)
-        ? t('attach.disabled.noRoom', { max: formatNumber(LIMITS.turnInputMaxChars) })
-        : null;
+  const attachmentReason =
+    hasImage && imageModels.length === 0
+      ? t('attach.disabled.noImageModel')
+      : attach.drafts.some((d) => d.status === 'extracting')
+        ? t('attach.disabled.extracting')
+        : attach.drafts.some((d) => d.status === 'error')
+          ? t('attach.disabled.error')
+          : planned.some((p) => p.noRoom)
+            ? t('attach.disabled.noRoom', { max: formatNumber(LIMITS.turnInputMaxChars) })
+            : null;
 
   const disabledReason: string | null = remoteChanged
     ? t('chat.remoteChanged')
@@ -558,7 +579,7 @@ export function ChatPage() {
         generating={generating}
         disabledReason={disabledReason}
         blankReason={t('chat.disabled.blank')}
-        attachSlot={<AttachButton onFiles={attach.add} />}
+        attachSlot={<AttachButton onFiles={attach.add} imageDisabledReason={imageDisabledReason} />}
         topSlot={
           <>
             {attach.limitHit ? (
@@ -570,7 +591,7 @@ export function ChatPage() {
         modelSlot={
           <>
             <ModelPicker
-              models={models}
+              models={pickerModels}
               failed={modelsFailed}
               value={modelId}
               onChange={setModelId}

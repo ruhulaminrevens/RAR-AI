@@ -316,13 +316,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T81 — Implement gated image/camera input.
 
-- Phase / priority / status: 4b / P2 / TODO
+- Phase / priority / status: 4b / P2 / DONE
 - Dependencies: T80
 - PRD: R30,R03; specifications: 02_AppFlow.md F20, 03_UI_Spec.md Revision5, 04_TRD.md ADR09 Images.
 - Expected outcome: If T76 verified a free image model: registry image_input flag, model filtering, camera/gallery capture, on-device re-encode and caps, image content part, placeholder history, re-attach on Retry, provider notice. If not verified: visible disabled state with reason and server rejection of image parts.
 - Verification: npm run test:unit; npm run test:integration (paid/unknown image model rejected, size/magic checks, nothing stored); npm run test:e2e; one manual staged call within quota if enabled
 - Definition of Done: No image sent to a model that is not verified free and image-capable; no image bytes stored under the default.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31 (automated part; T76 verified free image input by contract, so the enabled path was built). Backend (commit 366c0ef): image flags from the OpenRouter registry and GEMINI_IMAGE_MODELS; strict image validation (prefix, base64, size, JPEG magic, server-recomputed SHA-256), one image per turn, 2.5 MiB body only with an image, MODEL_UNAVAILABLE for any model not verified free and image-capable (text-only OpenRouter model, Gemini model outside the image list, any Groq model); image_url / inlineData part on the final user message only; metadata-only rows; history mentions unstored images; backup v2 image metadata. Browser: web/src/features/attachments/image.ts (canvas re-encode, ≤1,600 px, ≤1.5 MiB, EXIF dropped), Camera/Photo menu items with disabled-with-reason state, photo chip with thumbnail, picker narrowed to image models, sent-message placeholder, in-tab Retry resends the same JPEG. CSP img-src gains blob: (thumbnails); vite preview now serves the production CSP, so the whole e2e suite runs under it (tests/e2e/csp.spec.ts asserts the header and no violations during PDF extraction). A synthetic key-shaped string in the T83 crypto test tripped the secret scan in commit 366c0ef and was replaced (not a real key). Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 185 passed (new tests/unit/image-parts.test.ts and image helper tests); `npm run test:integration` 306 passed (new tests/integration/images.test.ts, 20 tests: capability flags, Gemini inlineData and OpenRouter image_url bodies, metadata-only storage and reads, three refused model cases, empty image list, eight reject cases, one image per turn, body caps, history note and replay hash, export/import metadata, no image data or names in logs); `npm run test:e2e` 199 passed, 3 project-skipped (new tests/e2e/images.spec.ts 9 × 2: Camera only on touch, disabled state with reason, 3000×2000 PNG sent as a 1600×1067 JPEG ≤1.5 MiB with matching hash, EXIF marker removed, one-photo limit and broken photo blocking Send, in-tab Retry, history placeholder, axe light/dark at 360px with no CSP violations); `npm run secret-scan` clean; `npm audit --omit=dev` 0 vulnerabilities. Open owner item, carried into T82: one real staged image call through Gemini once the owner's free key is set.
 
 ### T82 — Run revision5 security, privacy and accessibility regression.
 
@@ -332,7 +332,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Expected outcome: Prompt-injection documents and memory cannot change policy or enable tools; zip bomb, huge sheet, malformed/encrypted PDF and oversized images rejected or bounded; no attachment/memory/image content in logs or error bodies; notices shown before first send; axe and keyboard pass for all new controls.
 - Verification: npm run test:unit; npm run test:integration; npm run test:e2e; npm run lint; npm run typecheck
 - Definition of Done: All findings fixed or recorded for owner decision; revision5 acceptance criteria in 01_PRD.md met.
-- Evidence / blockers: Not executed. Carried in: owner device check of T79 dictation (Windows Chrome/Edge, Android Chrome, Bangla accuracy); owner check of T80 with a real password-protected PDF and a real Bengali PDF/Word/Excel file.
+- Evidence / blockers: Not executed. Carried in: owner device check of T79 dictation (Windows Chrome/Edge, Android Chrome, Bangla accuracy); owner check of T80 with a real password-protected PDF and a real Bengali PDF/Word/Excel file; one owner-attended staged image call (T81) through Gemini.
 
 ## Phase 4c — Opt-in paid fallback for Chat (revision6, R32)
 
@@ -1197,3 +1197,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T79): voice dictation done with mocked recognition (unit 153, e2e 139 passed); owner device check of Bangla accuracy is open. Next eligible: T80 (documents), T81 (image), T83.
 
 2026-10-31 (T80): document attachments done (unit 177, integration 278, e2e 177 passed); staging deploy will apply migration 0007. Next eligible: T81 (image input, Gemini first), then T82; T83 also eligible.
+
+2026-10-31 (T81, T83, T88): image input done (unit 185, integration 306, e2e 199 passed); T83 paid-fallback gates all verified; T88 partial — the ADR11 migration method is BLOCKED (silent data loss on local D1) and a safe full-rebuild method awaits owner approval; Google/email-code sign-in steps wait for the owner. Next eligible: T82 (revision5 regression), T84 (key vault).

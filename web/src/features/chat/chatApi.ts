@@ -1,7 +1,7 @@
 import type {
   ConversationDetail,
   ConversationSummary,
-  TextAttachmentInput,
+  AttachmentInput,
   Turn,
 } from '../../../../shared/contracts/conversations';
 import type { ModelList } from '../../../../shared/contracts/models';
@@ -25,7 +25,7 @@ export interface TurnBody {
   provider_id: 'openrouter' | 'gemini' | 'groq';
   expected_revision: number;
   retry_of?: string;
-  attachments?: TextAttachmentInput[];
+  attachments?: AttachmentInput[];
 }
 
 export type StreamEvent =

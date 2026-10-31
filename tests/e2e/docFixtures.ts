@@ -179,3 +179,58 @@ export const OLE_HEADER = Buffer.from([
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** A real 40×30 JPEG produced by Chromium (synthetic colours only). */
+export const TINY_JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAeACgDASIAAhEBAxEB/8QAGQABAQADAQAAAAAAAAAAAAAAAAgEBQYH/8QAKhAAAQMEAAENAQAAAAAAAAAAAQACAwQFBhESCBMWGCFBUVVWk5TS02H/xAAZAQEAAgMAAAAAAAAAAAAAAAAAAgQDBQb/xAAdEQACAwACAwAAAAAAAAAAAAAAAwECBBESIXGh/9oADAMBAAIRAxEAPwDicCw64ZveJrbapqWGeKA1DnVLnNbwhzW6HC0ne3Du8V3vV8yrzCx+9L+aw+ThdLfaM4rp7rXUtDA63PY2SpmbE0u52I6BcQN6B7P4VR3TbFfU1j+fF9l0G3XoU3quPHoopVS1ebE+9XzKvMLH70v5ryq82+W0XiuttS5jp6OeSnkdGSWlzHFpI2AdbHgrX6bYr6msfz4vso4zueKpzjIZ6aVk0EtxqHxyRuDmvaZXEEEdhBHesmDS51phsfCL10pEdTRIiLaFcIiIAiIgCIiA/9k=',
+  'base64',
+);
+
+/** The tiny JPEG with an APP1 "Exif" segment carrying a fake location marker right after SOI. */
+export function jpegWithExif(marker = 'GPS-SECRET-23.81N-90.41E'): Buffer {
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), Buffer.from(marker, 'latin1')]);
+  const app1 = Buffer.alloc(4);
+  app1.writeUInt16BE(0xffe1, 0);
+  app1.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([TINY_JPEG.subarray(0, 2), app1, payload, TINY_JPEG.subarray(2)]);
+}
+
+/** A large solid-colour PNG (default 3000×2000) built with zlib, to exercise downscaling. */
+export async function bigPng(width = 3000, height = 2000): Promise<Buffer> {
+  const { deflateSync } = await import('node:zlib');
+  const row = Buffer.alloc(1 + width * 3);
+  for (let x = 0; x < width; x += 1) row.set([0x1f, 0x3a, 0x93], 1 + x * 3);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body), 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** Width and height from a JPEG's first SOF marker. */
+export function jpegSize(bytes: Buffer): { width: number; height: number } | null {
+  let p = 2;
+  while (p + 9 < bytes.length) {
+    if (bytes[p] !== 0xff) return null;
+    const marker = bytes[p + 1] ?? 0;
+    const len = bytes.readUInt16BE(p + 2);
+    if (marker >= 0xc0 && marker <= 0xc3)
+      return { height: bytes.readUInt16BE(p + 5), width: bytes.readUInt16BE(p + 7) };
+    p += 2 + len;
+  }
+  return null;
+}

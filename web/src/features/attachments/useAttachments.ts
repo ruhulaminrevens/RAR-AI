@@ -1,21 +1,26 @@
 import { useCallback, useRef, useState } from 'react';
-import type { TextAttachmentInput } from '../../../../shared/contracts/conversations';
+import type { AttachmentInput } from '../../../../shared/contracts/conversations';
 import { LIMITS } from '../../../../shared/limits';
 import { allocate } from './budget';
 import { extractFile, sanitizeName, sha256Hex, type ExtractError } from './extract';
+import { reencodeImage, type ImageError } from './image';
 
 export interface AttachmentDraft {
   id: string;
+  kind: 'text' | 'image';
   name: string;
   bytes: number;
   status: 'extracting' | 'ready' | 'error';
+  /** Image only: the re-encoded JPEG as sent, and an object URL for the thumbnail. */
+  dataUrl?: string;
+  thumbUrl?: string;
   mime?: string;
   sha256?: string;
   /** Extracted text (bounded); never the raw file. */
   text?: string;
   fullChars?: number;
   truncatedAtExtraction?: boolean;
-  error?: ExtractError;
+  error?: ExtractError | ImageError | 'imageLimit';
 }
 
 export interface PlannedAttachment {
@@ -35,54 +40,86 @@ export function useAttachments() {
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
 
-  const add = useCallback((files: FileList | File[]) => {
+  /** `as` decides how a file is read: Camera/Gallery choose 'image', the File item 'text'. */
+  const add = useCallback((files: FileList | File[], as: 'text' | 'image' = 'text') => {
     const list = Array.from(files);
     const room = LIMITS.attachmentsPerTurn - draftsRef.current.length;
     setLimitHit(list.length > room);
-    const accepted = list.slice(0, Math.max(0, room)).map((file) => ({
+    const imagesAlready = draftsRef.current.filter((d) => d.kind === 'image').length;
+    const accepted = list.slice(0, Math.max(0, room)).map((file, i) => ({
       file,
       draft: {
         id: crypto.randomUUID(),
+        kind: as,
         name: sanitizeName(file.name),
         bytes: file.size,
-        status: 'extracting' as const,
+        // One image per turn (R30): extra pictures show why they were not added.
+        ...(as === 'image' && imagesAlready + i >= LIMITS.imagesPerTurn
+          ? { status: 'error' as const, error: 'imageLimit' as const }
+          : { status: 'extracting' as const }),
       } satisfies AttachmentDraft,
     }));
     if (accepted.length === 0) return;
     draftsRef.current = [...draftsRef.current, ...accepted.map((a) => a.draft)];
     setDrafts(draftsRef.current);
     for (const { file, draft } of accepted) {
+      if (draft.status === 'error') continue;
       live.current.add(draft.id);
       void (async () => {
-        const result = await extractFile(file);
         let patch: Partial<AttachmentDraft>;
-        if (result.ok && result.bytes) {
-          patch = {
-            status: 'ready',
-            mime: result.value.mime,
-            sha256: await sha256Hex(result.bytes),
-            text: result.value.text,
-            fullChars: Array.from(result.value.text).length,
-            truncatedAtExtraction: result.value.truncated,
-          };
+        if (as === 'image') {
+          const encoded = await reencodeImage(file);
+          if (encoded.ok) {
+            patch = {
+              status: 'ready',
+              mime: 'image/jpeg',
+              bytes: encoded.value.bytes,
+              sha256: await sha256Hex(await encoded.value.blob.arrayBuffer()),
+              dataUrl: encoded.value.dataUrl,
+              thumbUrl: URL.createObjectURL(encoded.value.blob),
+            };
+          } else {
+            patch = { status: 'error', error: encoded.error };
+          }
         } else {
-          patch = { status: 'error', error: result.ok ? 'corrupt' : result.error };
+          const result = await extractFile(file);
+          if (result.ok && result.bytes) {
+            patch = {
+              status: 'ready',
+              mime: result.value.mime,
+              sha256: await sha256Hex(result.bytes),
+              text: result.value.text,
+              fullChars: Array.from(result.value.text).length,
+              truncatedAtExtraction: result.value.truncated,
+            };
+          } else {
+            patch = { status: 'error', error: result.ok ? 'corrupt' : result.error };
+          }
         }
-        if (!live.current.has(draft.id)) return; // removed while extracting
+        if (!live.current.has(draft.id)) {
+          if (patch.thumbUrl) URL.revokeObjectURL(patch.thumbUrl);
+          return; // removed while extracting
+        }
         setDrafts((now) => now.map((d) => (d.id === draft.id ? { ...d, ...patch } : d)));
       })();
     }
   }, []);
 
+  const revoke = (list: AttachmentDraft[]) => {
+    for (const d of list) if (d.thumbUrl) URL.revokeObjectURL(d.thumbUrl);
+  };
+
   const remove = useCallback((id: string) => {
     live.current.delete(id);
     setLimitHit(false);
+    revoke(draftsRef.current.filter((d) => d.id === id));
     setDrafts((current) => current.filter((d) => d.id !== id));
   }, []);
 
   const clear = useCallback(() => {
     live.current.clear();
     setLimitHit(false);
+    revoke(draftsRef.current);
     setDrafts([]);
   }, []);
 
@@ -97,7 +134,7 @@ export function useAttachments() {
 
 /** How each ready draft fits the budget for the current prompt length. */
 export function planAttachments(promptChars: number, drafts: AttachmentDraft[]): PlannedAttachment[] {
-  const ready = drafts.filter((d) => d.status === 'ready');
+  const ready = drafts.filter((d) => d.status === 'ready' && d.kind === 'text');
   const alloc = allocate(
     promptChars,
     ready.map((d) => d.text ?? ''),
@@ -114,14 +151,14 @@ export function planAttachments(promptChars: number, drafts: AttachmentDraft[]):
   });
 }
 
-/** The attachments[] payload for POST /turns (only extracted text, budget applied). */
-export function buildPayload(promptChars: number, drafts: AttachmentDraft[]): TextAttachmentInput[] {
-  const ready = drafts.filter((d) => d.status === 'ready');
+/** The attachments[] payload for POST /turns: extracted text (budget applied) and at most one re-encoded JPEG. */
+export function buildPayload(promptChars: number, drafts: AttachmentDraft[]): AttachmentInput[] {
+  const ready = drafts.filter((d) => d.status === 'ready' && d.kind === 'text');
   const alloc = allocate(
     promptChars,
     ready.map((d) => d.text ?? ''),
   );
-  const out: TextAttachmentInput[] = [];
+  const out: AttachmentInput[] = [];
   ready.forEach((d, i) => {
     const a = alloc[i];
     if (!a?.text || !d.mime || !d.sha256) return;
@@ -136,5 +173,17 @@ export function buildPayload(promptChars: number, drafts: AttachmentDraft[]): Te
       text: a.text,
     });
   });
+  const image = drafts.find((d) => d.kind === 'image' && d.status === 'ready' && d.dataUrl && d.sha256);
+  if (image?.dataUrl && image.sha256) {
+    out.push({
+      id: image.id,
+      kind: 'image',
+      name: image.name,
+      mime: 'image/jpeg',
+      bytes: image.bytes,
+      sha256: image.sha256,
+      data_url: image.dataUrl,
+    });
+  }
   return out;
 }

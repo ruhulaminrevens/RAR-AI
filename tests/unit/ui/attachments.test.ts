@@ -94,6 +94,7 @@ describe('send budget (T80)', () => {
   it('plans chips and builds the payload from ready drafts only', () => {
     const ready: AttachmentDraft = {
       id: '00000000-0000-4000-8000-000000000001',
+      kind: 'text',
       name: 'a.txt',
       bytes: 3,
       status: 'ready',
@@ -102,7 +103,7 @@ describe('send budget (T80)', () => {
       text: 'এক',
       fullChars: 2,
     };
-    const busy: AttachmentDraft = { id: '2', name: 'b.pdf', bytes: 9, status: 'extracting' };
+    const busy: AttachmentDraft = { id: '2', kind: 'text', name: 'b.pdf', bytes: 9, status: 'extracting' };
     expect(planAttachments(10, [ready, busy]).map((p) => [p.sendChars, p.cut, p.noRoom])).toEqual([
       [2, false, false],
       [0, false, false],
@@ -145,5 +146,43 @@ describe('plain-text extraction (T80)', () => {
     const r = await extractFile(new File(['ক'.repeat(200_010)], 'long.md'));
     expect(r.ok && cp(r.value.text)).toBe(200_000);
     expect(r.ok && r.value.truncated).toBe(true);
+  });
+});
+
+describe('image helpers (T81)', () => {
+  it('fits the longest side within 1,600 px without upscaling', async () => {
+    const { fitWithin, isImageFile } = await import('../../../web/src/features/attachments/image');
+    expect(fitWithin(3000, 2000, 1600)).toEqual({ width: 1600, height: 1067 });
+    expect(fitWithin(1080, 1920, 1600)).toEqual({ width: 900, height: 1600 });
+    expect(fitWithin(40, 30, 1600)).toEqual({ width: 40, height: 30 });
+    expect(isImageFile(new File([''], 'a.HEIC'))).toBe(true);
+    expect(isImageFile(new File([''], 'x', { type: 'image/webp' }))).toBe(true);
+    expect(isImageFile(new File([''], 'a.pdf', { type: 'application/pdf' }))).toBe(false);
+  });
+
+  it('puts at most one ready photo in the payload and never counts it in the text budget', () => {
+    const photo: AttachmentDraft = {
+      id: '00000000-0000-4000-8000-0000000000aa',
+      kind: 'image',
+      name: 'r.jpg',
+      bytes: 10,
+      status: 'ready',
+      mime: 'image/jpeg',
+      sha256: 'b'.repeat(64),
+      dataUrl: 'data:image/jpeg;base64,/9j/',
+    };
+    const failed: AttachmentDraft = { ...photo, id: 'x', status: 'error', error: 'imageLimit' };
+    expect(buildPayload(LIMITS.turnInputMaxChars, [photo, failed])).toEqual([
+      {
+        id: photo.id,
+        kind: 'image',
+        name: 'r.jpg',
+        mime: 'image/jpeg',
+        bytes: 10,
+        sha256: 'b'.repeat(64),
+        data_url: 'data:image/jpeg;base64,/9j/',
+      },
+    ]);
+    expect(planAttachments(LIMITS.turnInputMaxChars, [photo])[0]?.noRoom).toBe(false);
   });
 });

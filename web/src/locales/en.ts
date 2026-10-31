@@ -241,6 +241,20 @@ export const en = {
   'attach.disabled.noRoom':
     'Message and files together allow {max} characters. Shorten the message or remove a file.',
   'attach.retryNeedsFiles': 'The file is no longer on this device. Attach it again and send a new message.',
+  'attach.menuCamera': 'Camera — take a photo',
+  'attach.menuGallery': 'Photo — from your gallery or folders',
+  'attach.imageUnavailable': 'No free model can read images right now.',
+  'attach.type.image': 'Photo',
+  'attach.imageProcessing': 'Resizing the photo…',
+  'attach.imageReady': 'Ready · location data removed',
+  'attach.imageNotStored': 'Photo — not kept',
+  'attach.imageNotice':
+    'The photo goes to the free AI provider with your message; the provider may keep or use it under its own terms. RAR-AI does not store the photo.',
+  'attach.error.imageLimit': 'One photo per message.',
+  'attach.imageError.unsupported': 'This photo cannot be opened (use JPEG, PNG or WebP).',
+  'attach.imageError.tooLarge': 'The photo is too large (30 MB at most).',
+  'attach.imageError.corrupt': 'The photo is damaged or cannot be read.',
+  'attach.disabled.noImageModel': 'Sending a photo needs a free model that can read images.',
 
   'error.VALIDATION': 'Some information is not valid. Check it and try again.',
   'error.AUTH_REQUIRED': 'Your session ended. Sign in again to continue.',

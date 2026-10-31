@@ -29,12 +29,24 @@ function SentAttachments({ list }: { list: AttachmentMeta[] }) {
     <ul className={attachStyles.sentList} aria-label={t('attach.listLabel')}>
       {list.map((a) => (
         <li key={a.id} className={attachStyles.sentChip} title={a.name}>
-          <Icon name="file" size={14} />
-          <span>{a.name}</span>
-          <span>
-            {typeLabel(t, a.mime, a.name)} · {formatBytes(a.bytes)} ·{' '}
-            {t('attach.chars', { chars: formatNumber(a.chars) })}
-          </span>
+          <Icon name={a.kind === 'image' ? 'image' : 'file'} size={14} />
+          {a.kind === 'image' ? (
+            // The photo itself is never kept: a placeholder with name and size (R30).
+            <>
+              <span>{t('attach.imageNotStored')}</span>
+              <span>
+                {a.name} · {formatBytes(a.bytes)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span>{a.name}</span>
+              <span>
+                {typeLabel(t, a.mime, a.name)} · {formatBytes(a.bytes)} ·{' '}
+                {t('attach.chars', { chars: formatNumber(a.chars) })}
+              </span>
+            </>
+          )}
         </li>
       ))}
     </ul>
