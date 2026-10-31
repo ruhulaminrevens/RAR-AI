@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82 and revision6 adds opt-in paid fallback for Chat as T83–T87, all before T23. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82 revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -389,12 +389,64 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 ### T23 — Verify performance and failure budgets.
 
 - Phase / priority / status: 4 / P0 / TODO
-- Dependencies: T22,T82,T87
+- Dependencies: T22,T82,T87,T92
 - PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
 - Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
 - Verification: npm run build; npm run test:e2e -- resilience
 - Definition of Done: Targets met or deviations documented for owner decision; no fabricated provider latency guarantee.
 - Evidence / blockers: Not executed; implementation not started.
+
+## Phase 4d — Invited family members (revision7, R33–R34)
+
+### T88 — Verify member gates: Access Google sign-in and email code, JWT email, D1 rebuild, seats.
+
+- Phase / priority / status: 4d / P1-Family / TODO
+- Dependencies: T21
+- PRD: R33,R34,R01; specifications: 04_TRD.md ADR11.
+- Expected outcome: Owner creates the Google OAuth client and adds Google plus email code to the Access application with an email-list policy (guided steps, no credentials in git); dated gate rows for JWT email claim, seat counting, D1 table rebuild with deferred foreign keys on local and staging, and the provider free limit that bounds FREE_DAILY_POOL.
+- Verification: Owner sign-in with Google and with email code on Windows and Android; uninvited address stopped by Access; local D1 rebuild rehearsal
+- Definition of Done: Every gate VERIFIED or BLOCKED; no member data migration attempted before a verified backup.
+- Evidence / blockers: Not executed; needs the owner's Google and Cloudflare dashboards.
+
+### T89 — Implement users table rebuild, identity resolution, roles and member admin API.
+
+- Phase / priority / status: 4d / P1-Family / TODO
+- Dependencies: T88
+- PRD: R33,R01; specifications: 04_TRD.md ADR11, 05_Schema.md revision7.
+- Expected outcome: Migration preserving existing owner data; JWT → user resolution with first-sign-in binding; role checks on every route; owner-only admin member endpoints; per-person scoping kept on all repositories.
+- Verification: npm run test:integration (migration on a populated fixture DB, binding race, suspended/removed blocked, members 403 on admin/devices/Agent, cross-person 404 on every Chat endpoint); npm run lint; npm run typecheck
+- Definition of Done: Existing owner data intact; no route leaks another person's content or existence.
+- Evidence / blockers: Not executed.
+
+### T90 — Implement per-user leases, shared free pool and member limits.
+
+- Phase / priority / status: 4d / P1-Family / TODO
+- Dependencies: T89
+- PRD: R34,R08,N04; specifications: 04_TRD.md ADR11 Leases and quota.
+- Expected outcome: Per-user lease, account concurrency cap 3, account day/minute buckets plus per-user buckets reserved in one guarded batch, owner remainder, account settings for the pool, member-specific quota wording.
+- Verification: npm run test:integration (concurrent sends from several users, pool and member caps hold, owner reserve, stale lease recovery per user)
+- Definition of Done: No combination of concurrent requests exceeds the pool, a member limit or the concurrency cap.
+- Evidence / blockers: Not executed.
+
+### T91 — Implement members admin UI and member experience.
+
+- Phase / priority / status: 4d / P1-Family / TODO
+- Dependencies: T90,T22
+- PRD: R33,R34,R09; specifications: 02_AppFlow.md F24/F25, 03_UI_Spec.md Revision7.
+- Expected outcome: Settings → সদস্য page, pool summary, invite/suspend/remove with optional data deletion, member shell without owner-only entries, blocked page, bn/en strings, Access setup reminder.
+- Verification: npm run test:e2e (owner and member fixtures, keyboard and axe)
+- Definition of Done: Members never see owner-only navigation; owner views contain no member content.
+- Evidence / blockers: Not executed.
+
+### T92 — Run multi-person isolation and privacy regression.
+
+- Phase / priority / status: 4d / P1-Family / TODO
+- Dependencies: T91
+- PRD: R33,R34,N01,N05; specifications: 04_TRD.md ADR11.
+- Expected outcome: Automated cross-person matrix over every endpoint and ID type, forged/unlisted identities, export/import confinement, logs without emails or content, staging test with one real invited family account.
+- Verification: npm run test:unit; npm run test:integration; npm run test:e2e; owner-attended staging check with a family Gmail
+- Definition of Done: Zero cross-person reads or writes; findings fixed or recorded for owner decision.
+- Evidence / blockers: Not executed.
 
 ## Phase 5 — Deployment & Release Readiness
 
@@ -456,6 +508,8 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 | R30 | Images F20 | ImageChip, ModelPicker filter | /models image_input, /turns | turn_attachments (metadata) | T76,T81,T82 | Free image capability verified or disabled, size/magic, nothing stored |
 | R31 | Memory F21 | Memory page, MemoryIndicator, Save dialog | /memories, /settings | memories, settings.memory_enabled | T76–T78,T82 | Caps race, conflicts, toggle, no automatic writes, export/import |
 | R32 | Paid fallback F22/F23 | Admin panel, PaidConfirmDialog, paid labels | /admin/provider-keys, /admin/paid-policy, /turns | provider_keys, paid_policy, paid_usage_buckets, paid_confirmations, turns billing | T83–T87 | Mode off never paid, free first, no overspend race, no key leakage, token replay rejected |
+| R33 | Members F24/F25 | Members page, member shell, blocked page | Access policy, /admin/members, all routes scoped | owners→users rebuild | T88,T89,T91,T92 | Uninvited/forged blocked, cross-person 404 matrix, migration keeps data |
+| R34 | Quota sharing F24/F25 | PoolSummary, member usage line | /turns acceptance, account settings | account_usage_buckets, usage_buckets, account_settings | T88,T90,T92 | Concurrent multi-user caps, owner reserve, per-user lease |
 
 ## Documentation review record
 
@@ -735,6 +789,16 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 - Verification: Manual authorization record; real-host/device smoke
 - Definition of Done: Healthy supported release or rollback/BLOCKED; never mark complete based on generated source.
 - Evidence / blockers: Not executed; planning only.
+
+#### T94 — Enable Agent (and Team when available) for members on their own paired computers.
+
+- Phase / priority / status: B / P2-Family / TODO
+- Dependencies: T51,T92
+- PRD: R33,R10–R18 (and R19–R24 after T65); specifications: 04_TRD.md ADR11, Agent ADRs.
+- Expected outcome: Owner enables Agent per member; member pairs only their own computer; devices, policies, tasks and reports scoped to that member; task budgets per task unchanged; account-wide model-call concurrency and free pool still apply; paid fallback not used by tasks.
+- Verification: npm run test:integration (member cannot see or control another person's device or task); member-attended real pairing on a second Windows PC
+- Definition of Done: Zero cross-person device or task access; owner cannot read member task content.
+- Evidence / blockers: Not executed; requires Milestone B.
 
 ## Agent traceability matrix
 
@@ -1086,3 +1150,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (revision5): Owner chose design direction 1 (হালখাতা) on the design canvas without the double margin rule, and approved voice dictation, document attachments (txt/md/csv/PDF/docx/xlsx), gated image/camera input and owner-controlled memory. PRD R28–R31 and non-goals, AppFlow F18–F21, UI Spec Revision5, TRD ADR09, Schema revision5 and tasks T76–T82 added; T22 now includes the redesign; T23 depends on T82. Proposed defaults (browser extraction, images not stored, memory saved only by owner, 32,000/48,000 character budgets) await owner confirmation. The re-supplied Final_Complete_AI_Project_Report.html is candidate input only and is not committed. Documentation change only; no code executed. Next eligible: T22 and T76.
 
 2026-10-31 (revision6): After the impact was explained, the owner approved replacing the absolute free-only rule for Chat with an opt-in, budget-capped paid fallback: free first; ask and auto modes both selectable; keys entered in the app's admin panel and stored encrypted; Chat only (Agent/Team stay free-only); limits fully owner-configurable, paid off by default. PRD R32/R03/N06, AppFlow F22–F23, UI Spec Revision6, TRD ADR10, Schema revision6, CLAUDE.md rules 8/9 and tasks T83–T87 updated; T23 depends on T87. OpenRouter's official limits page (read 2026-10-31) states free-model daily limit 50, or 1,000 after at least 10 credits purchased, and per-key credit limits returning 402 when exhausted. Documentation change only. Next eligible: T22, T76, T83.
+
+2026-10-31 (revision7): After the impact was explained, the owner approved invited family members: Gmail sign-in through Access (Google main, email code alternative) limited to listed addresses, members Chat now and Agent on their own computers later (T94), owner-set daily share of the free pool, owner sees usage counts only and never members' content, no public signup. PRD R33–R34 and A1/R01 notes, AppFlow F24–F25, UI Spec Revision7, TRD ADR11, Schema revision7, CLAUDE.md rules 7/10/14 and tasks T88–T92, T94 added; T23 depends on T92. T93 is intentionally unused. Documentation change only. Next eligible: T22, T76, T83, T88.

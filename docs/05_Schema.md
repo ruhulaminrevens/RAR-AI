@@ -539,3 +539,24 @@ paid_usage_buckets: owner_id FK; period TEXT ('month:YYYY-MM' or 'day:YYYY-MM-DD
 paid_confirmations: token_hash TEXT PK (SHA-256 of the token); owner_id FK; request_id TEXT; expires_at INTEGER; used_at INTEGER nullable. Single use enforced by conditional update; expired rows purged opportunistically.
 
 turns additions: billing_mode TEXT default 'free' CHECK IN('free','paid'); estimate_micro_usd INTEGER nullable; actual_micro_usd INTEGER nullable; paid_attempt_of TEXT nullable (self-reference within the same conversation). Export v2 includes billing_mode and the cost figures for history, never keys, tokens or policy.
+
+
+## Invited members extension (revision7, R33–R34)
+
+Design only until T89/T90. owners becomes the users table (migration expected after revision6 files; name kept as owners in SQL to avoid touching every foreign key, documented as "users"):
+
+| Column | Type/default | Constraints/purpose |
+|---|---|---|
+| id | TEXT supplied | PK UUID (unchanged for the existing owner) |
+| access_sub | TEXT nullable | UNIQUE when present; NULL until an invited member first signs in |
+| email | TEXT supplied | lowercase, UNIQUE; the invited address (existing owner backfilled by the operator) |
+| display_name | TEXT default '' | ≤60 chars |
+| role | TEXT default 'member' | CHECK IN('owner','member'); partial UNIQUE index WHERE role='owner' keeps exactly one owner |
+| status | TEXT default 'active' | CHECK IN('active','suspended') |
+| daily_free_limit | INTEGER default0 | CHECK 0–1000; ignored for the owner (owner gets the remainder) |
+| lease_request_id / lease_expires_at | as before | now per user |
+| last_active_at | INTEGER nullable | updated at most once per hour |
+| revision | INTEGER default0 | for member admin edits |
+| created_at | INTEGER supplied | >=0 |
+
+The singleton_key column and its CHECK are removed by the rebuild. account_usage_buckets (period TEXT 'day:YYYY-MM-DD' or 'min:…', attempts INTEGER, PK(period)) holds the shared free pool; the existing usage_buckets stay per user. account_settings (singleton row: free_daily_pool INTEGER default45, max_concurrent_generations INTEGER default3, revision) is owner-editable. Member data rows (settings, conversations, turns, memories, attachments, paid tables) already carry owner_id and therefore isolate per person without new columns. Deleting a member with delete_data cascades through owner_id foreign keys in bounded batches; deleting without data is a status change to suspended plus email unbinding is not allowed (the record stays so access stays blocked).

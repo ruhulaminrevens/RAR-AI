@@ -1,6 +1,6 @@
 # 01 — Product requirements
 
-Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 6 (Chat inputs and memory, then opt-in paid fallback, added 2026-10-31); implementation not authorized by this documentation request.
+Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 7 (Chat inputs and memory, opt-in paid fallback and invited family members added 2026-10-31); implementation not authorized by this documentation request.
 
 ## Vision and problem
 
@@ -12,7 +12,7 @@ RAR-AI gives one owner private AI chat, a bounded personal agent and role-based 
 |---|---|
 | CONFIRMED | Personal AI app; free usage is important; desktop/laptop/Android; OpenRouter context; plan first and upload to ruhulaminrevens/RAR-AI. |
 | CONFIRMED | Architecture and documentation only, six documents plus CLAUDE.md and .cursorrules, as supplied in the attached instructions. |
-| ASSUMPTION A1 | One owner, at most three paired computers and multiple controller sessions; one active task and one simultaneous model call owner-wide. No team or public signup. |
+| ASSUMPTION A1 (superseded for people by revision7) | One owner, at most three paired computers and multiple controller sessions; one active task and one simultaneous model call owner-wide. No team or public signup. |
 | ASSUMPTION A2 | First release supports text chat plus bounded computer tasks. Windows 11 is the initial executor target (ASSUMPTION); Android is a command/report controller. Model quality and structured tool-planning capability must be tested. |
 | ASSUMPTION A3 | Cloud-synchronized history is worth the extra D1 component. Owner can instead choose local history before implementation; that would require coordinated flow/schema changes. |
 | ASSUMPTION A4 | Cloudflare free tiers and Access-protected hosting will be suitable; account and hostname checks remain a foundation gate. No purchase is authorized. |
@@ -60,7 +60,7 @@ Owner: own chats/settings/exports, tasks/reports, pairing and policy decisions. 
 
 Targets, not measured results: 20 representative Bengali/English prompts complete in controlled availability tests; zero paid upstream requests in malicious model-selection tests; zero unauthorized data access in negative tests; 100% export/import round-trip text fidelity; same cloud revision visible on another device after manual refresh; keyboard-only primary journey passes. Run at least 5 prompts in each language and include mixed-script text. Owner evaluates usefulness; this does not imply benchmark superiority.
 
-Release requires R01–R32 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
+Release requires R01–R34 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
 
 ## Risks and mitigations
 
@@ -209,3 +209,17 @@ On 2026-10-31 the owner asked that the app use as many free resources as possibl
 | R32 / P1-Paid | As the owner, I want Chat to fall back to a paid model only after free capacity is used up, under limits I set, so the app keeps working without surprise bills. | Default mode off; admin panel offers off / ask / auto; paid use requires a saved, validated key, at least one owner-approved paid model and a monthly budget above zero; free models are always tried or ruled out first (local free cap reached, free provider cooling after a rate limit, or no free model available); ask mode shows the paid model and worst-case estimate and sends only after confirmation; auto mode sends without asking but labels the answer; each paid turn reserves its worst-case cost against the monthly budget and an owner-set daily paid-call cap before dispatch and records the provider-reported cost after; budget or cap exhaustion blocks with a clear message; a definitive free failure before any output may switch once to paid within the same turn in auto mode, visibly, with both attempts counted; no silent retries, no fan-out, no provider-side fallback arrays; keys are write-only (never shown again except the last four characters), encrypted at rest, excluded from export, logs and errors, and deletable; the panel shows the provider-side key limit when the provider reports one and warns when none is set. |
 
 Revision6 release acceptance: with mode off, no request ever reaches a paid model; with a mocked provider, ask and auto modes route only after the free path is exhausted; concurrent turns cannot overspend the budget or daily cap; a forged, replayed or stale confirmation is rejected; keys never appear in any response, export, log, error or screenshot fixture; deleting the key or setting the budget to zero stops paid use immediately; one real staged paid call is made only with the owner present and within the owner's budget.
+
+
+## Confirmed revision7 — invited family members
+
+On 2026-10-31 the owner asked that the app be usable by the owner and family members the owner grants access to, signing in with their Gmail accounts. After the impact was explained (Access policy and Google sign-in setup, shared account-wide free quota, privacy between people, owner-only control of devices, paid keys and admin panel, database migration), the owner approved: members get Chat now and Agent (on their own paired computer) in a later step; sign-in with Google as the main method and email one-time code as the alternative; the owner sets each member's daily share of the free quota; the owner cannot read members' chats and sees only usage counts. There is still no public signup: a person can enter only if the owner has invited that exact email address.
+
+This supersedes assumption A1 for people (one owner plus invited members; still at most three paired computers per person once member Agent is enabled) and extends R01 so that "only I" means "only the owner and the people the owner invited".
+
+| ID / priority | User story | Explicit acceptance criteria |
+|---|---|---|
+| R33 / P1-Family | As the owner, I want to invite family members by Gmail address so only the people I choose can use the app. | Owner adds, suspends and removes members in the admin panel by email; a person must pass Cloudflare Access (Google sign-in or email code, policy limited to the listed addresses) and match an active app member record bound on first sign-in to the verified identity; anyone else gets 403 with no data; roles owner and member only; members cannot open the admin panel, provider keys, paid policy, devices or Agent/Team until member Agent is separately enabled; each person's conversations, memory, attachments, settings, usage and exports are private to them; the owner sees only per-member usage counts and last-active date, never content; removing a member blocks access immediately and offers deletion of that member's data without the owner viewing it; at most 10 members. |
+| R34 / P1-Family | As the owner, I want to share the free quota fairly so one person cannot use up everyone's AI answers. | One account-wide free pool (initially 45/day, raisable by the owner only up to a verified provider limit) and per-minute cap; owner sets each member's daily limit; the sum of member limits cannot exceed the pool, and the remainder is reserved for the owner; each person may run one generation at a time and the whole account at most three at once; quota errors tell the member to try tomorrow or ask the owner; paid fallback (R32) stays owner-only unless separately enabled later. |
+
+Revision7 release acceptance: an invited Gmail signs in with Google and with an email code; an uninvited Gmail is stopped at Access, and a forged or valid-but-unlisted identity reaching the Worker gets 403; every Chat endpoint is tested for cross-person access (read, rename, delete, export, import, memory, attachments, turns, status) and returns 404/403 without leaking existence; the owner's admin views never contain message, memory or file text; member limits and the owner reserve hold under concurrent sends from different people; migration from the single-owner database keeps all existing owner data intact, verified after a backup.

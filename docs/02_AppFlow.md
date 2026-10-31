@@ -209,3 +209,13 @@ Traceability: R28 F18; R29 F19; R30 F20; R31 F21. Offline, quota, lease, cancel 
 | F23 Paid turn in Chat, /chat/:id? | Owner; paid mode ask or auto | Ask: PaidConfirmDialog (model, worst-case estimate, budget left, Send with paid / Cancel). Auto: paid label on the answer; fallback notice in GenerationStatus when a free attempt failed | POST /turns returns 409 PAID_CONFIRMATION_REQUIRED with a short-lived confirmation token in ask mode; resend carries the token; SSE fallback event in auto mode | Answer labelled "paid · ~$x"; PAID_BUDGET_EXHAUSTED or PAID_DAILY_CAP stops with link to the panel; Cancel keeps the draft |
 
 Free-first rule: the server decides paid eligibility, not the browser. A paid confirmation token is bound to the request ID, conversation revision, model, estimate and expiry (10 minutes) and is single use. Agent/Team task flows ignore paid policy entirely.
+
+
+## Family members extension (F24–F25; R33–R34, revision7)
+
+| Flow/route | Access/entry | Components/actions | Validation/API | Result/error/next |
+|---|---|---|---|---|
+| F24 Members admin, /settings/members | Owner only | MemberList (email, name, status, daily limit, today's use, last active), InviteForm (email, name, daily limit), Suspend/Resume, Remove (with optional "delete their data" confirmation), PoolSummary (pool, assigned, owner reserve) | GET/POST/PATCH/DELETE /api/v1/admin/members with revisions; owner role required | Invite saved with a reminder that the same email must also be in the Cloudflare Access policy; MEMBER_LIMIT, POOL_EXCEEDED, duplicate email errors; members never see this route (403) |
+| F25 Member sign-in and use | Invited person; Access login (Google or email code) | Normal Chat UI without admin, devices, Agent, Team or paid settings; usage line shows their own daily limit | Worker verifies Access JWT, resolves an active member by verified identity (binds sub on first sign-in to the invited email) | Chat works within the member's limit; suspended/removed → 403 page "access বন্ধ, owner-এর সাথে যোগাযোগ করুন"; quota exhausted → LOCAL_QUOTA with member wording |
+
+Isolation rule: every query is scoped by the signed-in person's user ID; there is no route by which one person reads another person's content. Owner admin views use aggregate counters only.
