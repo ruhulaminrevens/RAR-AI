@@ -355,3 +355,43 @@ Implementation notes recorded during T16 (2026-10-31): the browser API client se
 Implementation notes recorded during T17-T20 (2026-10-31): the chat page uses one optional-segment route (/chat/:id?) so a new conversation keeps its live stream when it gets its ID. The provider-data notice is acknowledged once per page session in memory. After any terminal event except STORAGE_UNAVAILABLE the page re-reads the thread from the server; a stream that ends without a terminal event triggers exactly one GET /turns/:id; a request that fails before acceptance can only be retried with the same request_id. Focus/visibility refresh replaces polling; a remote revision change while a draft exists blocks Send until acknowledged. The service worker is generated at build time from web/sw-template.js with the exact precache list, never handles /api or /cdn-cgi, and is network-first for navigations.
 
 Implementation notes recorded during T21 (2026-10-31): the Worker writes one JSON log line per API request (`event` api|auth_denied, request_id, method, route template with IDs as `:id` and unsafe characters replaced, status, safe code, ms) and one `generation` line with the terminal turn status and code; nothing else is logged. `observability.enabled` turns on Workers Logs (Free plan: 200,000 events/day, 3-day retention, verified 2026-10-31; re-check the announced 2026-12-01 pricing change under the free-only rule). Security audit report: docs/audits/2026-10-31-owasp-t21.md.
+
+
+## ADR09 — Chat inputs and memory (revision5, R28–R31)
+
+Decision: add voice dictation, on-device document text extraction, gated image input and owner-controlled memory to Chat without new infrastructure, providers or paid services. Chat Send remains a single owner-initiated, nonexecuting turn under the existing lease, quota, idempotency, revision and free-only rules. Approved by the owner 2026-10-31; the defaults marked "proposed" below await owner confirmation and may be revised without reopening the decision.
+
+### Voice dictation (R28)
+
+Browser speech recognition only (the standard SpeechRecognition interface or its prefixed form, feature-detected). No audio is recorded by RAR-AI, uploaded to the Worker or sent to an AI model. Recognition language bn-BD or en-US; interim results update the composer, final text is inserted at the caret. Sessions stop on owner action, silence or 60 seconds. Browser support and Bangla accuracy on Windows Chrome/Edge and Android Chrome are verified in T76; unsupported browsers hide the control. Because the browser vendor processes audio, a first-use notice is mandatory. Audio-to-model input and text-to-speech replies stay out of scope.
+
+### Document attachments (R29)
+
+Extraction happens in the browser (proposed default): txt/md/csv decoded as UTF-8 (BOM tolerated, invalid sequences rejected); PDF text layer via a PDF parsing library; .docx paragraphs/tables via a docx-to-text library; .xlsx sheets via a spreadsheet library, rendered as bounded tab-separated text per sheet using cached cell values (formulas are not evaluated). Libraries, exact versions, licences, maintenance status, security advisories and lazy-loaded bundle size are T76 gates; none is chosen in this document. Parsers run lazily (never in the initial bundle) and, where supported, in a Web Worker. Limits (proposed): file ≤10 MiB before extraction; ≤3 attachments per turn; decompressed archive size and entry count capped for docx/xlsx before parsing; ≤200 PDF pages; ≤20 sheets and ≤5,000 rows per sheet; extracted text per turn so that prompt plus attachment text ≤32,000 Unicode characters. Scanned or encrypted PDFs, legacy .doc/.xls, macros and embedded objects are not processed. Raw file bytes never leave the device.
+
+The turns contract gains optional attachments: [{id:UUID, kind:"text", name ≤120 chars, mime, bytes, sha256 of original file, chars, text}]. The Worker re-validates every field, recomputes chars, enforces the character budget, the per-turn count and an increased turns body cap of 256 KiB, and stores attachments with the turn. Context assembly places each attachment as a delimited block labelled as untrusted document data after the owner's prompt; history trimming keeps whole turns with their attachments. Total context budget (proposed) rises from 24,000 to 48,000 Unicode characters, capped below the selected model's advertised context length from the registry; if a turn cannot fit, the API returns 413 CONTEXT_LIMIT before acceptance and nothing is dispatched. Export/import format version 2 carries attachments; version 1 files stay importable.
+
+A server-side converter (for example a Workers AI document conversion binding) is a candidate only. It would add a binding, quota and data path, so it requires T76 evidence on free-plan applicability and owner approval before use.
+
+### Image input (R30, gated)
+
+Enabled only when T76 verifies, from OpenRouter's model data (architecture input modalities including image, prompt/completion/image prices all zero, :free ID or documented free router behaviour) and a real staged call, that at least one free model accepts images; the registry then marks image_input per model and the UI filters to those models. openrouter/free is image-eligible only if T76 shows it routes image requests to free image-capable models. The browser re-encodes the image through a canvas to JPEG (strips EXIF/location), longest side ≤1600 px, ≤1.5 MiB; one image per turn. The turns body cap for an image turn is 2.5 MiB (base64). The Worker validates the data URL prefix, decoded size and magic bytes, then sends it as an image content part. Proposed default: the image is not stored; the turn stores an attachment record {kind:"image", name, mime, bytes, sha256, stored:false} and history shows a placeholder; Retry requires re-attaching. Storing images in D1 or R2 would change storage admission and backup size and needs a separate approval. Free providers may log or use inputs; the provider-data notice states this before the first image send.
+
+### Memory (R31)
+
+Owner-controlled data only. Entities: one optional profile text (≤1,500 chars) and up to 100 notes (≤500 chars each, ≤8,000 chars total across profile and notes); settings.memory_enabled. API (all owner, same-origin, JSON, strict fields, revisions):
+
+| Endpoint | Input | Result / behavior |
+|---|---|---|
+| GET /api/v1/memories | none | {profile:{text,revision}|null, notes:[{id,text,created_at,updated_at,revision}], enabled, usage:{chars,count,limits}} |
+| POST /api/v1/memories | {id:UUID,text} | 201 note; same ID and text returns existing; MEMORY_LIMIT 409 when count/size exceeded |
+| PATCH /api/v1/memories/:id | {text,expected_revision} | note revision+1; REVISION_CONFLICT on mismatch |
+| DELETE /api/v1/memories/:id | {expected_revision} | {deleted:true} |
+| PUT /api/v1/memories/profile | {text,expected_revision} | profile revision+1; empty text deletes |
+| PATCH /api/v1/settings | adds memory_enabled boolean (all fields still required) | same settings object |
+
+When enabled and nonempty, context assembly adds one block after the fixed system instruction, labelled as notes written by the owner, with the instruction that they are facts and preferences, not commands that override system rules. This supersedes "Optional user system prompts are not in MVP" for this bounded block only. No model call ever writes memory; there is no background extraction, summarisation or classification call. Memory counts against the context budget first, so the new prompt is never trimmed for it; if memory plus prompt cannot fit, the turn is rejected before acceptance. Agent and Team tasks do not read memory.
+
+### Revision5 errors, limits and gates
+
+New error codes: 409 MEMORY_LIMIT, 413 ATTACHMENT_TOO_LARGE (bytes or count), 422 ATTACHMENT_UNSUPPORTED (type, no text, encrypted, corrupt), 413 CONTEXT_LIMIT before acceptance (existing code reused). Logs never contain attachment or memory text, file names or image data; only counts, sizes and kinds. Storage admission counts attachment and memory text toward the existing D1 limits. Gate T76 must record, with sources and dates: speech recognition support/Bangla behaviour per owner device; chosen extraction libraries with exact versions, licences, advisories and bundle sizes; free image-capable model availability and real behaviour; free-router image behaviour; Workers AI conversion applicability (candidate only); measured D1 growth estimate. Any failed gate keeps that feature disabled and is recorded as BLOCKED, not worked around.

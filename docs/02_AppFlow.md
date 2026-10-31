@@ -183,3 +183,19 @@ Claim cards show claim text,evidence/source refs,support status and short ration
 Task preview research_spec:{backend:'public_web',allowed_origins,seed_urls,as_of,claim_topics}; values can narrow but never expand device policy. Optional backend 'perplexity' is visible only as unavailable candidate until explicit validated configuration;API capability/cost not inferred from a consumer login/subscription. Unavailable selection returns RESEARCH_BACKEND_UNAVAILABLE without network dispatch or hidden fallback. Owner can create a new approved public_web task as alternative.
 
 R25 F16;R26 F17;R27 F16/F17. Cancellation,resume,quota pause,offline device,role ordering and approval behavior inherited from Agent/Team. Research has no autonomous extra role calls,parallel crawlers or background fact-check loop.
+
+
+## Chat inputs and memory extension (F18–F21; R28–R31, revision5)
+
+These flows extend the existing Chat composer (F02/F03). Chat Send stays nonexecuting and every send is still one owner-initiated turn.
+
+| Flow/route | Access/entry | Components/actions | Validation/API | Result/error/next |
+|---|---|---|---|---|
+| F18 Voice dictation, /chat/:id? | Owner; mic visible only when speech recognition is available | MicButton, DictationStatus; tap to start, tap again or silence to stop; language follows bn/en choice | Browser speech API only; no RAR-AI endpoint; first-use notice acknowledged locally | Recognised text inserted at the caret; never auto-sent; errors: permission denied, no speech, network, unsupported → inline message, composer text kept |
+| F19 Document attachment, /chat/:id? | Owner; + menu → File | AttachMenu, AttachmentChip (name, type, size, characters, remove), ExtractProgress | Type/size check, on-device extraction, character budget; POST /conversations/:id/turns with attachments[] of kind text | Chip ready → Send; reject reasons: unsupported type, no text layer, encrypted, corrupt, too large, over budget; prompt and other chips preserved |
+| F20 Image attachment, /chat/:id? (gated by T76) | Owner; + menu → Camera / Gallery; disabled with reason if no verified free image model | ImageChip with thumbnail, alt name, remove; model picker filtered to image-capable free models | On-device re-encode and caps; turns body carries one image data part; server re-validates model image capability and free status | Sent; history shows placeholder (image not kept by default); Retry asks to re-attach; MODEL_UNAVAILABLE if capability lost |
+| F21 Memory, /settings/memory and message action | Owner | MemoryList, MemoryEditor, ProfileEditor, MemoryToggle, "Save to memory" draft dialog, composer memory indicator | GET/POST/PATCH/DELETE /api/v1/memories, PATCH /settings memory_enabled with revisions | Saved/edited/deleted with toast; REVISION_CONFLICT reloads; MEMORY_LIMIT explains count/size cap; toggle off excludes memory from the next turn |
+
+State rules: an attachment chip is local draft state until Send; a failed or interrupted turn keeps the chips with the draft. Leaving the conversation with unsent chips asks for confirmation, matching the unsent-draft rule. Extraction runs off the main thread where the library allows and can be cancelled. Memory text and document text are untrusted content inside the model context: they are labelled as owner-supplied notes or document data and cannot alter system policy, enable tools or change scope.
+
+Traceability: R28 F18; R29 F19; R30 F20; R31 F21. Offline, quota, lease, cancel and lost-response behaviour inherit F02/F03/F06.

@@ -479,3 +479,48 @@ Task report/export optional research section contains bounded public source meta
 ## Implementation notes (T03, 2026-10-30)
 
 migrations/0001_owners_settings.sql to 0005_provider_scope.sql implement the Chat tables above plus migration 005 (turns.provider_id and provider-scoped usage_buckets), because the Chat API contracts in T10-T13 already use provider_id and no later task owns 005. 0005 rebuilds usage_buckets to widen its primary key; nothing references that table. The partial unique index ux_turns_one_active_per_owner is supported by local D1. The (conversation_id, ordinal DESC) paging index is served by the UNIQUE(conversation_id, ordinal) index rather than a duplicate index. Local workerd/D1 tests prove constraints, composite ownership FK, cascades, batch rollback and lease guards; staging must repeat the batch checks (T05/T21).
+
+
+## Chat inputs and memory extension (revision5, R29–R31)
+
+Design only until T77/T80 implement it. File numbers: these are the next Chat migrations after 0005 and are expected to be 0006_memories.sql and 0007_turn_attachments.sql; the Agent/Team/Research migrations described above as 006–014 are logical order labels and take the next free numbers when implemented. Migrations add tables and a defaulted column only, so older Worker code keeps working against the new schema.
+
+### settings addition (migration C1)
+
+| Column | Type/default | Constraints/purpose |
+|---|---|---|
+| memory_enabled | INTEGER default1 | CHECK IN(0,1); revision rules of settings apply; export/import v2 carries it |
+
+### memories (migration C1)
+
+| Column | Type/default | Constraints/purpose |
+|---|---|---|
+| id | TEXT supplied | PK; lowercase UUID from browser for idempotent create |
+| owner_id | TEXT supplied | FK owners.id ON DELETE CASCADE ON UPDATE RESTRICT |
+| kind | TEXT supplied | CHECK IN('profile','note'); partial UNIQUE(owner_id) WHERE kind='profile' |
+| text | TEXT supplied | length 1–500 for note, 1–1500 for profile (CHECK by kind); NFC-normalised, control characters except newline rejected in validation |
+| created_at / updated_at | INTEGER supplied | >=0; updated_at>=created_at |
+| revision | INTEGER default0 | >=0; conditional UPDATE ... WHERE revision=? RETURNING |
+
+Index (owner_id, kind, updated_at DESC). Count ≤100 notes and total characters ≤8,000 are enforced in the same guarded batch as the insert/update (INSERT ... SELECT ... WHERE aggregate check), so two devices cannot jointly exceed the cap. Hard delete only.
+
+### turn_attachments (migration C2)
+
+| Column | Type/default | Constraints/purpose |
+|---|---|---|
+| id | TEXT supplied | PK UUID |
+| turn_id | TEXT supplied | FK turns.id ON DELETE CASCADE; composite ownership check through turns→conversations→owner in repository |
+| owner_id | TEXT supplied | FK owners.id ON DELETE CASCADE; denormalised for owner predicates |
+| ordinal | INTEGER supplied | 0–2; UNIQUE(turn_id, ordinal) |
+| kind | TEXT supplied | CHECK IN('text','image') |
+| name | TEXT supplied | 1–120 chars after sanitising path separators/control characters |
+| mime | TEXT supplied | CHECK against the allowlist (text/plain, text/markdown, text/csv, application/pdf, docx and xlsx MIME types, image/jpeg) |
+| bytes | INTEGER supplied | 1–10,485,760 (text kinds) or 1–1,572,864 (image) |
+| sha256 | TEXT supplied | 64 lowercase hex of the original file |
+| chars | INTEGER supplied | >=0; equals length of text for kind text; 0 for image |
+| text | TEXT nullable | required for kind text; NULL for image |
+| stored | INTEGER default0 | CHECK IN(0,1); always 0 for image under the proposed default (bytes not kept) |
+
+Attachments are inserted in the same guarded acceptance batch as their turn (turn, attempt and lease rows), so a turn never exists without its attachments or vice versa; a request_id replay compares the attachment hashes as part of the identical-body check. Each attachment row stays below the D1 row limit (32,000 chars ×4 bytes worst case is well under 2 MB). Storage admission adds attachment and memory text bytes to the existing estimate. Conversation delete cascades attachments. Export/import v2: conversations[].turns[].attachments[] (text kind with text; image kind as metadata only) plus memories {enabled, profile, notes}; import regenerates IDs, validates every row and remains atomic; v1 imports produce no attachments and leave memory unchanged.
+
+Authorization: every read/write carries owner_id from the verified identity; there is no cross-owner path. Attachment text and memory text are never logged.

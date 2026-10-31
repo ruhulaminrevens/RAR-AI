@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82 before T23. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -252,20 +252,92 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Definition of Done: Every negative case has executed evidence; no skipped critical failures.
 - Evidence / blockers: 2026-10-31 DONE (local workerd/D1 + Chromium; report docs/audits/2026-10-31-owasp-t21.md). New `tests/integration/security.test.ts` 36/36: CSRF matrix on all 7 mutating routes (missing, foreign, `null`, look-alike and https-variant Origin, cross-site Fetch Metadata -> 403; text/plain, form-urlencoded, multipart -> 415; DB fingerprint unchanged; no provider call); every read and mutation 401 without a verified JWT (incl. forged/tampered tokens) and spoofed identity/proxy headers ignored; turn IDOR via a foreign owner ID (status, cancel, request-id replay and reservation all refused, turn unchanged); path confusion (encoded slash, double slash, trailing slash, case, uppercase UUID, extra segments, unknown version) -> JSON 404, WHATWG dot-segment normalization documented and still authenticated; unsupported methods -> 404 without writes; every API route sets no-store, nosniff, X-Frame-Options DENY, CSP frame-ancestors, request ID and no CORS, and bodies never contain SQL, stack, subject or key text; a corrupt-database error returns generic 503 STORAGE_UNAVAILABLE; prototype-pollution, constructor, duplicate-key, invalid UTF-8, array and null bodies -> 400 without writes; a model that becomes priced is dropped once the 5-minute snapshot expires; paid/auto/URL/comma-list model IDs and smuggled models/plugins/provider/tools fields rejected before quota or provider; structured logs carry only safe fields and neutralize URL log injection. `tests/e2e/security.spec.ts`: hostile title renders as text in history, heading and rename field, no script runs, no browser storage or readable cookie. OWASP Top 10:2025 static audit: no Critical/High; A09-001 Medium (no security logging) FIXED with worker/src/log.ts + `observability.enabled` (Workers Logs Free plan 200,000 events/day, 3-day retention, verified 2026-10-31; pricing change announced for 2026-12-01 must be re-checked); A02-001 Low owner check (Access cookie HTTP Only); 3 informational. Full unit 120/120, integration 228/228, e2e 96 passed/2 project-skipped, typecheck, lint, build, secret-scan OK. The large D1 batch (~1,100 statements) on real staging D1 moves to T25 (restore into a separate database) so the owner's staging history is not filled to the cap.
 
-### T22 — Verify accessibility and responsive Bengali rendering.
+### T22 — Apply approved হালখাতা redesign; verify accessibility and responsive Bengali rendering.
 
 - Phase / priority / status: 4 / P0 / TODO
 - Dependencies: T21
-- PRD: R02,R07,R09; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
-- Expected outcome: Axe plus keyboard/screen-reader checks, 200% zoom,320px reflow and360/768/1440 screenshots.
-- Verification: npm run test:a11y; manual assistive-tech/device review
-- Definition of Done: WCAG issues triaged and release-blocking issues fixed; no clipped Bangla.
-- Evidence / blockers: Not executed; implementation not started.
+- PRD: R02,R07,R09; specifications: 01_PRD.md revision5 + 03_UI_Spec.md Revision5 + 04_TRD.md.
+- Expected outcome: Owner-approved direction 1 (2026-10-31 design canvas, no double margin rule) applied: new light/dark tokens and fonts in 03_UI_Spec.md and tokens.css together, new chat layout (sidebar recents, 760px thread, aligned user messages, unboxed answers, overflow menu, compact composer with slots for revision5 controls), mobile composer overlap fixed. Then Axe plus keyboard/screen-reader checks, 200% zoom, 320px reflow and 360/768/1440 screenshots in light and dark.
+- Verification: npm run lint; npm run typecheck; npm run test:unit; npm run test:e2e (including axe); screenshot review; manual assistive-tech/device review
+- Definition of Done: Spec, tokens and token test agree; WCAG issues triaged and release-blocking issues fixed; no clipped Bangla; owner sees the redesign on staging.
+- Evidence / blockers: Not executed; design direction approved 2026-10-31.
+
+## Phase 4b — Chat inputs and memory (revision5, R28–R31)
+
+### T76 — Verify revision5 gates: speech, extraction libraries, free image models, storage growth.
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T21
+- PRD: R28,R29,R30,R31; specifications: 04_TRD.md ADR09.
+- Expected outcome: Dated gate rows in 04_TRD.md: speech recognition support and Bangla/English behaviour on the owner's Windows Chrome/Edge and Android Chrome; exact versions, licences, advisories, maintenance and lazy bundle size for the PDF, docx and xlsx extraction libraries (or a documented reason to drop a format); OpenRouter model data showing which zero-price models accept image input and one real staged image call within quota; whether openrouter/free accepts images; Workers AI document conversion applicability recorded as candidate only; D1 growth estimate for attachments and memory.
+- Verification: npm view/registry metadata and official docs with URLs and dates; one manually invoked staging image call; owner device checks
+- Definition of Done: Every gate VERIFIED, PARTIAL or BLOCKED with evidence; a failed gate disables its feature rather than being worked around; owner confirms the proposed defaults.
+- Evidence / blockers: Not executed.
+
+### T77 — Implement memory backend: migration, API, settings flag, context block, backup v2.
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T76
+- PRD: R31,R06; specifications: 04_TRD.md ADR09 Memory, 05_Schema.md revision5.
+- Expected outcome: memories table and settings.memory_enabled; GET/POST/PATCH/DELETE /memories and PUT /memories/profile with strict validation, revisions and cap enforced in one guarded batch; context assembly adds the labelled memory block only when enabled; export/import v2 with memory, v1 still importable.
+- Verification: npm run test:integration (memory CRUD, two-device conflict, caps race, toggle excluded from next context, import v1/v2, no memory text in logs)
+- Definition of Done: No model call writes memory; caps cannot be exceeded concurrently; Agent/Team paths cannot read memory.
+- Evidence / blockers: Not executed.
+
+### T78 — Implement memory UI: memory page, save-from-message, composer indicator.
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T77,T22
+- PRD: R31,R09; specifications: 02_AppFlow.md F21, 03_UI_Spec.md Revision5.
+- Expected outcome: Settings → স্মৃতি page (profile, notes, usage, switch, provider notice), editable "Save to memory" dialog on messages, MemoryIndicator; bn/en strings.
+- Verification: npm run test:e2e (memory flows, conflict reload, limit message, keyboard and axe)
+- Definition of Done: Chat text alone never saves memory; every state reachable by keyboard and announced correctly.
+- Evidence / blockers: Not executed.
+
+### T79 — Implement voice dictation.
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T76,T22
+- PRD: R28; specifications: 02_AppFlow.md F18, 03_UI_Spec.md Revision5, 04_TRD.md ADR09 Voice.
+- Expected outcome: Feature-detected MicButton, bn-BD/en-US recognition into the composer at the caret, first-use notice, specific error states, 60-second and silence stop, never auto-send.
+- Verification: unit tests with a mocked recognition object; npm run test:e2e (hidden when unsupported, insertion, errors); owner check on Windows and Android
+- Definition of Done: No audio reaches the Worker; no AI quota used; unsupported browsers see no broken control.
+- Evidence / blockers: Not executed.
+
+### T80 — Implement document attachments (txt, md, csv, PDF, docx, xlsx).
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T76,T22
+- PRD: R29,R02,R06; specifications: 02_AppFlow.md F19, 03_UI_Spec.md Revision5, 04_TRD.md ADR09 Documents, 05_Schema.md revision5.
+- Expected outcome: + menu File item, lazy on-device extraction with caps, AttachmentChip states, turns contract attachments[] with server re-validation, 256 KiB turns body cap, revised context budget, turn_attachments in the acceptance batch, replay hash comparison, export/import v2.
+- Verification: unit tests per format with synthetic fixtures; npm run test:integration (validation, atomic acceptance, replay, budget, export/import); npm run test:e2e (attach, preview, reject reasons, retry keeps chips); bundle size check that parsers stay out of the initial bundle
+- Definition of Done: Raw files never uploaded; hostile fixtures bounded; Agent tool scope unaffected by document text.
+- Evidence / blockers: Not executed.
+
+### T81 — Implement gated image/camera input.
+
+- Phase / priority / status: 4b / P2 / TODO
+- Dependencies: T80
+- PRD: R30,R03; specifications: 02_AppFlow.md F20, 03_UI_Spec.md Revision5, 04_TRD.md ADR09 Images.
+- Expected outcome: If T76 verified a free image model: registry image_input flag, model filtering, camera/gallery capture, on-device re-encode and caps, image content part, placeholder history, re-attach on Retry, provider notice. If not verified: visible disabled state with reason and server rejection of image parts.
+- Verification: npm run test:unit; npm run test:integration (paid/unknown image model rejected, size/magic checks, nothing stored); npm run test:e2e; one manual staged call within quota if enabled
+- Definition of Done: No image sent to a model that is not verified free and image-capable; no image bytes stored under the default.
+- Evidence / blockers: Not executed.
+
+### T82 — Run revision5 security, privacy and accessibility regression.
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T78,T79,T80,T81
+- PRD: R28,R29,R30,R31,N01,N02,N05; specifications: 04_TRD.md ADR09.
+- Expected outcome: Prompt-injection documents and memory cannot change policy or enable tools; zip bomb, huge sheet, malformed/encrypted PDF and oversized images rejected or bounded; no attachment/memory/image content in logs or error bodies; notices shown before first send; axe and keyboard pass for all new controls.
+- Verification: npm run test:unit; npm run test:integration; npm run test:e2e; npm run lint; npm run typecheck
+- Definition of Done: All findings fixed or recorded for owner decision; revision5 acceptance criteria in 01_PRD.md met.
+- Evidence / blockers: Not executed.
 
 ### T23 — Verify performance and failure budgets.
 
 - Phase / priority / status: 4 / P0 / TODO
-- Dependencies: T22
+- Dependencies: T22,T82
 - PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
 - Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
 - Verification: npm run build; npm run test:e2e -- resilience
@@ -327,6 +399,10 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 | R07 | Install F02/F06 | ChatLayout, InstallHelp | static assets, /me | none additional | T05,T16,T20,T22 | Real install/deep links/offline and Access login |
 | R08 | Recovery F02/F03/F06 | InlineAlert, GenerationStatus | /usage, /turns | usage_buckets,turns | T10–T12,T17,T23 | 429/402/timeouts, local cap, no hidden retry |
 | R09 | Preferences F03/F05 | SettingsForm, MessageBubble | /settings | settings | T06,T15,T19,T22 | Theme/bn-en, hostile Markdown, keyboard/a11y |
+| R28 | Voice F18 | MicButton, DictationStatus | none (browser speech only) | none | T76,T79,T82 | Unsupported/denied/no-speech states, never auto-send, no audio to Worker |
+| R29 | Documents F19 | AttachMenu, AttachmentChip | /turns attachments[], /export, /import | turn_attachments | T76,T80,T82 | Per-format fixtures, hostile files, budget, atomic acceptance, v1/v2 import |
+| R30 | Images F20 | ImageChip, ModelPicker filter | /models image_input, /turns | turn_attachments (metadata) | T76,T81,T82 | Free image capability verified or disabled, size/magic, nothing stored |
+| R31 | Memory F21 | Memory page, MemoryIndicator, Save dialog | /memories, /settings | memories, settings.memory_enabled | T76–T78,T82 | Caps race, conflicts, toggle, no automatic writes, export/import |
 
 ## Documentation review record
 
@@ -953,3 +1029,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T20): Android install verified after the manifest credentials fix; Windows installed app verified. Milestone A Chat usable on staging. Next eligible: T21.
 
 2026-10-31 (T21): security and integrity regression suite plus OWASP Top 10:2025 audit; one Medium finding (logging) fixed. Next eligible: T22 (design upgrade proposal awaits owner approval).
+
+2026-10-31 (revision5): Owner chose design direction 1 (হালখাতা) on the design canvas without the double margin rule, and approved voice dictation, document attachments (txt/md/csv/PDF/docx/xlsx), gated image/camera input and owner-controlled memory. PRD R28–R31 and non-goals, AppFlow F18–F21, UI Spec Revision5, TRD ADR09, Schema revision5 and tasks T76–T82 added; T22 now includes the redesign; T23 depends on T82. Proposed defaults (browser extraction, images not stored, memory saved only by owner, 32,000/48,000 character budgets) await owner confirmation. The re-supplied Final_Complete_AI_Project_Report.html is candidate input only and is not committed. Documentation change only; no code executed. Next eligible: T22 and T76.

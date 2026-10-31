@@ -146,12 +146,12 @@ RAR-AI/
 
 | # | Document | বিষয় |
 |---|---|---|
-| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R27) ও milestone |
+| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R31) ও milestone |
 | 2 | [02_AppFlow.md](docs/02_AppFlow.md) | Chat, Agent, device ও approval flow |
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
-| 6 | [06_Plan.md](docs/06_Plan.md) | ৭৫টি task-এর roadmap ও progress tracker |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ৮৩টি task-এর roadmap ও progress tracker |
 
 Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.cursorrules)
 
