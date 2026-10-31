@@ -14,6 +14,8 @@ export const LIMITS = {
   contextMaxChars: 24_000,
   maxOutputTokens: 2_048,
   dailyAttemptLimit: 45,
+  geminiDailyAttemptDefault: 20,
+  geminiDailyAttemptMax: 250,
   minuteAttemptLimit: 10,
   modelLeaseMs: 120_000,
   providerDeadlineMs: 90_000,

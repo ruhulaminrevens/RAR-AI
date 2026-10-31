@@ -3,8 +3,9 @@ import { ApiError } from '../errors';
 import { json } from '../http';
 import { cancelTurn, lookupReplay, reserveTurn, turnStatus, type TurnState } from '../repositories/turns';
 import { createSseStream, runGeneration } from '../services/generation';
+import { isGeminiModelAllowed } from '../services/providers/gemini';
 import { isModelAllowed } from '../services/providers/model-policy';
-import { dailyLimit } from '../services/quota';
+import { providerDailyLimit } from '../services/quota';
 import { isPlainObject } from '../validation/common';
 import { isUuid } from '../validation/text';
 import { parseTurnRequest } from '../validation/turns';
@@ -34,14 +35,24 @@ export const postTurn: RouteHandler = async (ctx) => {
   const replay = await lookupReplay(env.DB, ownerId, conversationId, turnReq);
   if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
 
-  // Free-only policy re-validated against a fresh (<= 5 min) registry snapshot.
-  if (turnReq.providerId !== 'openrouter' || !env.OPENROUTER_API_KEY) throw new ApiError('MODEL_UNAVAILABLE');
-  const snapshot = await ctx.registry.get(env, now());
-  if (!isModelAllowed(snapshot, turnReq.modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');
+  // Free-only policy: OpenRouter against a fresh (<= 5 min) registry snapshot;
+  // Gemini against the operator's verified-free allowlist with the secret present.
+  let apiKey: string;
+  if (turnReq.providerId === 'gemini') {
+    if (!env.GEMINI_API_KEY || !isGeminiModelAllowed(env, turnReq.modelId))
+      throw new ApiError('MODEL_UNAVAILABLE');
+    apiKey = env.GEMINI_API_KEY;
+  } else if (turnReq.providerId === 'openrouter' && env.OPENROUTER_API_KEY) {
+    const snapshot = await ctx.registry.get(env, now());
+    if (!isModelAllowed(snapshot, turnReq.modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');
+    apiKey = env.OPENROUTER_API_KEY;
+  } else {
+    throw new ApiError('MODEL_UNAVAILABLE');
+  }
 
   const acceptance = await reserveTurn(env.DB, ownerId, conversationId, turnReq, {
     now: now(),
-    dailyLimit: dailyLimit(env.DAILY_ATTEMPT_LIMIT),
+    dailyLimit: providerDailyLimit(env, turnReq.providerId),
   });
   if (acceptance.replay) {
     return json({ turn: acceptance.turn, conversation_revision: acceptance.conversationRevision });
@@ -50,7 +61,7 @@ export const postTurn: RouteHandler = async (ctx) => {
   const { readable, sink } = createSseStream();
   const generation = runGeneration({
     db: env.DB,
-    apiKey: env.OPENROUTER_API_KEY,
+    apiKey,
     upstream: ctx.upstream,
     ownerId,
     conversationId,

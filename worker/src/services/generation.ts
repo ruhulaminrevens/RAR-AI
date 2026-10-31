@@ -19,6 +19,7 @@ import {
 } from '../repositories/turns';
 import type { TurnRequest } from '../validation/turns';
 import { assembleContext } from './context';
+import { buildGeminiBody } from './providers/gemini';
 import { buildCompletionBody, type Fetcher } from './providers/openrouter';
 import { streamCompletion, type StreamOutcome } from './providers/stream';
 
@@ -102,14 +103,19 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         request.retryOf ? [request.retryOf] : [],
       );
       const context = assembleContext(history, request.text);
+      const gemini = request.providerId === 'gemini';
       outcome = await streamCompletion({
         fetcher: input.upstream,
         apiKey: input.apiKey,
-        body: buildCompletionBody({
-          model: request.modelId,
-          messages: context.messages,
-          maxTokens: LIMITS.maxOutputTokens,
-        }),
+        provider: gemini ? 'gemini' : 'openrouter',
+        model: request.modelId,
+        body: gemini
+          ? buildGeminiBody({ messages: context.messages, maxTokens: LIMITS.maxOutputTokens })
+          : buildCompletionBody({
+              model: request.modelId,
+              messages: context.messages,
+              maxTokens: LIMITS.maxOutputTokens,
+            }),
         signal: sink.gone,
         onDelta: (text) => {
           send('delta', { turn_id: turnId, text });

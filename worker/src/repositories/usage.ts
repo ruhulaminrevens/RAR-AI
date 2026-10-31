@@ -1,15 +1,20 @@
 import { ApiError } from '../errors';
 import { USAGE_RETENTION_MS, utcDayStart } from '../services/quota';
 
-/** Today's attempts summed across providers (app-local estimate). */
-export async function dayAttempts(db: D1Database, ownerId: string, now: number): Promise<number> {
+/** Today's attempts for one provider (app-local estimate). */
+export async function dayAttempts(
+  db: D1Database,
+  ownerId: string,
+  now: number,
+  providerId: 'openrouter' | 'gemini' = 'openrouter',
+): Promise<number> {
   try {
     const row = await db
       .prepare(
         `SELECT COALESCE(SUM(attempts), 0) AS n FROM usage_buckets
-          WHERE owner_id = ?1 AND kind = 'day' AND bucket_start = ?2`,
+          WHERE owner_id = ?1 AND provider_id = ?3 AND kind = 'day' AND bucket_start = ?2`,
       )
-      .bind(ownerId, utcDayStart(now))
+      .bind(ownerId, utcDayStart(now), providerId)
       .first<{ n: number }>();
     return row?.n ?? 0;
   } catch {

@@ -57,7 +57,7 @@ export const bn: Record<MessageKey, string> = {
 
   'chat.notice.title': 'প্রথম বার্তার আগে',
   'chat.notice.body':
-    'আপনার বার্তা ও সাম্প্রতিক কথোপকথন OpenRouter-এর মাধ্যমে একটি free AI model-এ পাঠানো হয়। Free provider prompt সংরক্ষণ বা ব্যবহার করতে পারে। Password বা ব্যক্তিগত নথি পাঠাবেন না।',
+    'আপনার বার্তা ও সাম্প্রতিক কথোপকথন বেছে নেওয়া free AI provider-এ (OpenRouter, অথবা Google Gemini বেছে নিলে Google-এ) পাঠানো হয়। Free provider prompt সংরক্ষণ বা নিজের service উন্নত করতে ব্যবহার করতে পারে। Password বা ব্যক্তিগত নথি পাঠাবেন না।',
   'chat.notice.accept': 'বুঝেছি, পাঠান',
   'chat.disabled.noModel': 'আগে একটি free model বেছে নিন।',
   'chat.disabled.blank': 'পাঠাতে একটি বার্তা লিখুন।',
@@ -109,6 +109,7 @@ export const bn: Record<MessageKey, string> = {
   'settings.language.bn': 'বাংলা',
   'settings.language.en': 'English',
   'settings.usage': 'আজ: {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
+  'settings.usageProvider': '{provider}: আজ {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
 
   'backup.title': 'ব্যাকআপ',
   'backup.warning': 'ব্যাকআপ ফাইলে আপনার চ্যাট পড়ার মতো লেখা হিসেবে থাকে। নিরাপদ জায়গায় রাখুন।',

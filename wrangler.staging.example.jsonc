@@ -37,5 +37,10 @@
     "FREE_MODEL_ALLOWLIST": "openrouter/free",
     "DAILY_ATTEMPT_LIMIT": "45",
     "MAX_OUTPUT_TOKENS": "2048",
+    // Gemini free tier (T95). Only models the official pricing page marks "Free of charge"
+    // on the Free Tier, with GEMINI_API_KEY from an AI Studio project WITHOUT billing,
+    // stored as a Worker secret. Keep the daily limit at or below what AI Studio shows.
+    "GEMINI_FREE_MODELS": "gemini-3.8-flash",
+    "GEMINI_DAILY_LIMIT": "20",
   },
 }

@@ -1,11 +1,13 @@
 /**
- * OpenRouter streaming adapter (docs/04_TRD.md). One upstream request per call:
+ * Provider streaming adapter (docs/04_TRD.md): OpenRouter chat completions and,
+ * since T95, Gemini streamGenerateContent (alt=sse). One upstream request per call:
  * no hidden retry, no fan-out, no tools. Parses SSE incrementally across chunk
  * and UTF-8 boundaries, skips `:` keep-alive comments, stops at `[DONE]`, and
  * treats mid-stream `error` events, `finish_reason: "error"`, malformed chunks
  * and truncated streams as failures. Raw upstream messages are never returned.
  */
 import { LIMITS } from '../../../../shared/limits';
+import { geminiStreamRequest, type GeminiBody } from './gemini';
 import { OPENROUTER_API_BASE, type Fetcher } from './openrouter';
 
 export type ProviderFailureCode =
@@ -28,6 +30,9 @@ export interface StreamOptions {
   fetcher: Fetcher;
   apiKey: string;
   body: object;
+  /** Defaults to openrouter. Gemini also needs `model` for its URL path. */
+  provider?: 'openrouter' | 'gemini';
+  model?: string;
   onDelta?: (text: string) => void | Promise<void>;
   signal?: AbortSignal;
   deadlineMs?: number;
@@ -106,6 +111,8 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
   const result = (kind: 'completed' | 'aborted') => ({ kind, text, actualModel }) as StreamOutcome;
   const fail = (code: ProviderFailureCode): StreamOutcome => ({ kind: 'failed', code, text, actualModel });
 
+  const gemini = opts.provider === 'gemini';
+
   try {
     if (opts.signal?.aborted) return result('aborted');
     let res: Response;
@@ -113,17 +120,19 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       res = await Promise.race([
         stopped,
         opts.fetcher(
-          new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
-            method: 'POST',
-            headers: {
-              authorization: `Bearer ${opts.apiKey}`,
-              'content-type': 'application/json',
-              accept: 'text/event-stream',
-            },
-            body: JSON.stringify(opts.body),
-            redirect: 'manual',
-            signal: upstream.signal,
-          }),
+          gemini
+            ? geminiStreamRequest(opts.apiKey, opts.model ?? '', opts.body as GeminiBody, upstream.signal)
+            : new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
+                method: 'POST',
+                headers: {
+                  authorization: `Bearer ${opts.apiKey}`,
+                  'content-type': 'application/json',
+                  accept: 'text/event-stream',
+                },
+                body: JSON.stringify(opts.body),
+                redirect: 'manual',
+                signal: upstream.signal,
+              }),
         ),
       ]);
     } catch {
@@ -158,16 +167,9 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       } catch {
         return fail('PROVIDER_ERROR');
       }
-      actualModel = sanitizeModel(chunk.model) ?? actualModel;
-      if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
-      const choice = Array.isArray(chunk.choices)
-        ? (chunk.choices[0] as Record<string, unknown> | undefined)
-        : undefined;
-      if (choice && typeof choice.finish_reason === 'string') finishReason = choice.finish_reason;
-      if (finishReason === 'error') return fail('PROVIDER_ERROR');
-      const delta = choice?.delta as { content?: unknown } | undefined;
-      if (typeof delta?.content === 'string' && delta.content !== '') {
-        let piece = delta.content;
+      const emit = async (content: string): Promise<StreamOutcome | null> => {
+        if (content === '') return null;
+        let piece = content;
         const pieceChars = Array.from(piece).length;
         if (chars + pieceChars > maxChars) {
           piece = Array.from(piece)
@@ -181,6 +183,47 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
         text += piece;
         chars += pieceChars;
         await opts.onDelta?.(piece);
+        return null;
+      };
+
+      if (gemini) {
+        actualModel = sanitizeModel(chunk.modelVersion) ?? actualModel;
+        if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
+        const feedback = chunk.promptFeedback as { blockReason?: unknown } | undefined;
+        if (typeof feedback?.blockReason === 'string' && feedback.blockReason !== 'BLOCK_REASON_UNSPECIFIED')
+          return fail('PROVIDER_ERROR');
+        const candidate = Array.isArray(chunk.candidates)
+          ? (chunk.candidates[0] as Record<string, unknown> | undefined)
+          : undefined;
+        const content = candidate?.content as { parts?: unknown } | undefined;
+        const parts = Array.isArray(content?.parts) ? content.parts : [];
+        const piece = parts
+          .map((p) => {
+            const part = p as { text?: unknown; thought?: unknown };
+            return part.thought !== true && typeof part.text === 'string' ? part.text : '';
+          })
+          .join('');
+        const failed = await emit(piece);
+        if (failed) return failed;
+        const reason = candidate?.finishReason;
+        if (typeof reason === 'string' && reason !== 'FINISH_REASON_UNSPECIFIED') {
+          finishReason = reason === 'STOP' ? 'stop' : reason === 'MAX_TOKENS' ? 'length' : 'error';
+          if (finishReason === 'error') return fail('PROVIDER_ERROR');
+        }
+        return null;
+      }
+
+      actualModel = sanitizeModel(chunk.model) ?? actualModel;
+      if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
+      const choice = Array.isArray(chunk.choices)
+        ? (chunk.choices[0] as Record<string, unknown> | undefined)
+        : undefined;
+      if (choice && typeof choice.finish_reason === 'string') finishReason = choice.finish_reason;
+      if (finishReason === 'error') return fail('PROVIDER_ERROR');
+      const delta = choice?.delta as { content?: unknown } | undefined;
+      if (typeof delta?.content === 'string') {
+        const failed = await emit(delta.content);
+        if (failed) return failed;
       }
       return null;
     };

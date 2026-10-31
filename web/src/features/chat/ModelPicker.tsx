@@ -41,13 +41,15 @@ export function ModelPicker({ models, failed, value, onChange, onRetry, disabled
         value={value}
         disabled={disabled || !models}
         title={
-          selected ? `${selected.label} · ${t('model.provider', { provider: 'OpenRouter' })}` : undefined
+          selected
+            ? `${selected.label} · ${t('model.provider', { provider: selected.provider_id === 'gemini' ? 'Google Gemini' : 'OpenRouter' })}`
+            : undefined
         }
         onChange={(e) => onChange(e.target.value)}
       >
         {(models ?? []).map((m) => (
           <option key={m.id} value={m.id}>
-            {m.label}
+            {m.provider_id === 'gemini' ? `${m.label} · Google` : m.label}
           </option>
         ))}
       </select>

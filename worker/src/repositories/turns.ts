@@ -186,7 +186,7 @@ export function reserveTurn(
                         AND status IN ('completed', 'failed', 'interrupted')))
                 AND NOT EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)
                 AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
-                      WHERE owner_id = ?1 AND kind = 'day' AND bucket_start = ?8) < ?9
+                      WHERE owner_id = ?1 AND provider_id = ?15 AND kind = 'day' AND bucket_start = ?8) < ?9
                 AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
                       WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?10) < ?11
                 AND (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) < ?12
@@ -207,6 +207,7 @@ export function reserveTurn(
             LIMITS.importMaxTurns,
             newTurnBytes(req),
             ADMISSION_BYTE_BUDGET,
+            req.providerId,
           ),
         db
           .prepare(
@@ -297,10 +298,10 @@ async function classifyRejection(
   const usage = await db
     .prepare(
       `SELECT
-         (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets WHERE owner_id = ?1 AND kind = 'day' AND bucket_start = ?2) AS day,
+         (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets WHERE owner_id = ?1 AND provider_id = ?4 AND kind = 'day' AND bucket_start = ?2) AS day,
          (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?3) AS minute`,
     )
-    .bind(ownerId, utcDayStart(now), utcMinuteStart(now))
+    .bind(ownerId, utcDayStart(now), utcMinuteStart(now), req.providerId)
     .first<{ day: number; minute: number }>();
   if (usage && (usage.day >= limit || usage.minute >= MINUTE_LIMIT)) throw new ApiError('LOCAL_QUOTA');
   const storage = await db

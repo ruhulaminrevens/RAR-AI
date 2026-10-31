@@ -11,4 +11,10 @@ export interface Env {
   FREE_MODEL_ALLOWLIST: string;
   DAILY_ATTEMPT_LIMIT: string;
   MAX_OUTPUT_TOKENS: string;
+  /** Optional Gemini free-tier adapter (T95): Worker secret, never exposed to the browser. */
+  GEMINI_API_KEY?: string;
+  /** Comma-separated Gemini model codes verified free on the official pricing page; empty disables Gemini. */
+  GEMINI_FREE_MODELS?: string;
+  /** App-local Gemini attempts per UTC day (default 20, never above LIMITS.geminiDailyAttemptMax). */
+  GEMINI_DAILY_LIMIT?: string;
 }

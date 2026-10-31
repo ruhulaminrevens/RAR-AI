@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-24%20of%2096%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-25%20of%2096%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -77,8 +77,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T20** | Installable PWA, offline-এ শুধু খালি shell | ✅ ৭টি e2e test · Windows ও Android-এ install করে দেখা হয়েছে |
 | **T21** | Security regression ও OWASP Top 10 audit, নিরাপদ request log | ✅ একটি Medium finding ঠিক করা হয়েছে · [audit report](docs/audits/2026-10-31-owasp-t21.md) |
 | **T22** | হালখাতা redesign, accessibility ও responsive বাংলা | ✅ axe light/dark · ৩২০px ও ২০০% zoom · owner-এর staging review বাকি |
+| **T95** | Google Gemini free-tier (gemini-3.8-flash) Chat-এ | ✅ mock দিয়ে test · owner-এর free API key ও staging পরীক্ষা বাকি |
 
-**মোট test:** unit ১২০টি · integration ২২৮টি · browser (Playwright, desktop ও mobile) ১০৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ১৩৭টি · integration ২৩৫টি · browser (Playwright, desktop ও mobile) ১০৭টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত

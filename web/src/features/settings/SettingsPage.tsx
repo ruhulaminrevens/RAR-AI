@@ -196,7 +196,17 @@ export function SettingsPage() {
             onDismiss={() => setSettingsProblem(null)}
           />
         ) : null}
-        {usage ? (
+        {usage && (usage.providers?.length ?? 0) > 1 ? (
+          usage.providers.map((p) => (
+            <p key={p.provider_id} className={styles.muted}>
+              {t('settings.usageProvider', {
+                provider: p.provider_id === 'gemini' ? 'Google Gemini' : 'OpenRouter',
+                attempts: formatNumber(p.attempts),
+                limit: formatNumber(p.local_limit),
+              })}
+            </p>
+          ))
+        ) : usage ? (
           <p className={styles.muted}>
             {t('settings.usage', {
               attempts: formatNumber(usage.attempts),

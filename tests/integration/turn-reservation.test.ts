@@ -194,12 +194,18 @@ describe('turn reservation and local quota (T10)', () => {
     expect(await readLease(env.DB, OWNER)).toEqual({ requestId: null, expiresAt: null });
   });
 
-  it('enforces the UTC daily cap summed across providers (LOCAL_QUOTA)', async () => {
-    await setUsage('openrouter', 'day', DAY, 40);
+  it('enforces the UTC daily cap per provider (LOCAL_QUOTA); other providers do not consume it (T95)', async () => {
+    await setUsage('openrouter', 'day', DAY, 45);
     await setUsage('groq', 'day', DAY, 5);
     expect(await settle(reserve(req()))).toEqual({ ok: false, code: 'LOCAL_QUOTA' });
     expect(await turnCount()).toBe(0);
     expect(await readLease(env.DB, OWNER)).toEqual({ requestId: null, expiresAt: null });
+    // 40 OpenRouter attempts stay below its own cap even though another provider used 5.
+    await env.DB.prepare("UPDATE usage_buckets SET attempts = 40 WHERE provider_id = 'openrouter'").run();
+    expect((await reserve(req())).replay).toBe(false);
+    await env.DB.prepare('DELETE FROM turns').run();
+    await env.DB.prepare('UPDATE owners SET lease_request_id = NULL, lease_expires_at = NULL').run();
+    await env.DB.prepare('UPDATE conversations SET revision = 0').run();
     // Next UTC day starts a fresh bucket.
     const tomorrow = DAY + 86_400_000 + 5_000;
     expect((await reserve(req(), CONV_A, tomorrow)).replay).toBe(false);
@@ -323,7 +329,7 @@ describe('GET /api/v1/usage (T10)', () => {
     return { status: res.status, body: (await res.json()) as { data?: Record<string, unknown> } };
   }
 
-  it("reports today's local attempts across providers and prunes rows older than 30 days", async () => {
+  it("reports today's OpenRouter attempts and per-provider usage, and prunes rows older than 30 days", async () => {
     const today = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
     await setUsage('openrouter', 'day', today, 3);
     await setUsage('groq', 'day', today, 2);
@@ -332,9 +338,10 @@ describe('GET /api/v1/usage (T10)', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       utc_day: new Date(today).toISOString().slice(0, 10),
-      attempts: 5,
+      attempts: 3,
       local_limit: 45,
       provider_limit_known: false,
+      providers: [{ provider_id: 'openrouter', attempts: 3, local_limit: 45 }],
     });
     expect(await scalar('SELECT COUNT(*) FROM usage_buckets')).toBe(2);
   });

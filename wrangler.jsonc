@@ -39,5 +39,8 @@
     "FREE_MODEL_ALLOWLIST": "openrouter/free",
     "DAILY_ATTEMPT_LIMIT": "45",
     "MAX_OUTPUT_TOKENS": "2048",
+    // Gemini free tier (T95): empty disables it; GEMINI_API_KEY is a Worker secret.
+    "GEMINI_FREE_MODELS": "",
+    "GEMINI_DAILY_LIMIT": "20",
   },
 }

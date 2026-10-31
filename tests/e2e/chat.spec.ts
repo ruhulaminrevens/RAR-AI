@@ -90,6 +90,7 @@ test.describe('chat composer and streamed messages (T17)', () => {
       kind: 'turn',
       text: 'বাজেট সারাংশ দিন',
       model_id: 'openrouter/free',
+      provider_id: 'openrouter',
       expected_revision: 0,
     });
     expect(String((sent as { request_id: string }).request_id)).toMatch(/^[0-9a-f-]{36}$/);
@@ -98,6 +99,36 @@ test.describe('chat composer and streamed messages (T17)', () => {
     await expect(answer).toContainText('vendor/routed:free');
     await expect(composer(page)).toHaveValue('');
     await expect(page.getByRole('status').filter({ hasText: 'উত্তর সম্পূর্ণ হয়েছে।' })).toHaveCount(1);
+  });
+
+  test('a Gemini model is offered with its provider and sends provider_id gemini (T95)', async ({ page }) => {
+    const ctx = await setup(page);
+    ctx.api.handlers.set('GET /api/v1/models', (route) =>
+      ok(route, {
+        models: [
+          ...MODELS.models,
+          {
+            id: 'gemini-3.8-flash',
+            label: 'Gemini 3.8 Flash',
+            provider_id: 'gemini',
+            input_modalities: ['text'],
+            free: true,
+          },
+        ],
+        checked_at: 1,
+      }),
+    );
+    await page.goto('/chat');
+    const picker = page.getByRole('combobox', { name: 'Model' });
+    await expect(picker.locator('option', { hasText: 'Gemini 3.8 Flash · Google' })).toHaveCount(1);
+    await picker.selectOption('gemini-3.8-flash');
+    await composer(page).fill('Gemini দিয়ে প্রশ্ন');
+    await page.getByRole('button', { name: 'পাঠান' }).click();
+    const dialog = page.getByRole('dialog', { name: 'প্রথম বার্তার আগে' });
+    await expect(dialog).toContainText('Google');
+    await acceptNotice(page);
+    await expect.poll(() => ctx.posts.filter((p) => p.kind === 'turn').length).toBe(1);
+    expect(ctx.posts.at(-1)).toMatchObject({ model_id: 'gemini-3.8-flash', provider_id: 'gemini' });
   });
 
   test('Enter sends, Shift+Enter adds a line, Enter during IME composition does not send', async ({

@@ -234,6 +234,7 @@ export function ChatPage() {
         request_id: pending.requestId,
         text: pending.text,
         model_id: modelId,
+        provider_id: models?.find((m) => m.id === modelId)?.provider_id ?? 'openrouter',
         expected_revision: conv.revision,
         ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
       };
