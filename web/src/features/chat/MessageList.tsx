@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Markdown } from '../../components/Markdown';
@@ -45,6 +46,11 @@ interface Props {
 export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: Props) {
   const { t } = useI18n();
   const lastRetryable = turns.at(-1);
+  const endRef = useRef<HTMLLIElement>(null);
+  // Show the latest exchange (not the top of a long thread) when turns load or a new turn starts.
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end' });
+  }, [turns.length]);
   return (
     <ol className={styles.messages} aria-label={t('chat.messages')}>
       {turns.map((turn) => {
@@ -52,7 +58,7 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
           turn.status === 'streaming' || turn.status === 'accepted' || turn.status === 'dispatching';
         const failed = turn.status === 'failed' || turn.status === 'interrupted';
         return (
-          <li key={turn.id} className={styles.turn}>
+          <li key={turn.id} className={styles.turn} ref={turn === lastRetryable ? endRef : undefined}>
             <article className={styles.user}>
               <h2 className="visually-hidden">{t('chat.you')}</h2>
               <p className={styles.userText}>{turn.input}</p>

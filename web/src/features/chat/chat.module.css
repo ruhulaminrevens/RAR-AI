@@ -42,7 +42,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  min-width: 180px;
+  min-width: calc(var(--space-12) * 4);
   padding: var(--space-2);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-control);
@@ -63,6 +63,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  /* Keeps the scrolled-to turn clear of the docked composer. */
+  scroll-margin-bottom: calc(var(--space-12) * 3);
 }
 
 .user {
