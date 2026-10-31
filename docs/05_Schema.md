@@ -524,3 +524,18 @@ Index (owner_id, kind, updated_at DESC). Count ≤100 notes and total characters
 Attachments are inserted in the same guarded acceptance batch as their turn (turn, attempt and lease rows), so a turn never exists without its attachments or vice versa; a request_id replay compares the attachment hashes as part of the identical-body check. Each attachment row stays below the D1 row limit (32,000 chars ×4 bytes worst case is well under 2 MB). Storage admission adds attachment and memory text bytes to the existing estimate. Conversation delete cascades attachments. Export/import v2: conversations[].turns[].attachments[] (text kind with text; image kind as metadata only) plus memories {enabled, profile, notes}; import regenerates IDs, validates every row and remains atomic; v1 imports produce no attachments and leave memory unchanged.
 
 Authorization: every read/write carries owner_id from the verified identity; there is no cross-owner path. Attachment text and memory text are never logged.
+
+
+## Paid fallback extension (revision6, R32)
+
+Design only until T84/T85. Expected as the next Chat migrations after revision5 (0008_provider_keys.sql, 0009_paid_policy.sql). Tables are owner-scoped; nothing here is exported.
+
+provider_keys: id TEXT PK UUID; owner_id FK owners CASCADE; provider_id TEXT CHECK IN('openrouter') (extended only with new adapters); ciphertext BLOB (AES-256-GCM output including tag, ≤1 KiB); iv BLOB (12 bytes); last4 TEXT (4 chars); provider_limit_micro_usd INTEGER nullable; provider_limit_checked_at INTEGER; created_at INTEGER; revision INTEGER default0; UNIQUE(owner_id, provider_id).
+
+paid_policy: owner_id PK FK owners CASCADE; mode TEXT default 'off' CHECK IN('off','ask','auto'); monthly_budget_micro_usd INTEGER default0 CHECK>=0; daily_paid_call_cap INTEGER default0 CHECK 0–500; approved_models_json TEXT default '[]' (≤20 entries {provider_id, model_id, prompt_price, completion_price, approved_at}, validated in the Worker); revision INTEGER default0.
+
+paid_usage_buckets: owner_id FK; period TEXT ('month:YYYY-MM' or 'day:YYYY-MM-DD', UTC); reserved_micro_usd INTEGER default0; recorded_micro_usd INTEGER default0; calls INTEGER default0; PK(owner_id, period). Reservation is a guarded UPDATE ... WHERE reserved_micro_usd + ? <= budget (and calls + 1 <= cap) in the acceptance batch; completion adjusts reserved to recorded.
+
+paid_confirmations: token_hash TEXT PK (SHA-256 of the token); owner_id FK; request_id TEXT; expires_at INTEGER; used_at INTEGER nullable. Single use enforced by conditional update; expired rows purged opportunistically.
+
+turns additions: billing_mode TEXT default 'free' CHECK IN('free','paid'); estimate_micro_usd INTEGER nullable; actual_micro_usd INTEGER nullable; paid_attempt_of TEXT nullable (self-reference within the same conversation). Export v2 includes billing_mode and the cost figures for history, never keys, tokens or policy.

@@ -199,3 +199,13 @@ These flows extend the existing Chat composer (F02/F03). Chat Send stays nonexec
 State rules: an attachment chip is local draft state until Send; a failed or interrupted turn keeps the chips with the draft. Leaving the conversation with unsent chips asks for confirmation, matching the unsent-draft rule. Extraction runs off the main thread where the library allows and can be cancelled. Memory text and document text are untrusted content inside the model context: they are labelled as owner-supplied notes or document data and cannot alter system policy, enable tools or change scope.
 
 Traceability: R28 F18; R29 F19; R30 F20; R31 F21. Offline, quota, lease, cancel and lost-response behaviour inherit F02/F03/F06.
+
+
+## Paid fallback extension (F22–F23; R32, revision6)
+
+| Flow/route | Access/entry | Components/actions | Validation/API | Result/error/next |
+|---|---|---|---|---|
+| F22 Admin panel, /settings/providers | Owner only (same Access identity; no separate admin role) | ProviderKeyCard (status, last four, provider limit, Replace, Delete), PaidModeSelector (off/ask/auto), BudgetForm (monthly USD, daily paid-call cap), PaidModelList (approve models, shows prices) | PUT/DELETE /api/v1/admin/provider-keys/:provider, GET/PATCH /api/v1/admin/paid-policy with revisions; key validated with the provider's key-information endpoint | Saved with status; invalid key → KEY_INVALID, nothing stored; turning on auto asks for an explicit confirmation dialog; usage this month and today shown as estimates |
+| F23 Paid turn in Chat, /chat/:id? | Owner; paid mode ask or auto | Ask: PaidConfirmDialog (model, worst-case estimate, budget left, Send with paid / Cancel). Auto: paid label on the answer; fallback notice in GenerationStatus when a free attempt failed | POST /turns returns 409 PAID_CONFIRMATION_REQUIRED with a short-lived confirmation token in ask mode; resend carries the token; SSE fallback event in auto mode | Answer labelled "paid · ~$x"; PAID_BUDGET_EXHAUSTED or PAID_DAILY_CAP stops with link to the panel; Cancel keeps the draft |
+
+Free-first rule: the server decides paid eligibility, not the browser. A paid confirmation token is bound to the request ID, conversation revision, model, estimate and expiry (10 minutes) and is single use. Agent/Team task flows ignore paid policy entirely.

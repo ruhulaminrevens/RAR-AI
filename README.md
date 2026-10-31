@@ -106,7 +106,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 
 ## 🛡️ মূল নীতি (Architecture decisions)
 
-- **Free-only policy:** শুধু যাচাই করা free model; কোনো automatic paid fallback নেই। Free quota সীমিত এবং বদলাতে পারে।
+- **Free-first policy:** আগে সবসময় যাচাই করা free model। Free শেষ হলে শুধু Chat-এ, owner নিজে চালু করলে, নিজের দেওয়া key ও খরচ-সীমার মধ্যে paid model (ask বা auto mode)। Default বন্ধ। Agent/Team শুধু free। Free quota সীমিত এবং বদলাতে পারে।
 - **API key শুধু server-এ:** OpenRouter key Worker secret-এ থাকে; browser, export, log বা GitHub-এ কখনো না।
 - **সত্যিকারের report:** Final report তৈরি হয় রেকর্ড করা check ও প্রমাণ থেকে — AI-এর লেখা দাবি দিয়ে কোনো failed/unknown কাজকে "success" বানানো যায় না।
 - **একজন owner, কোনো public signup নেই:** Cloudflare Access + server-side JWT যাচাই।
@@ -146,12 +146,12 @@ RAR-AI/
 
 | # | Document | বিষয় |
 |---|---|---|
-| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R31) ও milestone |
+| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R32) ও milestone |
 | 2 | [02_AppFlow.md](docs/02_AppFlow.md) | Chat, Agent, device ও approval flow |
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
-| 6 | [06_Plan.md](docs/06_Plan.md) | ৮৩টি task-এর roadmap ও progress tracker |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ৮৮টি task-এর roadmap ও progress tracker |
 
 Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.cursorrules)
 

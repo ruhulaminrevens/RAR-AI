@@ -1,6 +1,6 @@
 # 01 — Product requirements
 
-Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 5 (Chat inputs and memory added 2026-10-31); implementation not authorized by this documentation request.
+Baseline: 2026-10-30. Status: Chat + Personal Agent + Team Workflow planning revision 6 (Chat inputs and memory, then opt-in paid fallback, added 2026-10-31); implementation not authorized by this documentation request.
 
 ## Vision and problem
 
@@ -34,7 +34,7 @@ Every row is an MVP user story; P0 required for release, P1 included after P0 fo
 |---|---|---|
 | R01 / P0 | As the owner, I want private login so only I can use my quota and history. | Access login admits configured subject; missing/expired/forged/wrong-audience tokens rejected by Worker; another valid identity gets 403; direct worker URLs cannot bypass authorization. Logout clears private UI. |
 | R02 / P0 | As the owner, I want Bengali/English text chat so I can ask naturally. | Unicode prompt 1–12,000 characters accepted; Enter sends, Shift+Enter adds newline; response streams; model name shown; errors preserve prompt and never invent a successful answer. |
-| R03 / P0 | As the owner, I want free-only models so I avoid inference charges. | Server accepts only verified free provider/model pairs: baseline openrouter/free or curated zero-price :free IDs, plus explicitly verified optional Gemini/Groq free-tier configurations; no client URL/key overrides, paid fallback or paid hosted tools; expired verification fails closed. |
+| R03 / P0 | As the owner, I want free-only models so I avoid inference charges. | Server accepts only verified free provider/model pairs: baseline openrouter/free or curated zero-price :free IDs, plus explicitly verified optional Gemini/Groq free-tier configurations; no client URL/key overrides, paid fallback or paid hosted tools; expired verification fails closed. Revision6: free models are always tried first; the only exception is the owner-activated, budget-capped paid fallback for Chat defined in R32, which is off by default. |
 | R04 / P1 | As the owner, I want conversation organization so previous work is easy to find. | Create, list, reopen, rename and hard-delete; Unicode title 1–120; search titles; 30-item cursor pages; delete needs confirmation and cannot run during a live generation. |
 | R05 / P1 | As the owner, I want device continuity so I can resume on another device. | D1 is authoritative; refresh/focus fetches latest; revision mismatch returns 409 without overwriting; one live owner-wide generation allowed; no offline sends or private offline cache. |
 | R06 / P1 | As the owner, I want export/import so history is portable. | Versioned JSON download and import preview; strict validation, bounded size/count; imported IDs regenerated; import is atomic and never calls AI; duplicates explicitly reported as new copies. |
@@ -49,7 +49,7 @@ Every row is an MVP user story; P0 required for release, P1 included after P0 fo
 - N03 Performance: initial compressed application JS target <=200 KiB, excluding lazy editor/render utilities; own API p95 <500 ms excluding cold starts, provider, Access and network. First AI token is provider-dependent, with waiting state after 2 seconds and 90-second total generation deadline.
 - N04 Integrity: idempotent turn acceptance, durable attempted-call accounting, owner-wide concurrency guard, atomic import; never promise exactly-once execution across an external API.
 - N05 Privacy: private API responses no-store; prompts sent to OpenRouter and downstream provider, so app is not offline or end-to-end encrypted. Explain provider data policies before first send. No analytics or prompt logging.
-- N06 Cost: free quotas are finite and can change; no paid plan activation, domain purchase or automatic upgrade. Fail closed on model registry/DB/auth failure.
+- N06 Cost: free quotas are finite and can change; no paid plan activation, domain purchase or automatic upgrade. Paid inference happens only through R32: owner-supplied key, owner-chosen mode, owner-set budget, Chat only, free first. Fail closed on model registry/DB/auth failure.
 - N07 Maintainability: six docs traceable to tasks/tests; dependencies pinned after verification; no microservices or unnecessary queues.
 
 ## Permissions
@@ -60,7 +60,7 @@ Owner: own chats/settings/exports, tasks/reports, pairing and policy decisions. 
 
 Targets, not measured results: 20 representative Bengali/English prompts complete in controlled availability tests; zero paid upstream requests in malicious model-selection tests; zero unauthorized data access in negative tests; 100% export/import round-trip text fidelity; same cloud revision visible on another device after manual refresh; keyboard-only primary journey passes. Run at least 5 prompts in each language and include mixed-script text. Owner evaluates usefulness; this does not imply benchmark superiority.
 
-Release requires R01–R31 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
+Release requires R01–R32 acceptance evidence, N01–N07 checks, version gate cleared, auth/hostname proof, restore drill and owner implementation/release authorization. No implementation task is complete today.
 
 ## Risks and mitigations
 
@@ -198,3 +198,14 @@ All four features stay inside existing boundaries: Chat Send never executes acti
 Proposed defaults for owner review (nonblocking; recorded so implementation can proceed after confirmation): document text is extracted in the browser rather than on the server; images are not retained after their turn; memory is saved only by explicit owner action; new input per turn (prompt plus attachment text) up to 32,000 characters and total context up to 48,000 characters, lowered automatically to fit the selected model's advertised context length. A server-side converter (for example Cloudflare Workers AI document conversion) or image retention may replace a default only after T76 verification and owner approval.
 
 Revision5 release acceptance: dictation tested in Bangla and English on Windows Chrome/Edge and Android Chrome (or documented unsupported state); one fixture each for txt, csv, md, PDF, docx and xlsx extracts expected text and round-trips through export/import; hostile documents (prompt-injection text, zip bomb, huge sheet, malformed PDF) are rejected or bounded without crashing; image path either passes with a verified free vision model or stays disabled with an explanation; memory add/edit/delete/toggle works across two devices with revision conflicts; disabling memory removes it from the next turn's context; no feature adds hidden model calls, retries or paid requests.
+
+
+## Confirmed revision6 — opt-in paid fallback for Chat
+
+On 2026-10-31 the owner asked that the app use as many free resources as possible and only then use paid APIs, with keys entered and activated later from an admin panel. After the impact was explained (cost risk, key storage, retry semantics, the verified alternative of a one-time OpenRouter credit purchase that raises the free-model daily limit from 50 to 1,000), the owner explicitly approved changing the locked free-only rule as follows: both an automatic mode and an ask-every-time mode, selectable by the owner; keys entered in the app's admin panel; Chat only at first; spending limits fully owner-configurable in the admin panel, with paid use off until the owner opts in. Agent and Team tasks stay free-only (R23, R27 unchanged).
+
+| ID / priority | User story | Explicit acceptance criteria |
+|---|---|---|
+| R32 / P1-Paid | As the owner, I want Chat to fall back to a paid model only after free capacity is used up, under limits I set, so the app keeps working without surprise bills. | Default mode off; admin panel offers off / ask / auto; paid use requires a saved, validated key, at least one owner-approved paid model and a monthly budget above zero; free models are always tried or ruled out first (local free cap reached, free provider cooling after a rate limit, or no free model available); ask mode shows the paid model and worst-case estimate and sends only after confirmation; auto mode sends without asking but labels the answer; each paid turn reserves its worst-case cost against the monthly budget and an owner-set daily paid-call cap before dispatch and records the provider-reported cost after; budget or cap exhaustion blocks with a clear message; a definitive free failure before any output may switch once to paid within the same turn in auto mode, visibly, with both attempts counted; no silent retries, no fan-out, no provider-side fallback arrays; keys are write-only (never shown again except the last four characters), encrypted at rest, excluded from export, logs and errors, and deletable; the panel shows the provider-side key limit when the provider reports one and warns when none is set. |
+
+Revision6 release acceptance: with mode off, no request ever reaches a paid model; with a mocked provider, ask and auto modes route only after the free path is exhausted; concurrent turns cannot overspend the budget or daily cap; a forged, replayed or stale confirmation is rejected; keys never appear in any response, export, log, error or screenshot fixture; deleting the key or setting the budget to zero stops paid use immediately; one real staged paid call is made only with the owner present and within the owner's budget.

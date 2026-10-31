@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82 before T23. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82 and revision6 adds opt-in paid fallback for Chat as T83–T87, all before T23. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -334,10 +334,62 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Definition of Done: All findings fixed or recorded for owner decision; revision5 acceptance criteria in 01_PRD.md met.
 - Evidence / blockers: Not executed.
 
+## Phase 4c — Opt-in paid fallback for Chat (revision6, R32)
+
+### T83 — Verify paid-fallback gates: OpenRouter pricing, usage cost, key endpoint, crypto.
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T21
+- PRD: R32,R03,N06; specifications: 04_TRD.md ADR10.
+- Expected outcome: Dated gate rows: /models price fields and units, usage-accounting cost field, GET /api/v1/key fields, single-model request semantics with no provider fallback, 402 key-limit behaviour, AES-GCM and HMAC in workerd.
+- Verification: Official docs with URLs and dates; mocked contract tests; no real paid call
+- Definition of Done: Every gate VERIFIED or BLOCKED; a failed gate keeps paid mode unavailable.
+- Evidence / blockers: Not executed.
+
+### T84 — Implement encrypted provider-key vault and admin key API.
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T83
+- PRD: R32,N01; specifications: 04_TRD.md ADR10 Key vault, 05_Schema.md revision6.
+- Expected outcome: KEY_ENCRYPTION_KEY secret binding, provider_keys migration, PUT/DELETE /admin/provider-keys/:provider with provider validation, write-only responses (last four only).
+- Verification: npm run test:integration (encrypt/decrypt round trip, wrong AAD fails, key never in responses/logs/errors/export, invalid key stores nothing); npm run lint; npm run typecheck
+- Definition of Done: No path returns or logs key material; secret missing fails closed.
+- Evidence / blockers: Not executed.
+
+### T85 — Implement paid policy, budget reservation and free-first routing.
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T84
+- PRD: R32,R08,N04; specifications: 04_TRD.md ADR10 Eligibility and routing, 05_Schema.md revision6.
+- Expected outcome: paid_policy, paid_usage_buckets, paid_confirmations and turns billing fields; GET/PATCH /admin/paid-policy; server-side eligibility; ask-mode confirmation tokens; auto-mode single visible same-turn switch with fallback SSE event; guarded reservations; cost recording.
+- Verification: npm run test:integration (mode off never paid, free-first ordering, concurrent overspend race, token forgery/replay/expiry, timeout never switches, budget/cap errors, Agent paths ignore paid policy); npm run test:unit
+- Definition of Done: Budget and daily cap cannot be exceeded by concurrent requests; every paid attempt is counted and labelled.
+- Evidence / blockers: Not executed.
+
+### T86 — Implement admin panel and paid confirmation UI.
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T85,T22
+- PRD: R32,R09; specifications: 02_AppFlow.md F22/F23, 03_UI_Spec.md Revision6.
+- Expected outcome: Settings → AI provider ও খরচ page (key card, mode selector with auto confirmation, budget form, paid model list), PaidConfirmDialog, paid/free labels and fallback notice in chat; bn/en strings.
+- Verification: npm run test:e2e (save/replace/delete key with mocked provider, modes, confirmation flow, budget messages, keyboard and axe)
+- Definition of Done: Saved key never rendered back; every paid answer visibly labelled.
+- Evidence / blockers: Not executed.
+
+### T87 — Run paid-fallback security and cost regression.
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T86
+- PRD: R32,N01,N05,N06; specifications: 04_TRD.md ADR10.
+- Expected outcome: Key leakage sweep (responses, logs, exports, errors, test artifacts), cross-origin and forged-identity attempts on admin routes, overspend races, confirmation replay, provider 402 key-limit handling; one real staged paid call only with the owner present and within the owner's budget.
+- Verification: npm run test:unit; npm run test:integration; npm run test:e2e; npm run lint; npm run typecheck; owner-attended staging call
+- Definition of Done: Findings fixed or recorded; R32 acceptance in 01_PRD.md met.
+- Evidence / blockers: Not executed.
+
 ### T23 — Verify performance and failure budgets.
 
 - Phase / priority / status: 4 / P0 / TODO
-- Dependencies: T22,T82
+- Dependencies: T22,T82,T87
 - PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
 - Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
 - Verification: npm run build; npm run test:e2e -- resilience
@@ -403,6 +455,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 | R29 | Documents F19 | AttachMenu, AttachmentChip | /turns attachments[], /export, /import | turn_attachments | T76,T80,T82 | Per-format fixtures, hostile files, budget, atomic acceptance, v1/v2 import |
 | R30 | Images F20 | ImageChip, ModelPicker filter | /models image_input, /turns | turn_attachments (metadata) | T76,T81,T82 | Free image capability verified or disabled, size/magic, nothing stored |
 | R31 | Memory F21 | Memory page, MemoryIndicator, Save dialog | /memories, /settings | memories, settings.memory_enabled | T76–T78,T82 | Caps race, conflicts, toggle, no automatic writes, export/import |
+| R32 | Paid fallback F22/F23 | Admin panel, PaidConfirmDialog, paid labels | /admin/provider-keys, /admin/paid-policy, /turns | provider_keys, paid_policy, paid_usage_buckets, paid_confirmations, turns billing | T83–T87 | Mode off never paid, free first, no overspend race, no key leakage, token replay rejected |
 
 ## Documentation review record
 
@@ -1031,3 +1084,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T21): security and integrity regression suite plus OWASP Top 10:2025 audit; one Medium finding (logging) fixed. Next eligible: T22 (design upgrade proposal awaits owner approval).
 
 2026-10-31 (revision5): Owner chose design direction 1 (হালখাতা) on the design canvas without the double margin rule, and approved voice dictation, document attachments (txt/md/csv/PDF/docx/xlsx), gated image/camera input and owner-controlled memory. PRD R28–R31 and non-goals, AppFlow F18–F21, UI Spec Revision5, TRD ADR09, Schema revision5 and tasks T76–T82 added; T22 now includes the redesign; T23 depends on T82. Proposed defaults (browser extraction, images not stored, memory saved only by owner, 32,000/48,000 character budgets) await owner confirmation. The re-supplied Final_Complete_AI_Project_Report.html is candidate input only and is not committed. Documentation change only; no code executed. Next eligible: T22 and T76.
+
+2026-10-31 (revision6): After the impact was explained, the owner approved replacing the absolute free-only rule for Chat with an opt-in, budget-capped paid fallback: free first; ask and auto modes both selectable; keys entered in the app's admin panel and stored encrypted; Chat only (Agent/Team stay free-only); limits fully owner-configurable, paid off by default. PRD R32/R03/N06, AppFlow F22–F23, UI Spec Revision6, TRD ADR10, Schema revision6, CLAUDE.md rules 8/9 and tasks T83–T87 updated; T23 depends on T87. OpenRouter's official limits page (read 2026-10-31) states free-model daily limit 50, or 1,000 after at least 10 credits purchased, and per-key credit limits returning 402 when exhausted. Documentation change only. Next eligible: T22, T76, T83.
