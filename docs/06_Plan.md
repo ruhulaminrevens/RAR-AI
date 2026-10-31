@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **T00-T22 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **35 of 96 DONE as of 2026-11-01: T00–T22, T00b, T76–T84, T95, T96 (staging deployed 2026-10-31 under the owner's staging-only authorization); T88 partial (D1 method approved, owner dashboard checks pending); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
