@@ -1,8 +1,10 @@
 import { routeOwnerRequest } from './api/router';
 import { accessConfig, authenticateOwner, remoteKeyResolver, type AuthDeps } from './auth/access';
 import type { Env } from './env';
+import type { ErrorCode } from '../../shared/contracts/errors';
 import { ApiError, errorResponse } from './errors';
 import { withSecurityHeaders } from './http';
+import { logEvent, routeTemplate } from './log';
 import { ModelRegistry, type Fetcher } from './services/providers/openrouter';
 
 export interface HandlerDeps extends AuthDeps {
@@ -30,11 +32,21 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
   const url = new URL(request.url);
 
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    const started = Date.now();
+    const route = routeTemplate(url.pathname);
     const auth = await authenticateOwner(request, env, deps);
     if (!auth.ok) {
+      logEvent({
+        event: 'auth_denied',
+        request_id: requestId,
+        method: request.method,
+        route,
+        code: auth.code,
+      });
       return withSecurityHeaders(errorResponse(auth.code, requestId), requestId, true);
     }
     let response: Response;
+    let code: ErrorCode | undefined;
     try {
       response = await routeOwnerRequest({
         request,
@@ -51,9 +63,19 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
           }),
       });
     } catch (err) {
-      // Only catalogued codes leave the Worker; raw errors are never serialized.
-      response = errorResponse(err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE', requestId);
+      // Only catalogued codes leave the Worker; raw errors are never serialized or logged.
+      code = err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE';
+      response = errorResponse(code, requestId);
     }
+    logEvent({
+      event: 'api',
+      request_id: requestId,
+      method: request.method,
+      route,
+      status: response.status,
+      ...(code ? { code } : {}),
+      ms: Date.now() - started,
+    });
     return withSecurityHeaders(response, requestId, true);
   }
 

@@ -9,6 +9,7 @@
 import type { TurnErrorCode } from '../../../shared/contracts/turns';
 import { LIMITS } from '../../../shared/limits';
 import { turnErrorMessage } from '../errors';
+import { logEvent } from '../log';
 import {
   finalizeTurn,
   markDispatching,
@@ -124,6 +125,12 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       sendError('STORAGE_UNAVAILABLE');
       return;
     }
+    logEvent({
+      event: 'generation',
+      request_id: input.apiRequestId,
+      turn_status: final.turn.status,
+      ...(final.turn.error_code ? { code: final.turn.error_code } : {}),
+    });
     if (final.won && final.turn.status === 'completed') {
       send('completed', {
         turn_id: turnId,

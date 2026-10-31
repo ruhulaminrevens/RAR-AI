@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. **T00-T20 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. **T00-T21 and T00b DONE (staging deployed 2026-10-31 under the owner's staging-only authorization); all other tasks TODO.** Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -244,13 +244,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T21 — Run security and integrity regression suite.
 
-- Phase / priority / status: 4 / P0 / TODO
+- Phase / priority / status: 4 / P0 / DONE
 - Dependencies: T19,T20
 - PRD: R01,R03,R05,R06; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
 - Expected outcome: JWT/CSRF/IDOR/XSS/import/model-price/cancel/quota race evidence; fix failures in isolated increments.
 - Verification: npm run test:unit; npm run test:integration; npm run test:e2e
 - Definition of Done: Every negative case has executed evidence; no skipped critical failures.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-10-31 DONE (local workerd/D1 + Chromium; report docs/audits/2026-10-31-owasp-t21.md). New `tests/integration/security.test.ts` 36/36: CSRF matrix on all 7 mutating routes (missing, foreign, `null`, look-alike and https-variant Origin, cross-site Fetch Metadata -> 403; text/plain, form-urlencoded, multipart -> 415; DB fingerprint unchanged; no provider call); every read and mutation 401 without a verified JWT (incl. forged/tampered tokens) and spoofed identity/proxy headers ignored; turn IDOR via a foreign owner ID (status, cancel, request-id replay and reservation all refused, turn unchanged); path confusion (encoded slash, double slash, trailing slash, case, uppercase UUID, extra segments, unknown version) -> JSON 404, WHATWG dot-segment normalization documented and still authenticated; unsupported methods -> 404 without writes; every API route sets no-store, nosniff, X-Frame-Options DENY, CSP frame-ancestors, request ID and no CORS, and bodies never contain SQL, stack, subject or key text; a corrupt-database error returns generic 503 STORAGE_UNAVAILABLE; prototype-pollution, constructor, duplicate-key, invalid UTF-8, array and null bodies -> 400 without writes; a model that becomes priced is dropped once the 5-minute snapshot expires; paid/auto/URL/comma-list model IDs and smuggled models/plugins/provider/tools fields rejected before quota or provider; structured logs carry only safe fields and neutralize URL log injection. `tests/e2e/security.spec.ts`: hostile title renders as text in history, heading and rename field, no script runs, no browser storage or readable cookie. OWASP Top 10:2025 static audit: no Critical/High; A09-001 Medium (no security logging) FIXED with worker/src/log.ts + `observability.enabled` (Workers Logs Free plan 200,000 events/day, 3-day retention, verified 2026-10-31; pricing change announced for 2026-12-01 must be re-checked); A02-001 Low owner check (Access cookie HTTP Only); 3 informational. Full unit 120/120, integration 228/228, e2e 96 passed/2 project-skipped, typecheck, lint, build, secret-scan OK. The large D1 batch (~1,100 statements) on real staging D1 moves to T25 (restore into a separate database) so the owner's staging history is not filled to the cap.
 
 ### T22 — Verify accessibility and responsive Bengali rendering.
 
@@ -951,3 +951,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T20): installable PWA and public-only offline shell implemented; automated checks pass, manual Windows/Android install pending on staging. Next eligible: T21 (security/integrity regression) after the owner redeploys staging.
 
 2026-10-31 (T20): Android install verified after the manifest credentials fix; Windows installed app verified. Milestone A Chat usable on staging. Next eligible: T21.
+
+2026-10-31 (T21): security and integrity regression suite plus OWASP Top 10:2025 audit; one Medium finding (logging) fixed. Next eligible: T22 (design upgrade proposal awaits owner approval).

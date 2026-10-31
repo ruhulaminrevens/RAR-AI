@@ -1,0 +1,33 @@
+/**
+ * Safe structured logs (docs/04_TRD.md "Logs"): request ID, method, route
+ * template, status, safe error code and duration only. Never prompts, outputs,
+ * JWTs, emails, keys, SQL parameters or raw error text (OWASP A09, CWE-532).
+ * The route template replaces IDs and strips anything outside a fixed
+ * character set so a crafted URL cannot forge log lines (CWE-117).
+ */
+const UUID = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
+
+export function routeTemplate(pathname: string): string {
+  return (
+    pathname
+      .replace(UUID, ':id')
+      .replace(/[^A-Za-z0-9/:_.-]/g, '?')
+      .slice(0, 120) || '/'
+  );
+}
+
+export interface LogFields {
+  event: 'api' | 'auth_denied' | 'generation';
+  request_id: string;
+  method?: string;
+  route?: string;
+  status?: number;
+  code?: string;
+  ms?: number;
+  turn_status?: string;
+}
+
+export function logEvent(fields: LogFields): void {
+  // One JSON object per line; Workers Logs indexes the fields.
+  console.log(JSON.stringify(fields));
+}

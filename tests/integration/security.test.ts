@@ -414,3 +414,49 @@ describe('security and integrity regression (T21)', () => {
     });
   });
 });
+
+describe('security logging (T21, OWASP A09)', () => {
+  beforeAll(async () => {
+    signer = await makeSigner();
+  });
+
+  it('logs denied and served API requests with safe fields only', async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    try {
+      deps = { getKey: signer.getKey };
+      const jwt = await signer.sign({});
+      await handleRequest(
+        new Request(`${HOST}/api/v1/conversations/${CONV}`, {
+          headers: { 'cf-access-jwt-assertion': 'forged.jwt.value' },
+        }),
+        env,
+        deps,
+      );
+      await handleRequest(
+        new Request(`${HOST}/api/v1/conversations/${CONV}%0a{"event":"api","status":200}`, {
+          headers: { 'cf-access-jwt-assertion': jwt },
+        }),
+        env,
+        deps,
+      );
+      const events = lines.map((l) => JSON.parse(l) as Record<string, unknown>);
+      expect(events[0]).toMatchObject({
+        event: 'auth_denied',
+        method: 'GET',
+        route: '/api/v1/conversations/:id',
+        code: 'AUTH_REQUIRED',
+      });
+      expect(events[1]).toMatchObject({ event: 'api', status: 404, code: 'NOT_FOUND' });
+      expect(String(events[1]?.route)).not.toMatch(/[\n{"]/);
+      expect(lines).toHaveLength(2);
+      for (const line of lines) {
+        for (const secret of [jwt, 'forged.jwt.value', OWNER_SUB, CONV]) expect(line).not.toContain(secret);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

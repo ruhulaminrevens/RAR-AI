@@ -11,6 +11,9 @@
   "compatibility_date": "2026-10-23",
   "workers_dev": true,
   "preview_urls": false,
+  // Workers Logs (Free plan: 200,000 events/day, 3-day retention; verified 2026-10-31).
+  // Logged fields are limited to request ID, method, route template, status, safe code and duration.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
