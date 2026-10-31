@@ -21,7 +21,10 @@ test.describe('installable PWA and public-only offline shell (T20)', () => {
 
   test('manifest and icons are installable-ready', async ({ page, request }) => {
     await page.goto('/help');
-    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+    const link = page.locator('link[rel="manifest"]');
+    await expect(link).toHaveAttribute('href', '/manifest.webmanifest');
+    // Behind Cloudflare Access the manifest is fetched only with credentials (otherwise it is redirected to login).
+    await expect(link).toHaveAttribute('crossorigin', 'use-credentials');
     const manifest = (await (await request.get('/manifest.webmanifest')).json()) as {
       name: string;
       start_url: string;
