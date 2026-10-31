@@ -20,6 +20,7 @@ import {
 import type { TurnRequest } from '../validation/turns';
 import { assembleContext } from './context';
 import { buildGeminiBody } from './providers/gemini';
+import { buildGroqBody } from './providers/groq';
 import { buildCompletionBody, type Fetcher } from './providers/openrouter';
 import { streamCompletion, type StreamOutcome } from './providers/stream';
 
@@ -103,19 +104,23 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         request.retryOf ? [request.retryOf] : [],
       );
       const context = assembleContext(history, request.text);
-      const gemini = request.providerId === 'gemini';
+      const provider = request.providerId;
+      const message = {
+        model: request.modelId,
+        messages: context.messages,
+        maxTokens: LIMITS.maxOutputTokens,
+      };
       outcome = await streamCompletion({
         fetcher: input.upstream,
         apiKey: input.apiKey,
-        provider: gemini ? 'gemini' : 'openrouter',
+        provider,
         model: request.modelId,
-        body: gemini
-          ? buildGeminiBody({ messages: context.messages, maxTokens: LIMITS.maxOutputTokens })
-          : buildCompletionBody({
-              model: request.modelId,
-              messages: context.messages,
-              maxTokens: LIMITS.maxOutputTokens,
-            }),
+        body:
+          provider === 'gemini'
+            ? buildGeminiBody(message)
+            : provider === 'groq'
+              ? buildGroqBody(message)
+              : buildCompletionBody(message),
         signal: sink.gone,
         onDelta: (text) => {
           send('delta', { turn_id: turnId, text });

@@ -4,6 +4,9 @@ import { Button } from '../../components/Button';
 import { useI18n } from '../../lib/i18n';
 import styles from './chat.module.css';
 
+const PROVIDER_NAMES = { openrouter: 'OpenRouter', gemini: 'Google Gemini', groq: 'Groq' } as const;
+const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq' } as const;
+
 interface Props {
   models: ModelEntry[] | null;
   failed: boolean;
@@ -42,14 +45,14 @@ export function ModelPicker({ models, failed, value, onChange, onRetry, disabled
         disabled={disabled || !models}
         title={
           selected
-            ? `${selected.label} · ${t('model.provider', { provider: selected.provider_id === 'gemini' ? 'Google Gemini' : 'OpenRouter' })}`
+            ? `${selected.label} · ${t('model.provider', { provider: PROVIDER_NAMES[selected.provider_id] })}`
             : undefined
         }
         onChange={(e) => onChange(e.target.value)}
       >
         {(models ?? []).map((m) => (
           <option key={m.id} value={m.id}>
-            {m.provider_id === 'gemini' ? `${m.label} · Google` : m.label}
+            {m.provider_id === 'openrouter' ? m.label : `${m.label} · ${PROVIDER_SHORT[m.provider_id]}`}
           </option>
         ))}
       </select>

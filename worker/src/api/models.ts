@@ -2,6 +2,7 @@ import type { ModelEntry, ModelList } from '../../../shared/contracts/models';
 import { ApiError } from '../errors';
 import { json } from '../http';
 import { geminiModels } from '../services/providers/gemini';
+import { groqModels } from '../services/providers/groq';
 import type { RouteHandler } from './router';
 
 /**
@@ -21,7 +22,7 @@ export const getModels: RouteHandler = async ({ env, registry, now }) => {
     // Gemini may still be available on its own.
     registryFailed = true;
   }
-  const models = [...openrouter, ...geminiModels(env)];
+  const models = [...openrouter, ...geminiModels(env), ...groqModels(env)];
   if (registryFailed && models.length === 0) throw new ApiError('MODEL_UNAVAILABLE');
   const body: ModelList = { models, checked_at: checkedAt };
   return json(body);

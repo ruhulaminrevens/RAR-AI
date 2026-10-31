@@ -38,14 +38,22 @@ export function geminiDailyLimit(raw: string | undefined): number {
   return Math.min(n, LIMITS.geminiDailyAttemptMax);
 }
 
+/** Groq app-local daily cap: GROQ_DAILY_LIMIT, default 50, never above 1,000. */
+export function groqDailyLimit(raw: string | undefined): number {
+  const n = Number(raw);
+  if (raw === undefined || raw === '' || !Number.isSafeInteger(n) || n < 1)
+    return LIMITS.groqDailyAttemptDefault;
+  return Math.min(n, LIMITS.groqDailyAttemptMax);
+}
+
 /** Daily cap for one provider. Day buckets are per provider; the minute cap is shared. */
 export function providerDailyLimit(
-  env: { DAILY_ATTEMPT_LIMIT: string; GEMINI_DAILY_LIMIT?: string },
+  env: { DAILY_ATTEMPT_LIMIT: string; GEMINI_DAILY_LIMIT?: string; GROQ_DAILY_LIMIT?: string },
   providerId: string,
 ): number {
-  return providerId === 'gemini'
-    ? geminiDailyLimit(env.GEMINI_DAILY_LIMIT)
-    : dailyLimit(env.DAILY_ATTEMPT_LIMIT);
+  if (providerId === 'gemini') return geminiDailyLimit(env.GEMINI_DAILY_LIMIT);
+  if (providerId === 'groq') return groqDailyLimit(env.GROQ_DAILY_LIMIT);
+  return dailyLimit(env.DAILY_ATTEMPT_LIMIT);
 }
 
 export const MINUTE_LIMIT = LIMITS.minuteAttemptLimit;

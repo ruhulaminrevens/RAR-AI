@@ -4,6 +4,7 @@ import { json } from '../http';
 import { cancelTurn, lookupReplay, reserveTurn, turnStatus, type TurnState } from '../repositories/turns';
 import { createSseStream, runGeneration } from '../services/generation';
 import { isGeminiModelAllowed } from '../services/providers/gemini';
+import { isGroqModelAllowed } from '../services/providers/groq';
 import { isModelAllowed } from '../services/providers/model-policy';
 import { providerDailyLimit } from '../services/quota';
 import { isPlainObject } from '../validation/common';
@@ -36,12 +37,16 @@ export const postTurn: RouteHandler = async (ctx) => {
   if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
 
   // Free-only policy: OpenRouter against a fresh (<= 5 min) registry snapshot;
-  // Gemini against the operator's verified-free allowlist with the secret present.
+  // Gemini and Groq against the operator's verified-free allowlists with their secret present.
   let apiKey: string;
   if (turnReq.providerId === 'gemini') {
     if (!env.GEMINI_API_KEY || !isGeminiModelAllowed(env, turnReq.modelId))
       throw new ApiError('MODEL_UNAVAILABLE');
     apiKey = env.GEMINI_API_KEY;
+  } else if (turnReq.providerId === 'groq') {
+    if (!env.GROQ_API_KEY || !isGroqModelAllowed(env, turnReq.modelId))
+      throw new ApiError('MODEL_UNAVAILABLE');
+    apiKey = env.GROQ_API_KEY;
   } else if (turnReq.providerId === 'openrouter' && env.OPENROUTER_API_KEY) {
     const snapshot = await ctx.registry.get(env, now());
     if (!isModelAllowed(snapshot, turnReq.modelId, now())) throw new ApiError('MODEL_UNAVAILABLE');

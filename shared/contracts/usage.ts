@@ -7,5 +7,5 @@ export interface UsageDto {
   local_limit: number;
   provider_limit_known: false;
   /** Per enabled provider (T95): OpenRouter always, Gemini when configured. */
-  providers: { provider_id: 'openrouter' | 'gemini'; attempts: number; local_limit: number }[];
+  providers: { provider_id: 'openrouter' | 'gemini' | 'groq'; attempts: number; local_limit: number }[];
 }

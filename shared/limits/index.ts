@@ -16,6 +16,8 @@ export const LIMITS = {
   dailyAttemptLimit: 45,
   geminiDailyAttemptDefault: 20,
   geminiDailyAttemptMax: 250,
+  groqDailyAttemptDefault: 50,
+  groqDailyAttemptMax: 1_000,
   minuteAttemptLimit: 10,
   modelLeaseMs: 120_000,
   providerDeadlineMs: 90_000,

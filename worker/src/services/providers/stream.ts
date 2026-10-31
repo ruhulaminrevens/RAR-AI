@@ -8,6 +8,7 @@
  */
 import { LIMITS } from '../../../../shared/limits';
 import { geminiStreamRequest, type GeminiBody } from './gemini';
+import { groqStreamRequest, type GroqBody } from './groq';
 import { OPENROUTER_API_BASE, type Fetcher } from './openrouter';
 
 export type ProviderFailureCode =
@@ -31,7 +32,7 @@ export interface StreamOptions {
   apiKey: string;
   body: object;
   /** Defaults to openrouter. Gemini also needs `model` for its URL path. */
-  provider?: 'openrouter' | 'gemini';
+  provider?: 'openrouter' | 'gemini' | 'groq';
   model?: string;
   onDelta?: (text: string) => void | Promise<void>;
   signal?: AbortSignal;
@@ -122,17 +123,19 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
         opts.fetcher(
           gemini
             ? geminiStreamRequest(opts.apiKey, opts.model ?? '', opts.body as GeminiBody, upstream.signal)
-            : new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
-                method: 'POST',
-                headers: {
-                  authorization: `Bearer ${opts.apiKey}`,
-                  'content-type': 'application/json',
-                  accept: 'text/event-stream',
-                },
-                body: JSON.stringify(opts.body),
-                redirect: 'manual',
-                signal: upstream.signal,
-              }),
+            : opts.provider === 'groq'
+              ? groqStreamRequest(opts.apiKey, opts.body as GroqBody, upstream.signal)
+              : new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
+                  method: 'POST',
+                  headers: {
+                    authorization: `Bearer ${opts.apiKey}`,
+                    'content-type': 'application/json',
+                    accept: 'text/event-stream',
+                  },
+                  body: JSON.stringify(opts.body),
+                  redirect: 'manual',
+                  signal: upstream.signal,
+                }),
         ),
       ]);
     } catch {

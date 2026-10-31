@@ -2,7 +2,8 @@ import type { UsageDto } from '../../../shared/contracts/usage';
 import { json } from '../http';
 import { dayAttempts, pruneUsage } from '../repositories/usage';
 import { geminiModels } from '../services/providers/gemini';
-import { dailyLimit, geminiDailyLimit, utcDayLabel } from '../services/quota';
+import { groqModels } from '../services/providers/groq';
+import { dailyLimit, geminiDailyLimit, groqDailyLimit, utcDayLabel } from '../services/quota';
 import type { RouteHandler } from './router';
 
 /** GET /api/v1/usage -> app-local attempt estimates per enabled provider (not provider quota). */
@@ -18,6 +19,13 @@ export const getUsage: RouteHandler = async ({ env, ownerId, now }) => {
       provider_id: 'gemini',
       attempts: await dayAttempts(env.DB, ownerId, t, 'gemini'),
       local_limit: geminiDailyLimit(env.GEMINI_DAILY_LIMIT),
+    });
+  }
+  if (groqModels(env).length > 0) {
+    providers.push({
+      provider_id: 'groq',
+      attempts: await dayAttempts(env.DB, ownerId, t, 'groq'),
+      local_limit: groqDailyLimit(env.GROQ_DAILY_LIMIT),
     });
   }
   const usage: UsageDto = {

@@ -454,13 +454,13 @@ R03 already allows explicitly verified optional Gemini and Groq free-tier config
 
 ### T96 — Add the Groq free-plan adapter for Chat.
 
-- Phase / priority / status: 4e / P2 / TODO
+- Phase / priority / status: 4e / P2 / DONE (automated 2026-10-31; owner key and staging call pending)
 - Dependencies: T95
 - PRD: R03,R02,R08; specifications: 04_TRD.md optional providers table and fixed origins.
 - Expected outcome: Worker secret GROQ_API_KEY, allowlist GROQ_FREE_MODELS from the official models and rate-limit pages (production models preferred, e.g. openai/gpt-oss-120b), fixed origin https://api.groq.com, adapter reusing the provider abstraction from T95, per-model daily cap below the published free limit.
 - Verification: npm run test:unit; npm run test:integration (mocked Groq upstream); owner-attended staging call
 - Definition of Done: Same fail-closed and no-paid guarantees as T95.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31. Official contract read this date: https://console.groq.com/docs/api-reference (POST https://api.groq.com/openai/v1/chat/completions, Bearer key, `max_tokens` deprecated for `max_completion_tokens`, SSE ending with `data: [DONE]`); models and limits from https://console.groq.com/docs/models and https://console.groq.com/docs/rate-limits. Code: worker/src/services/providers/groq.ts (fixed origin, GROQ_FREE_MODELS allowlist, body of model/messages/stream/max_completion_tokens only), stream.ts uses the OpenAI-style parser for Groq, /models, /turns, /usage and the picker ("· Groq") extended; GROQ_DAILY_LIMIT default 50, never above 1,000; wrangler vars added (empty in wrangler.jsonc; openai/gpt-oss-120b and llama-3.3-70b-versatile in the staging example). Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 142 passed; `npm run test:integration` 239 passed; `npm run test:e2e` 107 passed, 3 project-skipped; `npm run secret-scan` clean. Pending: owner creates a free-plan Groq key, `wrangler secret put GROQ_API_KEY`, adds the vars to the private staging config, redeploys, sends one Groq message.
 
 ## Phase 4 (continued) — Performance
 
@@ -1185,3 +1185,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (owner feedback from Android screenshots): a model answered "knowledge cutoff September 2023" and another denied being RAR-AI. Fixed now: the Chat system instruction includes the current Asia/Dhaka date, forbids presenting the training cutoff as today and gives a consistent RAR-AI identity; the mobile composer no longer squeezes the Free badge or shows the busy text beside Stop. Checks: `npm run lint` pass, `npm run typecheck` pass, `npm run test:unit` 121 passed, `npm run test:integration` 228 passed, `npm run test:e2e` 105 passed, 3 project-skipped. The owner asked for Gemini, Grok and other newer free providers: T95 (Gemini free tier) and T96 (Groq) added before T23; Grok has no official free tier, so it stays a possible paid provider under R32. Next eligible: T95, T76, T83, T88.
 
 2026-10-31 (T95): Gemini free-tier adapter for Chat implemented and verified with mocks (unit 137, integration 235, e2e 107 passed). Daily caps are now per provider (OpenRouter ≤45, Gemini owner-set ≤250) with the 10/minute cap shared; this supersedes the T10 note that day attempts are summed across providers. Owner key and staging call pending. Next eligible: T96, T76, T83, T88.
+
+2026-10-31 (T96): Groq free-plan adapter for Chat implemented and verified with mocks (unit 142, integration 239, e2e 107 passed). Owner key and staging call pending. Next eligible: T76, T83 (T88 needs the owner's dashboards).

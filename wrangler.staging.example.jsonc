@@ -42,5 +42,9 @@
     // stored as a Worker secret. Keep the daily limit at or below what AI Studio shows.
     "GEMINI_FREE_MODELS": "gemini-3.8-flash",
     "GEMINI_DAILY_LIMIT": "20",
+    // Groq free plan (T96): models from the official models/rate-limit pages; key from a free-plan
+    // organization (no paid Developer plan), stored as Worker secret GROQ_API_KEY.
+    "GROQ_FREE_MODELS": "openai/gpt-oss-120b,llama-3.3-70b-versatile",
+    "GROQ_DAILY_LIMIT": "50",
   },
 }

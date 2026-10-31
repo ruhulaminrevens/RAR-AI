@@ -21,7 +21,7 @@ export interface TurnBody {
   request_id: string;
   text: string;
   model_id: string;
-  provider_id: 'openrouter' | 'gemini';
+  provider_id: 'openrouter' | 'gemini' | 'groq';
   expected_revision: number;
   retry_of?: string;
 }

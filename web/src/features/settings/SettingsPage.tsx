@@ -200,7 +200,12 @@ export function SettingsPage() {
           usage.providers.map((p) => (
             <p key={p.provider_id} className={styles.muted}>
               {t('settings.usageProvider', {
-                provider: p.provider_id === 'gemini' ? 'Google Gemini' : 'OpenRouter',
+                provider:
+                  p.provider_id === 'gemini'
+                    ? 'Google Gemini'
+                    : p.provider_id === 'groq'
+                      ? 'Groq'
+                      : 'OpenRouter',
                 attempts: formatNumber(p.attempts),
                 limit: formatNumber(p.local_limit),
               })}

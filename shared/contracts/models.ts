@@ -2,7 +2,7 @@
 export interface ModelEntry {
   id: string;
   label: string;
-  provider_id: 'openrouter' | 'gemini';
+  provider_id: 'openrouter' | 'gemini' | 'groq';
   input_modalities: ['text'];
   free: true;
 }

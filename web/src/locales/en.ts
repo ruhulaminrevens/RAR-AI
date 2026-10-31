@@ -56,7 +56,7 @@ export const en = {
 
   'chat.notice.title': 'Before your first message',
   'chat.notice.body':
-    'Your messages and recent conversation history are sent to the free AI provider you chose (OpenRouter, or Google when you pick a Gemini model). Free providers may log prompts or use them to improve their services. Do not send passwords or private documents.',
+    'Your messages and recent conversation history are sent to the free AI provider you chose (OpenRouter, or Google for a Gemini model, or Groq for a Groq model). Free providers may log prompts or use them to improve their services. Do not send passwords or private documents.',
   'chat.notice.accept': 'I understand, send',
   'chat.disabled.noModel': 'Choose an available free model first.',
   'chat.disabled.blank': 'Type a message to send.',

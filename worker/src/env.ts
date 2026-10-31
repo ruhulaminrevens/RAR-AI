@@ -17,4 +17,10 @@ export interface Env {
   GEMINI_FREE_MODELS?: string;
   /** App-local Gemini attempts per UTC day (default 20, never above LIMITS.geminiDailyAttemptMax). */
   GEMINI_DAILY_LIMIT?: string;
+  /** Optional Groq free-plan adapter (T96): Worker secret, never exposed to the browser. */
+  GROQ_API_KEY?: string;
+  /** Comma-separated Groq model IDs from the official models/rate-limit pages; empty disables Groq. */
+  GROQ_FREE_MODELS?: string;
+  /** App-local Groq attempts per UTC day (default 50, never above LIMITS.groqDailyAttemptMax). */
+  GROQ_DAILY_LIMIT?: string;
 }

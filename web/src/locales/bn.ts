@@ -57,7 +57,7 @@ export const bn: Record<MessageKey, string> = {
 
   'chat.notice.title': 'প্রথম বার্তার আগে',
   'chat.notice.body':
-    'আপনার বার্তা ও সাম্প্রতিক কথোপকথন বেছে নেওয়া free AI provider-এ (OpenRouter, অথবা Google Gemini বেছে নিলে Google-এ) পাঠানো হয়। Free provider prompt সংরক্ষণ বা নিজের service উন্নত করতে ব্যবহার করতে পারে। Password বা ব্যক্তিগত নথি পাঠাবেন না।',
+    'আপনার বার্তা ও সাম্প্রতিক কথোপকথন বেছে নেওয়া free AI provider-এ (OpenRouter, অথবা Gemini বেছে নিলে Google-এ, Groq বেছে নিলে Groq-এ) পাঠানো হয়। Free provider prompt সংরক্ষণ বা নিজের service উন্নত করতে ব্যবহার করতে পারে। Password বা ব্যক্তিগত নথি পাঠাবেন না।',
   'chat.notice.accept': 'বুঝেছি, পাঠান',
   'chat.disabled.noModel': 'আগে একটি free model বেছে নিন।',
   'chat.disabled.blank': 'পাঠাতে একটি বার্তা লিখুন।',
