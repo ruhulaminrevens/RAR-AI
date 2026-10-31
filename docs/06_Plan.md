@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **36 of 96 DONE as of 2026-11-01: T00–T22, T00b, T76–T85, T95, T96 (staging deployed 2026-10-31 under the owner's staging-only authorization); T88 partial (D1 method approved, owner dashboard checks pending); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **36 of 97 DONE as of 2026-11-01 (T18b added 2026-11-01 as a child of T18): T00–T22, T00b, T76–T85, T95, T96 (staging deployed 2026-10-31 under the owner's staging-only authorization); T88 partial (D1 method approved, owner dashboard checks pending); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -219,6 +219,16 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Verification: npm run test:e2e -- history-sync
 - Definition of Done: Two contexts see revision updates and preserve unsent draft on conflict.
 - Evidence / blockers: 2026-10-31 DONE (Playwright with a stateful in-test conversation server shared by two browser contexts; Worker CAS/BUSY semantics are covered by T08 integration tests). HistoryPage (250 ms debounced title search, cursor Load more, empty vs no-results states, overflow menu with Rename/Delete, focus refresh), shared RenameDialog/DeleteDialog (also on the chat page), and ChatPage focus reconciliation. `npm run test:e2e -- history-sync` 16/16 passed on desktop and mobile: newest-first list and Bangla title search; empty state offers New chat; 35 items page 30 + 5, an invalid cursor reloads the first page; keyboard-opened overflow menu, rename dialog Escape cancels, blank title shows an inline error, Enter saves; a rename conflict from a second device keeps the typed title and saves after Reload; delete dialog shows the exact title with Cancel focused, deletes, and a live generation (409 BUSY) is explained without deleting; a revision change from another device appears on focus, keeps the unsent draft and blocks Send until acknowledged; a conversation deleted on another device returns to /chat with a notice and the draft kept. Full e2e 67 passed/1 skipped twice (after fixing an order-dependent mock in the T17 lost-request test), unit 120/120, typecheck, lint, secret-scan OK.
+
+### T18b — Normalize Bangla text for conversation search and titles (child of T18).
+
+- Phase / priority / status: 3 / P1 / TODO
+- Dependencies: T18
+- PRD: R04,R05; specifications: 04_TRD.md Common API rules (GET /conversations query), 05_Schema.md conversations.title.
+- Expected outcome: Title search matches Bangla text whatever the keyboard produced. য়, ড় and ঢ় exist both as single code points (U+09DF, U+09DC, U+09DD) and as base letter + nukta (U+09AF/U+09A1/U+09A2 + U+09BC); today `title LIKE ?` compares neither side normalized, so a title typed on one keyboard can be missed by a query typed on another. Normalize the query and every title write (create, rename, first-turn title, import) to NFC with one shared helper, normalize existing titles once in a bounded, revision-safe batch, and keep the cursor bound to the normalized query. Prompt and answer text are stored as typed (not searched).
+- Verification: npm run test:unit (helper: each variant pair, mixed script, idempotent); npm run test:integration (search finds precomposed and decomposed titles with either query form; rename/import store NFC; existing rows normalized; cursor stability); npm run test:e2e -- history-sync; npm run lint; npm run typecheck
+- Definition of Done: Both forms of য়/ড়/ঢ় in either the title or the query return the same results; no title content other than its normalization changes.
+- Evidence / blockers: Found 2026-11-01 while reviewing ECC's bengali-reviewer checklist against RAR-AI (memory and backup text are already NFC-normalized; search and titles are not). Not executed.
 
 ### T19 — Implement settings and backup preview/import/export UI.
 
