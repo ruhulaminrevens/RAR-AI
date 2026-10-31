@@ -95,6 +95,8 @@ describe('validated atomic import and storage admission (T14)', () => {
       imported_conversations: 2,
       imported_turns: 3,
       settings_applied: true,
+      imported_memory_notes: 0,
+      memory_profile_applied: false,
     });
 
     const exported = json<BackupDocument>((await call('GET', '/api/v1/export')).text);
@@ -139,6 +141,8 @@ describe('validated atomic import and storage admission (T14)', () => {
       imported_conversations: 0,
       imported_turns: 0,
       settings_applied: true,
+      imported_memory_notes: 0,
+      memory_profile_applied: false,
     });
     expect(await env.DB.prepare('SELECT theme, locale, revision FROM settings').first()).toEqual({
       theme: 'light',
@@ -157,7 +161,7 @@ describe('validated atomic import and storage admission (T14)', () => {
     ['unknown conversation field', doc([{ ...conversation('a'), id: crypto.randomUUID() }])],
     ['unknown turn field', doc([conversation('a', [turn({ retry_of: crypto.randomUUID() })])])],
     ['unknown settings field', doc([], { settings: { theme: 'dark', locale: 'bn', revision: 3 } })],
-    ['wrong schema version', { ...doc([conversation('a')]), schema_version: 2 }],
+    ['wrong schema version', { ...doc([conversation('a')]), schema_version: 3 }],
     ['blank title', doc([conversation('   ')])],
     ['121-code-point title', doc([conversation('অ'.repeat(121))])],
     ['12,001-code-point input', doc([conversation('a', [turn({ input_text: 'অ'.repeat(12_001) })])])],

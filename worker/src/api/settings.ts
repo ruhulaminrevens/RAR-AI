@@ -5,7 +5,7 @@ import { parseSettingsPatch } from '../validation/settings';
 import { readJsonBody } from './guards';
 import type { RouteHandler } from './router';
 
-/** GET /api/v1/settings -> {theme, locale, revision}. */
+/** GET /api/v1/settings -> {theme, locale, memory_enabled, revision}. */
 export const readSettings: RouteHandler = async ({ env, ownerId }) => {
   return json(await getSettings(env.DB, ownerId));
 };
@@ -14,8 +14,18 @@ export const readSettings: RouteHandler = async ({ env, ownerId }) => {
 export const patchSettings: RouteHandler = async ({ request, env, ownerId, now }) => {
   const parsed = parseSettingsPatch(await readJsonBody(request));
   if (!parsed.ok) throw new ApiError('VALIDATION');
-  const { theme, locale, expected_revision } = parsed.value;
+  const { theme, locale, memory_enabled, expected_revision } = parsed.value;
   return json(
-    await updateSettings(env.DB, ownerId, { theme, locale, expectedRevision: expected_revision }, now()),
+    await updateSettings(
+      env.DB,
+      ownerId,
+      {
+        theme,
+        locale,
+        expectedRevision: expected_revision,
+        ...(memory_enabled === undefined ? {} : { memoryEnabled: memory_enabled }),
+      },
+      now(),
+    ),
   );
 };

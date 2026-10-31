@@ -182,6 +182,7 @@ export const en = {
   'error.PROVIDER_EMPTY': 'The AI provider returned an empty answer. You can retry.',
   'error.MODEL_UNAVAILABLE': 'The selected model is not available. Choose another free model.',
   'error.STORAGE_UNAVAILABLE': 'Storage is temporarily unavailable. Try again shortly.',
+  'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
   'error.STORAGE_LIMIT': 'Storage limit reached. Delete conversations to keep your history exportable.',
   'error.PROVIDER_TIMEOUT': 'The AI provider did not respond in time. You can retry.',
   'error.CONTEXT_LIMIT':

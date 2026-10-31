@@ -95,7 +95,7 @@ describe('/me and settings persistence (T06)', () => {
     it('returns provisioning defaults (system theme, Bengali, revision 0)', async () => {
       const { status, body } = await call('/api/v1/settings');
       expect(status).toBe(200);
-      expect(body).toEqual({ data: { theme: 'system', locale: 'bn', revision: 0 } });
+      expect(body).toEqual({ data: { theme: 'system', locale: 'bn', memory_enabled: true, revision: 0 } });
     });
 
     it('requires a verified Access JWT', async () => {
@@ -107,15 +107,23 @@ describe('/me and settings persistence (T06)', () => {
     it('updates both preferences and increments the revision', async () => {
       const { status, body } = await patch({ theme: 'dark', locale: 'en', expected_revision: 0 });
       expect(status).toBe(200);
-      expect(body).toEqual({ data: { theme: 'dark', locale: 'en', revision: 1 } });
+      expect(body).toEqual({ data: { theme: 'dark', locale: 'en', memory_enabled: true, revision: 1 } });
       expect((await call('/api/v1/settings')).body.data).toEqual({
         theme: 'dark',
         locale: 'en',
+        memory_enabled: true,
         revision: 1,
       });
 
       const second = await patch({ theme: 'light', locale: 'bn', expected_revision: 1 });
-      expect(second.body.data).toEqual({ theme: 'light', locale: 'bn', revision: 2 });
+      expect(second.body.data).toEqual({ theme: 'light', locale: 'bn', memory_enabled: true, revision: 2 });
+    });
+
+    it('turns memory off and on without changing other fields; omitting it keeps the value (T77)', async () => {
+      const off = await patch({ theme: 'system', locale: 'bn', memory_enabled: false, expected_revision: 0 });
+      expect(off.body.data).toEqual({ theme: 'system', locale: 'bn', memory_enabled: false, revision: 1 });
+      const keep = await patch({ theme: 'dark', locale: 'bn', expected_revision: 1 });
+      expect(keep.body.data).toMatchObject({ theme: 'dark', memory_enabled: false, revision: 2 });
     });
 
     it('rejects a stale revision with 409 and writes nothing', async () => {
@@ -133,7 +141,9 @@ describe('/me and settings persistence (T06)', () => {
       ]);
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
       const winner = results.find((r) => r.status === 200);
-      expect(await storedSettings()).toEqual(winner?.body.data);
+      const { memory_enabled: _memory, ...stored } = (winner?.body.data ?? {}) as Record<string, unknown>;
+      expect(_memory).toBe(true);
+      expect(await storedSettings()).toEqual(stored);
     });
 
     it.each([
@@ -142,6 +152,10 @@ describe('/me and settings persistence (T06)', () => {
       ['missing expected_revision', { theme: 'dark', locale: 'bn' }],
       ['unknown field', { theme: 'dark', locale: 'bn', expected_revision: 0, revision: 9 }],
       ['owner field from client', { theme: 'dark', locale: 'bn', expected_revision: 0, owner_id: OWNER_ID }],
+      [
+        'non-boolean memory_enabled (T77)',
+        { theme: 'dark', locale: 'bn', memory_enabled: 1, expected_revision: 0 },
+      ],
     ])('rejects %s with 400 VALIDATION and writes nothing', async (_name, body) => {
       const res = await patch(body);
       expect(res.status).toBe(400);

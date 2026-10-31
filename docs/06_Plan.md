@@ -276,13 +276,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T77 — Implement memory backend: migration, API, settings flag, context block, backup v2.
 
-- Phase / priority / status: 4b / P1 / TODO
+- Phase / priority / status: 4b / P1 / DONE
 - Dependencies: T76
 - PRD: R31,R06; specifications: 04_TRD.md ADR09 Memory, 05_Schema.md revision5.
 - Expected outcome: memories table and settings.memory_enabled; GET/POST/PATCH/DELETE /memories and PUT /memories/profile with strict validation, revisions and cap enforced in one guarded batch; context assembly adds the labelled memory block only when enabled; export/import v2 with memory, v1 still importable.
 - Verification: npm run test:integration (memory CRUD, two-device conflict, caps race, toggle excluded from next context, import v1/v2, no memory text in logs)
 - Definition of Done: No model call writes memory; caps cannot be exceeded concurrently; Agent/Team paths cannot read memory.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-10-31. migrations/0006_memories.sql (settings.memory_enabled default 1; memories table with kind/length CHECKs, one-profile partial unique index, owner index). worker/src/repositories/memories.ts (caps inside the guarded INSERT/UPDATE statements; idempotent create by UUID; revision CAS for edit/delete/profile), worker/src/api/memories.ts and routes GET/POST /api/v1/memories, PATCH/DELETE /api/v1/memories/:id, PUT /api/v1/memories/profile; PATCH /settings accepts optional memory_enabled (omitted keeps the stored value so existing clients stay valid); context.ts adds one labelled memory system block, counted before history; generation loads memory only when enabled; backup schema_version 2 exports {profile, notes}, import accepts v1 and v2, adds notes as new rows, fills the profile only when empty, and rejects the whole import with MEMORY_LIMIT when caps would be exceeded; new error MEMORY_LIMIT (409) with bn/en text. `npm run deploy:staging` now applies D1 migrations before deploying. Commands: `npm run lint` pass; `npm run typecheck` pass; `npm run test:unit` 143 passed; `npm run test:integration` 255 passed (14 new memory tests: CRUD, replay/conflict, validation, cap race at 100 notes, exact 8,000-character cap, profile lifecycle, context on/off, no memory text in logs, 404 for foreign IDs, export/import v2, import cap rejection, v1 compatibility; settings/export/import tests updated); `npm run test:e2e` 107 passed, 3 project-skipped; `npm run secret-scan` clean. No model call writes memory; Agent/Team code paths do not exist yet and will not read memory.
 
 ### T78 — Implement memory UI: memory page, save-from-message, composer indicator.
 
@@ -1189,3 +1189,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T96): Groq free-plan adapter for Chat implemented and verified with mocks (unit 142, integration 239, e2e 107 passed). Owner key and staging call pending. Next eligible: T76, T83 (T88 needs the owner's dashboards).
 
 2026-10-31 (T76): revision5 gates recorded (libraries pinned and audited, speech partial, Gemini free image input verified by contract, Workers AI candidate only, D1 estimate); owner confirmed the defaults. Next eligible: T77 (memory backend), T79 (voice), T80 (documents), T83.
+
+2026-10-31 (T77): memory backend done (migration 0006, API, settings flag, context block, backup v2). The staging deploy script now applies D1 migrations first. Next eligible: T78 (memory UI), T79 (voice), T80 (documents), T83.

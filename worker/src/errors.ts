@@ -11,6 +11,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   REVISION_CONFLICT: 'This item changed on another device. Refresh and try again.',
   BUSY: 'Another request is in progress.',
   IDEMPOTENCY_CONFLICT: 'This request ID was already used with different content.',
+  MEMORY_LIMIT: 'Memory is full. Delete or shorten a note first.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
   EXPORT_TOO_LARGE:
     'Your history is larger than one backup file allows. Delete some conversations and try again.',

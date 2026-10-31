@@ -82,7 +82,8 @@ describe('GET /api/v1/export (T13)', () => {
     );
     expect(res.headers.get('cache-control')).toBe('no-store');
     const doc = (await res.json()) as BackupDocument;
-    expect(doc.schema_version).toBe(1);
+    expect(doc.schema_version).toBe(2);
+    expect(doc.memories).toEqual({ profile: null, notes: [] });
     expect(typeof doc.exported_at).toBe('number');
     expect(doc.settings).toEqual({ theme: 'dark', locale: 'en' });
     expect(doc.omitted_active_count).toBe(0);

@@ -18,6 +18,7 @@ import {
   type TerminalResult,
 } from '../repositories/turns';
 import type { TurnRequest } from '../validation/turns';
+import { memoryForContext } from '../repositories/memories';
 import { assembleContext } from './context';
 import { buildGeminiBody } from './providers/gemini';
 import { buildGroqBody } from './providers/groq';
@@ -103,7 +104,8 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         input.conversationId,
         request.retryOf ? [request.retryOf] : [],
       );
-      const context = assembleContext(history, request.text);
+      const memory = await memoryForContext(db, ownerId);
+      const context = assembleContext(history, request.text, new Date(input.now()), memory);
       const provider = request.providerId;
       const message = {
         model: request.modelId,

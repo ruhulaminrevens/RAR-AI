@@ -244,6 +244,16 @@ describe('context assembly (T11)', () => {
     expect(ctx.messages[0]?.content).toBe(text);
   });
 
+  it('adds owner memory as a second labelled system block counted in the budget (T77)', () => {
+    const memory = { profile: 'আমি accountant', notes: ['টাকা BDT'] };
+    const ctx = assembleContext([turn(1, 10_000)], 'অ'.repeat(12_000), new Date(0), memory);
+    expect(ctx.messages[1]?.role).toBe('system');
+    expect(ctx.messages[1]?.content).toContain('- টাকা BDT');
+    // System + memory + new text leave no room for the 20,000-character turn.
+    expect(ctx.includedTurns).toBe(0);
+    expect(assembleContext([], 'x', new Date(0), { profile: null, notes: [] }).messages).toHaveLength(2);
+  });
+
   it('keeps at most 12 turns and flags omission', () => {
     const history = Array.from({ length: 13 }, (_, i) => turn(13 - i));
     const ctx = assembleContext(history, 'x');

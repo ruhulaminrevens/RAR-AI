@@ -11,6 +11,7 @@ import {
 } from './conversations';
 import { assertSameOrigin } from './guards';
 import { getMe } from './me';
+import { getMemories, patchMemory, postMemory, putMemoryProfile, removeMemory } from './memories';
 import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
 import { getTurn, postCancel, postTurn } from './turns';
@@ -47,6 +48,10 @@ const ROUTES: Route[] = [
   { path: '/api/v1/export', methods: { GET: getExport } },
   { path: '/api/v1/import', methods: { POST: postImport } },
   { path: '/api/v1/settings', methods: { GET: readSettings, PATCH: patchSettings } },
+  { path: '/api/v1/memories', methods: { GET: getMemories, POST: postMemory } },
+  // Static segment before the :id pattern (first match wins).
+  { path: '/api/v1/memories/profile', methods: { PUT: putMemoryProfile } },
+  { path: '/api/v1/memories/:id', methods: { PATCH: patchMemory, DELETE: removeMemory } },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
   {
     path: '/api/v1/conversations/:id',

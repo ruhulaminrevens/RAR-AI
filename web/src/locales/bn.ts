@@ -181,6 +181,7 @@ export const bn: Record<MessageKey, string> = {
   'error.PROVIDER_EMPTY': 'AI provider ফাঁকা উত্তর দিয়েছে। আবার চেষ্টা করতে পারেন।',
   'error.MODEL_UNAVAILABLE': 'নির্বাচিত model পাওয়া যাচ্ছে না। অন্য একটি free model বেছে নিন।',
   'error.STORAGE_UNAVAILABLE': 'Storage সাময়িকভাবে পাওয়া যাচ্ছে না। একটু পরে চেষ্টা করুন।',
+  'error.MEMORY_LIMIT': 'স্মৃতি পূর্ণ (১০০টি নোট বা ৮,০০০ অক্ষর)। আগে কোনো নোট মুছুন বা ছোট করুন।',
   'error.STORAGE_LIMIT': 'Storage-এর সীমা পূর্ণ। ইতিহাস export-যোগ্য রাখতে কিছু কথোপকথন মুছুন।',
   'error.PROVIDER_TIMEOUT': 'AI provider সময়মতো সাড়া দেয়নি। আবার চেষ্টা করতে পারেন।',
   'error.CONTEXT_LIMIT': 'এই model-এর জন্য কথোপকথনটি অনেক দীর্ঘ। নতুন চ্যাট শুরু করুন বা বার্তা ছোট করুন।',

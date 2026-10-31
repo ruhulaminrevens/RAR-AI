@@ -85,12 +85,15 @@ export async function exportSnapshot(db: D1Database, ownerId: string, now: numbe
           "SELECT COUNT(*) AS n FROM turns WHERE owner_id = ?1 AND status IN ('accepted', 'dispatching')",
         )
         .bind(ownerId),
+      db
+        .prepare('SELECT kind, text FROM memories WHERE owner_id = ?1 ORDER BY created_at, rowid')
+        .bind(ownerId),
     ]);
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new ApiError('STORAGE_UNAVAILABLE');
   }
-  const [settingsRes, convRes, turnRes, activeRes] = results;
+  const [settingsRes, convRes, turnRes, activeRes, memoryRes] = results;
   const settings = settingsRes?.results[0] as { theme: Theme; locale: Locale } | undefined;
   if (!settings) throw new ApiError('STORAGE_UNAVAILABLE');
   const turnsByConversation = new Map<string, BackupTurn[]>();
@@ -113,11 +116,16 @@ export async function exportSnapshot(db: D1Database, ownerId: string, now: numbe
   if (conversations.length > LIMITS.importMaxConversations || turnCount > LIMITS.importMaxTurns) {
     throw new ApiError('EXPORT_TOO_LARGE');
   }
+  const memoryRows = (memoryRes?.results ?? []) as { kind: string; text: string }[];
   return {
-    schema_version: 1,
+    schema_version: 2,
     exported_at: now,
     settings: { theme: settings.theme, locale: settings.locale },
     conversations,
+    memories: {
+      profile: memoryRows.find((r) => r.kind === 'profile')?.text ?? null,
+      notes: memoryRows.filter((r) => r.kind === 'note').map((r) => r.text),
+    },
     omitted_active_count: (activeRes?.results[0] as { n: number } | undefined)?.n ?? 0,
   };
 }
@@ -126,6 +134,27 @@ export interface ImportResult {
   imported_conversations: number;
   imported_turns: number;
   settings_applied: boolean;
+  /** Version 2: notes are always added as new notes; the profile only fills an empty one. */
+  imported_memory_notes: number;
+  memory_profile_applied: boolean;
+}
+
+/**
+ * Imported memory must fit the caps after the import. A profile is imported
+ * only into an empty profile slot, so its size counts only then.
+ */
+function memoryFitsSql(n: {
+  notes: number;
+  maxNotes: number;
+  noteChars: number;
+  profile: number;
+  total: number;
+}) {
+  return `(
+  (SELECT COUNT(*) FROM memories WHERE owner_id = ?1 AND kind = 'note') + ?${n.notes} <= ?${n.maxNotes}
+  AND (SELECT COALESCE(SUM(length(text)), 0) FROM memories WHERE owner_id = ?1) + ?${n.noteChars}
+      + CASE WHEN EXISTS (SELECT 1 FROM memories WHERE owner_id = ?1 AND kind = 'profile') THEN 0 ELSE ?${n.profile} END
+      <= ?${n.total})`;
 }
 
 /** error_code stored on imported failed/interrupted turns (the backup format carries no error code). */
@@ -147,6 +176,10 @@ export async function importBackup(
 ): Promise<ImportResult> {
   const importId = crypto.randomUUID();
   const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2)';
+  const notes = plan.memories?.notes ?? [];
+  const profile = plan.memories?.profile ?? null;
+  const notesChars = notes.reduce((n, s) => n + Array.from(s).length, 0);
+  const profileChars = profile === null ? 0 : Array.from(profile).length;
   let newBytes = 0;
   const statements: D1PreparedStatement[] = [];
   const inserts: D1PreparedStatement[] = [];
@@ -198,7 +231,8 @@ export async function importBackup(
           WHERE id = ?1 AND (lease_request_id IS NULL OR lease_expires_at <= ?4)
             AND (SELECT COUNT(*) FROM conversations WHERE owner_id = ?1) + ?5 <= ?6
             AND (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) + ?7 <= ?8
-            AND ${OWNED_EXPORT_BYTES_SQL} + ?9 <= ?10`,
+            AND ${OWNED_EXPORT_BYTES_SQL} + ?9 <= ?10
+            AND ${memoryFitsSql({ notes: 11, maxNotes: 12, noteChars: 13, profile: 14, total: 15 })}`,
       )
       .bind(
         ownerId,
@@ -211,9 +245,35 @@ export async function importBackup(
         LIMITS.importMaxTurns,
         newBytes,
         ADMISSION_BYTE_BUDGET,
+        notes.length,
+        LIMITS.memoryMaxNotes,
+        notesChars,
+        profileChars,
+        LIMITS.memoryTotalMaxChars,
       ),
     ...inserts,
   );
+  for (const text of notes) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO memories (id, owner_id, kind, text, revision, created_at, updated_at)
+           SELECT ?3, ?1, 'note', ?4, 0, ?5, ?5 WHERE ${held}`,
+        )
+        .bind(ownerId, importId, crypto.randomUUID(), text, now),
+    );
+  }
+  if (profile !== null) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO memories (id, owner_id, kind, text, revision, created_at, updated_at)
+           SELECT ?3, ?1, 'profile', ?4, 0, ?5, ?5
+            WHERE ${held} AND NOT EXISTS (SELECT 1 FROM memories WHERE owner_id = ?1 AND kind = 'profile')`,
+        )
+        .bind(ownerId, importId, crypto.randomUUID(), profile, now),
+    );
+  }
   if (plan.settings) {
     statements.push(
       db
@@ -232,10 +292,13 @@ export async function importBackup(
       .bind(ownerId, importId),
   );
 
+  const profileIndex = profile === null ? -1 : 1 + inserts.length + notes.length;
   let claimed: boolean;
+  let profileApplied: boolean;
   try {
     const { changes } = await atomicBatch(db, statements);
     claimed = changes[0] === 1;
+    profileApplied = profileIndex > 0 && changes[profileIndex] === 1;
   } catch (err) {
     if (err instanceof ApiError) throw err;
     // A constraint failure rolled back the whole import.
@@ -246,6 +309,8 @@ export async function importBackup(
       imported_conversations: plan.conversations.length,
       imported_turns: plan.turnCount,
       settings_applied: plan.settings !== null,
+      imported_memory_notes: notes.length,
+      memory_profile_applied: profileApplied,
     };
   }
   // Nothing was written: a live generation holds the lease, or the result would not be exportable.
@@ -254,5 +319,19 @@ export async function importBackup(
     .bind(ownerId)
     .first<{ r: string | null; e: number | null }>();
   if (lease?.r && (lease.e ?? 0) > now) throw new ApiError('BUSY');
+  if (notes.length > 0 || profile !== null) {
+    const fits = await db
+      .prepare(`SELECT ${memoryFitsSql({ notes: 2, maxNotes: 3, noteChars: 4, profile: 5, total: 6 })} AS ok`)
+      .bind(
+        ownerId,
+        notes.length,
+        LIMITS.memoryMaxNotes,
+        notesChars,
+        profileChars,
+        LIMITS.memoryTotalMaxChars,
+      )
+      .first<{ ok: number }>();
+    if (!fits?.ok) throw new ApiError('MEMORY_LIMIT');
+  }
   throw new ApiError('STORAGE_LIMIT');
 }

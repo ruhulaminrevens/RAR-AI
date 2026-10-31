@@ -15,12 +15,16 @@ export interface MeDto {
 export interface SettingsDto {
   theme: Theme;
   locale: Locale;
+  /** Whether saved memory is added to new turns (R31). */
+  memory_enabled: boolean;
   revision: number;
 }
 
-/** PATCH /api/v1/settings body: strict, all fields required. */
+/** PATCH /api/v1/settings body: strict known fields; theme, locale and expected_revision required. */
 export interface SettingsPatch {
   theme: Theme;
   locale: Locale;
+  /** Optional (T77): omitted keeps the stored value, so older clients stay valid. */
+  memory_enabled?: boolean;
   expected_revision: number;
 }

@@ -3,7 +3,7 @@
  * (always re-enforced server-side). Pure functions, no I/O. Unknown fields are
  * rejected at every level; nothing is silently dropped or coerced.
  */
-import { BACKUP_SCHEMA_VERSION, type BackupTurnStatus } from '../contracts/backup';
+import { BACKUP_SCHEMA_VERSIONS, type BackupMemories, type BackupTurnStatus } from '../contracts/backup';
 import type { ProviderId } from '../contracts/conversations';
 import type { Locale, Theme } from '../contracts/settings';
 import { LIMITS } from '../limits';
@@ -27,6 +27,8 @@ export interface ImportPlan {
   settings: { theme: Theme; locale: Locale } | null;
   conversations: ImportConversation[];
   turnCount: number;
+  /** Version 2 only; null when absent or empty. */
+  memories: BackupMemories | null;
 }
 
 export type BackupParse = { ok: true; value: ImportPlan } | { ok: false; path: string };
@@ -101,6 +103,46 @@ function parseTurn(t: unknown, now: number): ImportTurn | null {
   };
 }
 
+/** Memory text rule shared with the Worker: newline/tab allowed, other controls rejected. */
+function memoryText(v: unknown, max: number): string | null {
+  if (typeof v !== 'string') return null;
+  const text = v.normalize('NFC').replace(/\r\n?/g, '\n').trim();
+  const n = codePoints(text);
+  if (n < 1 || n > max) return null;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (
+      (cp < 0x20 && cp !== 0x0a && cp !== 0x09) ||
+      (cp >= 0x7f && cp <= 0x9f) ||
+      cp === 0x2028 ||
+      cp === 0x2029
+    )
+      return null;
+  }
+  return text;
+}
+
+/** undefined = invalid; null = valid but empty. */
+function parseMemories(m: unknown): BackupMemories | null | undefined {
+  if (!isObject(m) || !onlyKeys(m, ['profile', 'notes'])) return undefined;
+  let profile: string | null = null;
+  if (m.profile !== undefined && m.profile !== null) {
+    profile = memoryText(m.profile, LIMITS.memoryProfileMaxChars);
+    if (profile === null) return undefined;
+  }
+  const rawNotes = m.notes ?? [];
+  if (!Array.isArray(rawNotes) || rawNotes.length > LIMITS.memoryMaxNotes) return undefined;
+  const notes: string[] = [];
+  for (const n of rawNotes) {
+    const text = memoryText(n, LIMITS.memoryNoteMaxChars);
+    if (text === null) return undefined;
+    notes.push(text);
+  }
+  const total = (profile ? codePoints(profile) : 0) + notes.reduce((s, n) => s + codePoints(n), 0);
+  if (total > LIMITS.memoryTotalMaxChars) return undefined;
+  return profile === null && notes.length === 0 ? null : { profile, notes };
+}
+
 /**
  * Validates a backup/import document. Accepts the export file unchanged
  * (`exported_at` and `omitted_active_count` are known, ignored fields).
@@ -109,11 +151,22 @@ function parseTurn(t: unknown, now: number): ImportTurn | null {
 export function parseBackup(doc: unknown, now: number): BackupParse {
   if (!isObject(doc)) return { ok: false, path: '$' };
   if (
-    !onlyKeys(doc, ['schema_version', 'exported_at', 'settings', 'conversations', 'omitted_active_count'])
+    !onlyKeys(doc, [
+      'schema_version',
+      'exported_at',
+      'settings',
+      'conversations',
+      'omitted_active_count',
+      'memories',
+    ])
   ) {
     return { ok: false, path: '$' };
   }
-  if (doc.schema_version !== BACKUP_SCHEMA_VERSION) return { ok: false, path: '$.schema_version' };
+  if (!(BACKUP_SCHEMA_VERSIONS as readonly unknown[]).includes(doc.schema_version))
+    return { ok: false, path: '$.schema_version' };
+  if (doc.memories !== undefined && doc.schema_version !== 2) return { ok: false, path: '$.memories' };
+  const memories = doc.memories === undefined ? null : parseMemories(doc.memories);
+  if (memories === undefined) return { ok: false, path: '$.memories' };
   if (doc.exported_at !== undefined && !isTimestamp(doc.exported_at, now))
     return { ok: false, path: '$.exported_at' };
   if (
@@ -167,6 +220,6 @@ export function parseBackup(doc: unknown, now: number): BackupParse {
     }
     conversations.push({ title, created_at: c.created_at, turns });
   }
-  if (settings === null && conversations.length === 0) return { ok: false, path: '$' };
-  return { ok: true, value: { settings, conversations, turnCount } };
+  if (settings === null && conversations.length === 0 && memories === null) return { ok: false, path: '$' };
+  return { ok: true, value: { settings, conversations, turnCount, memories } };
 }

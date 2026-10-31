@@ -22,7 +22,7 @@
     "test:integration": "npm run build:web && vitest run --config vitest.integration.config.ts",
     "secret-scan": "node scripts/secret-scan.mjs",
     "migrate:staging": "wrangler d1 migrations apply DB --remote --config wrangler.staging.jsonc",
-    "deploy:staging": "npm run build:web && wrangler deploy --config wrangler.staging.jsonc"
+    "deploy:staging": "npm run build:web && wrangler d1 migrations apply DB --remote --config wrangler.staging.jsonc && wrangler deploy --config wrangler.staging.jsonc"
   },
   "dependencies": {
     "@fontsource/noto-sans-bengali": "5.3.0",

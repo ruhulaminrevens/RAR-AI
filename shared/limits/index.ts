@@ -27,6 +27,10 @@ export const LIMITS = {
   importMaxConversations: 100,
   importMaxTurns: 1_000,
   usageRetentionDays: 30,
+  memoryMaxNotes: 100,
+  memoryNoteMaxChars: 500,
+  memoryProfileMaxChars: 1_500,
+  memoryTotalMaxChars: 8_000,
 } as const;
 
 /**
