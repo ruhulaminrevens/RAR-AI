@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-39%20of%2097%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-40%20of%2098%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -92,7 +92,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T18b** | 🔤 বাংলা search — য়/ড়/ঢ়/ো/ৌ যে keyboard-এই লেখা হোক, শিরোনাম খুঁজে পাওয়া যায়; নতুন শিরোনাম NFC-তে সংরক্ষিত | ✅ ৪টি integration, ৪টি unit ও ১টি e2e test · একটি flaky test ঠিক করা হয়েছে |
 | **T86** | 🧾 AI provider ও খরচ পাতা — key (শুধু শেষ ৪ অক্ষর দেখায়), mode, budget, model অনুমোদন; chat-এ paid নিশ্চিতকরণ dialog, fallback বার্তা আর "free / paid · ~$x" চিহ্ন | ✅ ২০টি নতুন e2e test (desktop + mobile, axe light/dark) |
 | **T87** | 🛡️ Paid fallback-এর security ও খরচ regression — staging-এ owner-এর উপস্থিতিতে একটা আসল paid উত্তর; ৬টি পাওয়া সমস্যা সমাধান (ছোট খরচ "<$0.0001", key-এর সীমা আবার যাচাই, `:` variant বাদ, অন্য free model-এর ইঙ্গিত, notice, reset period) | ✅ ১০টি নতুন integration, ৫টি e2e ও unit test |
-| **T88** (আংশিক) | 👨‍👩‍👧 সদস্যদের login-এর যাচাই | ⚠️ TRD-এর database বদল পদ্ধতিতে data হারানোর ঝুঁকি ধরা পড়েছিল; নিরাপদ পদ্ধতি owner অনুমোদন করেছেন · Google/email code-এর dashboard ধাপ বাকি |
+| **T88** | 👨‍👩‍👧 সদস্যদের login-এর যাচাই — Google ও email code চালু, "Family members" policy; owner Google/code দুভাবেই একই owner হিসেবে চেনা গেছে, সদস্য app-এ আটকায় (T89-এর আগে), বাইরের account Cloudflare-এই আটকায় | ✅ owner-এর ফোন ও PC-তে পরীক্ষা |
 
 **মোট test:** unit ২০৩টি · integration ৩৭১টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৩৭টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
