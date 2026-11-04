@@ -2,14 +2,19 @@ import { DEFAULT_CONVERSATION_TITLE } from '../../../shared/contracts/conversati
 import { LIMITS } from '../../../shared/limits';
 import { hasOnlyKeys, isPlainObject, isRevision, type Parsed } from './common';
 import { decodeCursor, encodeCursor } from './cursor';
+import { nfc } from '../../../shared/validation/normalize';
 import { codePointLength, isSingleLine, isUuid } from './text';
 
 const CURSOR_VERSION = 1;
 
-/** Trimmed, single-line, 1..120 code points (docs/05_Schema.md conversations.title). */
+/**
+ * NFC-normalized (T18b), trimmed, single-line, 1..120 code points
+ * (docs/05_Schema.md conversations.title). The limit is checked after
+ * normalization, which can lengthen য় ড় ঢ় by one code point each.
+ */
 export function parseTitle(value: unknown): Parsed<string> {
   if (typeof value !== 'string') return { ok: false };
-  const title = value.trim();
+  const title = nfc(value).trim();
   const length = codePointLength(title);
   if (length < 1 || length > LIMITS.titleMaxChars || !isSingleLine(title)) return { ok: false };
   return { ok: true, value: title };
@@ -40,7 +45,8 @@ export interface ListQuery {
 
 /** GET /api/v1/conversations?query&limit&cursor; cursor bound to the normalized query. */
 export function parseListQuery(params: URLSearchParams): Parsed<ListQuery> {
-  const query = (params.get('query') ?? '').trim();
+  // NFC so a query typed on any keyboard matches the stored form (T18b); the cursor binds this form.
+  const query = nfc(params.get('query') ?? '').trim();
   if (codePointLength(query) > LIMITS.titleMaxChars || !isSingleLine(query)) return { ok: false };
   const limit = parseLimit(params.get('limit'), LIMITS.conversationPageSize);
   if (!limit.ok) return { ok: false };

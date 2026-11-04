@@ -1,3 +1,4 @@
+import { nfc } from '../../../../shared/validation/normalize';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { ConversationSummary } from '../../../../shared/contracts/conversations';
@@ -38,7 +39,8 @@ export function HistoryPage() {
 
   useEffect(() => {
     if (tooLong) return undefined;
-    const timer = setTimeout(() => setQuery(input.trim()), DEBOUNCE_MS);
+    // NFC like the server (T18b), so the cursor's bound query matches what the server normalized.
+    const timer = setTimeout(() => setQuery(nfc(input).trim()), DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [input, tooLong]);
 

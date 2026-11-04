@@ -3,6 +3,7 @@
  * (always re-enforced server-side). Pure functions, no I/O. Unknown fields are
  * rejected at every level; nothing is silently dropped or coerced.
  */
+import { nfc } from './normalize';
 import {
   BACKUP_SCHEMA_VERSIONS,
   type BackupAttachment,
@@ -267,7 +268,8 @@ export function parseBackup(doc: unknown, now: number): BackupParse {
     const path = `$.conversations[${ci}]`;
     if (!isObject(c) || !onlyKeys(c, ['title', 'created_at', 'turns'])) return { ok: false, path };
     if (typeof c.title !== 'string') return { ok: false, path: `${path}.title` };
-    const title = c.title.trim();
+    // NFC like every other title write (T18b), checked against the limit after normalizing.
+    const title = nfc(c.title).trim();
     const titleLen = codePoints(title);
     if (titleLen < 1 || titleLen > LIMITS.titleMaxChars || !isSingleLine(title))
       return { ok: false, path: `${path}.title` };

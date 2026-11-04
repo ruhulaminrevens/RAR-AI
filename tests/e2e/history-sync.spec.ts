@@ -25,6 +25,17 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await expect(page.getByText('এখনো কোনো কথোপকথন নেই।')).toHaveCount(0);
   });
 
+  test('a query typed with the other Bangla encoding still finds the title (T18b)', async ({ page }) => {
+    // Stored the way the server stores titles (NFC: য় as letter + nukta).
+    server.add('আ\u09AF\u09BCের রিপোর্ট');
+    server.add('অন্য বিষয়');
+    await page.goto('/history');
+    // Typed with the single-code-point য় (U+09DF); the fake server does not normalize, the page must.
+    await page.getByRole('searchbox', { name: 'শিরোনাম খুঁজুন' }).fill('আ\u09DFের');
+    await expect(page.getByRole('main').getByRole('link', { name: /রিপোর্ট/ })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: /অন্য বিষয়/ })).toHaveCount(0);
+  });
+
   test('shows the empty state with New chat when there is no history', async ({ page }) => {
     await page.goto('/history');
     await expect(page.getByText('এখনো কোনো কথোপকথন নেই।')).toBeVisible();
@@ -81,6 +92,8 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await page.getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'নাম বদলান' }).click();
     const dialog = page.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
+    // Wait for the current title to be filled in before typing (a race made CI flaky once).
+    await expect(dialog.getByRole('textbox', { name: 'শিরোনাম' })).toHaveValue('মূল নাম');
     await dialog.getByRole('textbox', { name: 'শিরোনাম' }).fill('আমার নাম');
 
     // Second device renames first.
@@ -91,6 +104,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await otherPage.getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
     await otherPage.getByRole('button', { name: 'নাম বদলান' }).click();
     const otherDialog = otherPage.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
+    await expect(otherDialog.getByRole('textbox', { name: 'শিরোনাম' })).toHaveValue('মূল নাম');
     await otherDialog.getByRole('textbox', { name: 'শিরোনাম' }).fill('অন্য device-এর নাম');
     await otherDialog.getByRole('button', { name: 'সংরক্ষণ' }).click();
     await expect(otherPage.getByRole('heading', { level: 1, name: 'অন্য device-এর নাম' })).toBeVisible();

@@ -1,3 +1,4 @@
+import { nfc } from '../../../../shared/validation/normalize';
 import { useEffect, useState } from 'react';
 import type { ConversationSummary } from '../../../../shared/contracts/conversations';
 import { LIMITS } from '../../../../shared/limits';
@@ -37,7 +38,8 @@ export function RenameDialog({ conversation, onClose, onRenamed }: RenameProps) 
 
   const save = async () => {
     if (!conversation) return;
-    const trimmed = title.trim();
+    // Same NFC form the server stores (T18b); the limit is counted after normalizing.
+    const trimmed = nfc(title).trim();
     if (trimmed === '') return setError(t('history.titleRequired'));
     if (Array.from(trimmed).length > LIMITS.titleMaxChars) return setError(t('error.VALIDATION'));
     setBusy(true);

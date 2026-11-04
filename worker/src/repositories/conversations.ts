@@ -76,6 +76,24 @@ export function createConversation(
   });
 }
 
+/**
+ * SQL expression giving `column` with the Bangla NFC mappings applied (T18b):
+ * য় ড় ঢ় single code points -> letter + nukta, and ো ৌ two-part forms -> single
+ * code points. Titles written since T18b are already NFC (no-op for them);
+ * older titles are matched through this fold instead of being rewritten, since
+ * D1 has no NFC function and a rewrite could push a title past its 120
+ * code point CHECK. Each owner has at most 100 conversations, so the cost is small.
+ */
+export function banglaFold(column: string): string {
+  return [
+    ['char(2527)', 'char(2479, 2492)'], // য় U+09DF -> U+09AF U+09BC
+    ['char(2524)', 'char(2465, 2492)'], // ড় U+09DC -> U+09A1 U+09BC
+    ['char(2525)', 'char(2466, 2492)'], // ঢ় U+09DD -> U+09A2 U+09BC
+    ['char(2503, 2494)', 'char(2507)'], // ো U+09C7 U+09BE -> U+09CB
+    ['char(2503, 2519)', 'char(2508)'], // ৌ U+09C7 U+09D7 -> U+09CC
+  ].reduce((expr, [from, to]) => `replace(${expr}, ${from}, ${to})`, column);
+}
+
 /** Recent-first page ordered by (updated_at DESC, id DESC); fetches one extra row to detect more. */
 export function listConversations(
   db: D1Database,
@@ -87,7 +105,7 @@ export function listConversations(
     const binds: (string | number)[] = [ownerId];
     if (opts.pattern !== null) {
       binds.push(opts.pattern);
-      where.push(`title LIKE ?${binds.length} ESCAPE '\\'`);
+      where.push(`${banglaFold('title')} LIKE ?${binds.length} ESCAPE '\\'`);
     }
     if (opts.after) {
       binds.push(opts.after.updatedAt, opts.after.id);

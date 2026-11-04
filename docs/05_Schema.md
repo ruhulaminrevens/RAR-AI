@@ -526,6 +526,8 @@ Attachments are inserted in the same guarded acceptance batch as their turn (tur
 Authorization: every read/write carries owner_id from the verified identity; there is no cross-owner path. Attachment text and memory text are never logged.
 
 
+T18b note (2026-11-04): conversations.title is written NFC-normalized from now on (create, rename, import); rows written earlier are not rewritten (no migration) and are matched by a Bangla fold at search time, so the existing CHECK (length 1–120, trimmed) is unchanged.
+
 ## Paid fallback extension (revision6, R32)
 
 Design only until T84/T85. Expected as the next Chat migrations after revision5 (0008_provider_keys.sql, 0009_paid_policy.sql). Tables are owner-scoped; nothing here is exported.

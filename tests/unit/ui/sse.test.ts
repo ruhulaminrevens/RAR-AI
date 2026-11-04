@@ -48,5 +48,7 @@ describe('first-prompt title (T17)', () => {
     expect(titleFromPrompt('  প্রথম\nলাইন\tএবং  আরও ')).toBe('প্রথম লাইন এবং আরও');
     expect(Array.from(titleFromPrompt('🙂'.repeat(80))).length).toBe(60);
     expect(titleFromPrompt('   ')).toBe('New chat');
+    // T18b: NFC before cutting, so the title matches searches from any keyboard.
+    expect(titleFromPrompt('আ\u09DFের হিসাব')).toBe('আ\u09AF\u09BCের হিসাব');
   });
 });

@@ -1,3 +1,4 @@
+import { nfc } from '../../../shared/validation/normalize';
 /**
  * Minimal SSE reader for the app's own same-origin stream (docs/04_TRD.md SSE
  * events). Handles chunk and UTF-8 boundaries, CRLF, comments and multi-line
@@ -64,7 +65,8 @@ export async function* readSse(
 /** First `max` code points of the first prompt, single-line, as the conversation title (AppFlow F02). */
 export function titleFromPrompt(text: string, max = 60): string {
   let single = '';
-  for (const ch of text) {
+  // NFC first (T18b), so the title matches searches typed on any keyboard and is cut by real characters.
+  for (const ch of nfc(text)) {
     const cp = ch.codePointAt(0) ?? 0;
     const control = cp <= 0x1f || (cp >= 0x7f && cp <= 0x9f) || cp === 0x2028 || cp === 0x2029;
     single += control ? ' ' : ch;

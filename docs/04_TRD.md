@@ -426,6 +426,8 @@ T85 implementation notes (2026-11-01): see the T85 evidence in 06_Plan.md. Decis
 
 T86 implementation notes (2026-11-01): GET /api/v1/admin/paid-models (owner only, read-only) returns {models:[{model_id, label, prompt_price, completion_price}], checked_at} — the approvable paid models from the same ≤5-minute registry snapshot, sorted by ID, prices in micro-USD per million tokens; no registry = 503 MODEL_UNAVAILABLE. It exists so the PaidModelList can show prices before approval; approval itself still happens only through PATCH /admin/paid-policy, which re-reads the price on the server. Error envelopes may carry error.details only for PAID_CONFIRMATION_REQUIRED; the browser accepts details only when every field has the expected type.
 
+T18b implementation notes (2026-11-04): conversation titles and the GET /conversations query are NFC-normalized (shared/validation/normalize.ts) before trimming, length checks and cursor binding; titles stored before T18b are matched through a SQL fold of the five Bangla NFC mappings (U+09DF/U+09DC/U+09DD to letter + U+09BC; U+09C7 + U+09BE/U+09D7 to U+09CB/U+09CC) instead of being rewritten. Turn text is not normalized.
+
 ### Revision6 gate register (T83, 2026-10-31, Asia/Dhaka; documentation plus a workerd test, no paid call)
 
 | Gate | Result | Evidence (official pages read 2026-10-31) | Consequence for T84–T87 |
