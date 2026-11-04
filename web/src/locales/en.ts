@@ -57,7 +57,7 @@ export const en = {
 
   'chat.notice.title': 'Before your first message',
   'chat.notice.body':
-    'Your messages, recent conversation history, text from attached files, photos and, when it is on, your memory are sent to the free AI provider you chose (OpenRouter, or Google for a Gemini model, or Groq for a Groq model). Free providers may keep them or use them to improve their services. Do not send passwords, bank details or other secrets.',
+    'Your messages, recent conversation history, text from attached files, photos and, when it is on, your memory are sent to the free AI provider you chose (OpenRouter, or Google for a Gemini model, or Groq for a Groq model) and, only if you turned on paid answers in Settings and the free models are used up, to the paid OpenRouter model you approved. Providers may keep them or use them to improve their services. Do not send passwords, bank details or other secrets.',
   'chat.notice.accept': 'I understand, send',
   'chat.disabled.noModel': 'Choose an available free model first.',
   'chat.disabled.blank': 'Type a message to send.',
@@ -351,7 +351,7 @@ export const en = {
   'paid.capInvalid': 'Enter a whole number from 0 to 500.',
   'paid.saveBudget': 'Save limits',
   'paid.usageMonth':
-    'This month: about {recorded} used · {committed} counted against the budget (open answers count at their worst case) · {calls} answers',
+    'This month: {recorded} used · {committed} counted against the budget (open answers count at their worst case) · {calls} answers',
   'paid.usageToday': 'Today: {calls} of {cap} paid answers',
   'paid.modelsTitle': 'Paid models you allow',
   'paid.modelsHint':
@@ -383,9 +383,22 @@ export const en = {
   'paid.fallbackNotice':
     'The free model could not answer, so a paid model is answering: {model} (at most about {cost}).',
   'paid.acceptedNotice': 'Answering with a paid model: {model} (at most about {cost}).',
-  'paid.label': 'paid · ~{cost}',
+  'paid.label': 'paid · {cost}',
   'paid.labelFree': 'free',
   'paid.openSettings': 'Open cost settings',
+  'paid.reset.daily': 'resets daily',
+  'paid.reset.weekly': 'resets weekly',
+  'paid.reset.monthly': 'resets monthly',
+  'paid.reset.none': 'total, never resets',
+  'paid.reset.other': 'resets: {period}',
+  'paid.keyChecked': 'Checked {time}',
+  'paid.refreshKey': 'Check again',
+  'paid.keyRefreshed': 'Provider limit updated.',
+  'paid.keyDailyReset':
+    'This limit starts again every day at the provider, so it does not cap the total. For testing, a total limit is safer.',
+  'chat.quotaOtherFree':
+    'The daily limit for this model is reached, but {model} still has free answers today.',
+  'chat.useModel': 'Use {model}',
 } as const;
 
 export type MessageKey = keyof typeof en;

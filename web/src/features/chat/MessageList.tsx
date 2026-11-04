@@ -7,7 +7,7 @@ import { errorKey } from '../../locales';
 import type { AttachmentMeta } from '../../../../shared/contracts/conversations';
 import { typeLabel, useFormatBytes } from '../attachments/AttachControls';
 import attachStyles from '../attachments/attachments.module.css';
-import { formatUsd } from '../../lib/money';
+import { formatUsdApprox } from '../../lib/money';
 import type { BillingInfo } from './chatApi';
 import styles from './chat.module.css';
 
@@ -167,7 +167,7 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onR
                     <span className={turn.billing ? styles.paidLabel : styles.modelName}>
                       {turn.billing
                         ? t('paid.label', {
-                            cost: formatUsd(
+                            cost: formatUsdApprox(
                               locale,
                               turn.billing.actualMicroUsd ?? turn.billing.estimateMicroUsd,
                             ),

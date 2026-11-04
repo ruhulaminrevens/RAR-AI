@@ -7,6 +7,7 @@ import {
   getProviderKeys,
   patchPaidPolicy,
   putProviderKey,
+  refreshProviderKey,
   removeProviderKey,
 } from './admin';
 import { getExport, postImport } from './backup';
@@ -64,6 +65,7 @@ const ROUTES: Route[] = [
   { path: '/api/v1/admin/provider-keys', methods: { GET: getProviderKeys } },
   { path: '/api/v1/admin/paid-policy', methods: { GET: getPaidPolicy, PATCH: patchPaidPolicy } },
   { path: '/api/v1/admin/paid-models', methods: { GET: getPaidModels } },
+  { path: '/api/v1/admin/provider-keys/:provider/refresh', methods: { POST: refreshProviderKey } },
   {
     path: '/api/v1/admin/provider-keys/:provider',
     methods: { PUT: putProviderKey, DELETE: removeProviderKey },

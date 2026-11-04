@@ -23,7 +23,8 @@ export interface PaidRegistryEntry extends PaidPrice {
   label: string;
 }
 
-const PAID_MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/;
+// No ':' variant suffix (T87): variants such as :online, :nitro or :batch change routing or add costs.
+const PAID_MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
 const DECIMAL_RE = /^(\d{1,9})(?:\.(\d{1,30}))?$/;
 const SCALE_DIGITS = 12;
 /** Ceiling for one price: US$10,000 per million tokens (keeps every product a safe integer). */
@@ -33,13 +34,12 @@ export const MAX_MONTHLY_BUDGET_MICRO_USD = 10_000_000_000;
 export const MAX_DAILY_PAID_CALLS = 500;
 export const MAX_APPROVED_MODELS = 20;
 
-/** OpenRouter paid model IDs only: free IDs and the free router are never paid entries. */
+/** OpenRouter paid model IDs only: no ':' variants, never free IDs or the openrouter/ routers. */
 export function isPaidModelId(id: unknown): id is string {
   return (
     typeof id === 'string' &&
     id.length <= LIMITS.modelIdMaxChars &&
     PAID_MODEL_ID_RE.test(id) &&
-    !id.endsWith(':free') &&
     !id.startsWith('openrouter/')
   );
 }

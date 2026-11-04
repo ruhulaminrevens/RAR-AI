@@ -428,6 +428,8 @@ T86 implementation notes (2026-11-01): GET /api/v1/admin/paid-models (owner only
 
 T18b implementation notes (2026-11-04): conversation titles and the GET /conversations query are NFC-normalized (shared/validation/normalize.ts) before trimming, length checks and cursor binding; titles stored before T18b are matched through a SQL fold of the five Bangla NFC mappings (U+09DF/U+09DC/U+09DD to letter + U+09BC; U+09C7 + U+09BE/U+09D7 to U+09CB/U+09CC) instead of being rewritten. Turn text is not normalized.
 
+T87 implementation notes (2026-11-05): POST /api/v1/admin/provider-keys/:provider/refresh {} (owner only, same-origin, strict empty body) re-reads GET https://openrouter.ai/api/v1/key with the saved key decrypted for that call and stores limit, remaining, reset and checked_at; the record ID and revision are unchanged; no key 404, vault missing 503 PAID_UNAVAILABLE, revoked key 400 KEY_INVALID. Paid model IDs must have no ':' suffix (variants change routing or add costs, e.g. :online web search). A 402 from the paid call is reported as PAID_UNAVAILABLE without retry; a 402 on the free path keeps UPSTREAM_ACCOUNT_REQUIRED. The owner kept the T83 rule that any extra price field (including input_cache_read/write) makes a model unapprovable.
+
 ### Revision6 gate register (T83, 2026-10-31, Asia/Dhaka; documentation plus a workerd test, no paid call)
 
 | Gate | Result | Evidence (official pages read 2026-10-31) | Consequence for T84–T87 |

@@ -46,7 +46,17 @@ describe('paid prices (T85)', () => {
 
   it('keeps free IDs and routers out of the paid list', () => {
     expect(isPaidModelId('anthropic/claude-haiku-5.5')).toBe(true);
-    for (const id of ['openrouter/free', 'openrouter/auto', 'vendor/model:free', 'NoSlash', 'a/b c']) {
+    // T87: no ':' variants at all (:online adds web-search cost, :batch is not for chat).
+    for (const id of [
+      'openrouter/free',
+      'openrouter/auto',
+      'vendor/model:free',
+      'vendor/model:online',
+      'vendor/model:batch',
+      'vendor/model:nitro',
+      'NoSlash',
+      'a/b c',
+    ]) {
       expect(isPaidModelId(id)).toBe(false);
     }
     const prices = buildPaidPrices({

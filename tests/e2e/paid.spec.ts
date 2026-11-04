@@ -22,6 +22,8 @@ class AdminStore {
     revision: number;
     limit_usd: number | null;
     limit_remaining_usd: number | null;
+    limit_reset?: string | null;
+    checked_at?: number;
   } | null = null;
   vaultReady = true;
   mode: Mode = 'off';
@@ -79,8 +81,8 @@ class AdminStore {
           updated_at: 1,
           limit_usd: this.key.limit_usd,
           limit_remaining_usd: this.key.limit_remaining_usd,
-          limit_reset: null,
-          checked_at: 1,
+          limit_reset: this.key.limit_reset ?? null,
+          checked_at: this.key.checked_at ?? 1,
           revision: this.key.revision,
         }
       : null;
@@ -114,6 +116,16 @@ class AdminStore {
         return fail(route, 409, 'REVISION_CONFLICT');
       this.key = null;
       return ok(route, { deleted: true });
+    });
+    api.handlers.set('POST /api/v1/admin/provider-keys/openrouter/refresh', (route) => {
+      this.writes.push({
+        key: 'POST refresh',
+        body: route.request().postDataJSON() as Record<string, unknown>,
+      });
+      if (!this.key) return fail(route, 404, 'NOT_FOUND');
+      // The provider now reports less left and a total (non-resetting) limit.
+      this.key = { ...this.key, limit_remaining_usd: 3.25, limit_reset: null, checked_at: 1_800_000_000_000 };
+      return ok(route, this.keyDto());
     });
     api.handlers.set('GET /api/v1/admin/paid-policy', (route) => ok(route, this.policy()));
     api.handlers.set('PATCH /api/v1/admin/paid-policy', (route) => {
@@ -258,7 +270,7 @@ test.describe('AI provider & cost panel (T86)', () => {
       expected_revision: 0,
     });
     await expect(budget).toHaveValue('2.5');
-    await expect(main(page).getByText(/এ মাসে: প্রায় \$০\.০০৪৩ খরচ/)).toBeVisible();
+    await expect(main(page).getByText(/এ মাসে: ~\$০\.০০৪৩ খরচ/)).toBeVisible();
   });
 
   test('approves models from the searchable list in order and flags a price rise', async ({ page }) => {
@@ -283,6 +295,24 @@ test.describe('AI provider & cost panel (T86)', () => {
     store.catalog = store.catalog.map((m) => (m.model_id === PAID ? { ...m, prompt_price: 4_000_000 } : m));
     await page.reload();
     await expect(main(page).getByText(/দাম বেড়েছে/)).toBeVisible();
+  });
+
+  test('shows the limit reset period, warns about a daily limit and refreshes it from the provider (T87)', async ({
+    page,
+  }) => {
+    const { store } = await adminSetup(page);
+    store.key = { last4: 'WXYZ', revision: 2, limit_usd: 1, limit_remaining_usd: 1, limit_reset: 'daily' };
+    await page.goto('/settings/providers');
+    await expect(
+      main(page).getByText(/Provider-এ সীমা: \$১\.০০ · বাকি: \$১\.০০ · প্রতিদিন নতুন হয়/),
+    ).toBeVisible();
+    await expect(main(page).getByText(/প্রতিদিন নতুন করে শুরু হয়, তাই মোট খরচ আটকায় না/)).toBeVisible();
+    await expect(main(page).getByText(/^যাচাই: /)).toBeVisible();
+    await main(page).getByRole('button', { name: 'আবার যাচাই করুন' }).click();
+    await expect(main(page).getByText(/বাকি: \$৩\.২৫ · মোট, নতুন হয় না/)).toBeVisible();
+    await expect(main(page).getByText(/প্রতিদিন নতুন করে শুরু হয়/)).toHaveCount(0);
+    expect(store.writes.at(-1)).toEqual({ key: 'POST refresh', body: {} });
+    expect(store.key?.revision).toBe(2);
   });
 
   for (const theme of ['light', 'dark'] as const) {
@@ -427,7 +457,7 @@ test.describe('paid answers in chat (T86)', () => {
 
     await page.getByRole('button', { name: 'পাঠান' }).click();
     await dialog.getByRole('button', { name: 'paid দিয়ে পাঠান' }).click();
-    await expect(main(page).getByText('paid উত্তর')).toBeVisible();
+    await expect(main(page).getByText('paid উত্তর', { exact: true })).toBeVisible();
     await expect(main(page).getByText('paid · ~$০.০০৪৩')).toBeVisible();
     expect(posts).toHaveLength(3);
     expect(posts[2]?.paid_confirmation).toBe('v1.token-2.mac');
@@ -487,6 +517,99 @@ test.describe('paid answers in chat (T86)', () => {
     await expect(main(page).getByText('paid · ~$০.১৭৪৭')).toBeVisible();
     await expect(main(page).getByText(PAID, { exact: true })).toBeVisible();
     await expect(page.locator('[aria-live="polite"]').first()).not.toBeEmpty();
+  });
+
+  test('a paid answer that cost less than $0.0001 says so instead of $0.00 (T87)', async ({ page }) => {
+    const { api } = await chatSetup(page);
+    api.handlers.set('POST turns', (route: Route) =>
+      paidStream(route, [
+        [
+          'accepted',
+          {
+            turn_id: TURN_ID,
+            conversation_revision: 1,
+            billing_mode: 'paid',
+            model_id: PAID,
+            estimate_micro_usd: 1_500,
+          },
+        ],
+        ['delta', { turn_id: TURN_ID, text: 'ঢাকা' }],
+        [
+          'completed',
+          {
+            turn_id: TURN_ID,
+            conversation_revision: 2,
+            status: 'completed',
+            actual_model: PAID,
+            billing: { mode: 'paid', estimate_micro_usd: 1_500, actual_micro_usd: 3 },
+          },
+        ],
+      ]),
+    );
+    await page.goto('/chat');
+    await send(page, 'রাজধানী?');
+    await expect(main(page).getByText('paid · <$০.০০০১')).toBeVisible();
+    await expect(main(page).getByText(/\$০\.০০$/)).toHaveCount(0);
+  });
+
+  test('when one free model is at its daily limit, the alert offers another free model with room (T87)', async ({
+    page,
+  }) => {
+    const { api, posts } = await chatSetup(page);
+    api.handlers.set('GET /api/v1/models', (route) =>
+      ok(route, {
+        ...MODELS,
+        models: [
+          ...MODELS.models,
+          {
+            id: 'gemini-3.8-flash',
+            label: 'Gemini 3.8 Flash',
+            provider_id: 'gemini',
+            input_modalities: ['text'],
+            free: true,
+          },
+        ],
+      }),
+    );
+    api.handlers.set('GET /api/v1/usage', (route) =>
+      ok(route, {
+        utc_day: '2026-11-05',
+        attempts: 45,
+        local_limit: 45,
+        provider_limit_known: false,
+        providers: [
+          { provider_id: 'openrouter', attempts: 45, local_limit: 45 },
+          { provider_id: 'gemini', attempts: 3, local_limit: 20 },
+        ],
+      }),
+    );
+    api.handlers.set('POST turns', (route: Route) => {
+      const body = route.request().postDataJSON() as { provider_id: string };
+      if (body.provider_id === 'openrouter') return fail(route, 429, 'LOCAL_QUOTA');
+      return paidStream(route, [
+        ['accepted', { turn_id: TURN_ID, conversation_revision: 1 }],
+        ['delta', { turn_id: TURN_ID, text: 'Gemini উত্তর' }],
+        [
+          'completed',
+          {
+            turn_id: TURN_ID,
+            conversation_revision: 2,
+            status: 'completed',
+            actual_model: 'gemini-3.8-flash',
+          },
+        ],
+      ]);
+    });
+    await page.goto('/chat');
+    await send(page, 'প্রশ্ন');
+    const alert = main(page).getByRole('alert');
+    await expect(alert).toContainText('Gemini 3.8 Flash-এ আজ এখনো free উত্তর বাকি আছে');
+    await expect(page.getByRole('textbox', { name: 'বার্তা' })).toHaveValue('প্রশ্ন');
+    await alert.getByRole('button', { name: 'Gemini 3.8 Flash ব্যবহার করুন' }).click();
+    await expect(alert).toBeHidden();
+    await page.getByRole('button', { name: 'পাঠান' }).click();
+    await expect(main(page).getByText('Gemini উত্তর')).toBeVisible();
+    expect(posts.at(-1)?.provider_id).toBe('gemini');
   });
 
   test('budget exhausted stops with a link to the cost settings and keeps the draft', async ({ page }) => {

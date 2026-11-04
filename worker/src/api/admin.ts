@@ -17,9 +17,11 @@ import {
   deleteProviderKey,
   existingKeyRecord,
   listProviderKeys,
+  readKeyMaterial,
   saveProviderKey,
+  updateKeyLimits,
 } from '../repositories/providerKeys';
-import { additionalData, encryptSecret, importKek } from '../services/keyVault';
+import { additionalData, decryptSecret, encryptSecret, importKek } from '../services/keyVault';
 import { checkOpenRouterKey, isOpenRouterKeyShape } from '../services/providers/openrouterKey';
 import {
   hasProviderKey,
@@ -273,4 +275,28 @@ export const getPaidModels: RouteHandler = async ({ env, registry, now }) => {
     .sort((a, b) => (a.model_id < b.model_id ? -1 : a.model_id > b.model_id ? 1 : 0));
   const body: PaidModelList = { models, checked_at: snapshot.fetchedAt };
   return json(body);
+};
+
+/**
+ * POST /api/v1/admin/provider-keys/:provider/refresh {} -> ProviderKeyDto (T87).
+ * Re-reads the provider-side limit, remaining credit and reset period for the
+ * saved key (decrypted for this one call) and stores them; nothing else changes.
+ * No key: NOT_FOUND. Vault missing: PAID_UNAVAILABLE. Key revoked at the
+ * provider: KEY_INVALID (the saved key stays until the owner replaces or deletes it).
+ */
+export const refreshProviderKey: RouteHandler = async ({ request, env, ownerId, params, upstream, now }) => {
+  const provider = providerParam(params.provider);
+  const body = await readJsonBody(request);
+  if (!isPlainObject(body) || Object.keys(body).length > 0) throw new ApiError('VALIDATION');
+  const kek = await importKek(env.KEY_ENCRYPTION_KEY);
+  const material = await readKeyMaterial(env.DB, ownerId, provider);
+  if (!material) throw new ApiError('NOT_FOUND');
+  const key = await decryptSecret(
+    kek,
+    material.ciphertext,
+    material.iv,
+    additionalData(ownerId, provider, material.id),
+  );
+  const limits = await checkOpenRouterKey(upstream, key);
+  return json(await updateKeyLimits(env.DB, ownerId, provider, material.id, limits, now()));
 };

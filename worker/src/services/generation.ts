@@ -207,6 +207,10 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       }
     }
 
+    const terminal = toTerminal(outcome);
+    // T83 gate: a 402 on a paid call is the owner's key limit or credits running out, not the
+    // free account: report PAID_UNAVAILABLE (no retry; the reservation stands).
+    if (paid && terminal.errorCode === 'UPSTREAM_ACCOUNT_REQUIRED') terminal.errorCode = 'PAID_UNAVAILABLE';
     let final;
     try {
       final = await finalizeTurn(
@@ -214,7 +218,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         ownerId,
         turnId,
         request.requestId,
-        toTerminal(outcome),
+        terminal,
         input.now(),
         paid
           ? { estimate: paid.estimate, reported: reportedCostMicroUsd(outcome.cost), periods: paid.periods }

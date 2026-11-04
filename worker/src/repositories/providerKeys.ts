@@ -165,6 +165,32 @@ export function deleteProviderKey(
   });
 }
 
+/** Stores freshly read provider limits for the current key record (T87); the revision is unchanged. */
+export function updateKeyLimits(
+  db: D1Database,
+  ownerId: string,
+  providerId: PaidProviderId,
+  recordId: string,
+  limits: { limitMicroUsd: number | null; remainingMicroUsd: number | null; reset: string | null },
+  now: number,
+): Promise<ProviderKeyDto> {
+  return guarded(async () => {
+    const row = await db
+      .prepare(
+        `UPDATE provider_keys
+            SET provider_limit_micro_usd = ?4, provider_limit_remaining_micro_usd = ?5,
+                provider_limit_reset = ?6, provider_limit_checked_at = max(provider_limit_checked_at, ?7)
+          WHERE owner_id = ?1 AND provider_id = ?2 AND id = ?3
+          RETURNING ${COLUMNS}`,
+      )
+      .bind(ownerId, providerId, recordId, limits.limitMicroUsd, limits.remainingMicroUsd, limits.reset, now)
+      .first<Row>();
+    // The key was replaced or deleted meanwhile: the caller refreshes its view.
+    if (!row) throw new ApiError('REVISION_CONFLICT');
+    return toDto(row);
+  });
+}
+
 /** Ciphertext for one decryption inside the generation path (T85); never serialised. */
 export function readKeyMaterial(
   db: D1Database,

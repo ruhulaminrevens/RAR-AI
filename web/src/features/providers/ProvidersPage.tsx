@@ -17,7 +17,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure, apiJson, apiSend } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { formatUsd, microToUsdInput, usdToMicro } from '../../lib/money';
+import { formatUsd, formatUsdApprox, microToUsdInput, usdToMicro } from '../../lib/money';
 import { errorKey, type MessageKey } from '../../locales';
 import settingsStyles from '../settings/settings.module.css';
 import styles from './providers.module.css';
@@ -42,7 +42,7 @@ const problemOf = (err: unknown): Problem => ({
  * models. Everything is enforced again on the server; this page only edits it.
  */
 export function ProvidersPage() {
-  const { t, formatNumber, locale } = useI18n();
+  const { t, formatNumber, formatDateTime, locale } = useI18n();
   const { reportFailure } = useSession();
   const usd = (micro: number) => formatUsd(locale, micro);
 
@@ -139,6 +139,24 @@ export function ProvidersPage() {
       // Readiness depends on the key.
       adoptPolicy(await apiJson<PaidPolicyDto>('/api/v1/admin/paid-policy'));
     }, t('paid.keySavedToast'));
+
+  const refreshKey = () =>
+    run(async () => {
+      const fresh = await apiSend<ProviderKeyDto>(
+        '/api/v1/admin/provider-keys/openrouter/refresh',
+        'POST',
+        {},
+      );
+      setKeys((k) => (k ? { ...k, keys: [fresh] } : k));
+    }, t('paid.keyRefreshed'));
+
+  /** OpenRouter reports daily/weekly/monthly or null (a total limit). */
+  const resetLabel = (reset: string | null): string =>
+    reset === null
+      ? t('paid.reset.none')
+      : reset === 'daily' || reset === 'weekly' || reset === 'monthly'
+        ? t(`paid.reset.${reset}`)
+        : t('paid.reset.other', { period: reset });
 
   const deleteKey = () =>
     run(async () => {
@@ -289,7 +307,16 @@ export function ProvidersPage() {
                   limit: usd(Math.round(key.limit_usd * 1_000_000)),
                   left: usd(Math.round(key.limit_remaining_usd * 1_000_000)),
                 })
-              : t('paid.keyLimitUnlimitedLeft', { limit: usd(Math.round(key.limit_usd * 1_000_000)) })}
+              : t('paid.keyLimitUnlimitedLeft', { limit: usd(Math.round(key.limit_usd * 1_000_000)) })}{' '}
+            · {resetLabel(key.limit_reset)}
+          </p>
+        ) : null}
+        {key && key.limit_usd !== null && key.limit_reset === 'daily' ? (
+          <InlineAlert tone="warning" heading={t('paid.keyDailyReset')} />
+        ) : null}
+        {key ? (
+          <p className={settingsStyles.muted}>
+            {t('paid.keyChecked', { time: formatDateTime(key.checked_at) })}
           </p>
         ) : null}
         {key && key.limit_usd === null ? <InlineAlert tone="warning" heading={t('paid.keyNoLimit')} /> : null}
@@ -336,6 +363,9 @@ export function ProvidersPage() {
           </form>
         ) : (
           <div className={settingsStyles.row}>
+            <Button disabled={busy || !keys.vault_ready} onClick={() => void refreshKey()}>
+              {t('paid.refreshKey')}
+            </Button>
             <Button disabled={busy || !keys.vault_ready} onClick={() => setReplacing(true)}>
               {t('paid.replaceKey')}
             </Button>
@@ -412,7 +442,7 @@ export function ProvidersPage() {
         </form>
         <p className={settingsStyles.muted}>
           {t('paid.usageMonth', {
-            recorded: usd(policy.usage.month_recorded_micro_usd),
+            recorded: formatUsdApprox(locale, policy.usage.month_recorded_micro_usd),
             committed: usd(policy.usage.month_committed_micro_usd),
             calls: formatNumber(policy.usage.month_calls),
           })}

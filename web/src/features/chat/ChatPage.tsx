@@ -15,7 +15,8 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
-import { ApiFailure } from '../../lib/api';
+import { ApiFailure, apiJson } from '../../lib/api';
+import type { UsageDto } from '../../../../shared/contracts/usage';
 import { formatUsd } from '../../lib/money';
 import type { PaidConfirmationDetails } from '../../../../shared/contracts/errors';
 import { useI18n } from '../../lib/i18n';
@@ -97,7 +98,10 @@ export function ChatPage() {
   const [alert, setAlert] = useState<{
     key: Parameters<typeof t>[0];
     requestId: string | null;
-    action?: 'reload' | 'refresh' | 'resend' | 'paidSettings';
+    action?: 'reload' | 'refresh' | 'resend' | 'paidSettings' | 'switchModel';
+    values?: Record<string, string>;
+    /** For switchModel: a free model of another provider that still has local capacity today. */
+    modelId?: string;
   } | null>(null);
   /** Ask mode: the server needs the owner's confirmation before a paid answer (F23). */
   const [paidAsk, setPaidAsk] = useState<{ pending: Pending; details: PaidConfirmationDetails } | null>(null);
@@ -281,6 +285,26 @@ export function ChatPage() {
   const upsertTurn = (id: string, patch: Partial<DisplayTurn>) =>
     setTurns((list) => list.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)));
 
+  /**
+   * After LOCAL_QUOTA: a free model of another provider whose local daily count
+   * still has room (GET /usage), or null. Only a hint; the server decides again on send.
+   */
+  const otherFreeModel = async (): Promise<{ id: string; label: string } | null> => {
+    if (!models) return null;
+    const current = models.find((m) => m.id === modelId)?.provider_id ?? 'openrouter';
+    try {
+      const usage = await apiJson<UsageDto>('/api/v1/usage');
+      for (const p of usage.providers) {
+        if (p.provider_id === current || p.attempts >= p.local_limit) continue;
+        const model = models.find((m) => m.provider_id === p.provider_id && m.free);
+        if (model) return { id: model.id, label: model.label };
+      }
+    } catch {
+      // The plain limit message is shown instead.
+    }
+    return null;
+  };
+
   const run = async (pending: Pending) => {
     pendingRef.current = pending;
     setGenerating(true);
@@ -392,6 +416,7 @@ export function ChatPage() {
       if (!terminal && liveTurnId.current) await reconcile(liveTurnId.current);
       else if (terminal && !keepLocal) void refreshAfterTerminal(conv.id);
     } catch (err) {
+      let other: { id: string; label: string } | null;
       if (err instanceof DOMException && err.name === 'AbortError') return;
       reportFailure(err);
       const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
@@ -406,6 +431,16 @@ export function ChatPage() {
       } else if (code === 'NETWORK') {
         // Not confirmed by the server: keep the same request ID so an explicit retry can never double-answer.
         setAlert({ key: 'chat.lostRequest', requestId: null, action: 'resend' });
+      } else if (code === 'LOCAL_QUOTA' && (other = await otherFreeModel()) !== null) {
+        // T87: say which other free model can still answer today instead of only "limit reached".
+        pendingRef.current = null;
+        setAlert({
+          key: 'chat.quotaOtherFree',
+          values: { model: other.label },
+          requestId: null,
+          action: 'switchModel',
+          modelId: other.id,
+        });
       } else {
         pendingRef.current = null;
         setAlert({
@@ -517,6 +552,16 @@ export function ChatPage() {
         label: t('action.reload'),
         onClick: () => conversation && void loadConversation(conversation.id),
       };
+    if (alert.action === 'switchModel' && alert.modelId) {
+      const target = alert.modelId;
+      return {
+        label: t('chat.useModel', { model: alert.values?.model ?? target }),
+        onClick: () => {
+          setModelId(target);
+          setAlert(null);
+        },
+      };
+    }
     if (alert.action === 'paidSettings')
       return { label: t('paid.openSettings'), onClick: () => navigate('/settings/providers') };
     if (alert.action === 'refresh') {
@@ -597,7 +642,7 @@ export function ChatPage() {
       {alert ? (
         <InlineAlert
           tone={alert.action === 'refresh' ? 'warning' : 'danger'}
-          heading={t(alert.key)}
+          heading={t(alert.key, alert.values)}
           {...(alert.requestId ? { requestId: alert.requestId } : {})}
           {...(alertAction ? { action: alertAction } : {})}
           onDismiss={() => setAlert(null)}

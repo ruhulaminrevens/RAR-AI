@@ -15,6 +15,15 @@ export function formatUsd(locale: Locale, microUsd: number): string {
   return `$${n}`;
 }
 
+/**
+ * An estimate for display: "~$0.0012", or "<$0.0001" when the amount is above
+ * zero but would round to $0.00 (T87: a real paid answer can cost less than that).
+ */
+export function formatUsdApprox(locale: Locale, microUsd: number): string {
+  if (microUsd > 0 && microUsd < 100) return `<${formatUsd(locale, 100)}`;
+  return `~${formatUsd(locale, microUsd)}`;
+}
+
 /** USD typed by the owner -> micro-USD; null when not a finite non-negative amount with at most 6 decimals. */
 export function usdToMicro(text: string): number | null {
   const trimmed = text.trim();

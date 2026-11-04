@@ -58,7 +58,7 @@ export const bn: Record<MessageKey, string> = {
 
   'chat.notice.title': 'প্রথম বার্তার আগে',
   'chat.notice.body':
-    'আপনার বার্তা, সাম্প্রতিক কথোপকথন, যুক্ত file-এর লেখা ও ছবি, আর চালু থাকলে স্মৃতি — সবই বেছে নেওয়া free AI provider-এ (OpenRouter, অথবা Gemini বেছে নিলে Google-এ, Groq বেছে নিলে Groq-এ) পাঠানো হয়। Free provider এগুলো সংরক্ষণ বা নিজের service উন্নত করতে ব্যবহার করতে পারে। Password, ব্যাংক বা অন্য গোপন তথ্য পাঠাবেন না।',
+    'আপনার বার্তা, সাম্প্রতিক কথোপকথন, যুক্ত file-এর লেখা ও ছবি, আর চালু থাকলে স্মৃতি — সবই বেছে নেওয়া free AI provider-এ (OpenRouter, অথবা Gemini বেছে নিলে Google-এ, Groq বেছে নিলে Groq-এ) পাঠানো হয়; আর শুধু Settings-এ paid উত্তর চালু করলে ও free model শেষ হলে, আপনার অনুমোদিত OpenRouter-এর paid model-এ। Provider এগুলো সংরক্ষণ বা নিজের service উন্নত করতে ব্যবহার করতে পারে। Password, ব্যাংক বা অন্য গোপন তথ্য পাঠাবেন না।',
   'chat.notice.accept': 'বুঝেছি, পাঠান',
   'chat.disabled.noModel': 'আগে একটি free model বেছে নিন।',
   'chat.disabled.blank': 'পাঠাতে একটি বার্তা লিখুন।',
@@ -342,7 +342,7 @@ export const bn: Record<MessageKey, string> = {
   'paid.capInvalid': '০ থেকে ৫০০-এর মধ্যে একটি পূর্ণ সংখ্যা দিন।',
   'paid.saveBudget': 'সীমা সংরক্ষণ করুন',
   'paid.usageMonth':
-    'এ মাসে: প্রায় {recorded} খরচ · budget-এ ধরা হয়েছে {committed} (চলমান উত্তর সর্বোচ্চ খরচে ধরা হয়) · {calls}টি উত্তর',
+    'এ মাসে: {recorded} খরচ · budget-এ ধরা হয়েছে {committed} (চলমান উত্তর সর্বোচ্চ খরচে ধরা হয়) · {calls}টি উত্তর',
   'paid.usageToday': 'আজ: {cap}টির মধ্যে {calls}টি paid উত্তর',
   'paid.modelsTitle': 'যে paid model অনুমোদিত',
   'paid.modelsHint':
@@ -375,7 +375,19 @@ export const bn: Record<MessageKey, string> = {
   'paid.fallbackNotice':
     'Free model উত্তর দিতে পারেনি, তাই paid model উত্তর দিচ্ছে: {model} (সর্বোচ্চ প্রায় {cost})।',
   'paid.acceptedNotice': 'Paid model উত্তর দিচ্ছে: {model} (সর্বোচ্চ প্রায় {cost})।',
-  'paid.label': 'paid · ~{cost}',
+  'paid.label': 'paid · {cost}',
   'paid.labelFree': 'free',
   'paid.openSettings': 'খরচের settings খুলুন',
+  'paid.reset.daily': 'প্রতিদিন নতুন হয়',
+  'paid.reset.weekly': 'প্রতি সপ্তাহে নতুন হয়',
+  'paid.reset.monthly': 'প্রতি মাসে নতুন হয়',
+  'paid.reset.none': 'মোট, নতুন হয় না',
+  'paid.reset.other': 'নতুন হয়: {period}',
+  'paid.keyChecked': 'যাচাই: {time}',
+  'paid.refreshKey': 'আবার যাচাই করুন',
+  'paid.keyRefreshed': 'Provider-এর সীমা হালনাগাদ হয়েছে।',
+  'paid.keyDailyReset':
+    'Provider-এ এই সীমা প্রতিদিন নতুন করে শুরু হয়, তাই মোট খরচ আটকায় না। পরীক্ষার সময় মোট (total) সীমা বেশি নিরাপদ।',
+  'chat.quotaOtherFree': 'এই model-এর দৈনিক সীমা শেষ, কিন্তু {model}-এ আজ এখনো free উত্তর বাকি আছে।',
+  'chat.useModel': '{model} ব্যবহার করুন',
 };
