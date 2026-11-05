@@ -45,7 +45,18 @@ function run(cmd, cmdArgs, opts = {}) {
   });
 }
 function wrangler(cmdArgs, opts = {}) {
-  return run(process.execPath, [wranglerBin, ...cmdArgs, '--config', config], opts);
+  try {
+    return run(process.execPath, [wranglerBin, ...cmdArgs, '--config', config], opts);
+  } catch (err) {
+    const detail =
+      String(err?.stderr ?? err?.message ?? '')
+        .split('\n')
+        .find((l) => /ERROR|error/.test(l)) ?? '';
+    fail(
+      `wrangler ${cmdArgs.slice(0, 3).join(' ')} failed${detail ? `: ${detail.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '').trim()}` : ''}.\n` +
+        '  If it says "Authentication error" or asks for a token, run: npx.cmd wrangler login',
+    );
+  }
 }
 const viteBin = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 function fail(message) {
