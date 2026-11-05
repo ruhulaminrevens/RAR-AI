@@ -281,7 +281,7 @@ describe('validated atomic import and storage admission (T14)', () => {
         retryOf: null,
         attachments: [],
       },
-      { now: Date.now(), dailyLimit: 45 },
+      { now: Date.now(), limits: { providerCap: 45, poolCap: 45 } },
     );
     await expect(reserved).rejects.toMatchObject({ code: 'STORAGE_LIMIT' });
     expect(await count('turns')).toBe(1000);

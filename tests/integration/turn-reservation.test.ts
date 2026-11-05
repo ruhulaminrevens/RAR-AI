@@ -36,7 +36,7 @@ function req(over: Partial<TurnRequest> = {}): TurnRequest {
 }
 
 const reserve = (r: TurnRequest, conv = CONV_A, now = NOW, dailyLimit = LIMIT) =>
-  reserveTurn(env.DB, OWNER, conv, r, { now, dailyLimit });
+  reserveTurn(env.DB, OWNER, conv, r, { now, limits: { providerCap: dailyLimit, poolCap: dailyLimit } });
 
 async function settle(p: Promise<Acceptance>) {
   try {
@@ -68,13 +68,18 @@ async function finish(a: Acceptance, requestId: string, now = NOW + 1_000) {
   ]);
 }
 
+/** The owner's attempts, also counted for the account as acceptance does (T90). */
 async function setUsage(provider: string, kind: 'day' | 'minute', start: number, attempts: number) {
-  await env.DB.prepare(
-    `INSERT INTO usage_buckets (owner_id, provider_id, kind, bucket_start, attempts, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?4)`,
-  )
-    .bind(OWNER, provider, kind, start, attempts)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO usage_buckets (owner_id, provider_id, kind, bucket_start, attempts, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?4)`,
+    ).bind(OWNER, provider, kind, start, attempts),
+    env.DB.prepare(
+      `INSERT INTO account_usage_buckets (provider_id, kind, bucket_start, attempts, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?3)`,
+    ).bind(provider, kind, start, attempts),
+  ]);
 }
 
 describe('turn reservation and local quota (T10)', () => {
@@ -201,7 +206,10 @@ describe('turn reservation and local quota (T10)', () => {
     expect(await turnCount()).toBe(0);
     expect(await readLease(env.DB, OWNER)).toEqual({ requestId: null, expiresAt: null });
     // 40 OpenRouter attempts stay below its own cap even though another provider used 5.
-    await env.DB.prepare("UPDATE usage_buckets SET attempts = 40 WHERE provider_id = 'openrouter'").run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE usage_buckets SET attempts = 40 WHERE provider_id = 'openrouter'"),
+      env.DB.prepare("UPDATE account_usage_buckets SET attempts = 40 WHERE provider_id = 'openrouter'"),
+    ]);
     expect((await reserve(req())).replay).toBe(false);
     await env.DB.prepare('DELETE FROM turns').run();
     await env.DB.prepare('UPDATE owners SET lease_request_id = NULL, lease_expires_at = NULL').run();
@@ -342,8 +350,10 @@ describe('GET /api/v1/usage (T10)', () => {
       local_limit: 45,
       provider_limit_known: false,
       providers: [{ provider_id: 'openrouter', attempts: 3, local_limit: 45 }],
+      share: null,
     });
     expect(await scalar('SELECT COUNT(*) FROM usage_buckets')).toBe(2);
+    expect(await scalar('SELECT COUNT(*) FROM account_usage_buckets')).toBe(2);
   });
 
   it('requires a verified JWT', async () => {

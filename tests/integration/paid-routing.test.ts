@@ -553,7 +553,7 @@ describe('paid policy, budget reservation and free-first routing (T85)', () => {
       await expect(
         reserveTurn(env.DB, OWNER, CONV, req, {
           now: Date.now(),
-          dailyLimit: 45,
+          limits: { providerCap: 45, poolCap: 45 },
           paid: { modelId: PAID, estimate: ESTIMATE, periods, tokenHash: null },
         }),
       ).rejects.toMatchObject({ code: 'PAID_BUDGET_EXHAUSTED' });

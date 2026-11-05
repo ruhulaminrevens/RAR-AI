@@ -22,17 +22,25 @@ export async function dayAttempts(
   }
 }
 
-/** Opportunistic retention: deletes at most 100 rows older than 30 days per call. */
+/** Opportunistic retention: deletes at most 100 person and 100 account rows older than 30 days per call. */
 export async function pruneUsage(db: D1Database, ownerId: string, now: number): Promise<number> {
   try {
-    const res = await db
-      .prepare(
-        `DELETE FROM usage_buckets WHERE rowid IN (
-           SELECT rowid FROM usage_buckets WHERE owner_id = ?1 AND bucket_start < ?2 LIMIT 100)`,
-      )
-      .bind(ownerId, now - USAGE_RETENTION_MS)
-      .run();
-    return res.meta.changes ?? 0;
+    const [res] = await db.batch([
+      db
+        .prepare(
+          `DELETE FROM usage_buckets WHERE rowid IN (
+             SELECT rowid FROM usage_buckets WHERE owner_id = ?1 AND bucket_start < ?2 LIMIT 100)`,
+        )
+        .bind(ownerId, now - USAGE_RETENTION_MS),
+      // Account-wide counts (T90) follow the same 30-day retention.
+      db
+        .prepare(
+          `DELETE FROM account_usage_buckets WHERE rowid IN (
+             SELECT rowid FROM account_usage_buckets WHERE bucket_start < ?1 LIMIT 100)`,
+        )
+        .bind(now - USAGE_RETENTION_MS),
+    ]);
+    return res?.meta.changes ?? 0;
   } catch {
     // Retention is best-effort and must never fail the request.
     return 0;

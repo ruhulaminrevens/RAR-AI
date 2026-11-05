@@ -612,6 +612,38 @@ test.describe('paid answers in chat (T86)', () => {
     expect(posts.at(-1)?.provider_id).toBe('gemini');
   });
 
+  test('a member whose daily share is used up is told to try tomorrow or ask the owner (T90)', async ({
+    page,
+  }) => {
+    const { api } = await chatSetup(page);
+    api.handlers.set('GET /api/v1/me', (route) =>
+      ok(route, { owner: false, role: 'member', display_name: 'সদস্য' }),
+    );
+    let share = { used: 5, limit: 5 };
+    api.handlers.set('GET /api/v1/usage', (route) =>
+      ok(route, {
+        utc_day: '2026-11-05',
+        attempts: share.used,
+        local_limit: share.used,
+        provider_limit_known: false,
+        providers: [{ provider_id: 'openrouter', attempts: share.used, local_limit: share.used }],
+        share,
+      }),
+    );
+    api.handlers.set('POST turns', (route: Route) => fail(route, 429, 'LOCAL_QUOTA'));
+    await page.goto('/chat');
+    await send(page, 'প্রশ্ন');
+    const alert = main(page).getByRole('alert');
+    await expect(alert).toContainText('আজকের জন্য আপনার free উত্তর শেষ');
+    await expect(alert).toContainText('owner-কে দৈনিক সীমা বাড়াতে বলুন');
+    await expect(page.getByRole('textbox', { name: 'বার্তা' })).toHaveValue('প্রশ্ন');
+    // Share left but the shared minute cap was hit: the general wording, not "used up for today".
+    share = { used: 2, limit: 5 };
+    await page.getByRole('button', { name: 'পাঠান' }).click();
+    await expect(alert).toContainText('স্থানীয় সীমা পূর্ণ হয়েছে');
+    await expect(alert).not.toContainText('আজকের জন্য আপনার free উত্তর শেষ');
+  });
+
   test('budget exhausted stops with a link to the cost settings and keeps the draft', async ({ page }) => {
     const { api } = await chatSetup(page);
     await adminSetupInto(api);

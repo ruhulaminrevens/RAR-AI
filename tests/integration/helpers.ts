@@ -12,6 +12,7 @@ export async function resetDb(db: D1Database): Promise<void> {
   await db.batch(
     [
       'paid_confirmations',
+      'account_usage_buckets',
       'paid_usage_buckets',
       'paid_policy',
       'provider_keys',
@@ -22,7 +23,14 @@ export async function resetDb(db: D1Database): Promise<void> {
       'usage_buckets',
       'settings',
       'owners',
-    ].map((t) => db.prepare(`DELETE FROM ${t}`)),
+    ]
+      .map((t) => db.prepare(`DELETE FROM ${t}`))
+      .concat(
+        // The account singleton (T90) is restored to its migrated defaults.
+        db.prepare(
+          'INSERT OR REPLACE INTO account_settings (id, free_daily_pool, max_concurrent_generations, revision, updated_at) VALUES (1, 45, 3, 0, 0)',
+        ),
+      ),
   );
 }
 

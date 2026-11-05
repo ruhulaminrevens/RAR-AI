@@ -22,12 +22,12 @@ import { ApiError } from '../../errors';
 import type { Env } from '../../env';
 import { readKeyMaterial } from '../../repositories/providerKeys';
 import { readPaidUsage, type PaidPolicy } from '../../repositories/paidPolicy';
-import { dayAttempts } from '../../repositories/usage';
+import { readAllowance } from '../../repositories/allowance';
 import { additionalData, decryptSecret, importKek } from '../keyVault';
 import { geminiModels } from '../providers/gemini';
 import { groqModels } from '../providers/groq';
 import type { ModelRegistry } from '../providers/openrouter';
-import { MINUTE_LIMIT, providerDailyLimit, utcMinuteStart } from '../quota';
+import { MINUTE_LIMIT, utcMinuteStart } from '../quota';
 import { paidPeriods, worstCaseEstimate, type PaidPrice } from './pricing';
 
 export type FreeProvider = 'openrouter' | 'gemini' | 'groq';
@@ -102,10 +102,12 @@ export async function freeProviderStates(
     groq: Boolean(env.GROQ_API_KEY) && groqModels(env).length > 0,
   };
   const out = {} as Record<FreeProvider, FreeState>;
+  // T90: the same day rules as acceptance (own cap, account pool, owner remainder).
+  const allowance = await readAllowance(env.DB, env, ownerId, now);
   for (const provider of ['openrouter', 'gemini', 'groq'] as const) {
     if (!configured[provider]) {
       out[provider] = 'unavailable';
-    } else if ((await dayAttempts(env.DB, ownerId, now, provider)) >= providerDailyLimit(env, provider)) {
+    } else if (allowance.providers[provider].remaining <= 0) {
       out[provider] = 'cap';
     } else {
       out[provider] = (await cooling(env.DB, ownerId, provider, now)) ? 'cooling' : 'available';
@@ -114,14 +116,15 @@ export async function freeProviderStates(
   return out;
 }
 
-export async function minuteCapReached(db: D1Database, ownerId: string, now: number): Promise<boolean> {
+/** Everyone's attempts this minute reached the account minute cap (T90: account-wide). */
+export async function minuteCapReached(db: D1Database, now: number): Promise<boolean> {
   try {
     const row = await db
       .prepare(
-        `SELECT COALESCE(SUM(attempts), 0) AS n FROM usage_buckets
-          WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?2`,
+        `SELECT COALESCE(SUM(attempts), 0) AS n FROM account_usage_buckets
+          WHERE kind = 'minute' AND bucket_start = ?1`,
       )
-      .bind(ownerId, utcMinuteStart(now))
+      .bind(utcMinuteStart(now))
       .first<{ n: number }>();
     return (row?.n ?? 0) >= MINUTE_LIMIT;
   } catch {

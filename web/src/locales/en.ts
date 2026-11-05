@@ -399,6 +399,8 @@ export const en = {
   'paid.keyRefreshed': 'Provider limit updated.',
   'paid.keyDailyReset':
     'This limit starts again every day at the provider, so it does not cap the total. For testing, a total limit is safer.',
+  'chat.quotaMember':
+    'Your free answers for today are used up. Try again tomorrow (06:00 Dhaka time), or ask the owner for a higher daily limit.',
   'chat.quotaOtherFree':
     'The daily limit for this model is reached, but {model} still has free answers today.',
   'chat.useModel': 'Use {model}',

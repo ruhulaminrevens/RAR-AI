@@ -61,16 +61,6 @@ export async function listMembers(db: D1Database, now: number): Promise<MemberDt
   return res.results.map(toDto);
 }
 
-/** Sum of every member's daily limit (suspended members keep their share, so resuming never overflows). */
-export async function assignedLimits(db: D1Database): Promise<number> {
-  const row = await storage(
-    db
-      .prepare(`SELECT COALESCE(SUM(daily_free_limit), 0) AS n FROM owners WHERE role = 'member'`)
-      .first<{ n: number }>(),
-  );
-  return row?.n ?? 0;
-}
-
 async function readMember(db: D1Database, id: string, now: number): Promise<MemberDto | null> {
   const row = await storage(
     db
@@ -92,6 +82,7 @@ export interface NewMember {
  * Creates an invitation. A retry with the same id and body returns the existing
  * member (created: false). Misses are classified after the guarded insert.
  */
+/** poolCap: the configured ceiling (dailyLimit(DAILY_ATTEMPT_LIMIT)); the stored pool is read in SQL. */
 export async function createMember(
   db: D1Database,
   input: NewMember,
@@ -106,7 +97,8 @@ export async function createMember(
           `INSERT INTO owners (id, email, display_name, role, status, daily_free_limit, revision, created_at)
            SELECT ?1, ?2, ?3, 'member', 'active', ?4, 0, ?5
             WHERE (SELECT COUNT(*) FROM owners WHERE role = 'member') < ?6
-              AND (SELECT COALESCE(SUM(daily_free_limit), 0) FROM owners WHERE role = 'member') + ?4 <= ?7
+              AND (SELECT COALESCE(SUM(daily_free_limit), 0) FROM owners WHERE role = 'member') + ?4
+                  <= MIN(?7, (SELECT free_daily_pool FROM account_settings WHERE id = 1))
            ON CONFLICT DO NOTHING
            RETURNING id`,
         )
@@ -195,7 +187,8 @@ export async function updateMember(
           WHERE id = ?1 AND role = 'member' AND revision = ?2
             AND (?5 IS NULL
                  OR (SELECT COALESCE(SUM(daily_free_limit), 0) FROM owners
-                      WHERE role = 'member' AND id <> ?1) + ?5 <= ?6)
+                      WHERE role = 'member' AND id <> ?1) + ?5
+                     <= MIN(?6, (SELECT free_daily_pool FROM account_settings WHERE id = 1)))
           RETURNING id`,
       )
       .bind(

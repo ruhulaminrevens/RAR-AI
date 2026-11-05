@@ -212,7 +212,7 @@ describe('security and integrity regression (T21)', () => {
             retryOf: null,
             attachments: [],
           },
-          { now: Date.now(), dailyLimit: 45 },
+          { now: Date.now(), limits: { providerCap: 45, poolCap: 45 } },
         ),
       ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
       await expect(
@@ -229,7 +229,7 @@ describe('security and integrity regression (T21)', () => {
             retryOf: null,
             attachments: [],
           },
-          { now: Date.now(), dailyLimit: 45 },
+          { now: Date.now(), limits: { providerCap: 45, poolCap: 45 } },
         ),
       ).rejects.toMatchObject({ code: 'NOT_FOUND' });
       expect(await env.DB.prepare('SELECT status FROM turns WHERE id = ?1').bind(TURN).first()).toEqual({

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeEmail } from '../../worker/src/validation/email';
-import { personDailyLimit } from '../../worker/src/services/quota';
 import {
   parseMemberCreate,
   parseMemberDelete,
@@ -65,13 +64,5 @@ describe('member identity and admin validation (T89)', () => {
     expect(parseMemberDelete({ expected_revision: 1, delete_data: true }).ok).toBe(true);
     expect(parseMemberDelete({ expected_revision: 1, delete_data: 'yes' }).ok).toBe(false);
     expect(parseMemberDelete({ expected_revision: 1 }).ok).toBe(false);
-  });
-
-  it("bounds a member's free day cap by the owner-set share; the owner keeps the provider cap", () => {
-    const env = { DAILY_ATTEMPT_LIMIT: '45', GEMINI_DAILY_LIMIT: '20' };
-    expect(personDailyLimit(env, 'openrouter', { role: 'owner', dailyFreeLimit: 0 })).toBe(45);
-    expect(personDailyLimit(env, 'openrouter', { role: 'member', dailyFreeLimit: 5 })).toBe(5);
-    expect(personDailyLimit(env, 'gemini', { role: 'member', dailyFreeLimit: 500 })).toBe(20);
-    expect(personDailyLimit(env, 'openrouter', { role: 'member', dailyFreeLimit: 0 })).toBe(0);
   });
 });

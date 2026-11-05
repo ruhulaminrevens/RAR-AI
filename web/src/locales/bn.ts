@@ -391,6 +391,8 @@ export const bn: Record<MessageKey, string> = {
   'paid.keyRefreshed': 'Provider-এর সীমা হালনাগাদ হয়েছে।',
   'paid.keyDailyReset':
     'Provider-এ এই সীমা প্রতিদিন নতুন করে শুরু হয়, তাই মোট খরচ আটকায় না। পরীক্ষার সময় মোট (total) সীমা বেশি নিরাপদ।',
+  'chat.quotaMember':
+    'আজকের জন্য আপনার free উত্তর শেষ। কাল (ঢাকা সময় সকাল ৬টার পর) আবার চেষ্টা করুন, বেশি দরকার হলে owner-কে দৈনিক সীমা বাড়াতে বলুন।',
   'chat.quotaOtherFree': 'এই model-এর দৈনিক সীমা শেষ, কিন্তু {model}-এ আজ এখনো free উত্তর বাকি আছে।',
   'chat.useModel': '{model} ব্যবহার করুন',
 };

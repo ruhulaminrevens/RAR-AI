@@ -16,6 +16,7 @@ import {
   utf8Bytes,
 } from '../services/admission';
 import { MINUTE_LIMIT, utcDayStart, utcMinuteStart } from '../services/quota';
+import { accountBucketIncrement, freeDayOkSql, minuteOkSql, slotOkSql } from './quotaSql';
 import type { TurnRequest } from '../validation/turns';
 import {
   attachmentExportBytes,
@@ -249,12 +250,22 @@ async function replayOrConflict(
   };
 }
 
+/** Configured caps the acceptance guard compares against (the rest is read inside the batch). */
+export interface FreeLimits {
+  /** providerDailyLimit(env, provider): the person's own cap on this provider. */
+  providerCap: number;
+  /** dailyLimit(DAILY_ATTEMPT_LIMIT): the OpenRouter pool never exceeds it. */
+  poolCap: number;
+}
+
 /**
  * Atomic acceptance (one D1 batch = one transaction). The first statement claims
- * the owner lease only if every admission rule holds: no unexpired lease, owned
+ * the person's lease only if every admission rule holds: no unexpired lease of
+ * theirs, fewer than max_concurrent_generations other live leases, owned
  * conversation at the expected revision, valid same-conversation terminal
- * retry_of, request_id unused, and both UTC day and minute caps (summed across
- * providers) not reached. Every later write is conditional on this request
+ * retry_of, request_id unused, the account-wide minute cap and, for a free
+ * attempt, the person's, the account's and the member/owner day rules
+ * (repositories/quotaSql.ts). Every later write is conditional on this request
  * holding the lease, so a losing request persists nothing and must not call
  * the provider. On a miss the cause is classified afterwards.
  */
@@ -263,7 +274,7 @@ export function reserveTurn(
   ownerId: string,
   conversationId: string,
   req: TurnRequest,
-  opts: { now: number; dailyLimit: number; turnId?: string; paid?: PaidReservation },
+  opts: { now: number; limits: FreeLimits; turnId?: string; paid?: PaidReservation },
 ): Promise<Acceptance> {
   return guarded(async () => {
     const existing = await findByRequestId(db, req.requestId);
@@ -278,8 +289,7 @@ export function reserveTurn(
     const minute = utcMinuteStart(now);
     const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2)';
     const paid = opts.paid ?? null;
-    // A paid turn uses no free attempt: the free day cap does not apply and no free day bucket grows.
-    const dayLimit = paid ? Number.MAX_SAFE_INTEGER : opts.dailyLimit;
+    // A paid turn uses no free attempt: the free day rules do not apply and no free day bucket grows.
 
     let results: D1Result[];
     try {
@@ -294,10 +304,9 @@ export function reserveTurn(
                       WHERE id = ?7 AND owner_id = ?1 AND conversation_id = ?5
                         AND status IN ('completed', 'failed', 'interrupted')))
                 AND NOT EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)
-                AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
-                      WHERE owner_id = ?1 AND provider_id = ?15 AND kind = 'day' AND bucket_start = ?8) < ?9
-                AND (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets
-                      WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?10) < ?11
+                AND (?16 IS NOT NULL OR ${freeDayOkSql({ owner: 1, provider: 15, day: 8, providerCap: 9, poolCap: 21 })})
+                AND ${minuteOkSql({ minute: 10, minuteCap: 11 })}
+                AND ${slotOkSql({ owner: 1, now: 4 })}
                 AND (SELECT COUNT(*) FROM turns WHERE owner_id = ?1) < ?12
                 AND ${OWNED_EXPORT_BYTES_SQL} + ?13 <= ?14
                 AND (?16 IS NULL OR (${PAID_GUARD_SQL}))`,
@@ -311,7 +320,7 @@ export function reserveTurn(
             req.expectedRevision,
             req.retryOf,
             day,
-            dayLimit,
+            opts.limits.providerCap,
             minute,
             MINUTE_LIMIT,
             LIMITS.importMaxTurns,
@@ -323,6 +332,7 @@ export function reserveTurn(
             paid?.periods.month ?? '',
             paid?.periods.day ?? '',
             paid?.tokenHash ?? null,
+            opts.limits.poolCap,
           ),
         db
           .prepare(
@@ -369,6 +379,15 @@ export function reserveTurn(
             )
             .bind(ownerId, req.requestId, req.providerId, kind, kind === 'day' ? day : minute, now),
         ),
+        // The same attempts counted for the whole account (no FK: a deleted member's use stays counted).
+        ...(paid ? (['minute'] as const) : (['day', 'minute'] as const)).map((kind) =>
+          accountBucketIncrement(
+            db,
+            `${held} AND EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)`,
+            [ownerId, req.requestId, req.providerId, kind, kind === 'day' ? day : minute, now],
+            { provider: 3, kind: 4, bucket: 5, now: 6 },
+          ),
+        ),
         ...(paid
           ? [
               ...paidBucketReserve(
@@ -412,7 +431,7 @@ export function reserveTurn(
         replay: false,
       };
     }
-    return classifyRejection(db, ownerId, conversationId, req, now, dayLimit, paid);
+    return classifyRejection(db, ownerId, conversationId, req, now, opts.limits, paid);
   });
 }
 
@@ -422,7 +441,7 @@ async function classifyRejection(
   conversationId: string,
   req: TurnRequest,
   now: number,
-  limit: number,
+  limits: FreeLimits,
   paid: PaidReservation | null,
 ): Promise<Acceptance> {
   // A concurrent identical request may have won between the pre-check and the batch.
@@ -441,15 +460,22 @@ async function classifyRejection(
       .first();
     if (!retry) throw new ApiError('VALIDATION');
   }
-  const usage = await db
+  const quota = await db
     .prepare(
-      `SELECT
-         (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets WHERE owner_id = ?1 AND provider_id = ?4 AND kind = 'day' AND bucket_start = ?2) AS day,
-         (SELECT COALESCE(SUM(attempts), 0) FROM usage_buckets WHERE owner_id = ?1 AND kind = 'minute' AND bucket_start = ?3) AS minute`,
+      `SELECT ${freeDayOkSql({ owner: 1, provider: 4, day: 2, providerCap: 5, poolCap: 6 })} AS day_ok,
+              ${minuteOkSql({ minute: 3, minuteCap: 7 })} AS minute_ok`,
     )
-    .bind(ownerId, utcDayStart(now), utcMinuteStart(now), req.providerId)
-    .first<{ day: number; minute: number }>();
-  if (usage && (usage.day >= limit || usage.minute >= MINUTE_LIMIT)) throw new ApiError('LOCAL_QUOTA');
+    .bind(
+      ownerId,
+      utcDayStart(now),
+      utcMinuteStart(now),
+      req.providerId,
+      limits.providerCap,
+      limits.poolCap,
+      MINUTE_LIMIT,
+    )
+    .first<{ day_ok: number; minute_ok: number }>();
+  if (quota && ((!paid && quota.day_ok !== 1) || quota.minute_ok !== 1)) throw new ApiError('LOCAL_QUOTA');
   if (paid) await classifyPaidRejection(db, ownerId, req.requestId, paid, now);
   const storage = await db
     .prepare(

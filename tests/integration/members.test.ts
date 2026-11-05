@@ -168,14 +168,20 @@ describe('migration 0010 on a populated database (T89)', () => {
       ).all<{ name: string }>()
     ).results.map((r) => r.name);
     // Children first, so no implicit DELETE has a missing parent or a child to cascade into.
-    const order = [...[...TABLES].reverse(), 'd1_migrations'].filter((t) => existing.includes(t));
+    const order = [
+      ...[...TABLES].reverse(),
+      'account_usage_buckets',
+      'account_settings',
+      'd1_migrations',
+    ].filter((t) => existing.includes(t));
     await env.DB.batch([
       env.DB.prepare('PRAGMA defer_foreign_keys = on'),
       ...order.map((t) => env.DB.prepare(`DROP TABLE IF EXISTS ${t}`)),
     ]);
     const all = env.TEST_MIGRATIONS;
     const before = all.filter((m) => m.name < '0010');
-    expect(before.length).toBe(all.length - 1);
+    expect(all.map((m) => m.name)).toContain('0010_members.sql');
+    expect(before.length).toBe(all.findIndex((m) => m.name === '0010_members.sql'));
     await applyD1Migrations(env.DB, before);
     expect(
       await env.DB.prepare("SELECT sql FROM sqlite_master WHERE name = 'owners'").first<{ sql: string }>(),

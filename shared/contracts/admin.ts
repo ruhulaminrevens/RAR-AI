@@ -143,3 +143,28 @@ export interface MemberDelete {
   expected_revision: number;
   delete_data: boolean;
 }
+
+/** Account-wide free pool and concurrency (docs/04_TRD.md ADR11, T90). Owner only. */
+export interface AccountSettingsDto {
+  /** Stored OpenRouter free answers per UTC day for everyone together. */
+  free_daily_pool: number;
+  /** The configured ceiling (DAILY_ATTEMPT_LIMIT, ≤ 45 without purchased credits); the pool never exceeds it. */
+  pool_max: number;
+  /** min(free_daily_pool, pool_max): what acceptance enforces. */
+  effective_pool: number;
+  /** Sum of all members' daily limits. */
+  assigned: number;
+  /** effective_pool − assigned: the owner's own OpenRouter answers per day. */
+  owner_reserve: number;
+  /** Live answers at once across everyone (1–3). */
+  max_concurrent_generations: number;
+  updated_at: number;
+  revision: number;
+}
+
+/** PATCH /api/v1/admin/account-settings — any subset plus expected_revision. */
+export interface AccountSettingsPatch {
+  free_daily_pool?: number;
+  max_concurrent_generations?: number;
+  expected_revision: number;
+}

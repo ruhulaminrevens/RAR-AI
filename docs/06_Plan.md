@@ -436,7 +436,7 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Expected outcome: Per-user lease, account concurrency cap 3, account day/minute buckets plus per-user buckets reserved in one guarded batch, owner remainder, account settings for the pool, member-specific quota wording.
 - Verification: npm run test:integration (concurrent sends from several users, pool and member caps hold, owner reserve, stale lease recovery per user)
 - Definition of Done: No combination of concurrent requests exceeds the pool, a member limit or the concurrency cap.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-11-05 in progress (status stays TODO until the full e2e run and CI pass). Implemented: migrations/0011_account_quota.sql (rehearsed on the populated local D1 with wrangler 4.156.0: account buckets backfilled 2 rows / 4 attempts equal to usage_buckets, settings 45/3); repositories/quotaSql.ts rules in the acceptance batch; account-settings admin API; per-person /usage allowance; member quota wording. Checks so far: npm run lint ✅; npm run typecheck ✅; npm run test:unit 206/206 ✅; npm run test:integration 408/408 ✅ (new tests/integration/account-quota.test.ts, 10); secret-scan clean.
 
 ### T91 — Implement members admin UI and member experience.
 

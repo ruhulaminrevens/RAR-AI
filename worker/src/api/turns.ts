@@ -32,7 +32,7 @@ import { createSseStream, runGeneration } from '../services/generation';
 import { isGeminiImageModel, isGeminiModelAllowed } from '../services/providers/gemini';
 import { isGroqModelAllowed } from '../services/providers/groq';
 import { isImageModelAllowed, isModelAllowed } from '../services/providers/model-policy';
-import { personDailyLimit } from '../services/quota';
+import { dailyLimit, providerDailyLimit } from '../services/quota';
 import { ATTACHMENT_TEXT_MIMES, LIMITS } from '../../../shared/limits';
 import { decodeJpegDataUrl, imageAttachment, turnInputChars } from '../validation/attachments';
 import { isOneOf, isPlainObject } from '../validation/common';
@@ -249,7 +249,7 @@ export const postTurn: RouteHandler = async (ctx) => {
     const states = await freeProviderStates(env, ctx.registry, ownerId, t);
     const requestedOk = freeKey !== null && states[turnReq.providerId] === 'available';
     const freeLeft = requestedOk || otherFreeAvailable(states, turnReq.providerId);
-    if (!freeLeft && !(await minuteCapReached(env.DB, ownerId, t))) {
+    if (!freeLeft && !(await minuteCapReached(env.DB, t))) {
       const plan = await choosePaidModel(env, ctx.registry, policy, t);
       const { budgetRemaining } = await checkPaidHeadroom(env.DB, ownerId, policy, plan, t);
       if (policy.mode === 'ask') {
@@ -262,7 +262,10 @@ export const postTurn: RouteHandler = async (ctx) => {
 
   const acceptance = await reserveTurn(env.DB, ownerId, conversationId, turnReq, {
     now: now(),
-    dailyLimit: personDailyLimit(env, turnReq.providerId, ctx),
+    limits: {
+      providerCap: providerDailyLimit(env, turnReq.providerId),
+      poolCap: dailyLimit(env.DAILY_ATTEMPT_LIMIT),
+    },
     ...(paid
       ? { paid: { modelId: paid.modelId, estimate: paid.estimate, periods: paid.periods, tokenHash } }
       : {}),

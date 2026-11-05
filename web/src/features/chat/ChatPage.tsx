@@ -81,7 +81,8 @@ interface Pending {
 /** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
 export function ChatPage() {
   const { t, formatNumber, locale } = useI18n();
-  const { reportFailure } = useSession();
+  const { reportFailure, state: sessionState } = useSession();
+  const isMember = sessionState.kind === 'ready' && sessionState.role === 'member';
   const params = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -305,6 +306,17 @@ export function ChatPage() {
     return null;
   };
 
+  /** Member whose daily share is used up (GET /usage), as opposed to the shared minute cap. */
+  const memberShareUsedUp = async (): Promise<boolean> => {
+    if (!isMember) return false;
+    try {
+      const usage = await apiJson<UsageDto>('/api/v1/usage');
+      return usage.share ? usage.share.used >= usage.share.limit : false;
+    } catch {
+      return false;
+    }
+  };
+
   const run = async (pending: Pending) => {
     pendingRef.current = pending;
     setGenerating(true);
@@ -443,8 +455,14 @@ export function ChatPage() {
         });
       } else {
         pendingRef.current = null;
+        const shareUsedUp = code === 'LOCAL_QUOTA' && (await memberShareUsedUp());
         setAlert({
-          key: code === 'REVISION_CONFLICT' ? 'history.changedElsewhere' : errorKey(code),
+          key:
+            code === 'REVISION_CONFLICT'
+              ? 'history.changedElsewhere'
+              : shareUsedUp
+                ? 'chat.quotaMember'
+                : errorKey(code),
           requestId: err instanceof ApiFailure ? err.requestId : null,
           ...(code === 'REVISION_CONFLICT' ? { action: 'reload' as const } : {}),
           ...(code === 'PAID_BUDGET_EXHAUSTED' ||

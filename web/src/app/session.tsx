@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Locale, SettingsDto, Theme } from '../../../shared/contracts/settings';
+import type { Locale, MeDto, SettingsDto, Theme } from '../../../shared/contracts/settings';
 import { ACCESS_LOGOUT_PATH, ApiFailure, apiJson } from '../lib/api';
 import { I18nProvider } from '../lib/i18n';
 import { applyTheme } from '../lib/theme';
@@ -7,7 +7,7 @@ import { applyTheme } from '../lib/theme';
 export type SessionState =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'ready'; settings: SettingsDto }
+  | { kind: 'ready'; settings: SettingsDto; role: MeDto['role'] }
   | { kind: 'auth_required' }
   | { kind: 'forbidden' }
   | { kind: 'error'; code: string; requestId: string | null };
@@ -37,9 +37,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        await apiJson('/api/v1/me');
+        const me = await apiJson<MeDto>('/api/v1/me');
         const settings = await apiJson<SettingsDto>('/api/v1/settings');
-        if (!cancelled) setState({ kind: 'ready', settings });
+        // ADR11: older servers send no role; only an explicit 'member' changes wording.
+        if (!cancelled)
+          setState({ kind: 'ready', settings, role: me.role === 'member' ? 'member' : 'owner' });
       } catch (err) {
         if (!cancelled) setState(toState(err));
       }
@@ -69,7 +71,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       reportFailure,
-      setSettings: (settings) => setState({ kind: 'ready', settings }),
+      setSettings: (settings) =>
+        setState((current) => ({
+          kind: 'ready',
+          settings,
+          role: current.kind === 'ready' ? current.role : 'owner',
+        })),
       start: () => {
         setState((current) => (current.kind === 'idle' ? { kind: 'loading' } : current));
         setAttempt((n) => (n === 0 ? 1 : n));
