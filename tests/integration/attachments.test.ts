@@ -130,10 +130,9 @@ describe('document attachments (T80)', () => {
     sharedDeps = deps();
     await resetDb(env.DB);
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO owners (id, access_sub, created_at) VALUES (?1, ?2, 1)').bind(
-        OWNER,
-        OWNER_SUB,
-      ),
+      env.DB.prepare(
+        "INSERT INTO owners (id, access_sub, role, created_at) VALUES (?1, ?2, 'owner', 1)",
+      ).bind(OWNER, OWNER_SUB),
       env.DB.prepare('INSERT INTO settings (owner_id, updated_at) VALUES (?1, 1)').bind(OWNER),
       env.DB.prepare(
         "INSERT INTO conversations (id, owner_id, title, created_at, updated_at) VALUES (?1, ?2, 'Chat', 1, 1)",

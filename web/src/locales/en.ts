@@ -287,6 +287,9 @@ export const en = {
   'error.PAID_BUDGET_EXHAUSTED':
     "This month's paid budget does not cover this answer. Check the budget in Settings.",
   'error.PAID_DAILY_CAP': "Today's paid answer limit has been reached. Check the limit in Settings.",
+  'error.MEMBER_LIMIT': 'You already have 10 members. Remove one before inviting someone new.',
+  'error.MEMBER_EXISTS': 'This email address is already invited or belongs to the owner.',
+  'error.POOL_EXCEEDED': "The members' daily limits would exceed the free pool. Lower a limit first.",
   'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
   'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':

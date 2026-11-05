@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Operator-only owner provisioning (docs/05_Schema.md: singleton owner, no public signup).
+// Operator-only owner provisioning (docs/05_Schema.md: exactly one owner, no public signup).
+// Members are never provisioned here: the owner invites them in the app (ADR11).
 //
 // Usage (after verifying the owner's Access `sub` from a real login, see T05):
 //   node scripts/provision-owner.mjs --sub <access-sub>            # prints SQL only
@@ -37,9 +38,10 @@ if (!sub || !/^[A-Za-z0-9._:|@-]{1,200}$/.test(sub)) {
 const id = randomUUID();
 const now = Date.now();
 // Values are validated above; quotes cannot appear. The INSERTs fail on the
-// singleton/unique constraints if an owner already exists (no silent replace).
+// one-owner/unique constraints if an owner already exists (no silent replace).
+// The owner's email is recorded from the verified Access JWT at first sign-in.
 const sql = [
-  `INSERT INTO owners (id, access_sub, created_at) VALUES ('${id}', '${sub}', ${now});`,
+  `INSERT INTO owners (id, access_sub, role, created_at) VALUES ('${id}', '${sub}', 'owner', ${now});`,
   `INSERT INTO settings (owner_id, updated_at) VALUES ('${id}', ${now});`,
 ].join(' ');
 

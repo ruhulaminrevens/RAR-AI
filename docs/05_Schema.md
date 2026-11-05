@@ -547,20 +547,20 @@ Implemented by T85 as migrations/0009_paid_policy.sql (2026-11-01) with these de
 
 ## Invited members extension (revision7, R33–R34)
 
-Design only until T89/T90. owners becomes the users table (migration expected after revision6 files; name kept as owners in SQL to avoid touching every foreign key, documented as "users"):
+owners becomes the users table — implemented by migrations/0010_members.sql in T89 (2026-11-05); account_usage_buckets and account_settings below remain T90. The name is kept as owners in SQL to avoid touching every foreign key, documented as "users". (The Team/Research "migration010–014" labels above are descriptive; their files will take the next free numbers after 0010.)
 
 | Column | Type/default | Constraints/purpose |
 |---|---|---|
 | id | TEXT supplied | PK UUID (unchanged for the existing owner) |
 | access_sub | TEXT nullable | UNIQUE when present; NULL until an invited member first signs in |
-| email | TEXT supplied | lowercase, UNIQUE; the invited address (existing owner backfilled by the operator) |
+| email | TEXT nullable for the owner only | lowercase and trimmed, UNIQUE, CHECK 3–254 chars with '@'; CHECK role='owner' OR email IS NOT NULL. The invited address for members; the owner row (provisioned by sub only) gets the verified Access email at the owner's next sign-in (T89 decision instead of an operator backfill) |
 | display_name | TEXT default '' | ≤60 chars |
 | role | TEXT default 'member' | CHECK IN('owner','member'); partial UNIQUE index WHERE role='owner' keeps exactly one owner |
-| status | TEXT default 'active' | CHECK IN('active','suspended') |
+| status | TEXT default 'active' | CHECK IN('active','suspended'); the owner is always active (CHECK role='member' OR (access_sub IS NOT NULL AND status='active')) |
 | daily_free_limit | INTEGER default0 | CHECK 0–1000; ignored for the owner (owner gets the remainder) |
 | lease_request_id / lease_expires_at | as before | now per user |
 | last_active_at | INTEGER nullable | updated at most once per hour |
 | revision | INTEGER default0 | for member admin edits |
 | created_at | INTEGER supplied | >=0 |
 
-The singleton_key column and its CHECK are removed by the rebuild, which (owner-approved 2026-10-31 after the T88 gate) recreates owners together with all dependent tables in one migration, because a parent-only rebuild cascades and silently deletes child rows on D1 (tests/integration/d1-rebuild-gate.test.ts); row counts per table and PRAGMA foreign_key_check must match before and after on local and staging D1. account_usage_buckets (period TEXT 'day:YYYY-MM-DD' or 'min:…', attempts INTEGER, PK(period)) holds the shared free pool; the existing usage_buckets stay per user. account_settings (singleton row: free_daily_pool INTEGER default45, max_concurrent_generations INTEGER default3, revision) is owner-editable. Member data rows (settings, conversations, turns, memories, attachments, paid tables) already carry owner_id and therefore isolate per person without new columns. Deleting a member with delete_data cascades through owner_id foreign keys in bounded batches; deleting without data is a status change to suspended plus email unbinding is not allowed (the record stays so access stays blocked).
+T89 implementation: the partial unique index is ux_owners_one_owner ON owners(role) WHERE role='owner'; there is no separate bound flag column — bound means access_sub IS NOT NULL. Removing a member without data deletion sets status suspended (the record stays and keeps its daily share); with data deletion the member's conversations are deleted in batches of 25 and then the record, cascading into every other row of theirs. The singleton_key column and its CHECK are removed by the rebuild, which (owner-approved 2026-10-31 after the T88 gate) recreates owners together with all dependent tables in one migration, because a parent-only rebuild cascades and silently deletes child rows on D1 (tests/integration/d1-rebuild-gate.test.ts); row counts per table and PRAGMA foreign_key_check must match before and after on local and staging D1. account_usage_buckets (period TEXT 'day:YYYY-MM-DD' or 'min:…', attempts INTEGER, PK(period)) holds the shared free pool; the existing usage_buckets stay per user. account_settings (singleton row: free_daily_pool INTEGER default45, max_concurrent_generations INTEGER default3, revision) is owner-editable. Member data rows (settings, conversations, turns, memories, attachments, paid tables) already carry owner_id and therefore isolate per person without new columns. Deleting a member with delete_data cascades through owner_id foreign keys in bounded batches; deleting without data is a status change to suspended plus email unbinding is not allowed (the record stays so access stays blocked).

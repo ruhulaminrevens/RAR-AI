@@ -84,3 +84,62 @@ export interface PaidModelList {
   models: PaidModelDto[];
   checked_at: number;
 }
+
+/** Invited members (docs/04_TRD.md ADR11, R33/R34). Never carries conversation, memory or attachment content. */
+export type MemberStatus = 'active' | 'suspended';
+
+export interface MemberDto {
+  id: string;
+  /** The invited address, lowercase. The same address must be in the Cloudflare Access policy. */
+  email: string;
+  display_name: string;
+  status: MemberStatus;
+  daily_free_limit: number;
+  /** Free attempts today (UTC), summed over providers: a count, never content. */
+  used_today: number;
+  /** True once the person has signed in and their Access identity is bound. */
+  bound: boolean;
+  last_active_at: number | null;
+  created_at: number;
+  revision: number;
+}
+
+export interface MemberPoolDto {
+  /** Account free pool per UTC day (T90 makes it owner-adjustable). */
+  daily_pool: number;
+  /** Sum of all members' daily limits (suspended members keep their share). */
+  assigned: number;
+  /** pool − assigned: kept for the owner. */
+  owner_reserve: number;
+  max_members: number;
+}
+
+export interface MemberList {
+  members: MemberDto[];
+  pool: MemberPoolDto;
+}
+
+/** POST /api/v1/admin/members (client-generated id; a retry with the same body returns the same member). */
+export interface MemberCreate {
+  id: string;
+  email: string;
+  display_name: string;
+  daily_free_limit: number;
+}
+
+/** PATCH /api/v1/admin/members/:id — any subset plus expected_revision. */
+export interface MemberPatch {
+  display_name?: string;
+  status?: MemberStatus;
+  daily_free_limit?: number;
+  expected_revision: number;
+}
+
+/**
+ * DELETE /api/v1/admin/members/:id. delete_data false keeps the record suspended
+ * (access stays blocked, data kept); true deletes the member and all of their rows.
+ */
+export interface MemberDelete {
+  expected_revision: number;
+  delete_data: boolean;
+}

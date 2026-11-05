@@ -19,6 +19,13 @@ export const LIMITS = {
   groqDailyAttemptDefault: 50,
   groqDailyAttemptMax: 1_000,
   minuteAttemptLimit: 10,
+  /** ADR11 invited members (R33): at most 10 besides the owner. */
+  maxMembers: 10,
+  memberDailyLimitMax: 1_000,
+  memberNameMaxChars: 60,
+  emailMaxChars: 254,
+  /** Conversations removed per statement when a member's data is deleted (bounded batches). */
+  memberDeleteBatch: 25,
   modelLeaseMs: 120_000,
   providerDeadlineMs: 90_000,
   providerIdleTimeoutMs: 30_000,

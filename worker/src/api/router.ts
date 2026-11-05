@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { ApiError } from '../errors';
+import type { Role } from '../repositories/users';
 import {
   getPaidModels,
   getPaidPolicy,
@@ -20,6 +21,7 @@ import {
 } from './conversations';
 import { assertSameOrigin } from './guards';
 import { getMe } from './me';
+import { getMembers, patchMember, postMember, removeMember } from './members';
 import { getMemories, patchMemory, postMemory, putMemoryProfile, removeMemory } from './memories';
 import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
@@ -29,7 +31,12 @@ import { getUsage } from './usage';
 export interface RouteContext {
   request: Request;
   env: Env;
+  /** The signed-in person's ID ("owning user"; ADR11 keeps the owner_id column names). */
   ownerId: string;
+  role: Role;
+  displayName: string;
+  /** Member's daily share of the free pool; ignored for the owner. */
+  dailyFreeLimit: number;
   requestId: string;
   now: () => number;
   /** Isolate-scoped free-model registry (fetch injected for tests). */
@@ -47,9 +54,15 @@ export type RouteHandler = (ctx: RouteContext) => Response | Promise<Response>;
 interface Route {
   segments: string[];
   methods: Partial<Record<string, RouteHandler>>;
+  /** ADR11: members get 403 FORBIDDEN (admin, and later devices/Agent/Team until T94). */
+  ownerOnly: boolean;
 }
 
-/** Human owner routes. Unknown path or method -> JSON NOT_FOUND (never HTML). */
+/**
+ * Human routes for the owner and invited members. Every repository call is scoped
+ * to ctx.ownerId (the signed-in person), so another person's IDs read as 404.
+ * Unknown path or method -> JSON NOT_FOUND (never HTML).
+ */
 const ROUTES: Route[] = [
   { path: '/api/v1/me', methods: { GET: getMe } },
   { path: '/api/v1/models', methods: { GET: getModels } },
@@ -61,7 +74,9 @@ const ROUTES: Route[] = [
   // Static segment before the :id pattern (first match wins).
   { path: '/api/v1/memories/profile', methods: { PUT: putMemoryProfile } },
   { path: '/api/v1/memories/:id', methods: { PATCH: patchMemory, DELETE: removeMemory } },
-  // Owner-only admin (ADR10). Every route is owner-only today; T89 adds the role check for members.
+  // Owner-only admin (ADR10, ADR11): every /api/v1/admin/ route rejects members.
+  { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },
+  { path: '/api/v1/admin/members/:id', methods: { PATCH: patchMember, DELETE: removeMember } },
   { path: '/api/v1/admin/provider-keys', methods: { GET: getProviderKeys } },
   { path: '/api/v1/admin/paid-policy', methods: { GET: getPaidPolicy, PATCH: patchPaidPolicy } },
   { path: '/api/v1/admin/paid-models', methods: { GET: getPaidModels } },
@@ -78,7 +93,11 @@ const ROUTES: Route[] = [
   { path: '/api/v1/conversations/:id/turns', methods: { POST: postTurn } },
   { path: '/api/v1/turns/:id', methods: { GET: getTurn } },
   { path: '/api/v1/turns/:id/cancel', methods: { POST: postCancel } },
-].map(({ path, methods }) => ({ segments: path.split('/'), methods }));
+].map(({ path, methods }) => ({
+  segments: path.split('/'),
+  methods,
+  ownerOnly: path.startsWith('/api/v1/admin/'),
+}));
 
 function match(route: Route, segments: string[]): Record<string, string> | null {
   if (route.segments.length !== segments.length) return null;
@@ -96,7 +115,7 @@ function match(route: Route, segments: string[]): Record<string, string> | null 
   return params;
 }
 
-/** Dispatches an already Access-authenticated owner request. */
+/** Dispatches an already Access-authenticated, resolved person's request. */
 export async function routeOwnerRequest(ctx: Omit<RouteContext, 'params'>): Promise<Response> {
   const segments = new URL(ctx.request.url).pathname.split('/');
   for (const route of ROUTES) {
@@ -105,6 +124,7 @@ export async function routeOwnerRequest(ctx: Omit<RouteContext, 'params'>): Prom
     const handler = route.methods[ctx.request.method];
     if (!handler) break;
     assertSameOrigin(ctx.request, ctx.env);
+    if (route.ownerOnly && ctx.role !== 'owner') throw new ApiError('FORBIDDEN');
     return handler({ ...ctx, params });
   }
   throw new ApiError('NOT_FOUND');

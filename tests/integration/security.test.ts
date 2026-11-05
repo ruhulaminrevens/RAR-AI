@@ -73,14 +73,26 @@ async function call(
   return handleRequest(new Request(`${HOST}${path}`, init), { ...env, OPENROUTER_API_KEY: 'mock-key' }, deps);
 }
 
-/** Fingerprint of every mutable table, to prove a rejected request wrote nothing. */
+/**
+ * Fingerprint of every mutable table, to prove a rejected request wrote nothing.
+ * owners.last_active_at is excluded: any signed-in request may record activity
+ * (at most once an hour, ADR11); it is metadata, not content.
+ */
 async function snapshot(): Promise<string> {
   const rows = await env.DB.batch(
     ['owners', 'settings', 'conversations', 'turns', 'usage_buckets'].map((t) =>
       env.DB.prepare(`SELECT * FROM ${t} ORDER BY 1`),
     ),
   );
-  return JSON.stringify(rows.map((r) => r.results));
+  return JSON.stringify(
+    rows.map((r) =>
+      r.results.map((row) => {
+        const rest = { ...(row as Record<string, unknown>) };
+        delete rest.last_active_at;
+        return rest;
+      }),
+    ),
+  );
 }
 
 describe('security and integrity regression (T21)', () => {
@@ -113,10 +125,9 @@ describe('security and integrity regression (T21)', () => {
     };
     await resetDb(env.DB);
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO owners (id, access_sub, created_at) VALUES (?1, ?2, 1)').bind(
-        OWNER,
-        OWNER_SUB,
-      ),
+      env.DB.prepare(
+        "INSERT INTO owners (id, access_sub, role, created_at) VALUES (?1, ?2, 'owner', 1)",
+      ).bind(OWNER, OWNER_SUB),
       env.DB.prepare('INSERT INTO settings (owner_id, updated_at) VALUES (?1, 1)').bind(OWNER),
       env.DB.prepare(
         "INSERT INTO conversations (id, owner_id, title, created_at, updated_at) VALUES (?1, ?2, 'c', 1, 1)",

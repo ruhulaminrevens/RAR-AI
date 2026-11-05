@@ -1,6 +1,6 @@
 /**
  * Safe structured logs (docs/04_TRD.md "Logs"): request ID, method, route
- * template, status, safe error code and duration only. Never prompts, outputs,
+ * template, status, role (ADR11), safe error code and duration only. Never prompts, outputs,
  * JWTs, emails, keys, SQL parameters or raw error text (OWASP A09, CWE-532).
  * The route template replaces IDs and strips anything outside a fixed
  * character set so a crafted URL cannot forge log lines (CWE-117).
@@ -22,6 +22,8 @@ export interface LogFields {
   method?: string;
   route?: string;
   status?: number;
+  /** api only: the signed-in person's role (ADR11). Never an email, name or user ID. */
+  role?: 'owner' | 'member';
   code?: string;
   ms?: number;
   turn_status?: string;

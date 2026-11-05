@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import type { Env } from '../env';
+import { normalizeEmail, resolveUser, type Role } from '../repositories/users';
 
 /**
  * Cloudflare Access JWT verification (docs/04_TRD.md "Identity, network and
@@ -10,7 +11,9 @@ import type { Env } from '../env';
  * - Signature: RS256 only, keys from https://<team>.cloudflareaccess.com/cdn-cgi/access/certs.
  *   The JWKS URL is built from operator configuration, never from request data.
  * - iss must equal the team domain; aud must contain ACCESS_AUD; exp/nbf enforced.
- * - sub must equal OWNER_SUB and match the provisioned owners row.
+ * - The person is resolved from the verified claims only (ADR11, T89): the owner by
+ *   OWNER_SUB and the provisioned owner row; a member by a bound sub, or at first
+ *   sign-in by the JWT email claim matching an invited, active, unbound member.
  * - Email/other headers are never trusted. Any dependency failure denies access.
  *
  * Note: Workers with Static Assets do not receive ctx.access (Cloudflare docs,
@@ -21,7 +24,8 @@ export const ACCESS_JWT_HEADER = 'cf-access-jwt-assertion';
 const TEAM_DOMAIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$/;
 
 export type AuthResult =
-  { ok: true; ownerId: string; sub: string } | { ok: false; code: 'AUTH_REQUIRED' | 'FORBIDDEN' };
+  | { ok: true; ownerId: string; sub: string; role: Role; displayName: string; dailyFreeLimit: number }
+  | { ok: false; code: 'AUTH_REQUIRED' | 'FORBIDDEN' };
 
 export interface AuthDeps {
   /** Resolves verification keys. Production: remote JWKS for the configured team domain. */
@@ -61,7 +65,7 @@ export function remoteKeyResolver(teamDomain: string): JWTVerifyGetKey {
   return resolver;
 }
 
-export async function authenticateOwner(request: Request, env: Env, deps: AuthDeps): Promise<AuthResult> {
+export async function authenticateUser(request: Request, env: Env, deps: AuthDeps): Promise<AuthResult> {
   const config = accessConfig(env);
   if (!config) {
     return { ok: false, code: 'AUTH_REQUIRED' };
@@ -72,6 +76,7 @@ export async function authenticateOwner(request: Request, env: Env, deps: AuthDe
   }
 
   let sub: unknown;
+  let emailClaim: unknown;
   try {
     const { payload } = await jwtVerify(token, deps.getKey, {
       algorithms: ['RS256'],
@@ -81,27 +86,37 @@ export async function authenticateOwner(request: Request, env: Env, deps: AuthDe
       ...(deps.now ? { currentDate: new Date(deps.now()) } : {}),
     });
     sub = payload.sub;
+    emailClaim = payload.email;
   } catch {
     // Forged, expired, wrong issuer/audience/algorithm, or JWKS unavailable: deny.
     return { ok: false, code: 'AUTH_REQUIRED' };
   }
 
-  if (typeof sub !== 'string' || sub !== config.ownerSub) {
-    // A valid Access identity that is not the configured owner.
+  if (typeof sub !== 'string' || sub.length === 0 || sub.length > 255) {
     return { ok: false, code: 'FORBIDDEN' };
   }
 
-  let owner: { id: string } | null;
+  let user: Awaited<ReturnType<typeof resolveUser>>;
   try {
-    owner = await env.DB.prepare('SELECT id FROM owners WHERE access_sub = ?1')
-      .bind(sub)
-      .first<{ id: string }>();
+    user = await resolveUser(env.DB, {
+      sub,
+      email: normalizeEmail(emailClaim),
+      ownerSub: config.ownerSub,
+      now: deps.now ? deps.now() : Date.now(),
+    });
   } catch {
     return { ok: false, code: 'AUTH_REQUIRED' };
   }
-  if (!owner) {
-    // Configured but not provisioned: no public first-user signup.
+  if (!user) {
+    // A valid Access identity that is neither the owner nor an active invited member.
     return { ok: false, code: 'FORBIDDEN' };
   }
-  return { ok: true, ownerId: owner.id, sub };
+  return {
+    ok: true,
+    ownerId: user.id,
+    sub,
+    role: user.role,
+    displayName: user.displayName,
+    dailyFreeLimit: user.dailyFreeLimit,
+  };
 }

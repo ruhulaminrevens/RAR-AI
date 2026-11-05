@@ -53,7 +53,7 @@ export class FakeServer {
     const url = new URL(req.url());
     const path = url.pathname;
     const method = req.method();
-    if (path === '/api/v1/me') return ok(route, { owner: true, display_name: 'Owner' });
+    if (path === '/api/v1/me') return ok(route, { owner: true, role: 'owner', display_name: 'Owner' });
     if (path === '/api/v1/settings')
       return ok(route, { theme: 'system', locale: 'bn', memory_enabled: true, revision: 0 });
     if (path === '/api/v1/models') return ok(route, MODELS);

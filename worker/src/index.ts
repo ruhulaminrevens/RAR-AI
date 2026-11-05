@@ -1,5 +1,5 @@
 import { routeOwnerRequest } from './api/router';
-import { accessConfig, authenticateOwner, remoteKeyResolver, type AuthDeps } from './auth/access';
+import { accessConfig, authenticateUser, remoteKeyResolver, type AuthDeps } from './auth/access';
 import type { Env } from './env';
 import type { ErrorCode } from '../../shared/contracts/errors';
 import { ApiError, errorResponse } from './errors';
@@ -34,7 +34,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     const started = Date.now();
     const route = routeTemplate(url.pathname);
-    const auth = await authenticateOwner(request, env, deps);
+    const auth = await authenticateUser(request, env, deps);
     if (!auth.ok) {
       logEvent({
         event: 'auth_denied',
@@ -52,6 +52,9 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
         request,
         env,
         ownerId: auth.ownerId,
+        role: auth.role,
+        displayName: auth.displayName,
+        dailyFreeLimit: auth.dailyFreeLimit,
         requestId,
         now: Date.now,
         registry: deps.registry ?? isolateRegistry,
@@ -73,6 +76,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
       method: request.method,
       route,
       status: response.status,
+      role: auth.role,
       ...(code ? { code } : {}),
       ms: Date.now() - started,
     });
@@ -86,7 +90,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const config = accessConfig(env);
-    // Misconfigured identity settings fail closed inside authenticateOwner.
+    // Misconfigured identity settings fail closed inside authenticateUser.
     const getKey = config
       ? remoteKeyResolver(config.teamDomain)
       : () => Promise.reject(new Error('Access is not configured'));

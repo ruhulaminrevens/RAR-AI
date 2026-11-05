@@ -31,7 +31,7 @@ export async function seedOwner(db: D1Database, now = 1_000): Promise<void> {
   await resetDb(db);
   await db.batch([
     db
-      .prepare('INSERT INTO owners (id, access_sub, created_at) VALUES (?1, ?2, ?3)')
+      .prepare("INSERT INTO owners (id, access_sub, role, created_at) VALUES (?1, ?2, 'owner', ?3)")
       .bind(OWNER_ID, 'fixture-sub', now),
     db.prepare('INSERT INTO settings (owner_id, updated_at) VALUES (?1, ?2)').bind(OWNER_ID, now),
   ]);

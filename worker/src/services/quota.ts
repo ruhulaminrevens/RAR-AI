@@ -56,6 +56,21 @@ export function providerDailyLimit(
   return dailyLimit(env.DAILY_ATTEMPT_LIMIT);
 }
 
+/**
+ * The signed-in person's day cap for one provider (ADR11). The owner keeps the
+ * provider cap; a member is also bounded by the daily share the owner set
+ * (default 0 = no free answers until the owner assigns one). T90 replaces this
+ * interim rule with the account pool, the owner remainder and per-user buckets.
+ */
+export function personDailyLimit(
+  env: { DAILY_ATTEMPT_LIMIT: string; GEMINI_DAILY_LIMIT?: string; GROQ_DAILY_LIMIT?: string },
+  providerId: string,
+  person: { role: 'owner' | 'member'; dailyFreeLimit: number },
+): number {
+  const cap = providerDailyLimit(env, providerId);
+  return person.role === 'owner' ? cap : Math.min(cap, Math.max(0, person.dailyFreeLimit));
+}
+
 export const MINUTE_LIMIT = LIMITS.minuteAttemptLimit;
 
 /** Usage rows older than this are removed opportunistically (bounded batches). */

@@ -21,6 +21,9 @@ const MESSAGES: Record<ErrorCode, string> = {
   MEMORY_LIMIT: 'Memory is full. Delete or shorten a note first.',
   PAID_CONFIRMATION_REQUIRED: 'Free models are used up. Confirm to answer with a paid model.',
   PAID_CONFIRMATION_INVALID: 'This paid confirmation is no longer valid. Send again to see the current cost.',
+  MEMBER_LIMIT: 'The member limit (10) has been reached.',
+  MEMBER_EXISTS: 'This email address is already in use.',
+  POOL_EXCEEDED: "The members' daily limits would exceed the free pool.",
   PAYLOAD_TOO_LARGE: 'The request is too large.',
   CONTEXT_LIMIT:
     'The conversation is too long for this model. Start a new chat, shorten the message or remove an attachment.',

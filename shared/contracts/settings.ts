@@ -5,10 +5,12 @@ export const LOCALES = ['bn', 'en'] as const;
 export type Theme = (typeof THEMES)[number];
 export type Locale = (typeof LOCALES)[number];
 
-/** GET /api/v1/me — sanitized bootstrap: no identity token, sub or email. */
+/** GET /api/v1/me — sanitized bootstrap: no identity token, sub, email or internal ID (ADR11 adds role). */
 export interface MeDto {
-  owner: true;
-  display_name: 'Owner';
+  owner: boolean;
+  role: 'owner' | 'member';
+  /** The owner's is 'Owner' until named; a member's is what the owner entered (may be empty). */
+  display_name: string;
 }
 
 /** GET/PATCH /api/v1/settings result. */

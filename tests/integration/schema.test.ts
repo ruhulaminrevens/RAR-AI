@@ -52,10 +52,10 @@ describe('schema: migrations 0001-0005', () => {
     await expect(db.prepare('SELECT sqlite_version()').first()).rejects.toThrow(/not authorized/);
   });
 
-  it('allows exactly one owner (singleton)', async () => {
+  it('allows exactly one owner (partial unique index since 0010)', async () => {
     await expect(
       db
-        .prepare('INSERT INTO owners (id, access_sub, created_at) VALUES (?1, ?2, 1)')
+        .prepare("INSERT INTO owners (id, access_sub, role, created_at) VALUES (?1, ?2, 'owner', 1)")
         .bind(uuid(), 'another-sub')
         .run(),
     ).rejects.toThrow(/constraint/i);

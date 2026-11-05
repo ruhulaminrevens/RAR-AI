@@ -32,7 +32,7 @@ import { createSseStream, runGeneration } from '../services/generation';
 import { isGeminiImageModel, isGeminiModelAllowed } from '../services/providers/gemini';
 import { isGroqModelAllowed } from '../services/providers/groq';
 import { isImageModelAllowed, isModelAllowed } from '../services/providers/model-policy';
-import { providerDailyLimit } from '../services/quota';
+import { personDailyLimit } from '../services/quota';
 import { ATTACHMENT_TEXT_MIMES, LIMITS } from '../../../shared/limits';
 import { decodeJpegDataUrl, imageAttachment, turnInputChars } from '../validation/attachments';
 import { isOneOf, isPlainObject } from '../validation/common';
@@ -178,6 +178,7 @@ async function prepareSwitch(
   turnId: string,
 ): Promise<PaidDispatch | null> {
   const { env, ownerId } = ctx;
+  if (ctx.role !== 'owner') return null;
   try {
     const t = ctx.now();
     const policy = await readPaidPolicy(env.DB, ownerId);
@@ -238,10 +239,12 @@ export const postTurn: RouteHandler = async (ctx) => {
   }
 
   // Free-first routing (ADR10): paid only when the owner opted in and every free provider is ruled out.
+  // Paid fallback stays owner-only (R34): a member's turn never considers it.
   const policy = await readPaidPolicy(env.DB, ownerId);
+  const paidOn = ctx.role === 'owner' && paidConsidered(policy, image !== null);
   let paid: PaidDispatch | null = null;
   let tokenHash: string | null = null;
-  if (paidConsidered(policy, image !== null)) {
+  if (paidOn) {
     const t = now();
     const states = await freeProviderStates(env, ctx.registry, ownerId, t);
     const requestedOk = freeKey !== null && states[turnReq.providerId] === 'available';
@@ -259,7 +262,7 @@ export const postTurn: RouteHandler = async (ctx) => {
 
   const acceptance = await reserveTurn(env.DB, ownerId, conversationId, turnReq, {
     now: now(),
-    dailyLimit: providerDailyLimit(env, turnReq.providerId),
+    dailyLimit: personDailyLimit(env, turnReq.providerId, ctx),
     ...(paid
       ? { paid: { modelId: paid.modelId, estimate: paid.estimate, periods: paid.periods, tokenHash } }
       : {}),
@@ -269,9 +272,7 @@ export const postTurn: RouteHandler = async (ctx) => {
   }
   const apiKey = paid ? paid.apiKey : (freeKey ?? '');
   const autoSwitch =
-    !paid && policy.mode === 'auto' && paidConsidered(policy, image !== null)
-      ? () => prepareSwitch(ctx, turnReq, acceptance.turn.id)
-      : null;
+    !paid && policy.mode === 'auto' && paidOn ? () => prepareSwitch(ctx, turnReq, acceptance.turn.id) : null;
 
   const { readable, sink } = createSseStream();
   const generation = runGeneration({

@@ -22,7 +22,7 @@ describe('worker routing (T01/T02/T04 foundation)', () => {
     await resetDb(env.DB);
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO owners (id, access_sub, created_at) VALUES ('44444444-4444-4444-8444-444444444444', ?1, 1)",
+        "INSERT INTO owners (id, access_sub, role, created_at) VALUES ('44444444-4444-4444-8444-444444444444', ?1, 'owner', 1)",
       ).bind(OWNER_SUB),
     ]);
   });

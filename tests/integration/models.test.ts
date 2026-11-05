@@ -45,7 +45,7 @@ describe('GET /api/v1/models (T09)', () => {
   });
   beforeEach(async () => {
     await resetDb(env.DB);
-    await env.DB.prepare('INSERT INTO owners (id, access_sub, created_at) VALUES (?1, ?2, 1)')
+    await env.DB.prepare("INSERT INTO owners (id, access_sub, role, created_at) VALUES (?1, ?2, 'owner', 1)")
       .bind(OWNER_ID, OWNER_SUB)
       .run();
   });
