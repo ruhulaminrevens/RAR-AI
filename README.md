@@ -97,7 +97,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T90** | 👨‍👩‍👧 পরিবারের free সীমা ভাগাভাগি — পুরো account-এ দিনে ৪৫টি free উত্তর (owner কমাতে পারেন), প্রত্যেক সদস্য নিজের ভাগ পর্যন্ত, বাকিটা owner-এর; একসাথে সর্বোচ্চ ৩টি উত্তর; সদস্যের ভাগ শেষ হলে আলাদা বার্তা | ✅ একসাথে অনেকের send-এর পরীক্ষা |
 | **T91** | 👨‍👩‍👧 Settings → সদস্য পাতা — আমন্ত্রণ, দৈনিক ভাগ, বন্ধ/আবার চালু, সরানো (data রাখা বা মুছে ফেলা), পরিবারের pool ও একসাথে কয়টি উত্তর; সদস্যরা owner-এর পাতা দেখতে পান না, নিজের আজকের ভাগ দেখেন | ✅ desktop ও mobile browser test, axe |
 
-**মোট test:** unit ২০৬টি · integration ৪০৮টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৫৭টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ২০৬টি · integration ৪১৮টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৫৭টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
