@@ -9,10 +9,12 @@
 //   node scripts/bundle-budget.mjs --json    # machine-readable report
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const BUDGET_BYTES = 200 * 1024;
-const root = new URL('../dist/client/', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows .pathname is "/E:/..." and breaks path.join.
+const root = fileURLToPath(new URL('../dist/client/', import.meta.url));
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 const entryRefs = [
