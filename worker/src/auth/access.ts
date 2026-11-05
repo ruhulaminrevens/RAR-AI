@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import type { Env } from '../env';
-import { normalizeEmail, resolveUser, type Role } from '../repositories/users';
+import { resolveUser, type Role } from '../repositories/users';
+import { normalizeEmail } from '../validation/email';
 
 /**
  * Cloudflare Access JWT verification (docs/04_TRD.md "Identity, network and

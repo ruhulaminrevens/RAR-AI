@@ -2,7 +2,7 @@
 import type { MemberCreate, MemberDelete, MemberPatch, MemberStatus } from '../../../shared/contracts/admin';
 import { LIMITS } from '../../../shared/limits';
 import { nfc } from '../../../shared/validation/normalize';
-import { normalizeEmail } from '../repositories/users';
+import { normalizeEmail } from './email';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision, type Parsed } from './common';
 import { codePointLength, isSingleLine, isUuid } from './text';
 

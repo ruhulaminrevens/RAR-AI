@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeEmail } from '../../worker/src/repositories/users';
+import { normalizeEmail } from '../../worker/src/validation/email';
 import { personDailyLimit } from '../../worker/src/services/quota';
 import {
   parseMemberCreate,

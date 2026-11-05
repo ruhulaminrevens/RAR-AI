@@ -31,17 +31,6 @@ const SELECT_BY_SUB = `SELECT id, role, status, email, display_name, daily_free_
 /** last_active_at is written at most once per hour per person. */
 export const LAST_ACTIVE_INTERVAL_MS = 3_600_000;
 
-const EMAIL_RE =
-  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
-
-/** Lowercased, trimmed email, or null when the value is not a plausible address (≤254 chars). */
-export function normalizeEmail(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const email = value.trim().toLowerCase();
-  if (email.length < 3 || email.length > 254 || !EMAIL_RE.test(email)) return null;
-  return email;
-}
-
 function toUser(row: UserRow): SignedInUser {
   return {
     id: row.id,
