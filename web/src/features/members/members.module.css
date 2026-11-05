@@ -24,6 +24,7 @@
 }
 
 .table thead th {
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);

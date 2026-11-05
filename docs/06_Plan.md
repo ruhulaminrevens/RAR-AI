@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **44 of 98 DONE as of 2026-11-06 (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T22, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **45 of 98 DONE as of 2026-11-06 (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T23, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -486,13 +486,22 @@ R03 already allows explicitly verified optional Gemini and Groq free-tier config
 
 ### T23 — Verify performance and failure budgets.
 
-- Phase / priority / status: 4 / P0 / TODO
+- Phase / priority / status: 4 / P0 / DONE
 - Dependencies: T22,T82,T87,T92,T96
 - PRD: R02,R05,R08; specifications: 01_PRD.md + 04_TRD.md + 05_Schema.md.
 - Expected outcome: Bundle budget, API latency measurement, 90s/30s timers, storage outage and multi-device tests.
 - Verification: npm run build; npm run test:e2e -- resilience
 - Definition of Done: Targets met or deviations documented for owner decision; no fabricated provider latency guarantee.
-- Evidence / blockers: Not executed; implementation not started.
+- Evidence / blockers: 2026-11-06 DONE. Targets (01_PRD.md N03) met; no provider latency is claimed.
+  - Bundle: new scripts/bundle-budget.mjs (npm run check:bundle, added to CI after npm run build) follows index.html module scripts, modulepreload links and static imports: initial JS is one chunk, 582.8 KiB raw, 174.5 KiB gzip (level 9), 147.8 KiB brotli, budget 200 KiB → OK; lazy chunks excluded: pdf 124.7, lib (Office parsers) 91.9, browser 15.6 KiB gzip.
+  - Own API time, local workerd + D1 with 99 conversations × 5 turns, provider mocked, 20 requests per route (tests/integration/resilience.test.ts): p95 2–6 ms for /me, /settings, /usage, /models, /conversations, search, one conversation, /memories and POST /conversations.
+  - Staging, measured 2026-11-06 ~01:00 Asia/Dhaka from the owner's Chrome (Cloudflare colo DAC), 20 sequential requests per route, INCLUDING network, Access and D1 round trips (so an upper bound for the N03 figure that excludes them): p50/p95 ms — /me 115/153, /settings 217/242, /usage 312/352, /models 114/165, /conversations 214/244, /conversations/:id 215/247, /memories 216/225; one cold /models outlier 1,025 ms (registry fetch; cold starts are excluded by N03). All p95 < 500 ms.
+  - Timers: the 30 s idle and 90 s overall provider deadlines stay covered by tests/unit/provider-stream.test.ts ("times out when the stream goes idle", "enforces the overall deadline even while chunks keep arriving"); a provider timeout reaches the UI as a failed turn with an explicit retry (tests/e2e/resilience.spec.ts).
+  - Finding fixed: the waiting state appeared only after the server's accepted event (a cold model list can take several seconds), so the screen could look idle past 2 s. ChatPage now shows the sent message with "উত্তর লেখা হচ্ছে…" immediately and swaps it for the real turn on accepted (or removes it on any refusal, keeping the draft); e2e holds the response >2.2 s and asserts the waiting line and Stop are visible.
+  - Storage outage: finding fixed — a D1 failure while resolving a verified identity returned 401 AUTH_REQUIRED ("sign in again"); it now returns 503 STORAGE_UNAVAILABLE (retryable, still denied). Integration: with D1 down every route answers 503 STORAGE_UNAVAILABLE with no internal detail and no provider call, nothing written; an outage right after the provider call starts leaves the turn active and, once storage returns and the lease expires, stale recovery closes it as interrupted (LEASE_EXPIRED) with its attempt counted and no replay. E2E: a 503 at start-up shows a retryable alert (not a sign-in prompt) and recovers; a 503 on send keeps the draft.
+  - Multi-device: covered by existing tests — six concurrent devices dispatch exactly once and six duplicates of one request_id resolve to one turn (turn-reservation.test.ts), concurrent rename/delete with one winner and stale-revision 409s (conversation-write.test.ts), and e2e rename conflict, remote revision change keeping the draft, and remote delete (history-sync.spec.ts).
+  - Also: the members table header no longer wraps ("Today" was split on desktop).
+  - Checks: npm run lint ✅; npm run typecheck ✅; npm run test:unit 206/206 ✅; npm run test:integration 422/422 ✅ (new resilience.test.ts, 4); npm run build:web + npm run check:bundle ✅; npm run test:e2e 265 passed, 3 project-skipped ✅ (new resilience.spec.ts, 4 per project); secret-scan clean.
 
 ## Phase 5 — Deployment & Release Readiness
 

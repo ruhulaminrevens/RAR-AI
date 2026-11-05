@@ -15,7 +15,8 @@ import { normalizeEmail } from '../validation/email';
  * - The person is resolved from the verified claims only (ADR11, T89): the owner by
  *   OWNER_SUB and the provisioned owner row; a member by a bound sub, or at first
  *   sign-in by the JWT email claim matching an invited, active, unbound member.
- * - Email/other headers are never trusted. Any dependency failure denies access.
+ * - Email/other headers are never trusted. Any dependency failure denies access
+ *   (an unreachable database after a valid JWT: 503 STORAGE_UNAVAILABLE, retryable).
  *
  * Note: Workers with Static Assets do not receive ctx.access (Cloudflare docs,
  * Aug 2026), which is why this app verifies the JWT itself.
@@ -26,7 +27,7 @@ const TEAM_DOMAIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudfl
 
 export type AuthResult =
   | { ok: true; ownerId: string; sub: string; role: Role; displayName: string; dailyFreeLimit: number }
-  | { ok: false; code: 'AUTH_REQUIRED' | 'FORBIDDEN' };
+  | { ok: false; code: 'AUTH_REQUIRED' | 'FORBIDDEN' | 'STORAGE_UNAVAILABLE' };
 
 export interface AuthDeps {
   /** Resolves verification keys. Production: remote JWKS for the configured team domain. */
@@ -106,7 +107,9 @@ export async function authenticateUser(request: Request, env: Env, deps: AuthDep
       now: deps.now ? deps.now() : Date.now(),
     });
   } catch {
-    return { ok: false, code: 'AUTH_REQUIRED' };
+    // T23: the identity was verified but the database is unreachable. Still denied (fail
+    // closed), but as a retryable 503 rather than a misleading "sign in again" 401.
+    return { ok: false, code: 'STORAGE_UNAVAILABLE' };
   }
   if (!user) {
     // A valid Access identity that is neither the owner nor an active invited member.

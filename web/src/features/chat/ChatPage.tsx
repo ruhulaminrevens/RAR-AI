@@ -96,6 +96,11 @@ export function ChatPage() {
   const [loading, setLoading] = useState(Boolean(routeId));
   const [draft, setDraft] = useState('');
   const [generating, setGenerating] = useState(false);
+  /**
+   * N03 (T23): the sent message and a waiting line appear at once, before the server has
+   * accepted the turn (which can take seconds on a cold model list), and give way to the real turn.
+   */
+  const [waiting, setWaiting] = useState<DisplayTurn | null>(null);
   const [alert, setAlert] = useState<{
     key: Parameters<typeof t>[0];
     requestId: string | null;
@@ -321,6 +326,15 @@ export function ChatPage() {
     pendingRef.current = pending;
     setGenerating(true);
     setAlert(null);
+    setWaiting({
+      id: `waiting-${pending.requestId}`,
+      input: pending.text,
+      output: '',
+      status: 'accepted',
+      errorCode: null,
+      model: null,
+      unsaved: false,
+    });
     let conv = conversation;
     try {
       if (!conv) {
@@ -346,6 +360,7 @@ export function ChatPage() {
       let keepLocal = false;
       let localId = `local-${pending.requestId}`;
       for await (const ev of sendTurn(conv.id, body, controller.signal)) {
+        if (ev.type === 'replay' || ev.type === 'accepted') setWaiting(null);
         if (ev.type === 'replay') {
           terminal = true;
           setTurns((list) => [...list.filter((x) => x.id !== ev.turn.id), fromTurn(ev.turn)]);
@@ -476,6 +491,7 @@ export function ChatPage() {
       abortRef.current = null;
       liveTurnId.current = null;
       setGenerating(false);
+      setWaiting(null);
     }
   };
 
@@ -594,7 +610,9 @@ export function ChatPage() {
     return { label: t('action.retry'), onClick: () => pendingRef.current && void run(pendingRef.current) };
   })();
 
-  const empty = !loading && turns.length === 0 && !conversation;
+  // The waiting placeholder is cleared in the same update that adds the accepted turn.
+  const shownTurns = waiting ? [...turns, waiting] : turns;
+  const empty = !loading && shownTurns.length === 0 && !conversation;
 
   return (
     <div className={`${styles.chat} ${empty ? styles.chatEmpty : ''}`}>
@@ -673,11 +691,11 @@ export function ChatPage() {
           <h1>{t('chat.greeting')}</h1>
           <p className={styles.muted}>{t('chat.empty')}</p>
         </div>
-      ) : turns.length === 0 ? (
+      ) : shownTurns.length === 0 ? (
         <p className={styles.muted}>{t('chat.empty')}</p>
       ) : (
         <MessageList
-          turns={turns}
+          turns={shownTurns}
           onCopied={(ok) =>
             ok ? setToast(t('action.copied')) : setAlert({ key: 'action.copyFailed', requestId: null })
           }
