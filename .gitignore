@@ -13,6 +13,8 @@ playwright-report/
 *.sqlite
 *.sqlite3
 backups/
+# D1 exports written at the repository root by mistake (migrations/*.sql stay tracked)
+/*.sql
 
 # Operator-specific staging/production config (account identifiers stay private)
 wrangler.staging.jsonc

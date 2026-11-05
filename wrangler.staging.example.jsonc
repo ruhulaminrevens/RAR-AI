@@ -3,7 +3,10 @@
 // account-specific identifiers stay off this public repository.
 //
 //   copy wrangler.staging.example.jsonc wrangler.staging.jsonc   (Windows)
-//   npm run deploy:staging            (after explicit deployment authorization)
+//   npm run deploy:staging            (guarded: clean main = origin/main, bundle budget,
+//                                      pending migrations + Time Travel bookmark, typed confirmation)
+//
+// Since 2026-11-06 (owner decision) this Worker and its D1 are also the family's live environment.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "rar-ai",

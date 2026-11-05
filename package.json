@@ -23,7 +23,8 @@
     "secret-scan": "node scripts/secret-scan.mjs",
     "check:bundle": "node scripts/bundle-budget.mjs",
     "migrate:staging": "wrangler d1 migrations apply DB --remote --config wrangler.staging.jsonc",
-    "deploy:staging": "npm run build:web && wrangler d1 migrations apply DB --remote --config wrangler.staging.jsonc && wrangler deploy --config wrangler.staging.jsonc"
+    "deploy:staging": "node scripts/safe-deploy.mjs --config wrangler.staging.jsonc",
+    "deploy:staging:check": "node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --dry-run"
   },
   "dependencies": {
     "@fontsource/noto-sans-bengali": "5.3.0",
