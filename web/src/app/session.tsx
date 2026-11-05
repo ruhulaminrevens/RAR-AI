@@ -7,7 +7,7 @@ import { applyTheme } from '../lib/theme';
 export type SessionState =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'ready'; settings: SettingsDto; role: MeDto['role'] }
+  | { kind: 'ready'; settings: SettingsDto; role: MeDto['role']; displayName: string }
   | { kind: 'auth_required' }
   | { kind: 'forbidden' }
   | { kind: 'error'; code: string; requestId: string | null };
@@ -41,7 +41,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const settings = await apiJson<SettingsDto>('/api/v1/settings');
         // ADR11: older servers send no role; only an explicit 'member' changes wording.
         if (!cancelled)
-          setState({ kind: 'ready', settings, role: me.role === 'member' ? 'member' : 'owner' });
+          setState({
+            kind: 'ready',
+            settings,
+            role: me.role === 'member' ? 'member' : 'owner',
+            displayName: typeof me.display_name === 'string' ? me.display_name : '',
+          });
       } catch (err) {
         if (!cancelled) setState(toState(err));
       }
@@ -76,6 +81,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           kind: 'ready',
           settings,
           role: current.kind === 'ready' ? current.role : 'owner',
+          displayName: current.kind === 'ready' ? current.displayName : '',
         })),
       start: () => {
         setState((current) => (current.kind === 'idle' ? { kind: 'loading' } : current));

@@ -2,9 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ChatPage } from '../features/chat/ChatPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { MemoryPage } from '../features/memory/MemoryPage';
+import { MembersPage } from '../features/members/MembersPage';
 import { ProvidersPage } from '../features/providers/ProvidersPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { PrivateLayout } from './AppShell';
+import { OwnerOnly, PrivateLayout } from './AppShell';
 import { AccessDeniedPage, HelpPage, LandingPage, NotFoundPage } from './pages';
 import { SessionProvider } from './session';
 
@@ -23,7 +24,22 @@ export function App() {
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/memory" element={<MemoryPage />} />
-            <Route path="/settings/providers" element={<ProvidersPage />} />
+            <Route
+              path="/settings/providers"
+              element={
+                <OwnerOnly>
+                  <ProvidersPage />
+                </OwnerOnly>
+              }
+            />
+            <Route
+              path="/settings/members"
+              element={
+                <OwnerOnly>
+                  <MembersPage />
+                </OwnerOnly>
+              }
+            />
           </Route>
           <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFoundPage />} />

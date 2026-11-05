@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **42 of 98 DONE as of 2026-11-05 (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T22, T18b, T00b, T76–T90, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **43 of 98 DONE as of 2026-11-05 (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T22, T18b, T00b, T76–T91, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -440,13 +440,13 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ### T91 — Implement members admin UI and member experience.
 
-- Phase / priority / status: 4d / P1-Family / TODO
+- Phase / priority / status: 4d / P1-Family / DONE
 - Dependencies: T90,T22
 - PRD: R33,R34,R09; specifications: 02_AppFlow.md F24/F25, 03_UI_Spec.md Revision7.
 - Expected outcome: Settings → সদস্য page, pool summary, invite/suspend/remove with optional data deletion, member shell without owner-only entries, blocked page, bn/en strings, Access setup reminder.
 - Verification: npm run test:e2e (owner and member fixtures, keyboard and axe)
 - Definition of Done: Members never see owner-only navigation; owner views contain no member content.
-- Evidence / blockers: Not executed.
+- Evidence / blockers: 2026-11-05 DONE. web/src/features/members/MembersPage.tsx + members.module.css at /settings/members (Access reminder, pool and concurrency form, invite form, member table → stacked cards on phones, suspend/remove ConfirmDialogs with the separate data-deletion checkbox off by default); OwnerOnly guard for /settings/members and /settings/providers (a member gets a notice and no admin request, so no 403 ends their session); Settings hides the সদস্য and AI provider cards from members, shows a member's own share and the signed-in name and role; session keeps role and display name from GET /me; access-denied wording for suspended/uninvited people; bn/en strings for everything. Staging check 2026-11-05 23:50 Asia/Dhaka before starting: GET /admin/account-settings 45/45/3 and /usage 1/45 after the owner deployed T90. Checks: npm run lint ✅; npm run typecheck ✅; npm run test:unit 206/206 ✅; npm run test:integration 408/408 ✅ (no Worker change); npm run test:e2e 257 passed, 3 project-skipped ✅ (new tests/e2e/members.spec.ts, 9 per project: owner reaches the page from Settings, pool line and table with counts only; invite validation, MEMBER_EXISTS and POOL_EXCEEDED shown with the form kept and one invitation ID reused; limit edit with the revision; suspend with the confirm dialog focused on Cancel, resume; remove keeping data then with data deletion; pool below the assigned total refused locally, pool and concurrency saved; axe serious/critical none, no horizontal overflow on the phone project, keyboard open/close of the remove dialog; member Settings with own share and role and no owner-only cards or admin calls; owner-only pages for a member; blocked page after a 403 /me); desktop and phone screenshots reviewed (today's count kept on one line); secret-scan clean.
 
 ### T92 — Run multi-person isolation and privacy regression.
 

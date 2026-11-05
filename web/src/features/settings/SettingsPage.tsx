@@ -36,6 +36,8 @@ export function SettingsPage() {
   const session = useSession();
   const { reportFailure, setSettings, logout } = session;
   const settings = session.state.kind === 'ready' ? session.state.settings : null;
+  const isOwner = session.state.kind === 'ready' && session.state.role === 'owner';
+  const displayName = session.state.kind === 'ready' ? session.state.displayName : '';
 
   const [saving, setSaving] = useState(false);
   const [settingsProblem, setSettingsProblem] = useState<Problem | null>(null);
@@ -197,7 +199,15 @@ export function SettingsPage() {
             onDismiss={() => setSettingsProblem(null)}
           />
         ) : null}
-        {usage && (usage.providers?.length ?? 0) > 1 ? (
+        {usage?.share ? (
+          // Members (ADR11): their own daily share across providers is what matters.
+          <p className={styles.muted}>
+            {t('settings.usageShare', {
+              used: formatNumber(usage.share.used),
+              limit: formatNumber(usage.share.limit),
+            })}
+          </p>
+        ) : usage && (usage.providers?.length ?? 0) > 1 ? (
           usage.providers.map((p) => (
             <p key={p.provider_id} className={styles.muted}>
               {t('settings.usageProvider', {
@@ -235,15 +245,29 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className={styles.card} aria-labelledby="paid-card-heading">
-        <h2 id="paid-card-heading">{t('paid.cardTitle')}</h2>
-        <p className={styles.muted}>{t('paid.cardBody')}</p>
-        <div className={styles.row}>
-          <Link to="/settings/providers" className={styles.linkButton}>
-            {t('paid.open')}
-          </Link>
-        </div>
-      </section>
+      {isOwner ? (
+        <section className={styles.card} aria-labelledby="members-card-heading">
+          <h2 id="members-card-heading">{t('members.cardTitle')}</h2>
+          <p className={styles.muted}>{t('members.cardBody')}</p>
+          <div className={styles.row}>
+            <Link to="/settings/members" className={styles.linkButton}>
+              {t('members.open')}
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
+      {isOwner ? (
+        <section className={styles.card} aria-labelledby="paid-card-heading">
+          <h2 id="paid-card-heading">{t('paid.cardTitle')}</h2>
+          <p className={styles.muted}>{t('paid.cardBody')}</p>
+          <div className={styles.row}>
+            <Link to="/settings/providers" className={styles.linkButton}>
+              {t('paid.open')}
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       <section className={styles.card} aria-labelledby="backup-heading">
         <h2 id="backup-heading">{t('backup.title')}</h2>
@@ -275,6 +299,12 @@ export function SettingsPage() {
 
       <section className={styles.card} aria-labelledby="account-heading">
         <h2 id="account-heading">{t('settings.account')}</h2>
+        <p className={styles.muted}>
+          {t('account.signedInAs', {
+            name: displayName || (isOwner ? 'Owner' : t('members.unnamed')),
+            role: t(isOwner ? 'account.role.owner' : 'account.role.member'),
+          })}
+        </p>
         <p className={styles.muted}>{t('settings.logoutNote')}</p>
         <div className={styles.row}>
           <Button variant="danger" onClick={logout}>

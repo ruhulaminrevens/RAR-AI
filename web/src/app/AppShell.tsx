@@ -188,6 +188,25 @@ export function ShellFrame({
 }
 
 /**
+ * Owner-only pages (ADR11): a member sees a short notice inside the shell and the
+ * page never mounts, so it never calls an admin API (a 403 there would end the session).
+ */
+export function OwnerOnly({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
+  const session = useSession();
+  if (session.state.kind === 'ready' && session.state.role !== 'owner') {
+    return (
+      <>
+        <h1>{t('ownerOnly.title')}</h1>
+        <p>{t('ownerOnly.body')}</p>
+        <Link to="/chat">{t('action.home')}</Link>
+      </>
+    );
+  }
+  return <>{children}</>;
+}
+
+/**
  * Private routes: bootstrap /me + /settings, then render the page. 401 shows a
  * non-dismissable sign-in alert (no private content); 403 goes to /access-denied.
  */

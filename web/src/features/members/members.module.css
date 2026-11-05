@@ -1,0 +1,137 @@
+/* Members admin (docs/03_UI_Spec.md Revision7). Tokens only: a table on desktop, cards on phones. */
+.summary {
+  margin: 0;
+  font-weight: var(--weight-label);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-2);
+  border-block-end: var(--border-width) solid var(--color-border-subtle);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  font-weight: var(--weight-label);
+}
+
+.table tbody th {
+  font-weight: normal;
+}
+
+.name {
+  display: block;
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
+.email {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  overflow-wrap: anywhere;
+}
+
+.chipActive,
+.chipSuspended {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  white-space: nowrap;
+}
+
+.chipActive {
+  color: var(--color-success);
+}
+
+.chipSuspended {
+  color: var(--color-warning);
+  background: var(--color-surface-muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.table tbody th {
+  min-inline-size: 12rem;
+}
+
+.limitForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.limitInput {
+  inline-size: 6rem;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--layout-touch-min);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.checkRow input {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 3px;
+  accent-color: var(--color-danger);
+}
+
+@media (max-width: 767px) {
+  .table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tr {
+    display: block;
+    padding-block: var(--space-2);
+    border-block-end: var(--border-width) solid var(--color-border-subtle);
+  }
+
+  .table th,
+  .table td {
+    display: block;
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--type-xs);
+    line-height: var(--type-xs-line);
+  }
+}
