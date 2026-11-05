@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-43%20of%2098%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-44%20of%2098%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -96,6 +96,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T89** | 👨‍👩‍👧 সদস্যদের database ও পরিচয় — owners table নতুন রূপে (একজন owner + ১০ জন পর্যন্ত সদস্য), প্রথম login-এ email দিয়ে সদস্য চেনা, সদস্য admin পাতায় ঢুকতে পারে না, একজনের chat আরেকজন দেখতে পায় না, owner-এর সদস্য যোগ/বন্ধ/মোছার API | ✅ local ও staging — migration-এর আগে-পরে সব table-এর row মিলেছে, foreign key check ফাঁকা |
 | **T90** | 👨‍👩‍👧 পরিবারের free সীমা ভাগাভাগি — পুরো account-এ দিনে ৪৫টি free উত্তর (owner কমাতে পারেন), প্রত্যেক সদস্য নিজের ভাগ পর্যন্ত, বাকিটা owner-এর; একসাথে সর্বোচ্চ ৩টি উত্তর; সদস্যের ভাগ শেষ হলে আলাদা বার্তা | ✅ একসাথে অনেকের send-এর পরীক্ষা |
 | **T91** | 👨‍👩‍👧 Settings → সদস্য পাতা — আমন্ত্রণ, দৈনিক ভাগ, বন্ধ/আবার চালু, সরানো (data রাখা বা মুছে ফেলা), পরিবারের pool ও একসাথে কয়টি উত্তর; সদস্যরা owner-এর পাতা দেখতে পান না, নিজের আজকের ভাগ দেখেন | ✅ desktop ও mobile browser test, axe |
+| **T92** | 👨‍👩‍👧 সদস্যদের আলাদা রাখার শেষ পরীক্ষা — ৬০টি cross-person চেষ্টা সব "পাওয়া যায়নি", জাল/বন্ধ পরিচয় আটকায়, log-এ email বা লেখা নেই; staging-এ আসল Gmail দিয়ে সদস্য login ও উত্তর, owner শুধু গণনা দেখেন | ✅ automated + owner-এর উপস্থিতিতে staging |
 
 **মোট test:** unit ২০৬টি · integration ৪১৮টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৫৭টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
