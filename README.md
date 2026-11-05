@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-45%20of%2098%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-46%20of%2098%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -98,6 +98,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T91** | 👨‍👩‍👧 Settings → সদস্য পাতা — আমন্ত্রণ, দৈনিক ভাগ, বন্ধ/আবার চালু, সরানো (data রাখা বা মুছে ফেলা), পরিবারের pool ও একসাথে কয়টি উত্তর; সদস্যরা owner-এর পাতা দেখতে পান না, নিজের আজকের ভাগ দেখেন | ✅ desktop ও mobile browser test, axe |
 | **T92** | 👨‍👩‍👧 সদস্যদের আলাদা রাখার শেষ পরীক্ষা — ৬০টি cross-person চেষ্টা সব "পাওয়া যায়নি", জাল/বন্ধ পরিচয় আটকায়, log-এ email বা লেখা নেই; staging-এ আসল Gmail দিয়ে সদস্য login ও উত্তর, owner শুধু গণনা দেখেন | ✅ automated + owner-এর উপস্থিতিতে staging |
 | **T23** | ⚡ গতি ও বিপদের পরীক্ষা — app-এর শুরুর JS ১৭৪.৫ KiB (সীমা ২০০), staging-এ ঢাকা থেকে সব API p95 ৩৫২ ms-এর নিচে; database বন্ধ থাকলে "আবার চেষ্টা" (login চাওয়া নয়); পাঠানোর সঙ্গে সঙ্গে "উত্তর লেখা হচ্ছে…" | ✅ CI-তে bundle সীমা যাচাই |
+| **T24** | 🚀 নিরাপদ deploy — আপাতত staging-ই পরিবারের live জায়গা (owner-এর সিদ্ধান্ত); `npm.cmd run deploy:staging` আগে git, build, bundle, migration ও rollback চিহ্ন দেখে, শেষে login ছাড়া API বন্ধ কিনা যাচাই করে; free সীমা যাচাই | ✅ owner-এর PC থেকে deploy, smoke OK |
 
 **মোট test:** unit ২০৬টি · integration ৪২২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
