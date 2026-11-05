@@ -1,6 +1,7 @@
 -- Per-table row counts for the T89 rebuild rehearsal (compare before and after 0010_members.sql).
--- Read-only, one row (D1 limits compound SELECTs). Run on staging:
---   npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --file scripts/d1-row-counts.sql
+-- Read-only, one row (D1 limits compound SELECTs). --file prints only a summary, so pass the
+-- statement with --json --command (PowerShell, staging):
+--   npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --json --command (Get-Content scripts/d1-row-counts.sql -Raw)
 SELECT
   (SELECT COUNT(*) FROM owners) AS owners,
   (SELECT COUNT(*) FROM settings) AS settings,
