@@ -1,0 +1,151 @@
+# RAR-AI operations runbook — backup, restore, rollback, incidents
+
+Scope: the live family environment (Worker `rar-ai`, D1 `rar-ai-staging`, Access application on
+`rar-ai.sunmark.workers.dev`; see docs/04_TRD.md "Deployment topology"). All commands run on the
+owner's Windows PC in the repository folder, PowerShell, after `npx.cmd wrangler login`.
+Nothing here may be run by CI. Written for T25 (2026-11-06); keep it in sync with 04_TRD.md.
+
+Rules that always apply
+
+- A D1 export or a decrypted backup contains everyone's real chats. Keep it outside the
+  repository (the scripts refuse a folder inside it), never attach it to a chat, email or issue,
+  and delete plain copies when done. Only the encrypted `.sql.enc` file is kept.
+- The backup passphrase (12+ characters) is never stored by RAR-AI. Keep it apart from the
+  backup file (password manager or paper). Without it the backup cannot be opened.
+- Secrets (provider keys, KEY_ENCRYPTION_KEY, OAuth client secret) are never typed into chat.
+  If one must be replaced, the owner does it in the provider or Cloudflare dashboard.
+- Prefer a forward fix over undoing a migration. Never reverse a destructive migration without a
+  verified backup.
+
+## 1. Backup layers
+
+| Layer | What | Retention | Who |
+| --- | --- | --- | --- |
+| D1 Time Travel | Point-in-time restore of the whole database | 7 days on Workers Free (verified 2026-11-06) | Owner, Cloudflare |
+| Encrypted operator export | `npm run backup:drill` → `rar-ai-backup-<date>.sql.enc` (AES-256-GCM, scrypt key) | As long as the owner keeps the file | Owner |
+| Personal JSON backup | Settings → Export JSON, per person (own conversations and memory only) | Each person's own copy | Each person |
+
+When: an encrypted backup before every release with a migration (safe-deploy prints the
+Time Travel bookmark and asks for confirmation), and at least once a month. Keep the two most
+recent `.sql.enc` files in two places (for example an external drive and a private cloud folder).
+
+## 2. Monthly backup + restore drill (T25)
+
+The drill only reads the live database. It restores into a new local SQLite file and, with
+`--drill-db`, into a separate empty D1, compares everything, and deletes the plain copies.
+
+1. First time only (free; Workers Free allows 10 D1 databases):
+   `npx.cmd wrangler d1 create rar-ai-restore-drill --config wrangler.staging.jsonc`
+   (The drill refuses the live database by name and ID and refuses a non-empty drill database.)
+2. At a quiet time (the export can briefly slow the app):
+   `npm run backup:drill -- --out E:\rar-ai-backups\2026-11-06 --drill-db rar-ai-restore-drill`
+   Type the passphrase twice (shown as `*`).
+3. Read the last lines: `OK — backup restored with identical counts and text`. The report
+   `restore-drill-report.json` in the same folder holds numbers only (row counts, hashes,
+   Bengali-cell counts, migrations, rollback version IDs) and is safe to share.
+4. Delete the drill copy (it now holds real chats):
+   `npx.cmd wrangler d1 delete rar-ai-restore-drill --config wrangler.staging.jsonc`
+   and create it again next month (step 1).
+
+What "identical" means: for every table the same row count, the same NULL, UTF-8 byte and
+character totals per column, the same number of cells with Bengali letters, the same integer
+checksums and the same SHA-256 over every value; the same tables and indexes; foreign keys
+consistent; the applied migrations equal to this repository's `migrations/`. If the family used
+the app during the export the first comparison can differ; the drill retries once.
+
+Rehearsal without real data (any PC): load synthetic rows into the default local D1 and run
+`npm run backup:drill -- --config wrangler.jsonc --source-local --drill-local <empty folder> --out <folder>`.
+
+## 3. Rolling back code
+
+Code rollback is safe only when the previous version was built from a commit with the same
+`migrations/` folder as the live database. The drill report's `migrations.last_applied` and
+`rollback.previous_version` give both facts.
+
+| Live schema (last migration) | Versions that can run on it |
+| --- | --- |
+| `0011_account_quota.sql` (since T90, 2026-11-05) | Every version built from commit 3aa2b39 (T90) or later |
+| Older | Not applicable any more — do not roll back across 0010/0011; fix forward |
+
+Steps:
+
+1. `npx.cmd wrangler deployments list --config wrangler.staging.jsonc` — note the previous version ID.
+2. `npx.cmd wrangler rollback <version-id> --config wrangler.staging.jsonc -m "reason"`.
+3. Open the app, sign in, send one short message; check Settings → usage.
+4. Fix forward on `main`, let CI pass, then `npm run deploy:staging`.
+
+Evidence (T25): the previous live version's code (commit 436faa7, T92) passed its full
+integration suite (418 tests) against the current migrations, which are byte-identical.
+
+## 4. Restoring data
+
+Choose the smallest restore that fixes the problem.
+
+A. Time Travel (within 7 days; replaces the whole live database, later writes are lost):
+
+1. Tell the family the app is paused; optionally restrict the Access policy to the owner (5.1).
+2. `npx.cmd wrangler d1 time-travel info DB --config wrangler.staging.jsonc` (current bookmark — note it, so this restore can itself be undone).
+3. `npx.cmd wrangler d1 time-travel restore DB --timestamp <ISO time before the problem> --config wrangler.staging.jsonc`
+   (or `--bookmark <bookmark>` printed by safe-deploy before a migration).
+4. Verify (5.6).
+
+B. From an encrypted backup (older than 7 days, or Time Travel unavailable):
+
+1. `npm run backup:crypt -- decrypt E:\rar-ai-backups\<date>\rar-ai-backup-<date>.sql.enc E:\rar-ai-restore\restore.sql`
+   then make it importable (a raw D1 export can hold statements over D1's 100 KB limit; long
+   rows are split into INSERT + UPDATE parts):
+   `npm run backup:to-d1 -- E:\rar-ai-restore\restore.sql E:\rar-ai-restore\d1-import.sql`
+2. `npx.cmd wrangler d1 create rar-ai-restored --config wrangler.staging.jsonc`
+3. Save `E:\rar-ai-restore\wrangler.restore.json` (outside the repository) with the ID that
+   step 2 printed:
+   `{ "name": "rar-ai-restore", "compatibility_date": "2026-10-23", "d1_databases": [{ "binding": "RESTORE", "database_name": "rar-ai-restored", "database_id": "<ID from step 2>" }] }`
+   then import:
+   `npx.cmd wrangler d1 execute rar-ai-restored --remote --file E:\rar-ai-restore\d1-import.sql --yes --config E:\rar-ai-restore\wrangler.restore.json`
+4. Check counts: `npx.cmd wrangler d1 execute rar-ai-restored --remote --json --command "SELECT (SELECT count(*) FROM conversations) AS conversations, (SELECT count(*) FROM turns) AS turns, (SELECT count(*) FROM owners) AS people" --config E:\rar-ai-restore\wrangler.restore.json`
+   and compare with the backup's drill report (or `scripts/d1-row-counts.sql`).
+5. In `wrangler.staging.jsonc` change only `database_id` (and `database_name`) of binding `DB`
+   to the restored database, then `npm run deploy:staging`. Keep the old database untouched for
+   investigation; delete `restore.sql` and `d1-import.sql`.
+6. Verify (5.6). Anything after the backup date is gone: members invited later must be invited
+   again; members invited earlier who first signed in later are bound again on their next sign-in.
+
+C. One person's conversations only: that person imports their own exported JSON with
+Settings → Import JSON, which writes only into their own account (as new copies).
+
+## 5. Incidents
+
+5.1 Contain first (any incident). Reversible, no deploy needed:
+
+- Stop everyone except the owner: Zero Trust → Access → Applications → rar-ai → Policies →
+  disable the "Family members" policy (keep "Owner only").
+- Stop the whole app: Workers & Pages → rar-ai → Settings → Domains & Routes → disable
+  `workers.dev`. Re-enable it to reopen.
+- Stop paid use: Settings → AI provider & cost → When to use a paid model → Off (owner).
+- One member: Settings → Members → Suspend.
+
+5.2 A provider key may have leaked (seen in a screenshot, log or file): disable or delete the key
+in the provider's own dashboard first (OpenRouter, Google AI Studio, Groq), then create a new key
+and set it with `npx.cmd wrangler secret put <NAME> --config wrangler.staging.jsonc` (typed only
+into that prompt). An owner-entered paid key: Settings → AI provider & cost → Delete, then revoke it at
+OpenRouter.
+
+5.3 KEY_ENCRYPTION_KEY may have leaked: delete the paid key in Settings → AI provider & cost
+(its ciphertext is deleted), revoke it at OpenRouter, put a new KEY_ENCRYPTION_KEY secret, then add the paid key
+again. Old ciphertext cannot be read with the new secret.
+
+5.4 Unknown person or wrong account in the app: contain (5.1), check Zero Trust → Logs → Access
+for the email and time, remove the address from the policy, suspend or remove the member, and
+check Settings → Members → Last active.
+
+5.5 Bad release: roll back code (3); if data was damaged, restore (4).
+
+5.6 Verify and reopen: open the app signed out (must redirect to Access), sign in as owner, open
+an old conversation (Bengali text intact), send one short message, check usage; ask one member
+to sign in. Then re-enable what 5.1 disabled.
+
+5.7 Preserve evidence: Workers Logs keep request ID, route, status, safe code and duration
+(no content; 3-day retention on Free) — note the request IDs and times of the incident. Access
+logs show sign-ins. Do not copy chat content into the incident note.
+
+5.8 Record: date, what happened, what was disabled, what was restored (bookmark, backup file
+name), verification result, and what changes so it does not happen again.

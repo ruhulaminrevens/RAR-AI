@@ -99,8 +99,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T92** | 👨‍👩‍👧 সদস্যদের আলাদা রাখার শেষ পরীক্ষা — ৬০টি cross-person চেষ্টা সব "পাওয়া যায়নি", জাল/বন্ধ পরিচয় আটকায়, log-এ email বা লেখা নেই; staging-এ আসল Gmail দিয়ে সদস্য login ও উত্তর, owner শুধু গণনা দেখেন | ✅ automated + owner-এর উপস্থিতিতে staging |
 | **T23** | ⚡ গতি ও বিপদের পরীক্ষা — app-এর শুরুর JS ১৭৪.৫ KiB (সীমা ২০০), staging-এ ঢাকা থেকে সব API p95 ৩৫২ ms-এর নিচে; database বন্ধ থাকলে "আবার চেষ্টা" (login চাওয়া নয়); পাঠানোর সঙ্গে সঙ্গে "উত্তর লেখা হচ্ছে…" | ✅ CI-তে bundle সীমা যাচাই |
 | **T24** | 🚀 নিরাপদ deploy — আপাতত staging-ই পরিবারের live জায়গা (owner-এর সিদ্ধান্ত); `npm.cmd run deploy:staging` আগে git, build, bundle, migration ও rollback চিহ্ন দেখে, শেষে login ছাড়া API বন্ধ কিনা যাচাই করে; free সীমা যাচাই | ✅ owner-এর PC থেকে deploy, smoke OK |
+| **T25** | 💾 Backup ও restore drill — encrypted backup (AES-256-GCM, passphrase), আলাদা database-এ restore করে প্রতিটি table-এর সারি, বাংলা লেখা ও hash মিলিয়ে দেখা; বড় বাংলা উত্তর D1-এর ১০০ KB statement সীমা পেরোলে ভাগ করে import; rollback ও incident নির্দেশিকা ([RUNBOOK](docs/RUNBOOK.md)) | ⏳ ১১টি unit test ও synthetic rehearsal পাস · owner-এর live drill বাকি |
 
-**মোট test:** unit ২০৬টি · integration ৪২২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ২১৭টি · integration ৪২২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -184,6 +185,7 @@ RAR-AI/
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
 | 6 | [06_Plan.md](docs/06_Plan.md) | ৯৬টি task-এর roadmap ও progress tracker |
+| — | [RUNBOOK.md](docs/RUNBOOK.md) | Backup, restore, rollback ও incident-এর ধাপ (owner-এর জন্য) |
 
 Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.cursorrules)
 
