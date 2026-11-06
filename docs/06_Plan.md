@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R). Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **48 of 112 DONE as of 2026-11-06 (revision8 added T97–T110 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **48 of 113 DONE as of 2026-11-06 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1166,7 +1166,7 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 | R27 | F16/F17 | BackendPicker,BudgetSummary | backends registry,disabled-provider admission | research_spec,budget metadata,provider config(no keys in DB) | T67,T69,T72–T74 | No unverified/paid Perplexity activation,no subscription->API assumption,no extra budget |
 
 
-## Milestone R — Multi-AI Router (revision8, R35–R41)
+## Milestone R — Multi-AI Router (revision8 and 8.1, R35–R42)
 
 Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone→PC) and T97–T103 may run side by side; T104 onward needs the Agent task engine (T33, T34, T41, T56, T58). Scheduled triggers, GitHub/business workflows and the staff workspace are later revisions with no tasks yet.
 
@@ -1175,7 +1175,7 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 - Phase / priority / status: R0 / P0 / TODO
 - Dependencies: —
 - PRD: R35–R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
-- Expected outcome: Dated gate register in 04_TRD.md ADR12 for OpenAI, Anthropic, Gemini API, DeepSeek, OpenRouter, Groq: base URL, auth and key format, models and price fields, usage/cost reporting, streaming, rate and spend limits, per-endpoint retention/training policy (OpenRouter ZDR and Safety Retention account settings), availability from Bangladesh; Cloudflare free limits re-checked; owner's first paid provider and monthly caps recorded.
+- Expected outcome: Dated gate register in 04_TRD.md ADR12 for OpenAI, Anthropic, Gemini API, DeepSeek, OpenRouter, Groq: base URL, auth and key format, models and price fields, usage/cost reporting, streaming, rate and spend limits, per-endpoint retention/training policy (OpenRouter ZDR and Safety Retention account settings), availability from Bangladesh; the official consumer app address for the R42 handoff link; Cloudflare free limits re-checked; owner's first paid provider and monthly caps recorded.
 - Verification: Official pages read and cited with dates; owner decision recorded in chat and here.
 - Definition of Done: Every provider either VERIFIED with sources or left disabled; no adapter code before this is DONE.
 - Evidence / blockers: Not executed; planning only.
@@ -1295,7 +1295,7 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 - Phase / priority / status: R4 / P0 / TODO
 - Dependencies: T106,T108
 - PRD: R35–R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
-- Expected outcome: Negative suite: subscription-token save, cookie injection, P3 egress, P2 downgrade, concurrent budget overspend, delayed cost settlement, forged approval, prompt injection widening providers, cross-person access.
+- Expected outcome: Negative suite: subscription-token save, cookie injection, P3 egress, P2 downgrade, concurrent budget overspend, delayed cost settlement, forged approval, prompt injection widening providers, cross-person access, paid dispatch without per-step confirmation, P3 in a handoff prompt, pasted answer widening scope.
 - Verification: npm run test:unit && npm run test:integration && npm run test:e2e; OWASP review of new routes
 - Definition of Done: All negative tests pass; findings fixed or recorded; this gate lifts the R16/R23/R27 free-only rules for Router tickets.
 - Evidence / blockers: Not executed; planning only.
@@ -1310,6 +1310,16 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 - Definition of Done: Owner signs off; production/paid activation stays a separate authorization.
 - Evidence / blockers: Not executed; planning only.
 
+#### T111 — Implement the provider ladder, subscription handoff and per-step paid confirmation
+
+- Phase / priority / status: R2 / P1 / TODO
+- Dependencies: T104,T106,T103
+- PRD: R42; specifications: 01_PRD.md revision8.1, 02_AppFlow.md F30, 03_UI_Spec.md revision8.1, 04_TRD.md ADR12 provider ladder, 05_Schema.md revision8.1.
+- Expected outcome: Ladder rung per plan step (RAR-AI → free → handoff → paid) with skip reasons; no runtime fallback, used-up free capacity → needs_input; HandoffCard with Copy, fixed official app links and paste-back as untrusted owner input; P2 handoff confirmation, P3 block; PaidConfirm on every paid step bound to plan hash and cost; egress record channel manual_handoff; Chat blocked state offers the handoff.
+- Verification: npm run test:unit -- ladder; npm run test:integration -- handoff; npm run test:e2e -- handoff (desktop and 360 px, axe)
+- Definition of Done: Rung-1 step makes no adapter call; free exhaustion never dispatches paid without a fresh confirmation; no subscription-credential field exists; P3 absent from handoff prompts; pasted answer labelled untrusted and cannot widen scope; pasted number mismatch fails R41 verification.
+- Evidence / blockers: Not executed; planning only.
+
 ## Router traceability matrix
 
 | Requirement | Flow | UI | Data | Tasks |
@@ -1321,6 +1331,7 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 | R39 Tickets | F28 | ticket thread | tasks, task_role_stages, task_events | T107, T106 |
 | R40 Review | F28 | review cards, disagreement banner | task_events, workflow_findings | T108 |
 | R41 Numbers | F28 | report | task_reports, evidence refs | T108 (with the T35 XLSX tool) |
+| R42 Ladder and handoff | F30 | LadderLine, HandoffCard, PaidConfirm | egress_records channel, task_events owner_input | T97, T111, T109 |
 
 ## Revision4 documentation quality record
 
@@ -1396,3 +1407,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-10-31 (T82, T84, T88): revision5 regression done (notice wording fixed); key vault and admin key API done; owner approved the full dependent-table rebuild for T89 (docs synchronised) and received the T88 dashboard checklist. Next eligible: T85 (paid policy and routing), T23; T89 after the owner's T88 sign-in checks.
 
 2026-11-06 (revision8): After the impact was explained in the "RAR-AI Router Roadmap" document (revision 2, corrected with the owner-supplied ChatGPT audit and re-checked against official Anthropic, Google, OpenAI and OpenRouter pages), the owner approved the multi-AI Router ("Ok … sei bhabe RAR AI project er kaj suru korun", 22:34 Asia/Dhaka): official API keys only, no subscription credentials; data classes P0–P3; owner-approved sequential Router plans; evidence-based model choice; tickets with follow-ups; cross-provider review; deterministic numbers. Four locked rules change only after their gates (paid providers beyond OpenRouter Chat, multi-model plans, paid Agent/Team inference after T109, Team stays sequential). PRD R35–R41, AppFlow F26–F29, UI Spec revision8, TRD ADR12, Schema revision8, CLAUDE.md rules 9/14/18/19 and new 26–28, tasks T97–T110. Open owner decisions: first paid provider and monthly caps (before T99–T102 live use). Documentation change only. Next eligible: T28 (phone→PC first) and T97.
+
+2026-11-06 (revision8.1): The owner asked whether personal subscriptions could still be used; after the explanation (no subscription sign-in by RAR-AI; manual handoff allowed) the owner set the order "RAR AI > Free API > subscription login > কম খরচের paid API (subscription limit ses hoye gele)" and chose "প্রতিবার জিজ্ঞেস করবে" for paid steps. Added R42, F30, UI revision8.1, ADR12 provider ladder, Schema revision8.1 fields, T111, CLAUDE.md rules 14 and 26. No locked rule relaxed. Documentation change only. Next eligible unchanged: T28 (owner PC probe) and T97.
