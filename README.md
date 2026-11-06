@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-48%20of%2098%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-48%20of%20112%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -44,6 +44,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **A — Chat** | Windows Chrome/Edge ও Android Chrome-এ install করা যায় এমন PWA; একজন private owner। |
 | **B — Personal Agent** | প্রতিটি PC/laptop-এ Windows companion; phone/laptop/PC থেকে task দেওয়া, দেখা, cancel করা ও report পড়া। |
 | **B extension — Team Workflow** | একই companion-এ ধাপে ধাপে role stage; free-model/tool/time budget সবাই মিলে ভাগ করে। |
+| **R — Multi-AI Router** (revision8, ৬ নভেম্বর অনুমোদিত) | এক command-এ RAR-AI ঠিক করবে কোন AI (Claude, GPT, Gemini, DeepSeek, free model) কোন অংশ করবে; শুধু official API key, আপনার অনুমোদিত plan, তথ্যের শ্রেণি P0–P3, provider-প্রতি budget, ভিন্ন AI দিয়ে review। Task T97–T110; আগে ফোন → Windows PC (T28–T46)। |
 | **C — ভবিষ্যৎ** | Native Android execution, নির্দিষ্ট connector ও notification — আলাদা design ও অনুমতির পর। |
 
 > [!NOTE]
@@ -180,7 +181,7 @@ RAR-AI/
 
 | # | Document | বিষয় |
 |---|---|---|
-| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R34) ও milestone |
+| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R41) ও milestone |
 | 2 | [02_AppFlow.md](docs/02_AppFlow.md) | Chat, Agent, device ও approval flow |
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |

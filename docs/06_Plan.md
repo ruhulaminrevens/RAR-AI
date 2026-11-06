@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **48 of 98 DONE as of 2026-11-06 (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R). Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **48 of 112 DONE as of 2026-11-06 (revision8 added T97–T110 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1165,6 +1165,163 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 | R26 | F17 | SourceCard,ClaimCheckList,AggregateReport | research evidence/read,claim gate,report | sources,claims,claim links,evidence batches,receipts | T68,T70,T71,T73,T74 | Actual retrieval/hash/date/provenance,unverified/conflicting/stale labels,required-claim checks |
 | R27 | F16/F17 | BackendPicker,BudgetSummary | backends registry,disabled-provider admission | research_spec,budget metadata,provider config(no keys in DB) | T67,T69,T72–T74 | No unverified/paid Perplexity activation,no subscription->API assumption,no extra budget |
 
+
+## Milestone R — Multi-AI Router (revision8, R35–R41)
+
+Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone→PC) and T97–T103 may run side by side; T104 onward needs the Agent task engine (T33, T34, T41, T56, T58). Scheduled triggers, GitHub/business workflows and the staff workspace are later revisions with no tasks yet.
+
+#### T97 — Verify revision8 gates: official provider APIs, credential kinds, retention policies, owner budgets
+
+- Phase / priority / status: R0 / P0 / TODO
+- Dependencies: —
+- PRD: R35–R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Dated gate register in 04_TRD.md ADR12 for OpenAI, Anthropic, Gemini API, DeepSeek, OpenRouter, Groq: base URL, auth and key format, models and price fields, usage/cost reporting, streaming, rate and spend limits, per-endpoint retention/training policy (OpenRouter ZDR and Safety Retention account settings), availability from Bangladesh; Cloudflare free limits re-checked; owner's first paid provider and monthly caps recorded.
+- Verification: Official pages read and cited with dates; owner decision recorded in chat and here.
+- Definition of Done: Every provider either VERIFIED with sources or left disabled; no adapter code before this is DONE.
+- Evidence / blockers: Not executed; planning only.
+
+#### T98 — Implement normalized provider interface and dated model catalog
+
+- Phase / priority / status: R1 / P0 / TODO
+- Dependencies: T97,T32
+- PRD: R35,R38; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: One adapter interface for all providers (single model, no fallback arrays, usage returned); model_catalog with capabilities, prices and retention policy plus check dates; stale rows not routable for paid/P2.
+- Verification: npm run test:unit -- provider-interface; npm run test:integration -- model-catalog
+- Definition of Done: Contract tests pass for the existing OpenRouter/Gemini/Groq adapters through the new interface; stale and unpriced models fail closed.
+- Evidence / blockers: Not executed; planning only.
+
+#### T99 — Add the OpenAI API adapter
+
+- Phase / priority / status: R1 / P1 / TODO
+- Dependencies: T98
+- PRD: R35; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Fixed official origin, API-key auth only, one model per request, streaming normalized, usage → cost; 401/429/5xx/timeout mapped to existing error codes.
+- Verification: npm run test:unit -- adapter-openai (mocked); one owner-approved live smoke inside budget
+- Definition of Done: No tools/plugins; no retry on ambiguous outcome; key never logged.
+- Evidence / blockers: Not executed; planning only.
+
+#### T100 — Add the Anthropic API adapter
+
+- Phase / priority / status: R1 / P1 / TODO
+- Dependencies: T98
+- PRD: R35; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Fixed official origin, Console API key only (subscription OAuth refused), one model per request, streaming normalized, usage → cost.
+- Verification: npm run test:unit -- adapter-anthropic (mocked); one owner-approved live smoke inside budget
+- Definition of Done: OAuth/session shapes refused with CREDENTIAL_KIND_REFUSED; no tools; key never logged.
+- Evidence / blockers: Not executed; planning only.
+
+#### T101 — Add the DeepSeek API adapter (opt-in)
+
+- Phase / priority / status: R1 / P2 / TODO
+- Dependencies: T98
+- PRD: R35; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Fixed official origin, API key, model IDs and prices from the T97 record; disabled until the owner enables it.
+- Verification: npm run test:unit -- adapter-deepseek (mocked); optional live smoke
+- Definition of Done: Unverified model or price keeps it disabled.
+- Evidence / blockers: Not executed; planning only.
+
+#### T102 — Implement Connections: multi-provider vault, per-provider budgets and reservations
+
+- Phase / priority / status: R1 / P1 / TODO
+- Dependencies: T99,T84,T85
+- PRD: R35; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: provider_keys extended with key_kind; connections table; Connections page (F26); per-provider monthly budget, per-ticket cap and safety margin; reservation and settlement ledger router_usage; provider-side limit shown.
+- Verification: npm run test:integration -- connections; npm run test:e2e -- connections
+- Definition of Done: Concurrent reservations cannot exceed a cap; disabled connection sends nothing; keys write-only; delete stops use immediately.
+- Evidence / blockers: Not executed; planning only.
+
+#### T103 — Implement data classes and the egress gate
+
+- Phase / priority / status: R1 / P0 / TODO
+- Dependencies: T98
+- PRD: R36; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: P0–P3 classification (owner marks + detectors), P3 block before any adapter, P2 only to an approved endpoint with redaction preview and consent, egress_records without content, no policy downgrade on fallback.
+- Verification: npm run test:unit -- data-class; npm run test:integration -- egress-gate
+- Definition of Done: Hostile P3 fixtures never reach a mocked provider; P2 to an unapproved endpoint refused; egress record has no content.
+- Evidence / blockers: Not executed; planning only.
+
+#### T104 — Implement the Router policy engine and plan approval
+
+- Phase / priority / status: R2 / P1 / TODO
+- Dependencies: T102,T103,T34
+- PRD: R37; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Intent → class → allowed set → ranked candidates → validated plan → plan hash approval → sequential dispatch through the model broker with shared 8/12/15 limits; manual model switch; explanation stored.
+- Verification: npm run test:integration -- router-plan
+- Definition of Done: Nothing dispatched before approval; forged/stale approval rejected; limits shared across providers; no hidden retry or fallback array.
+- Evidence / blockers: Not executed; planning only.
+
+#### T105 — Implement the model evaluation harness and scorecard
+
+- Phase / priority / status: R2 / P1 / TODO
+- Dependencies: T98
+- PRD: R38; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Versioned Bengali (20) and technical (20) sets per task class; runner for owner-approved live runs inside budget; scores, failures, p50/p95 with dates; quarantine rule.
+- Verification: npm run test:unit -- eval-harness (mocked); owner-approved live run recorded
+- Definition of Done: No live call without approval; results dated and reproducible from stored inputs.
+- Evidence / blockers: Not executed; planning only.
+
+#### T106 — Implement the Router plan card and ticket UI
+
+- Phase / priority / status: R2 / P1 / TODO
+- Dependencies: T104,T41
+- PRD: R37,R39; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: PlanCard and Router mode (F27), ticket thread additions (F28), budget view (F29) per 03_UI_Spec.md revision8.
+- Verification: npm run test:e2e -- router-ui (desktop and 360 px, axe)
+- Definition of Done: Approve disabled with a visible reason when a step is unavailable; keyboard and 320 px reflow pass.
+- Evidence / blockers: Not executed; planning only.
+
+#### T107 — Implement ticket follow-ups and worker sessions
+
+- Phase / priority / status: R3 / P1 / TODO
+- Dependencies: T104,T56
+- PRD: R39; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Follow-up inputs routed to the named role stage with minimal context; extended statuses; notifications only for result/question/approval/failure; outbox with idempotency keys.
+- Verification: npm run test:integration -- ticket-followup
+- Definition of Done: Follow-up reaches the same stage; restart and stale lease keep integrity; ambiguous effect → reconciliation_required.
+- Evidence / blockers: Not executed; planning only.
+
+#### T108 — Implement cross-provider review and bounded AI-to-AI messages
+
+- Phase / priority / status: R3 / P1 / TODO
+- Dependencies: T107,T58
+- PRD: R40,R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Reviewer on a different provider when connected; typed review events with max two follow-ups; review bound to output hash; one repair and one re-review; disagreement state; report numbers checked against computed tables.
+- Verification: npm run test:integration -- router-review
+- Definition of Done: Same-model review labelled; unresolved disagreement visible; mismatched number fails verification.
+- Evidence / blockers: Not executed; planning only.
+
+#### T109 — Run Router security, privacy and cost regression
+
+- Phase / priority / status: R4 / P0 / TODO
+- Dependencies: T106,T108
+- PRD: R35–R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Negative suite: subscription-token save, cookie injection, P3 egress, P2 downgrade, concurrent budget overspend, delayed cost settlement, forged approval, prompt injection widening providers, cross-person access.
+- Verification: npm run test:unit && npm run test:integration && npm run test:e2e; OWASP review of new routes
+- Definition of Done: All negative tests pass; findings fixed or recorded; this gate lifts the R16/R23/R27 free-only rules for Router tickets.
+- Evidence / blockers: Not executed; planning only.
+
+#### T110 — Router acceptance with real providers and release decision
+
+- Phase / priority / status: R4 / P1 / TODO
+- Dependencies: T109,T51
+- PRD: R35–R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
+- Expected outcome: Owner-present acceptance: one real call per enabled provider inside budget, one real Router ticket with cross-provider review, budget reconciliation against provider usage pages; release only with explicit authorization.
+- Verification: Owner acceptance record with dated evidence
+- Definition of Done: Owner signs off; production/paid activation stays a separate authorization.
+- Evidence / blockers: Not executed; planning only.
+
+## Router traceability matrix
+
+| Requirement | Flow | UI | Data | Tasks |
+|---|---|---|---|---|
+| R35 Connections | F26 | Connections page | provider_keys, connections, router_usage | T97–T102, T109 |
+| R36 Data classes | F27 | data-class chip, EndpointPolicyLine | egress_records, model_catalog policy | T97, T103, T109 |
+| R37 Router plan | F27 | PlanCard | tasks kind router, approvals | T104, T106, T109 |
+| R38 Evidence registry | F26 | EndpointPolicyLine | model_catalog, model_evaluations | T98, T105 |
+| R39 Tickets | F28 | ticket thread | tasks, task_role_stages, task_events | T107, T106 |
+| R40 Review | F28 | review cards, disagreement banner | task_events, workflow_findings | T108 |
+| R41 Numbers | F28 | report | task_reports, evidence refs | T108 (with the T35 XLSX tool) |
+
 ## Revision4 documentation quality record
 
 27requirements,75atomic implementation tasks,14specialist responsibilities. Source report's18phase consolidation does not delete existing19phase detailed coverage. Static file/link/ID/dependency checks are documentation checks only. All implementation tasks TODO;no source code,package installation,SQL migrations,real research/model calls,paired device setup or deployment executed. Official Perplexity retrieval attempts returned tool errors;its current API prices/entitlement/endpoint are expressly unverified and integration disabled. Core public-web research depends on existing egress/isolation gates and needs no Perplexity account.
@@ -1237,3 +1394,5 @@ User authorized repo update after Final_Complete_AI_Project_Report.html. Adds14t
 2026-10-31 (T81, T83, T88): image input done (unit 185, integration 306, e2e 199 passed); T83 paid-fallback gates all verified; T88 partial — the ADR11 migration method is BLOCKED (silent data loss on local D1) and a safe full-rebuild method awaits owner approval; Google/email-code sign-in steps wait for the owner. Next eligible: T82 (revision5 regression), T84 (key vault).
 
 2026-10-31 (T82, T84, T88): revision5 regression done (notice wording fixed); key vault and admin key API done; owner approved the full dependent-table rebuild for T89 (docs synchronised) and received the T88 dashboard checklist. Next eligible: T85 (paid policy and routing), T23; T89 after the owner's T88 sign-in checks.
+
+2026-11-06 (revision8): After the impact was explained in the "RAR-AI Router Roadmap" document (revision 2, corrected with the owner-supplied ChatGPT audit and re-checked against official Anthropic, Google, OpenAI and OpenRouter pages), the owner approved the multi-AI Router ("Ok … sei bhabe RAR AI project er kaj suru korun", 22:34 Asia/Dhaka): official API keys only, no subscription credentials; data classes P0–P3; owner-approved sequential Router plans; evidence-based model choice; tickets with follow-ups; cross-provider review; deterministic numbers. Four locked rules change only after their gates (paid providers beyond OpenRouter Chat, multi-model plans, paid Agent/Team inference after T109, Team stays sequential). PRD R35–R41, AppFlow F26–F29, UI Spec revision8, TRD ADR12, Schema revision8, CLAUDE.md rules 9/14/18/19 and new 26–28, tasks T97–T110. Open owner decisions: first paid provider and monthly caps (before T99–T102 live use). Documentation change only. Next eligible: T28 (phone→PC first) and T97.
