@@ -27,7 +27,8 @@
     "deploy:staging:check": "node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --dry-run",
     "backup:drill": "node scripts/restore-drill.mjs --config wrangler.staging.jsonc",
     "backup:crypt": "node scripts/backup-crypt.mjs",
-    "backup:to-d1": "node scripts/to-d1-import.mjs"
+    "backup:to-d1": "node scripts/to-d1-import.mjs",
+    "probe:companion": "node scripts/companion-probe.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-bengali": "5.3.0",

@@ -594,13 +594,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T28 — Verify Agent scope and executor environment
 
-- Phase / priority / status: 0 / P0 / TODO
+- Phase / priority / status: 0 / P0 / IN PROGRESS (container research done 2026-11-06; owner-PC probe pending)
 - Dependencies: T00,T23
 - PRD: R10,R11,R12,R16,R18; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: Windows version, companion packaging/runtime/SQLite/credential store, browser egress and optional sandbox feasibility; exact versions updated in TRD.
 - Verification: Manual official/runtime compatibility review
 - Definition of Done: Owner assumptions reviewed; capability gates explicit; no guessed package pins.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-06: research recorded in 04_TRD.md "T28 executor environment gate" (Node 24 user mode, node:sqlite journal, @napi-rs/keyring 2.1.2 candidate, read-excel-file 9.3.12 verified in Node on Bengali fixtures incl. null for formulas without cached values, Windows Sandbox edition limit). New operator probe scripts/companion-probe.mjs (`npm run probe:companion`; refuses non-Windows; logic smoke-run in the container with the platform guard bypassed: node:sqlite ok, junction/symlink seen as symlinks, cleanup ok). Pending: owner runs the probe (and the keyring round trip) on the Windows PC; results go into the TRD gate.
 
 ### Agent Phase 1
 
