@@ -564,3 +564,22 @@ owners becomes the users table — implemented by migrations/0010_members.sql in
 | created_at | INTEGER supplied | >=0 |
 
 T89 implementation: the partial unique index is ux_owners_one_owner ON owners(role) WHERE role='owner'; there is no separate bound flag column — bound means access_sub IS NOT NULL. Removing a member without data deletion sets status suspended (the record stays and keeps its daily share); with data deletion the member's conversations are deleted in batches of 25 and then the record, cascading into every other row of theirs. The singleton_key column and its CHECK are removed by the rebuild, which (owner-approved 2026-10-31 after the T88 gate) recreates owners together with all dependent tables in one migration, because a parent-only rebuild cascades and silently deletes child rows on D1 (tests/integration/d1-rebuild-gate.test.ts); row counts per table and PRAGMA foreign_key_check must match before and after on local and staging D1. account_usage_buckets holds everyone's attempts together — T90 shape (instead of the earlier single period key, because the pool applies per provider): provider_id TEXT CHECK IN('openrouter','gemini','groq'), kind TEXT CHECK IN('day','minute'), bucket_start INTEGER UTC ms, attempts INTEGER ≥0, updated_at INTEGER ≥ bucket_start, PK(provider_id, kind, bucket_start); no FK to owners, so a deleted member's use stays counted for the day; backfilled from usage_buckets by 0011; 30-day retention like usage_buckets. The existing usage_buckets stay per user. account_settings (singleton: id INTEGER PK CHECK id=1, free_daily_pool INTEGER default45 CHECK 1–1000, max_concurrent_generations INTEGER default3 CHECK 1–3, revision, updated_at; row inserted by 0011; a missing row fails closed) is owner-editable. Member data rows (settings, conversations, turns, memories, attachments, paid tables) already carry owner_id and therefore isolate per person without new columns. Deleting a member with delete_data cascades through owner_id foreign keys in bounded batches; deleting without data is a status change to suspended plus email unbinding is not allowed (the record stays so access stays blocked).
+
+
+## Router extension (revision8, R35–R41) — proposed
+
+Design only until T97–T108; exact DDL, CHECKs and indexes are fixed in each task's migration and recorded here then. Migrations stay additive after 0011; each one follows the T25 backup/restore drill before staging.
+
+provider_keys (existing, revision6): provider_id CHECK extended to the providers T97 verifies (planned: openai, anthropic, gemini, deepseek, openrouter, groq); adds key_kind TEXT CHECK IN('api_key') — any other kind is refused before insert.
+
+connections: owner_id FK; provider_id; use_chat INTEGER 0/1; use_router INTEGER 0/1; monthly_budget_micro_usd; ticket_cap_micro_usd; safety_margin_pct (default 10); endpoint_policy_version; revision; PK(owner_id, provider_id). A paid connection with use_router=1 requires budget > 0.
+
+model_catalog: provider_id, model_id, capabilities_json (text, vision, context, tool JSON), prompt/completion price micro-USD per million tokens, retention_policy_json (source URL, checked_at, classes allowed, zdr/safety-retention flags), checked_at, quarantined_at nullable; PK(provider_id, model_id). Rows older than 30 days are not routable for paid or P2 use.
+
+model_evaluations: id, provider_id, model_id, task_class, set_version, score, failures, p50_ms, p95_ms, run_at, evidence_ref.
+
+router_usage: owner_id, provider_id, period 'month:YYYY-MM', reserved_micro_usd, settled_micro_usd, reconciled_at nullable; PK(owner_id, provider_id, period); reservations are guarded UPDATEs like paid_usage_buckets.
+
+egress_records: id, owner_id, task_id nullable, turn_id nullable, data_class TEXT CHECK IN('P0','P1','P2'), provider_id, model_id, endpoint_policy_version, bytes, sha256, created_at. Never content; P3 never reaches this table because it never leaves.
+
+tasks / task_role_stages / task_events (revision2–3): tasks.kind adds 'router'; status adds needs_input, awaiting_approval, paused_budget, reconciliation_required where missing; task_role_stages adds provider_id and model_id bound at approval; task_events gains types review_request, finding, answer and owner_input with sender_role, target_role and max_followups.

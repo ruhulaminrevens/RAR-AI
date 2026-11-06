@@ -219,3 +219,15 @@ Free-first rule: the server decides paid eligibility, not the browser. A paid co
 | F25 Member sign-in and use | Invited person; Access login (Google or email code) | Normal Chat UI without admin, devices, Agent, Team or paid settings; usage line shows their own daily limit | Worker verifies Access JWT, resolves an active member by verified identity (binds sub on first sign-in to the invited email) | Chat works within the member's limit; suspended/removed → 403 page "access বন্ধ, owner-এর সাথে যোগাযোগ করুন"; quota exhausted → LOCAL_QUOTA with member wording |
 
 Isolation rule: every query is scoped by the signed-in person's user ID; there is no route by which one person reads another person's content. Owner admin views use aggregate counters only.
+
+
+## Router extension (F26–F29; R35–R41, revision8)
+
+| Flow/route | Access/entry | Components/actions | Validation/API | Result/error/next |
+|---|---|---|---|---|
+| F26 Connections, /settings/connections | Owner only | ConnectionCard per provider (status off/ready/needs attention, last four, provider spend limit, Use in Chat / Use in Router toggles, monthly budget, per-ticket cap, Verify, Replace, Delete), EndpointPolicyLine (recorded retention policy, source date, classes allowed) | PUT/DELETE /api/v1/admin/connections/:provider with expected_revision; key verified by one small official call; subscription-token or cookie shapes refused 400 CREDENTIAL_KIND_REFUSED | Saved key never shown again; a paid connection cannot be enabled without a budget; stale policy shows "re-check needed" and blocks paid/P2 use |
+| F27 Router command and plan, /agent/new (mode Router) | Owner; at least one connection or free provider ready | Command box, data-class chip (P0–P2, owner can raise, never lower below detected), PlanCard (steps, provider/model per step, why, data class, worst-case cost, budget left), Approve / Change model / Cancel | POST /api/v1/router/plans (server builds and validates the plan); POST /api/v1/tasks/:id/approvals with plan hash and policy revision | Approved → ticket queued; P3 detected → blocked before any provider call; P2 without approved endpoint → explains which approval is missing |
+| F28 Ticket thread, /tasks/:id | Owner | Status, timeline of steps and worker events (role, provider, model), AI-to-AI review events, disagreement banner, follow-up box, Stop | GET /api/v1/tasks/:id/events?after=seq; POST /api/v1/tasks/:id/inputs {text, target_stage?} | Follow-up reaches the same stage; Stop ends the ticket for good; reconciliation_required asks the owner to decide |
+| F29 Budget, /settings/connections#budget | Owner | Per provider: reserved, settled, month total, cap, last reconciliation date | GET /api/v1/admin/router-usage | Over-cap tickets show paused_budget with the cap that stopped them |
+
+Router rules in flows: nothing leaves RAR-AI before the plan is approved, except plain Chat Send which keeps its single-model behaviour; members see no Router screens until a later revision enables them; a follow-up never widens data class, providers or tools without a new approval.
