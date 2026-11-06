@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-47%20of%2098%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-48%20of%2098%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -100,7 +100,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T23** | ⚡ গতি ও বিপদের পরীক্ষা — app-এর শুরুর JS ১৭৪.৫ KiB (সীমা ২০০), staging-এ ঢাকা থেকে সব API p95 ৩৫২ ms-এর নিচে; database বন্ধ থাকলে "আবার চেষ্টা" (login চাওয়া নয়); পাঠানোর সঙ্গে সঙ্গে "উত্তর লেখা হচ্ছে…" | ✅ CI-তে bundle সীমা যাচাই |
 | **T24** | 🚀 নিরাপদ deploy — আপাতত staging-ই পরিবারের live জায়গা (owner-এর সিদ্ধান্ত); `npm.cmd run deploy:staging` আগে git, build, bundle, migration ও rollback চিহ্ন দেখে, শেষে login ছাড়া API বন্ধ কিনা যাচাই করে; free সীমা যাচাই | ✅ owner-এর PC থেকে deploy, smoke OK |
 | **T25** | 💾 Backup ও restore drill — encrypted backup (AES-256-GCM, passphrase), আলাদা database-এ restore করে প্রতিটি table-এর সারি, বাংলা লেখা ও hash মিলিয়ে দেখা; বড় বাংলা উত্তর D1-এর ১০০ KB statement সীমা পেরোলে ভাগ করে import; rollback ও incident নির্দেশিকা ([RUNBOOK](docs/RUNBOOK.md)) | ✅ owner-এর live drill: ১৪টি table, ১৩৬ সারি, বাংলা লেখা ও hash হুবহু মিলেছে (৪৬ সেকেন্ড); production অপরিবর্তিত |
-| **T26** | চূড়ান্ত acceptance — staging-এ আসল free AI দিয়ে ২০টি বাংলা/English প্রশ্ন, বাংলা txt/csv/md/Word/Excel/PDF, password PDF, ছবি পড়া, search ও PWA যাচাই | ⏳ ১৭/২০ প্রথমবারেই উত্তর, ৩টি provider-এর ফাঁকা উত্তর ঠিকভাবে দেখিয়ে Retry; Gemini ছবিতে timeout · owner-এর voice dictation, ফোনে install ও চূড়ান্ত সম্মতি বাকি |
+| **T26** | চূড়ান্ত acceptance — staging-এ আসল free AI দিয়ে ২০টি বাংলা/English প্রশ্ন, বাংলা txt/csv/md/Word/Excel/PDF, password PDF, ছবি পড়া, search ও PWA যাচাই | ✅ owner-এর সম্মতি (৬ নভেম্বর) · ১৭/২০ প্রথমবারেই উত্তর; voice dictation, ফোনে install ও sign-out এখনো যাচাই হয়নি (খোলা) |
 
 **মোট test:** unit ২১৭টি · integration ৪২২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
