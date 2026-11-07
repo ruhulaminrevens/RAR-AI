@@ -275,7 +275,19 @@ export function AgentPage() {
             ) : offline && device ? (
               <InlineAlert tone="info" heading={t('agent.composer.waitDevice', { name: device.name })} />
             ) : null}
-            {blockReason ? <InlineAlert tone="info" heading={t(blockReason)} /> : null}
+            {blockReason ? (
+              <InlineAlert tone="info" heading={t(blockReason)}>
+                {blockReason === 'agent.composer.noDevice' ? (
+                  <Link className={styles.link} to="/devices">
+                    {t('devices.pair.heading')}
+                  </Link>
+                ) : blockReason === 'agent.composer.noCapabilities' && device ? (
+                  <Link className={styles.link} to={`/devices/${device.id}/permissions`}>
+                    {t('devices.card.permissions')}
+                  </Link>
+                ) : null}
+              </InlineAlert>
+            ) : null}
             <BudgetSummary />
             {problem ? (
               <InlineAlert

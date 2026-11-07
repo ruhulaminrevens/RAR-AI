@@ -465,4 +465,40 @@ describe('task detail step views', () => {
     expect(v.device_policy_revision).toBe(rev + 1);
     expect(v.steps[0]?.approval).toMatchObject({ state: 'stale', policy_revision: rev + 1 });
   });
+
+  it('an approval that has expired is no longer valid: the step needs the owner again and gets no permit', async () => {
+    answers = [plan(WRITE)];
+    const t = await queuedTask();
+    const claim = await device(t.token, '/api/v1/device/claim', { claim_id: crypto.randomUUID() });
+    const fence = Number(claim.data?.fence);
+    const callId = crypto.randomUUID();
+    await device(t.token, `/api/v1/device/tasks/${t.taskId}/model`, {
+      call_id: callId,
+      fence,
+      expected_revision: 1,
+      provider_id: 'openrouter',
+      model_id: MODEL,
+      messages: [{ role: 'user', content: 'লেখো' }],
+    });
+    const p = await device(t.token, `/api/v1/device/tasks/${t.taskId}/plan`, {
+      fence,
+      expected_revision: 1,
+      call_id: callId,
+    });
+    await approveOrReject(t.taskId, 'approved');
+    expect((await view(t.taskId)).steps[0]?.approval?.state).toBe('approved');
+    clock += AGENT_LIMITS.approvalTtlMs + 1;
+    expect((await view(t.taskId)).steps[0]?.approval?.state).toBe('needed');
+    const step = (p.data?.steps as { id: string; action_hash: string }[])[0];
+    const r = await device(t.token, `/api/v1/device/tasks/${t.taskId}/steps/${String(step?.id)}/authorize`, {
+      fence,
+      attempt_id: crypto.randomUUID(),
+      action_hash: step?.action_hash,
+      policy_revision: await policyRevision(),
+    });
+    expect(r.status).toBe(409);
+    expect(await row('SELECT count(*) AS n FROM step_attempts WHERE task_id = ?1', t.taskId)).toEqual({
+      n: 0,
+    });
+  });
 });

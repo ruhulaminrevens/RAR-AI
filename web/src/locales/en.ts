@@ -494,8 +494,7 @@ export const en = {
   'agent.composer.create': 'Create task',
   'agent.composer.creating': 'Creating…',
   'agent.composer.waitDevice': '{name} is offline. The task will wait in the queue until it comes back.',
-  'agent.composer.noDevice':
-    'No computer is paired yet. Pair the RAR-AI companion on your Windows PC first (see Help).',
+  'agent.composer.noDevice': 'No computer is paired yet. Pair the RAR-AI companion on your Windows PC first.',
   'agent.composer.noModel': 'No AI model is verified for Agent right now, so tasks cannot be created yet.',
   'agent.composer.localStop':
     'The emergency stop is on at {name}. It will not take tasks until it is turned off on that computer.',
@@ -641,6 +640,78 @@ export const en = {
   'agent.input.sent': 'Instruction saved. Continue the task to use it.',
   'agent.input.reconcileFirst': 'Check the outcome first; then you can add an instruction.',
   'agent.event.task.owner_input': 'You added an instruction',
+  'nav.devices': 'Devices',
+  'devices.title': 'Computers',
+  'devices.intro':
+    'Pair the RAR-AI companion on your Windows PC, then choose what it may do. The computer keeps its own limits too; nothing here can go beyond them.',
+  'devices.pair.heading': 'Pair a computer',
+  'devices.pair.handle': 'Pairing code shown on the computer',
+  'devices.pair.handleHint':
+    'Start pairing in the companion on your PC; it shows this code. Spaces and dashes are fine.',
+  'devices.pair.lookup': 'Find',
+  'devices.pair.invalid': 'That is not a pairing code. Check it on the computer.',
+  'devices.pair.notFound':
+    'No waiting pairing with this code. It may have expired (5 minutes); start again on the computer.',
+  'devices.pair.compare': 'Compare before you confirm',
+  'devices.pair.compareBody': 'Confirm only if the computer shows exactly this name and code.',
+  'devices.pair.name': 'Computer name',
+  'devices.pair.fingerprint': 'Check code',
+  'devices.pair.expires': 'Expires at {time}',
+  'devices.pair.confirm': 'Confirm this computer',
+  'devices.pair.reject': 'Not my computer',
+  'devices.pair.confirmed': 'Confirmed. The computer finishes pairing by itself in a few seconds.',
+  'devices.pair.rejected': 'Pairing refused. The computer cannot use this code.',
+  'devices.pair.limit': 'At most {max} computers can be paired. Remove one first.',
+  'devices.list.heading': 'Paired computers',
+  'devices.list.empty': 'No computer is paired yet.',
+  'devices.card.workspaces': 'Folders it offers: {list}',
+  'devices.card.noWorkspaces': 'It offers no folders yet.',
+  'devices.card.lastSeen': 'Last seen {time}',
+  'devices.card.neverSeen': 'Not seen yet',
+  'devices.card.localStop': 'Emergency stop is on at this computer.',
+  'devices.card.permissions': 'Permissions',
+  'devices.card.remove': 'Remove',
+  'devices.card.removeLabel': 'Remove {name}',
+  'devices.card.revoked': 'Removed',
+  'devices.remove.heading': 'Remove {name}?',
+  'devices.remove.body':
+    'Its credential stops working at once and its unfinished tasks end. An action already running on it cannot be called back. To use it again, pair it anew from the computer.',
+  'devices.removed': '{name} was removed.',
+  'perm.title': 'Permissions: {name}',
+  'perm.back': 'All computers',
+  'perm.ceiling.heading': 'What the computer offers',
+  'perm.ceiling.body': 'Set on the computer itself. The app can choose less, never more.',
+  'perm.ceiling.tools': 'Tools: {list}',
+  'perm.ceiling.none': 'Nothing yet.',
+  'perm.pending.heading': 'The computer changed what it offers',
+  'perm.pending.body':
+    'New offer — folders: {folders}; tools: {tools}. Accepting can only remove permissions that the computer no longer offers; it never adds any.',
+  'perm.pending.accept': 'Accept the new offer',
+  'perm.grant.heading': 'What tasks may do',
+  'perm.grant.body':
+    'Steps inside these permissions run without asking you; anything else on this computer waits for your approval. Saving makes waiting approvals stale.',
+  'perm.workspace.read': 'Folders it may read in {name}',
+  'perm.workspace.write': 'Folders where it may create new files in {name}',
+  'perm.workspace.hint':
+    'One folder per line, inside this workspace (for example বিক্রি/২০২৬). Write . for the whole workspace. Leave empty for none.',
+  'perm.workspace.notOffered': 'The computer does not offer this tool.',
+  'perm.web.label': 'Websites it may read',
+  'perm.web.hint':
+    'One address per line, like https://www.bb.org.bd (no paths). The computer also checks its own list.',
+  'perm.data.heading': 'What may be sent to the AI provider',
+  'perm.data.file_names': 'File and folder names',
+  'perm.data.file_text': 'Text of files it reads',
+  'perm.data.web_text': 'Text of web pages it reads',
+  'perm.providers.heading': 'AI providers tasks may use',
+  'perm.recipes': 'Recipes are disabled on this computer.',
+  'perm.save': 'Save permissions',
+  'perm.saved': 'Permissions saved.',
+  'perm.invalid': 'Some lines are not valid: {lines}',
+  'perm.ceilingRefused':
+    'The computer does not offer some of these permissions. Remove them or change the computer first.',
+  'perm.conflict':
+    'The permissions changed elsewhere. Your changes were not saved; the current state is shown.',
+  'perm.revision': 'Revision {n}, saved {time}',
 } as const;
 
 export type MessageKey = keyof typeof en;
