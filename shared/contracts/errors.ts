@@ -24,12 +24,22 @@ export const ERROR_STATUS = {
   PAIRING_PENDING: 409,
   /** T30/T31: the companion's manifest or local policy changed and needs review. */
   POLICY_CHANGED: 409,
+  /** T31: this exact action needs a one-time owner approval first. */
+  APPROVAL_REQUIRED: 409,
+  /** T31/T33: the claim (fence or lease) is no longer current; nothing was authorized. */
+  STALE_FENCE: 409,
+  /** T31: the task has an action with an unknown outcome; reconcile before continuing. */
+  OUTCOME_UNKNOWN: 409,
+  /** T31: the task's tool-attempt or active-time budget is used up. */
+  BUDGET_EXHAUSTED: 409,
   PAYLOAD_TOO_LARGE: 413,
   CONTEXT_LIMIT: 413,
   ATTACHMENT_TOO_LARGE: 413,
   EXPORT_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   ATTACHMENT_UNSUPPORTED: 422,
+  /** T31: the tool is not in the registry or not offered by this computer. */
+  UNSUPPORTED_TOOL: 422,
   LOCAL_QUOTA: 429,
   PROVIDER_RATE_LIMIT: 429,
   PAID_DAILY_CAP: 429,

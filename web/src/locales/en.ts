@@ -295,6 +295,12 @@ export const en = {
   'error.DEVICE_LIMIT': 'Three computers are already paired. Remove one in Devices first.',
   'error.PAIRING_PENDING': 'Waiting for confirmation in the app. Check the code on the computer and confirm.',
   'error.POLICY_CHANGED': "The computer's workspaces or local policy changed. Review them before continuing.",
+  'error.APPROVAL_REQUIRED': 'This action needs your approval. Open the task to approve or reject it.',
+  'error.STALE_FENCE': 'This task run is no longer current. Nothing was started.',
+  'error.OUTCOME_UNKNOWN':
+    'An earlier action has an unknown outcome. Check it on the computer before continuing.',
+  'error.BUDGET_EXHAUSTED': 'This task has used its tool or time budget.',
+  'error.UNSUPPORTED_TOOL': 'This tool is not supported on this computer.',
   'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
   'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':

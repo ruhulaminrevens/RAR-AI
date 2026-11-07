@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **51 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T30, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **52 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T31, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -628,13 +628,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T31 — Implement local/server policy intersection and scoped approvals
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T30
 - PRD: R12; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: Typed tool registry, local ceiling, provider/data scope, exact action hashing,10min grants and30s permits.
 - Verification: npm run test:unit -- agent-policy; npm run test:integration -- approvals
 - Definition of Done: Policy changes invalidate grants; models/tool output cannot approve or widen access; duplicates consume once.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-07 DONE. shared/agent/tools.ts (typed registry v1 with strict argument validators) and shared/agent/policy.ts (policy v1, local ceiling, task scope, evaluateAction, actionHash); worker/src/api/agentPolicy.ts and worker/src/repositories/agent/policies.ts (policy GET/PATCH, manifest review, owner approvals, 30 s step permits); migration 0016_device_pending_manifest.sql; heartbeat keeps a changed manifest pending; consumeApproval now binds to the device's current policy revision; error codes APPROVAL_REQUIRED, STALE_FENCE, OUTCOME_UNKNOWN, BUDGET_EXHAUSTED, UNSUPPORTED_TOOL (en/bn). `npm run test:unit -- agent-policy`: 18 passed (path escapes from the T28 probe, URL rules, extra fields such as an "approved" flag refused, policy parsing, ceiling and narrowing, scope snapshot, decision matrix, hash changes with every bound field). `npm run test:integration -- approvals`: 8 passed (policy narrowing and revision CAS, member refused; pending manifest review and narrowing; approval bound to plan, policy and exact hash, repeat returns the same grant, device token and members cannot approve, no device approval route; standing permit 30 s with attempt count, resend idempotent, second attempt refused; approval required and 4 concurrent permits consume it once; a policy edit invalidates grants and hashes; ceiling/scope denials; fence, lease, local stop, reconciliation, tool and time budgets, permit cut to remaining active time, other device refused). Mutation checks (each reverted): treating every action as standing, removing the ceiling check, removing the hash recomputation and dropping the policy-revision match in consumeApproval each failed the matching test. Full: `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 243 passed; `npm run test:integration` 461 passed (31 files); `npm run test:e2e` 265 passed, 3 skipped (container Chromium 1243 alias); `npm run check:bundle` OK; `npm run secret-scan` clean. Plan steps and claims are seeded in tests; their APIs are T33/T34. Staging migration 0016 goes with the first Agent deployment.
 
 #### T32 — Implement verified provider registry and optional adapters
 
@@ -1415,3 +1415,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-07 (T29): Agent schema and repository primitives DONE (migrations 0012–0015, local D1 tests). Next eligible: T30 (pairing, machine credentials, revocation) and T32 (provider registry; needs T28, T09 — both DONE); T97 side by side.
 
 2026-11-07 (T30): pairing, device credentials and revocation DONE (local tests; deployment gates recorded in 04_TRD.md). Next eligible: T31 (policy intersection and scoped approvals) and T32 (provider registry); T97 side by side.
+
+2026-11-07 (T31): policy intersection, approvals and step permits DONE (local tests). Next eligible: T32 (provider registry and adapters; T28, T09 DONE) and T33 (durable task APIs, claim and lease fencing; T29, T31 DONE); T97 side by side.

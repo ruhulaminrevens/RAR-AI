@@ -288,6 +288,11 @@ export const bn: Record<MessageKey, string> = {
   'error.DEVICE_LIMIT': 'ইতিমধ্যে ৩টি কম্পিউটার যুক্ত আছে। আগে Devices থেকে একটি সরান।',
   'error.PAIRING_PENDING': 'App-এ নিশ্চিত করার অপেক্ষা। কম্পিউটারের code মিলিয়ে নিশ্চিত করুন।',
   'error.POLICY_CHANGED': 'কম্পিউটারের workspace বা local নিয়ম বদলেছে। চালিয়ে যাওয়ার আগে দেখে নিন।',
+  'error.APPROVAL_REQUIRED': 'এই কাজের জন্য আপনার অনুমোদন লাগবে। task খুলে অনুমোদন বা বাতিল করুন।',
+  'error.STALE_FENCE': 'এই task-এর চলমান অংশটি আর বর্তমান নয়। কিছুই শুরু হয়নি।',
+  'error.OUTCOME_UNKNOWN': 'আগের একটি কাজের ফল অজানা। চালিয়ে যাওয়ার আগে কম্পিউটারে যাচাই করুন।',
+  'error.BUDGET_EXHAUSTED': 'এই task-এর tool বা সময়ের সীমা শেষ।',
+  'error.UNSUPPORTED_TOOL': 'এই tool এই কম্পিউটারে সমর্থিত নয়।',
   'error.ATTACHMENT_TOO_LARGE': 'File অনেক বড়, অথবা একবারে ৩টির বেশি file।',
   'error.ATTACHMENT_UNSUPPORTED': 'এই ধরনের file সমর্থিত নয়।',
   'error.CONTEXT_LIMIT':

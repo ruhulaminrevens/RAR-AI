@@ -28,6 +28,11 @@ const MESSAGES: Record<ErrorCode, string> = {
   DEVICE_LIMIT: 'Three computers are already paired. Remove one first.',
   PAIRING_PENDING: 'Waiting for the owner to confirm this computer.',
   POLICY_CHANGED: 'The computer’s workspaces or local policy changed. Review them before continuing.',
+  APPROVAL_REQUIRED: 'This action needs your approval first.',
+  STALE_FENCE: 'This task is no longer assigned to this run. Nothing was started.',
+  OUTCOME_UNKNOWN: 'An earlier action has an unknown outcome. Check it before continuing.',
+  BUDGET_EXHAUSTED: 'This task has used its tool or time budget.',
+  UNSUPPORTED_TOOL: 'This tool is not supported on this computer.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
   CONTEXT_LIMIT:
     'The conversation is too long for this model. Start a new chat, shorten the message or remove an attachment.',
