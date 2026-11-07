@@ -109,6 +109,21 @@ export const bn: Record<MessageKey, string> = {
   'settings.language': 'ভাষা',
   'settings.language.bn': 'বাংলা',
   'settings.language.en': 'English',
+  'settings.providerStatus.heading': 'Free AI provider',
+  'settings.providerStatus.intro':
+    'এখন কোন provider উত্তর দিতে পারে। এটা শুধু দেখার পাতা: key আর চালু করা app-এর বাইরে ঠিক হয়।',
+  'settings.providerStatus.loading': 'লোড হচ্ছে…',
+  'settings.providerStatus.failed': 'Provider-এর অবস্থা লোড হয়নি। পরে আবার চেষ্টা করুন।',
+  'settings.providerStatus.state.ready': 'প্রস্তুত',
+  'settings.providerStatus.state.quota': 'আজকের local সীমা শেষ',
+  'settings.providerStatus.state.unavailable': 'পাওয়া যাচ্ছে না',
+  'settings.providerStatus.models': 'Chat-এর free model: {count}টি',
+  'settings.providerStatus.agentModels': 'Agent-এর জন্য যাচাই করা: {count}টি',
+  'settings.providerStatus.today':
+    'আজ: {attempts} / {limit} local চেষ্টা (অনুমান, provider-এর নিজের গোনা নয়)',
+  'settings.providerStatus.checked': 'Model তালিকা যাচাই: {time}',
+  'settings.providerStatus.dataNote':
+    'আপনি যা পাঠান তা বেছে নেওয়া provider-এর কাছে যায়, তাদের নিজের data নীতি অনুযায়ী। Password বা অন্য গোপন তথ্য পাঠাবেন না।',
   'settings.usage': 'আজ: {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
   'settings.usageProvider': '{provider}: আজ {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
 
@@ -524,6 +539,9 @@ export const bn: Record<MessageKey, string> = {
   'agent.task.reconcileAck': 'আমি কম্পিউটার দেখেছি; ওই ধাপ ছাড়াই চালিয়ে যান',
   'agent.task.budgetPaused':
     'এই কাজ তার পুরো সীমা ব্যবহার করেছে, আর চালানো যাবে না। বাকিটার জন্য নতুন কাজ তৈরি করুন।',
+  'agent.task.quotaPaused': 'কাজটি থেমে আছে',
+  'agent.task.quotaPausedBody':
+    'পুরো budget শেষ হওয়ার আগেই থেমেছে, সাধারণত আজকের free AI উত্তর শেষ হয়ে গেলে এমন হয়। থেমে থাকার সময় কিছুই চলে না। আবার চেষ্টা করতে চাইলে পরে Continue করুন।',
   'agent.task.delete': 'কাজ মুছুন',
   'agent.task.deleteConfirm': 'এই কাজ মুছবেন?',
   'agent.task.deleteBody':
@@ -607,8 +625,11 @@ export const bn: Record<MessageKey, string> = {
   'agent.report.check.failed': 'ফেল',
   'agent.report.check.unknown': 'জানা নেই',
   'agent.report.changes': 'তৈরি হওয়া ফাইল',
+  'agent.report.changesNote':
+    'এই ফাইলগুলো শুধু নাম-লেখা কম্পিউটারে আছে। নিচের download-এ আছে রিপোর্ট, ফাইল নয়।',
   'agent.report.changeLocal': 'শুধু {device}-এ আছে — ফাইলটা cloud-এ রাখা হয়নি।',
   'agent.report.sources': 'পড়া web পাতা',
+  'agent.report.sourceFinal': 'খুলেছে {url} হিসেবে',
   'agent.report.sourceFailed': 'পড়া যায়নি',
   'agent.report.errors': 'সমস্যা',
   'agent.report.unknowns': 'যেসব ফল যাচাই দরকার',

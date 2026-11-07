@@ -15,6 +15,7 @@ import { ApiFailure, apiFetch, apiJson, apiSend } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { applyTheme } from '../../lib/theme';
 import { errorKey, type MessageKey } from '../../locales';
+import { ProviderStatusPanel } from '../providers/ProviderStatusPanel';
 import styles from './settings.module.css';
 
 interface Problem {
@@ -231,6 +232,8 @@ export function SettingsPage() {
           </p>
         ) : null}
       </section>
+
+      <ProviderStatusPanel usage={usage} showAgent={isOwner} onFailure={reportFailure} />
 
       <section className={styles.card} aria-labelledby="memory-card-heading">
         <h2 id="memory-card-heading">{t('memory.cardTitle')}</h2>
