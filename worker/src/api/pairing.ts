@@ -35,6 +35,7 @@ import {
   rejectPairing,
   revokeDeviceWithTasks,
 } from '../repositories/agent/pairing';
+import { storePendingManifest } from '../repositories/agent/policies';
 import { readJsonBody } from './guards';
 import type { RouteHandler } from './router';
 
@@ -157,8 +158,13 @@ export async function postHeartbeat(
     .prepare('SELECT manifest_json FROM devices WHERE id = ?1')
     .bind(auth.deviceId)
     .first<{ manifest_json: string }>();
-  // A changed manifest needs the owner's review (T31) before it replaces the stored one.
-  if (!stored || stored.manifest_json !== canonicalJson(manifest.value)) throw new ApiError('POLICY_CHANGED');
+  // A changed manifest waits for the owner's review (T31) and never replaces the stored one here.
+  if (!stored) throw new ApiError('DEVICE_REVOKED');
+  const reported = canonicalJson(manifest.value);
+  if (stored.manifest_json !== reported) {
+    await storePendingManifest(db, auth.deviceId, reported).run();
+    throw new ApiError('POLICY_CHANGED');
+  }
   const t = now();
   const beat = await recordHeartbeat(db, auth.deviceId, body.local_policy_revision, body.local_stop, t);
   if (!beat) throw new ApiError('DEVICE_REVOKED');

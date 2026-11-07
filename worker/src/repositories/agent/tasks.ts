@@ -182,9 +182,17 @@ export async function listOwnedEvents(
 
 /**
  * Consumes one exact, unexpired, approved grant for this step. The grant must match the
- * task's current plan and policy revisions and its assigned device, and the task must belong
- * to `ownerId`. Exactly one concurrent caller wins (consumed_at IS NULL).
+ * task's current plan revision, its assigned device and that device's current policy
+ * revision (T31: a policy change silently invalidates every older grant), and the task must
+ * belong to `ownerId`. Exactly one concurrent caller wins (consumed_at IS NULL).
  */
+export const VALID_APPROVAL_CONDITION = `
+  EXISTS (SELECT 1 FROM approvals a JOIN tasks t ON t.id = a.task_id
+           WHERE a.task_id = ?1 AND a.step_id = ?2 AND a.action_hash = ?3 AND t.owner_id = ?4
+             AND a.decision = 'approved' AND a.consumed_at IS NULL AND a.expires_at >= ?5
+             AND a.plan_revision = t.plan_revision AND a.device_id = t.device_id
+             AND a.policy_revision = (SELECT p.revision FROM device_policies p WHERE p.device_id = t.device_id))`;
+
 export function consumeApproval(
   db: D1Database,
   ownerId: string,
@@ -200,8 +208,8 @@ export function consumeApproval(
           SELECT a.id FROM approvals a JOIN tasks t ON t.id = a.task_id
            WHERE a.task_id = ?1 AND a.step_id = ?2 AND a.action_hash = ?3 AND t.owner_id = ?4
              AND a.decision = 'approved' AND a.consumed_at IS NULL AND a.expires_at >= ?5
-             AND a.plan_revision = t.plan_revision AND a.policy_revision = t.policy_revision
-             AND a.device_id = t.device_id
+             AND a.plan_revision = t.plan_revision AND a.device_id = t.device_id
+             AND a.policy_revision = (SELECT p.revision FROM device_policies p WHERE p.device_id = t.device_id)
            ORDER BY a.created_at, a.id LIMIT 1)
           AND consumed_at IS NULL`,
     )

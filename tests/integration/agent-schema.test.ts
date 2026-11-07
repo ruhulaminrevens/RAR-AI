@@ -513,6 +513,8 @@ describe('batch rollback (D1 binding)', () => {
 describe('steps, attempts and approvals', () => {
   async function runningTask() {
     const deviceId = await addDevice();
+    // Approvals are checked against the device's current policy revision (0 here).
+    await insertDevicePolicy(db, OWNER_ID, deviceId, 1, '{}', NOW).run();
     const t = newTask(deviceId);
     await admit(t);
     await markRunning(t.id);
@@ -599,6 +601,7 @@ describe('steps, attempts and approvals', () => {
     await expect(grant({ decision: 'maybe' })).rejects.toThrow(/CHECK/i);
 
     await grant({ plan_revision: 0 }); // stale plan revision
+    await grant({ policy_revision: 5 }); // not the device's current policy revision
     await grant({ action_hash: hex('b') }); // different action
     await grant({ device_id: await addDevice() }); // other device of the same owner
     await grant({ decision: 'rejected' });

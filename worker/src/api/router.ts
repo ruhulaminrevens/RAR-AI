@@ -23,6 +23,7 @@ import { assertSameOrigin } from './guards';
 import { getMe } from './me';
 import { getMembers, patchMember, postMember, removeMember } from './members';
 import { getAccountSettings, patchAccountSettings } from './account';
+import { getDevicePolicy, patchDevicePolicy, postAcceptManifest, postApproval } from './agentPolicy';
 import { getDevices, getPairing, postPairingConfirm, postPairingReject, removeDevice } from './pairing';
 import { getMemories, patchMemory, postMemory, putMemoryProfile, removeMemory } from './memories';
 import { getModels } from './models';
@@ -65,7 +66,7 @@ interface Route {
  * to ctx.ownerId (the signed-in person), so another person's IDs read as 404.
  * Unknown path or method -> JSON NOT_FOUND (never HTML).
  */
-const OWNER_ONLY_PREFIXES = ['/api/v1/admin/', '/api/v1/devices', '/api/v1/pairing/'];
+const OWNER_ONLY_PREFIXES = ['/api/v1/admin/', '/api/v1/devices', '/api/v1/pairing/', '/api/v1/tasks'];
 
 const ROUTES: Route[] = [
   { path: '/api/v1/me', methods: { GET: getMe } },
@@ -96,6 +97,10 @@ const ROUTES: Route[] = [
   // Devices and pairing confirmation (T30): owner-only until member Agent (T94).
   { path: '/api/v1/devices', methods: { GET: getDevices } },
   { path: '/api/v1/devices/:id', methods: { DELETE: removeDevice } },
+  // T31: standing policy (narrowing only), manifest review and exact action approvals.
+  { path: '/api/v1/devices/:id/policy', methods: { GET: getDevicePolicy, PATCH: patchDevicePolicy } },
+  { path: '/api/v1/devices/:id/manifest/accept', methods: { POST: postAcceptManifest } },
+  { path: '/api/v1/tasks/:id/approvals', methods: { POST: postApproval } },
   { path: '/api/v1/pairing/:id', methods: { GET: getPairing } },
   { path: '/api/v1/pairing/:id/confirm', methods: { POST: postPairingConfirm } },
   { path: '/api/v1/pairing/:id/reject', methods: { POST: postPairingReject } },

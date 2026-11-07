@@ -1,13 +1,14 @@
 import type { ErrorCode } from '../../../shared/contracts/errors';
 import { authenticateDevice } from '../device-auth';
 import { ApiError, errorResponse } from '../errors';
+import { postAuthorizeStep } from './agentPolicy';
 import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
 
 /**
  * Companion-facing routes (T30). Matched before Access JWT handling:
  *   POST /api/v1/pairing/start            anonymous, capped (3 pending overall)
  *   POST /api/v1/pairing/:handle/exchange anonymous, pairing secret required
- *   POST /api/v1/device/*                 device bearer token required
+ *   POST /api/v1/device/*                 device bearer token required (heartbeat, step permits)
  * The companion is not a browser: a request with an Origin header (any browser POST) is
  * refused, so a web page cannot drive these routes. Returns null for every other path.
  */
@@ -44,6 +45,11 @@ export async function routeMachineRequest(
     if (!auth.ok) throw new ApiError(auth.code);
     if (rest.length === 2 && rest[1] === 'heartbeat')
       return { response: await postHeartbeat(ctx, auth), role };
+    // /device/tasks/:id/steps/:step/authorize
+    if (rest.length === 6 && rest[1] === 'tasks' && rest[3] === 'steps' && rest[5] === 'authorize') {
+      ctx.params = { id: rest[2] ?? '', step: rest[4] ?? '' };
+      return { response: await postAuthorizeStep(ctx, auth), role };
+    }
     throw new ApiError('NOT_FOUND');
   } catch (err) {
     const code: ErrorCode = err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE';
