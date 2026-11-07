@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **57 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T36, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **58 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T37, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -688,13 +688,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T37 — Resolve optional trusted recipe execution gate
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T28,T31
 - PRD: R13; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: Either verified resource/network/credential-isolated recipe runner or visibly disabled capability with CAPABILITY_UNAVAILABLE.
 - Verification: npm run test:integration -- recipe-isolation
 - Definition of Done: No arbitrary shell strings/model-generated code; disabled tool cannot execute; isolation evidence before enablement.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-07 DONE — gate resolved as "disabled": no verified isolation runner (owner PC has no Windows Sandbox, T28; a sandbox's presence alone is not isolation evidence). companion/src/tools/recipe.ts (always disabled, CAPABILITY_UNAVAILABLE, no process/shell/eval path), companion/src/manifest.ts (manifest v1 builder, never offers project.run_recipe, schema hashes per tool). Verification command adapted to the Node runner: `npx vitest run --config vitest.unit.config.ts tests/unit/companion-recipe.test.ts`: 5 passed — disabled with or without a sandbox, run refused with CAPABILITY_UNAVAILABLE, no process/shell/eval code in the module, manifest lists files tools (web only when enabled) and never the recipe tool, no local root path in the manifest, distinct stable schema hashes, server decision for a recipe step = unsupported_tool. Mutation check (reverted): offering the recipe tool in the manifest failed the matching test. Full: `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 282 passed; `npm run secret-scan` clean.
 
 #### T38 — Implement bounded companion task loop
 
@@ -1423,3 +1423,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-07 (T32): Agent provider registry, bounded routing and normalized proposals DONE (unit tests, no live call). Next eligible: T34 (task model broker and plan persistence; T32, T33, T12 DONE); T97 side by side.
 
 2026-11-07 (T34): task model broker and plan persistence DONE (mocked provider); Chat/Agent request-ID collision fixed in turn acceptance. Next eligible per dependencies: T35 (spreadsheet/file tools in the companion) and further companion tasks; T97 side by side.
+
+2026-11-07 (T35–T37): companion file tools and journal, public web reader (no browser) and the recipe gate (disabled without verified isolation) DONE; tests run with the Node runner. Next eligible: T38 (bounded companion task loop; T34–T37 DONE); T97 side by side.
