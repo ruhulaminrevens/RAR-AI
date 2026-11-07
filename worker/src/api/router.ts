@@ -31,6 +31,7 @@ import {
   getTasks,
   postTask,
   postTaskCancel,
+  postTaskInput,
   postTaskResume,
   removeTask,
 } from './tasks';
@@ -120,6 +121,7 @@ const ROUTES: Route[] = [
   { path: '/api/v1/tasks/:id/export-report', methods: { GET: getTaskReportExport } },
   { path: '/api/v1/tasks/:id/cancel', methods: { POST: postTaskCancel } },
   { path: '/api/v1/tasks/:id/resume', methods: { POST: postTaskResume } },
+  { path: '/api/v1/tasks/:id/input', methods: { POST: postTaskInput } },
   { path: '/api/v1/pairing/:id', methods: { GET: getPairing } },
   { path: '/api/v1/pairing/:id/confirm', methods: { POST: postPairingConfirm } },
   { path: '/api/v1/pairing/:id/reject', methods: { POST: postPairingReject } },

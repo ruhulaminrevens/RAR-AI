@@ -91,10 +91,11 @@ export interface ClaimedTask {
   fence: number;
   lease_expires_at: number;
   status: string;
+  owner_input: string | null;
 }
 
 const CLAIM_COLUMNS =
-  'id, command, workspace_id, provider_id, model_id, scope_json, plan_revision, policy_revision, revision, fence, lease_expires_at, status';
+  'id, command, workspace_id, provider_id, model_id, scope_json, plan_revision, policy_revision, revision, fence, lease_expires_at, status, owner_input';
 
 export type ClaimOutcome =
   { kind: 'claimed' | 'replayed'; task: ClaimedTask } | { kind: 'none' } | { kind: 'conflict' };
@@ -421,4 +422,58 @@ export async function deleteTask(
     ok: false,
     reason: ['completed', 'failed', 'cancelled'].includes(row.status) ? 'conflict' : 'state',
   };
+}
+
+/**
+ * Owner input (T41b; docs/04_TRD.md POST /tasks/:id/input, owner decision 2026-11-07): the
+ * owner adds an instruction to a task that is not running — queued, waiting for its
+ * computer, or stopped for input. It replaces any earlier added instruction, and the plan
+ * revision moves on so a plan made without it (and its approvals) can never be released;
+ * the next run asks the model again with command + instruction. Refused while an outcome is
+ * still unknown (the owner checks the computer first). Nothing runs here.
+ */
+export async function addOwnerInput(
+  db: D1Database,
+  ownerId: string,
+  taskId: string,
+  expectedRevision: number,
+  text: string,
+  now: number,
+): Promise<OwnerTransition> {
+  await expireLeases(db, ownerId, now);
+  const row = await db
+    .prepare('SELECT status, revision, reconciliation_required FROM tasks WHERE id = ?1 AND owner_id = ?2')
+    .bind(taskId, ownerId)
+    .first<{ status: string; revision: number; reconciliation_required: number }>();
+  if (!row) return { ok: false, reason: 'not_found' };
+  if (!['queued', 'waiting_device', 'needs_input'].includes(row.status))
+    return { ok: false, reason: 'state' };
+  if (row.reconciliation_required === 1) return { ok: false, reason: 'reconcile' };
+  if (row.revision !== expectedRevision) return { ok: false, reason: 'conflict' };
+  const where = 'id = ?1 AND owner_id = ?2';
+  const ok = await guardedBatch(db, [
+    abortUnless(
+      db,
+      `EXISTS (SELECT 1 FROM tasks WHERE ${where} AND revision = ?3 AND reconciliation_required = 0
+                 AND status IN ('queued', 'waiting_device', 'needs_input'))`,
+      taskId,
+      ownerId,
+      expectedRevision,
+    ),
+    db
+      .prepare(
+        `UPDATE tasks SET owner_input = ?3, owner_input_at = ?4, plan_revision = plan_revision + 1,
+                          revision = revision + 1, updated_at = ?4, event_seq = event_seq + 1
+          WHERE ${where}`,
+      )
+      .bind(taskId, ownerId, text, now),
+    db
+      .prepare(
+        `INSERT INTO task_events (task_id, seq, kind, payload_json, created_at)
+         SELECT id, event_seq, 'task.owner_input', json_object('chars', ?3), ?4 FROM tasks WHERE ${where}`,
+      )
+      .bind(taskId, ownerId, [...text].length, now),
+  ]);
+  if (!ok.ok) return { ok: false, reason: 'conflict' };
+  return { ok: true, status: row.status, revision: expectedRevision + 1 };
 }

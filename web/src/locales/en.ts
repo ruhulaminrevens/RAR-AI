@@ -632,6 +632,15 @@ export const en = {
   'agent.report.copy': 'Copy report',
   'agent.report.open': 'Open the full report',
   'agent.report.back': 'Back to the task',
+  'agent.input.heading': 'Add an instruction',
+  'agent.input.label': 'Your instruction for the next run',
+  'agent.input.hint':
+    '{count} / {max} characters. The AI reads it with the task on the next run; it never runs anything by itself. A plan made before it is dropped.',
+  'agent.input.send': 'Send instruction',
+  'agent.input.current': 'Your added instruction ({time}):',
+  'agent.input.sent': 'Instruction saved. Continue the task to use it.',
+  'agent.input.reconcileFirst': 'Check the outcome first; then you can add an instruction.',
+  'agent.event.task.owner_input': 'You added an instruction',
 } as const;
 
 export type MessageKey = keyof typeof en;

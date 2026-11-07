@@ -67,6 +67,8 @@ export interface TaskStep {
 
 export interface TaskDetail extends TaskSummary {
   command: string;
+  owner_input: string | null;
+  owner_input_at: number | null;
   plan_revision: number;
   policy_revision: number;
   device_policy_revision: number | null;
@@ -147,6 +149,13 @@ export const resumeTask = (id: string, revision: number, reconciliationAck: bool
       ...(reconciliationAck ? { reconciliation_ack: true } : {}),
     },
   );
+
+/** T41b: the owner's added instruction; reaches the model on the next run, never a tool. */
+export const sendInput = (id: string, revision: number, text: string) =>
+  apiSend<{ status: TaskStatus; revision: number }>(`/api/v1/tasks/${encodeURIComponent(id)}/input`, 'POST', {
+    expected_revision: revision,
+    text,
+  });
 
 export const deleteTask = (id: string, revision: number) =>
   apiSend<{ deleted: true }>(`/api/v1/tasks/${encodeURIComponent(id)}`, 'DELETE', {

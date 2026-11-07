@@ -24,6 +24,7 @@ import {
   expireLeases,
   renewTask,
   resumeTask,
+  addOwnerInput,
   type OwnerTransition,
 } from '../repositories/agent/lifecycle';
 import { readPolicyBundle } from '../repositories/agent/policies';
@@ -293,6 +294,8 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
   return json({
     ...summary(row),
     command: row.command,
+    owner_input: row.owner_input,
+    owner_input_at: row.owner_input_at,
     plan_revision: row.plan_revision,
     policy_revision: row.policy_revision,
     event_seq: row.event_seq,
@@ -394,6 +397,31 @@ export const postTaskResume: RouteHandler = async ({ request, env, ownerId, para
   );
 };
 
+/**
+ * POST /api/v1/tasks/:id/input {expected_revision, text <= 6,000 characters} (T41b) ->
+ * {status, revision}. Queued, waiting or needs_input only (REVISION_CONFLICT otherwise),
+ * OUTCOME_UNKNOWN while reconciliation is pending; the text reaches the model on the next
+ * run, never a tool.
+ */
+export const postTaskInput: RouteHandler = async ({ request, env, ownerId, params, now }) => {
+  // 6,000 Bengali characters are ~18 KB of UTF-8, like a command.
+  const body = await readJsonBody(request, TASK_BODY_MAX_BYTES);
+  if (
+    !isPlainRecord(body) ||
+    !hasExactKeys(body, ['expected_revision', 'text']) ||
+    !isRevision(body.expected_revision) ||
+    typeof body.text !== 'string' ||
+    body.text.trim() === '' ||
+    [...body.text].length > AGENT_LIMITS.commandMaxChars ||
+    body.text.length > AGENT_LIMITS.commandMaxChars
+  )
+    throw new ApiError('VALIDATION');
+  if (!isUuid(params.id)) throw new ApiError('NOT_FOUND');
+  return transitionResponse(
+    await addOwnerInput(env.DB, ownerId, params.id, body.expected_revision, body.text, now()),
+  );
+};
+
 /** DELETE /api/v1/tasks/:id {expected_revision}: finished tasks only. */
 export const removeTask: RouteHandler = async ({ request, env, ownerId, params }) => {
   const body = await revisionBody(request);
@@ -427,6 +455,8 @@ export async function postClaim(
       policy_revision: t.policy_revision,
       revision: t.revision,
       status: t.status,
+      // T41b: the owner's added instruction, shown to the model with the command.
+      owner_input: t.owner_input,
     },
     fence: t.fence,
     lease_expires_at: t.lease_expires_at,

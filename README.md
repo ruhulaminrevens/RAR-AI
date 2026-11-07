@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-62%20of%20113%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-63%20of%20114%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -116,8 +116,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T39** | 🩹 PC হঠাৎ বন্ধ হলে বা বাতিল করলে — PC আবার চালু হলে নতুন কাজের আগে খাতা (journal) আর ডিস্ক দেখে আগের অসমাপ্ত ধাপের সত্যিকারের ফল server-কে জানায়, কোনো কাজ আবার চালায় না; ঠিক ফাইলটাই থাকলে "লেখা হয়েছে", কিছু না থাকলে "হয়নি" — তখন যাচাই নিজে থেকেই মিটে যায়; অন্য কোনো ফাইল থাকলে কখনো overwrite নয়, আপনার নিশ্চিত করা লাগে; আপনি নিশ্চিত করার পর পুরোনো খবর আর গ্রহণ হয় না; বাতিল করা task আর কখনো চলে না | ✅ ৭ নভেম্বর · ১২টি integration ও ১১টি unit test |
 | **T40** | 📋 কাজ শেষের রিপোর্ট — কাজ সফল কি না ঠিক করে server নিজে, রসিদ আর যাচাই দেখে, AI-এর কথায় নয়; একটা যাচাইও ব্যর্থ বা অজানা থাকলে "সম্পন্ন" লেখা হয় না; রিপোর্টে কোন যাচাই পাস/ফেল, কোন ফাইল তৈরি (শুধু পথ ও hash — ফাইল PC-তেই থাকে), কোন web পাতা দেখা, কী ভুল, কী অজানা, আর call/চেষ্টা/সময়ের সংখ্যা — সব সংখ্যা code থেকে; AI-এর লেখা সারাংশ আলাদা চিহ্ন দিয়ে; রিপোর্ট JSON হিসেবে download, তাতে কোনো key, token, email বা ফাইলের লেখা নেই | ✅ ৭ নভেম্বর · ১৩টি integration ও ৬টি unit test |
 | **T41** | 🖥️ Agent-এর পর্দা — Chat \| Agent বদলানোর বোতাম (শুধু owner); নতুন কাজ দেওয়ার ফর্ম (কম্পিউটার, ফোল্ডার, AI model, অনুমতির তালিকা, সীমা); কাজের তালিকা; কাজের পাতা: অবস্থা, থামানো, আবার চালানো ("যাচাই দরকার" হলে আগে নিশ্চিত করতে হয়), প্রতিটি ধাপ, অনুমোদনের কার্ড (ফাইলে ঠিক কী লেখা হবে তা দেখায়, পুরোনো হলে অনুমোদন বন্ধ), রিপোর্ট ও download; Chat-এর Send কখনো কাজ চালায় না | ✅ ৭ নভেম্বর · ২৬টি browser ও ৩টি integration test |
+| **T41b** | ✍️ আপনার নির্দেশ যোগ করা (Respond) — অপেক্ষায় থাকা বা আপনার সিদ্ধান্তের অপেক্ষায় থাকা কাজে ৬,০০০ অক্ষর পর্যন্ত নির্দেশ; পরের বার AI সেটা কাজের সাথে পড়ে; পুরোনো plan বাদ যায়, তার অনুমোদন আর কাজে লাগে না; নির্দেশ নিজে কিছু চালায় না; ফল যাচাই বাকি থাকলে আগে যাচাই | ✅ ৭ নভেম্বর · ৫টি integration ও ২টি browser test |
 
-**মোট test:** unit ৩১০টি · integration ৫২৮টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৯১টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ৩১০টি · integration ৫৩৩টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৯৩টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত

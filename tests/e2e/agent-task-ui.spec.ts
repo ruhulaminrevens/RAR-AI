@@ -105,6 +105,8 @@ function detail(over: Record<string, unknown> = {}) {
   return {
     ...summary(),
     command: 'বিক্রির ফাইল দেখে সারাংশ লেখো',
+    owner_input: null,
+    owner_input_at: null,
     plan_revision: 2,
     policy_revision: 3,
     device_policy_revision: 3,
@@ -250,6 +252,17 @@ async function setup(page: Page, opts: { devices?: unknown[]; models?: unknown }
     record(route);
     task.detail = detail({ status: 'cancelling', revision: 5 });
     return ok(route, { status: 'cancelling', revision: 5 });
+  });
+  api.handlers.set(`POST /api/v1/tasks/${TASK}/input`, (route) => {
+    const body = record(route);
+    task.detail = detail({
+      status: 'needs_input',
+      revision: 5,
+      steps: [],
+      owner_input: body.text,
+      owner_input_at: NOW,
+    });
+    return ok(route, { status: 'needs_input', revision: 5 });
   });
   api.handlers.set(`POST /api/v1/tasks/${TASK}/resume`, (route) => {
     record(route);
@@ -542,5 +555,36 @@ test.describe('task detail (T41)', () => {
     const stop = await page.getByRole('button', { name: 'কাজ থামান' }).boundingBox();
     const log = await page.getByText('কাজের বিবরণ').boundingBox();
     expect(stop && log && stop.y < log.y).toBe(true);
+  });
+
+  test('Respond: the owner adds an instruction (shown afterwards); not while an outcome needs checking', async ({
+    page,
+  }) => {
+    const ctx = await setup(page);
+    ctx.task.detail = detail({ status: 'needs_input', steps: [] });
+    await page.goto(`/agent/tasks/${TASK}`);
+    const form = page.getByRole('form', { name: 'নির্দেশ যোগ করুন' });
+    const text = 'শুধু অক্টোবরের ফাইল দেখো। '.repeat(30);
+    await form.getByRole('textbox', { name: 'পরের বার চালানোর জন্য আপনার নির্দেশ' }).fill(text);
+    await form.getByRole('button', { name: 'নির্দেশ পাঠান' }).click();
+    await expect(page.getByText('নির্দেশ সংরক্ষিত। ব্যবহার করতে কাজ আবার চালান।')).toBeVisible();
+    expect(ctx.bodies.find((b) => b.key.endsWith('/input'))?.body).toEqual({ expected_revision: 4, text });
+    await expect(page.getByText(/আপনার যোগ করা নির্দেশ/)).toBeVisible();
+
+    const page2 = await page.context().newPage();
+    const ctx2 = await setup(page2);
+    ctx2.task.detail = detail({ status: 'needs_input', reconciliation_required: true, steps: [] });
+    await page2.goto(`/agent/tasks/${TASK}`);
+    const form2 = page2.getByRole('form', { name: 'নির্দেশ যোগ করুন' });
+    await form2.getByRole('textbox').fill('আরেকটা নির্দেশ');
+    await expect(form2.getByRole('button', { name: 'নির্দেশ পাঠান' })).toBeDisabled();
+    await page2.close();
+
+    const page3 = await page.context().newPage();
+    await setup(page3);
+    await page3.goto(`/agent/tasks/${TASK}`);
+    await expect(page3.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page3.getByRole('form', { name: 'নির্দেশ যোগ করুন' })).toHaveCount(0); // running
+    await page3.close();
   });
 });

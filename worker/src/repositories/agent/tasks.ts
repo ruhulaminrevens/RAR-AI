@@ -37,6 +37,9 @@ export interface TaskRow {
   updated_at: number;
   started_at: number | null;
   finished_at: number | null;
+  /** T41b: the owner's latest added instruction (≤ 6,000 characters) and when it was given. */
+  owner_input: string | null;
+  owner_input_at: number | null;
 }
 
 export interface NewTask {

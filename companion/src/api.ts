@@ -29,6 +29,8 @@ export interface ClaimedTaskView {
     policy_revision: number;
     revision: number;
     status: string;
+    /** T41b: the owner's added instruction (null when none). */
+    owner_input?: string | null;
   };
   fence: number;
   lease_expires_at: number;
