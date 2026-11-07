@@ -4,7 +4,8 @@
  *
  *   claim -> model call -> plan commit -> for each step: local check -> permit (owner
  *   approval when needed) -> journal + execute -> receipt -> server check results ->
- *   next model call with the results as data ... -> final answer (finalize is T40).
+ *   next model call with the results as data ... -> final answer -> finalize (T40: the
+ *   server builds the report and decides the final state).
  *
  * The loop never acts on model text: an action runs only when it is a registry action of
  * the committed plan, its hash recomputed here equals the server's, it is inside this
@@ -82,7 +83,7 @@ export interface LoopDeps {
 
 export type LoopOutcomeKind =
   | 'idle'
-  | 'ready_to_finalize'
+  | 'final_answer'
   | 'stopped'
   | 'cancel_requested'
   | 'paused_budget'
@@ -99,6 +100,8 @@ export interface LoopOutcome {
   taskId?: string;
   code?: string;
   summary?: string;
+  /** What the server decided when the loop closed the task (T40); absent when it did not. */
+  finalized?: { status: string; outcome: string } | { error: string };
   modelCalls: number;
   toolAttempts: number;
   steps: { step_id: string; state: StepOutcome | 'rejected' | 'not_run'; checks?: unknown }[];
@@ -226,6 +229,8 @@ export async function runOneTask(deps: LoopDeps): Promise<LoopOutcome> {
     }
   };
 
+  let finalText: string | null = null;
+  let ended: LoopOutcome;
   try {
     for (;;) {
       if (stats.modelCalls >= AGENT_LIMITS.maxModelCallsPerTask)
@@ -243,8 +248,10 @@ export async function runOneTask(deps: LoopDeps): Promise<LoopOutcome> {
         messages: trimMessages(messages),
       });
       const proposal = model.proposal as { kind?: unknown; text?: unknown };
-      if (proposal.kind === 'final' && typeof proposal.text === 'string')
-        return finish('ready_to_finalize', { taskId: task.id, summary: proposal.text });
+      if (proposal.kind === 'final' && typeof proposal.text === 'string') {
+        finalText = proposal.text;
+        throw new Exit('final_answer');
+      }
       if (proposal.kind !== 'plan') throw new Exit('plan_invalid');
       messages.push({ role: 'assistant', content: JSON.stringify(model.proposal) });
 
@@ -341,9 +348,45 @@ export async function runOneTask(deps: LoopDeps): Promise<LoopOutcome> {
     }
   } catch (err) {
     if (err instanceof Exit)
-      return finish(err.kind, { taskId: task.id, ...(err.code ? { code: err.code } : {}) });
-    if (err instanceof DeviceApiError)
-      return finish(FROM_CODE[err.code] ?? 'error', { taskId: task.id, code: err.code });
-    return finish('error', { taskId: task.id, code: 'NETWORK' });
+      ended = finish(err.kind, { taskId: task.id, ...(err.code ? { code: err.code } : {}) });
+    else if (err instanceof DeviceApiError)
+      ended = finish(FROM_CODE[err.code] ?? 'error', { taskId: task.id, code: err.code });
+    else ended = finish('error', { taskId: task.id, code: 'NETWORK' });
   }
+  if (finalText !== null) ended.summary = finalText;
+  if (!FINALIZE_ON.has(ended.outcome)) return ended;
+  // Close the task: the server builds the report and chooses the final state from the
+  // persisted checks; this side only offers the model's draft summary (T40). A cancel is
+  // acknowledged the same way. Nothing new starts here, so even a local stop allows it.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      if (attempt > 0 || ended.outcome !== 'cancel_requested')
+        await renew().catch((e: unknown) => {
+          if (!(e instanceof Exit)) throw e; // a cancel seen now is acknowledged by this finalize
+        });
+      const r = await api.finalize(task.id, {
+        fence,
+        expected_revision: revision,
+        report: {
+          ended: ended.outcome === 'cancel_requested' ? 'cancel_acknowledged' : ended.outcome,
+          summary: ended.outcome === 'final_answer' ? finalText : null,
+        },
+      });
+      return { ...ended, finalized: { status: r.status, outcome: r.outcome } };
+    } catch (err) {
+      const code = err instanceof DeviceApiError ? err.code : 'NETWORK';
+      if (code !== 'REVISION_CONFLICT' || attempt > 0) return { ...ended, finalized: { error: code } };
+    }
+  }
+  return ended;
 }
+
+/** Loop endings after which the task is closed with a report (the others leave it to the
+ * server: a local stop, an unknown outcome, a server pause, a stale claim). */
+const FINALIZE_ON: ReadonlySet<LoopOutcomeKind> = new Set([
+  'final_answer',
+  'cancel_requested',
+  'budget_exhausted',
+  'local_refused',
+  'plan_invalid',
+]);

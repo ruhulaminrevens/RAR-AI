@@ -2,12 +2,12 @@ import { evaluateChecks, parseStoredChecks } from '../../../shared/agent/plan';
 import {
   parseReceipt,
   RECEIPT_MAX_BYTES,
+  TASK_RECEIPTS_MAX_BYTES,
   STEP_OUTCOMES,
   type StepOutcome,
 } from '../../../shared/agent/receipts';
 import { parseToolAction } from '../../../shared/agent/tools';
 import { sha256Hex } from '../../../shared/crypto';
-import { AGENT_LIMITS } from '../../../shared/limits';
 import { canonicalJson, hasExactKeys, isPlainRecord } from '../../../shared/validation/devices';
 import type { DeviceAuth } from '../device-auth';
 import { ApiError } from '../errors';
@@ -141,7 +141,7 @@ export async function postStepResult(
     row.step_plan_revision === row.plan_revision &&
     row.step_status === 'permitted';
   if (!live && !late) throw new ApiError('STALE_FENCE');
-  if (row.evidence_bytes + new TextEncoder().encode(receiptJson).byteLength > AGENT_LIMITS.reportMaxBytes)
+  if (row.evidence_bytes + new TextEncoder().encode(receiptJson).byteLength > TASK_RECEIPTS_MAX_BYTES)
     throw new ApiError('BUDGET_EXHAUSTED');
 
   const results = evaluateChecks(checks, action.value, state, parsed.value.receipt);

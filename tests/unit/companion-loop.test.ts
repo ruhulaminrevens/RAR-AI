@@ -88,6 +88,7 @@ function fakeServer(answers: unknown[], approve: (step: PlanStepView) => boolean
   >();
   const results: { step_id: string; state: StepOutcome; receipt: Record<string, unknown> }[] = [];
   const calls: string[] = [];
+  const finalized: (string | null)[] = [];
   const api: DeviceApi = {
     claim: async () => {
       calls.push('claim');
@@ -164,6 +165,11 @@ function fakeServer(answers: unknown[], approve: (step: PlanStepView) => boolean
       if (!approve(s.view)) throw new DeviceApiError('FORBIDDEN', 403);
       return { attempt_id: body.attempt_id, permit_expires_at: clock + 60_000 };
     },
+    finalize: async (_t, body) => {
+      calls.push('finalize');
+      finalized.push(body.report.summary);
+      return { status: 'completed', outcome: 'completed', revision };
+    },
     result: async (_t, stepId, body) => {
       calls.push('result');
       const s = steps.get(stepId);
@@ -186,7 +192,7 @@ function fakeServer(answers: unknown[], approve: (step: PlanStepView) => boolean
     lastAnswer = answers[0];
     return model(...a);
   };
-  return { api, results, calls };
+  return { api, results, calls, finalized };
 }
 
 const LIST = {
@@ -238,7 +244,7 @@ describe('loop with the real Node tools', () => {
   it('list, read, write and web read run through the journal; every real receipt passes the shared schema', async () => {
     const server = fakeServer([{ kind: 'plan', steps: [LIST, READ, WRITE, WEB] }, FINAL]);
     const out = await runOneTask(deps(server));
-    expect(out).toMatchObject({ outcome: 'ready_to_finalize', modelCalls: 2, toolAttempts: 4 });
+    expect(out).toMatchObject({ outcome: 'final_answer', modelCalls: 2, toolAttempts: 4 });
     expect(server.results.map((r) => r.state)).toEqual(['succeeded', 'succeeded', 'succeeded', 'succeeded']);
     expect(out.steps.map((s) => s.checks)).toEqual([
       [{ type: 'min_entries', result: 'passed' }],
@@ -262,7 +268,7 @@ describe('loop with the real Node tools', () => {
       (s) => s.tool_id !== 'files.write_new',
     );
     const out = await runOneTask(deps(server));
-    expect(out.outcome).toBe('ready_to_finalize');
+    expect(out.outcome).toBe('final_answer');
     expect(out.steps[0]?.state).toBe('rejected');
     expect(fs.existsSync(path.join(root, 'রিপোর্ট', 'সারাংশ.txt'))).toBe(false);
     expect(server.calls).not.toContain('result');
@@ -292,7 +298,7 @@ describe('loop with the real Node tools', () => {
       FINAL,
     ]);
     const out = await runOneTask(deps(server));
-    expect(out.outcome).toBe('ready_to_finalize');
+    expect(out.outcome).toBe('final_answer');
     expect(server.results[0]).toMatchObject({ state: 'failed', receipt: { tool: 'files.read_text' } });
   });
 });

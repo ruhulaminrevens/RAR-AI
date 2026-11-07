@@ -114,6 +114,8 @@ export function parsePublicUrl(value: unknown): Parsed<{ url: string; origin: st
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) return { ok: false };
   if (!host.includes('.') || /^[0-9.]+$/.test(host) || host.startsWith('[')) return { ok: false };
   if (/(^|\.)(localhost|local|internal|localdomain|home\.arpa)$/.test(host)) return { ok: false };
+  // The normalized form is what is stored, hashed and fetched: it must fit too (T40).
+  if (url.href.length > TOOL_LIMITS.urlMaxChars) return { ok: false };
   return { ok: true, value: { url: url.href, origin: url.origin } };
 }
 

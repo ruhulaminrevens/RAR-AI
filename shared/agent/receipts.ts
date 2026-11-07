@@ -160,5 +160,11 @@ export function parseReceipt(
 }
 
 export const RECEIPT_MAX_BYTES = AGENT_LIMITS.receiptMaxBytes;
-/** All receipts of one task together (the report admission budget, task_reports.evidence_bytes). */
-export const TASK_EVIDENCE_MAX_BYTES = AGENT_LIMITS.reportMaxBytes;
+/** Room kept for the final report inside the task's 256 KiB evidence budget (T40). */
+export const REPORT_RESERVE_BYTES = 65_536;
+/**
+ * All receipts of one task together: the 256 KiB report admission budget
+ * (task_reports.evidence_bytes) minus the room kept for the report itself, so a task
+ * whose receipts were admitted can always be finalized.
+ */
+export const TASK_RECEIPTS_MAX_BYTES = AGENT_LIMITS.reportMaxBytes - REPORT_RESERVE_BYTES;

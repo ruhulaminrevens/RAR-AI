@@ -1,5 +1,5 @@
 import { AGENT_LIMITS } from '../../../../shared/limits';
-import type { StepOutcome } from '../../../../shared/agent/receipts';
+import { TASK_RECEIPTS_MAX_BYTES, type StepOutcome } from '../../../../shared/agent/receipts';
 import { abortUnless, guardedBatch } from './guard';
 
 /**
@@ -38,7 +38,7 @@ export async function commitStepResult(db: D1Database, r: StepResultInput): Prom
                   AND s.id = ?6 AND s.status = 'permitted'
                   AND a.id = ?7 AND a.fence = ?4 AND a.state = 'authorized')
        AND (SELECT COALESCE(sum(length(CAST(receipt_json AS BLOB))), 0) FROM step_attempts WHERE task_id = ?1)
-           + ?8 <= ${AGENT_LIMITS.reportMaxBytes}`,
+           + ?8 <= ${TASK_RECEIPTS_MAX_BYTES}`,
       r.taskId,
       r.ownerId,
       r.deviceId,
@@ -115,7 +115,7 @@ export async function commitReconciliation(db: D1Database, r: StepResultInput): 
                   AND s.id = ?5 AND s.status IN ('permitted', 'started')
                   AND a.id = ?6 AND a.fence = ?4 AND a.state IN ('authorized', 'started'))
        AND (SELECT COALESCE(sum(length(CAST(receipt_json AS BLOB))), 0) FROM step_attempts WHERE task_id = ?1)
-           + ?7 <= ${AGENT_LIMITS.reportMaxBytes}`,
+           + ?7 <= ${TASK_RECEIPTS_MAX_BYTES}`,
       r.taskId,
       r.ownerId,
       r.deviceId,

@@ -81,6 +81,13 @@ export interface ResultView {
   reconciled?: boolean;
 }
 
+export interface FinalizeView {
+  status: string;
+  outcome: string;
+  revision: number;
+  replayed?: boolean;
+}
+
 export interface DeviceApi {
   claim(claimId: string): Promise<ClaimedTaskView | null>;
   renew(taskId: string, body: { fence: number; expected_revision: number }): Promise<RenewView>;
@@ -99,6 +106,10 @@ export interface DeviceApi {
     stepId: string,
     body: { fence: number; attempt_id: string; state: string; receipt: Record<string, unknown> },
   ): Promise<ResultView>;
+  finalize(
+    taskId: string,
+    body: { fence: number; expected_revision: number; report: { ended: string; summary: string | null } },
+  ): Promise<FinalizeView>;
 }
 
 export function deviceApi(fetch: FetchLike, origin: string, token: () => Promise<string | null>): DeviceApi {
@@ -136,5 +147,6 @@ export function deviceApi(fetch: FetchLike, origin: string, token: () => Promise
     authorize: (id, step, body) =>
       must(call<PermitView>(`tasks/${enc(id)}/steps/${enc(step)}/authorize`, body)),
     result: (id, step, body) => must(call<ResultView>(`tasks/${enc(id)}/steps/${enc(step)}/result`, body)),
+    finalize: (id, body) => must(call<FinalizeView>(`tasks/${enc(id)}/finalize`, body)),
   };
 }

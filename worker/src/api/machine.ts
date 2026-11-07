@@ -5,6 +5,7 @@ import type { Env } from '../env';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { postModelCall, postPlan } from './agentModel';
 import { postAuthorizeStep } from './agentPolicy';
+import { postFinalize } from './agentReports';
 import { postStepResult } from './agentSteps';
 import { postClaim, postRenew } from './tasks';
 import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
@@ -14,7 +15,8 @@ import { postHeartbeat, postPairingExchange, postPairingStart, type MachineConte
  *   POST /api/v1/pairing/start            anonymous, capped (3 pending overall)
  *   POST /api/v1/pairing/:handle/exchange anonymous, pairing secret required
  *   POST /api/v1/device/*                 device bearer token required (heartbeat, claim, model, plan,
- *                                         step permits and results)
+ *                                         step permits and results,
+ *                                         finalize)
  * The companion is not a browser: a request with an Origin header (any browser POST) is
  * refused, so a web page cannot drive these routes. Returns null for every other path.
  */
@@ -65,6 +67,10 @@ export async function routeMachineRequest(
     if (rest.length === 4 && rest[1] === 'tasks' && rest[3] === 'renew') {
       ctx.params = { id: rest[2] ?? '' };
       return { response: await postRenew(ctx, auth), role };
+    }
+    if (rest.length === 4 && rest[1] === 'tasks' && rest[3] === 'finalize') {
+      ctx.params = { id: rest[2] ?? '' };
+      return { response: await postFinalize(ctx, auth), role };
     }
     if (rest.length === 4 && rest[1] === 'tasks' && (rest[3] === 'model' || rest[3] === 'plan')) {
       ctx.params = { id: rest[2] ?? '' };

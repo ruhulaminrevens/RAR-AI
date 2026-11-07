@@ -1,3 +1,4 @@
+import { getTaskReport, getTaskReportExport } from './agentReports';
 import type { Env } from '../env';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { ApiError } from '../errors';
@@ -114,6 +115,9 @@ const ROUTES: Route[] = [
   { path: '/api/v1/tasks', methods: { GET: getTasks, POST: postTask } },
   { path: '/api/v1/tasks/:id', methods: { GET: getTask, DELETE: removeTask } },
   { path: '/api/v1/tasks/:id/events', methods: { GET: getTaskEvents } },
+  // T40: evidence-based report and its download.
+  { path: '/api/v1/tasks/:id/report', methods: { GET: getTaskReport } },
+  { path: '/api/v1/tasks/:id/export-report', methods: { GET: getTaskReportExport } },
   { path: '/api/v1/tasks/:id/cancel', methods: { POST: postTaskCancel } },
   { path: '/api/v1/tasks/:id/resume', methods: { POST: postTaskResume } },
   { path: '/api/v1/pairing/:id', methods: { GET: getPairing } },

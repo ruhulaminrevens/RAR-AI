@@ -280,7 +280,7 @@ Columns: task_id TEXT FK tasks CASCADE/RESTRICT; seq INTEGER>0; kind TEXT1..60 f
 
 ### task_reports
 
-Columns: task_id TEXT PK FK tasks CASCADE/RESTRICT; schema_version INTEGER default1 CHECK=1; outcome TEXT CHECK IN('completed','failed','cancelled','partial','unknown'); report_json TEXT valid JSON<=256KiB; evidence_bytes INTEGER default0 CHECK0..262144 (aggregate step receipts/report admission budget, conservative combined serialized bytes); created_at INTEGER>=0. No other index needed. Only finalize service writes. completed task requires report.outcome=completed and mandatory checks pass; partial/unknown report maps to failed/cancelled task with clear reconciliation flag as appropriate. Local artifact paths/hashes are references only, not cloud downloads.
+Columns: task_id TEXT PK FK tasks CASCADE/RESTRICT; schema_version INTEGER default1 CHECK=1; outcome TEXT CHECK IN('completed','failed','cancelled','partial','unknown'); report_json TEXT valid JSON<=256KiB; evidence_bytes INTEGER default0 CHECK0..262144 (aggregate step receipts/report admission budget, conservative combined serialized bytes); created_at INTEGER>=0. No other index needed. Only finalize service writes. completed task requires report.outcome=completed and mandatory checks pass; partial/unknown report maps to failed/cancelled task with clear reconciliation flag as appropriate. Local artifact paths/hashes are references only, not cloud downloads. T40: step receipts of a task are admitted up to 192 KiB so the report (≤ 64 KiB) always fits; evidence_bytes = receipts + report; a task finalized another way gets its deterministic report written on first read.
 
 ### task_model_calls
 

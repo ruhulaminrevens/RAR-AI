@@ -266,7 +266,7 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
   if (!isUuid(params.id)) throw new ApiError('NOT_FOUND');
   const t = now();
   await expireLeases(env.DB, ownerId, t);
-  const [taskRes, stepsRes] = await env.DB.batch([
+  const [taskRes, stepsRes, reportRes] = await env.DB.batch([
     env.DB.prepare(
       `SELECT t.*, d.name AS device_name, d.last_seen_at AS device_last_seen_at, d.status AS device_status
          FROM tasks t JOIN devices d ON d.id = t.device_id WHERE t.id = ?1 AND t.owner_id = ?2`,
@@ -276,7 +276,13 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
          FROM task_steps s JOIN tasks t ON t.id = s.task_id AND s.plan_revision = t.plan_revision
         WHERE s.task_id = ?1 AND t.owner_id = ?2 ORDER BY s.ordinal`,
     ).bind(params.id, ownerId),
+    env.DB.prepare(
+      `SELECT r.outcome, r.created_at, json_extract(r.report_json, '$.summary_source') AS summary_source
+         FROM task_reports r JOIN tasks t ON t.id = r.task_id WHERE r.task_id = ?1 AND t.owner_id = ?2`,
+    ).bind(params.id, ownerId),
   ]);
+  const report = reportRes?.results[0] as
+    { outcome: string; created_at: number; summary_source: string } | undefined;
   const row = taskRes?.results[0] as
     | (TaskRow & { device_name: string; device_last_seen_at: number | null; device_status: string })
     | undefined;
@@ -313,6 +319,8 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
       last_seen_at: row.device_last_seen_at,
     },
     steps: steps.map((s) => ({ ...s, args: JSON.parse(s.args_json) as unknown, args_json: undefined })),
+    // T40: report summary; the full report is GET /tasks/:id/report.
+    report: report ?? null,
   });
 };
 
