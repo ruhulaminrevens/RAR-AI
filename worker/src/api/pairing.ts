@@ -36,6 +36,8 @@ import {
   revokeDeviceWithTasks,
 } from '../repositories/agent/pairing';
 import { storePendingManifest } from '../repositories/agent/policies';
+import { guardedBatch } from '../repositories/agent/guard';
+import { wakeWaitingStatements } from '../repositories/agent/lifecycle';
 import { readJsonBody } from './guards';
 import type { RouteHandler } from './router';
 
@@ -168,6 +170,8 @@ export async function postHeartbeat(
   const t = now();
   const beat = await recordHeartbeat(db, auth.deviceId, body.local_policy_revision, body.local_stop, t);
   if (!beat) throw new ApiError('DEVICE_REVOKED');
+  // Tasks that waited for this computer (and never started) return to the queue.
+  await guardedBatch(db, wakeWaitingStatements(db, auth.deviceId, t));
   return json({ server_time: t, revoked: false, policy_revision: beat.policy_revision });
 }
 

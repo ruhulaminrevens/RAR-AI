@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-52%20of%20113%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-53%20of%20113%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -106,8 +106,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T29** | 🗄️ Agent-এর database কাঠামো — device, pairing, policy, task, step, attempt, অনুমোদন, event, report ও model-call table (migration 0012–0015); সীমা: user-প্রতি ৩টি device, অপেক্ষায় ১০টি ও মোট ৫০টি task, একসাথে একটিই চলমান task; অন্যের device/task-এ লেখা আটকায়; অনুমোদন একবারই ব্যবহার হয়; মাঝপথে ব্যর্থ হলে পুরো লেখা ফিরে যায় | ✅ ৭ নভেম্বর · ১৯টি নতুন integration test |
 | **T30** | 🔗 PC যুক্ত করা (pairing) ও PC-র token — PC একটি handle ও ৮ অক্ষরের code দেখায়; আপনি app-এ handle লিখে code মিলিয়ে নিশ্চিত করেন; PC একবারই token পায় এবং সেটি Windows Credential Manager-এ রাখে (কোনো ফাইলে নয়); ৫ মিনিটে মেয়াদ শেষ; ভুল secret, পুনরায় চেষ্টা বা একসাথে কয়েকবার চেষ্টা আটকায়; PC সরালে token সঙ্গে সঙ্গে বাতিল, অসমাপ্ত task বন্ধ হয় | ✅ ৭ নভেম্বর · ১২টি integration ও ৮টি unit test |
 | **T31** | 🛡️ কোন কাজ চলবে তা তিন স্তরে মেলানো — PC নিজে যা দেয়, task তৈরির সময়ের সীমা, আর আপনার দেওয়া স্থায়ী অনুমতি; server কখনো PC-র চেয়ে বেশি অনুমতি দিতে পারে না; স্থায়ী অনুমতির বাইরের কাজে আপনার একবারের অনুমোদন (১০ মিনিট) লাগে, যা ঠিক ওই কাজেই আটকানো; অনুমতি বদলালে পুরোনো সব অনুমোদন বাতিল; PC প্রতিটি কাজের জন্য সর্বোচ্চ ৩০ সেকেন্ডের permit পায়; AI বা ফাইলের লেখা কোনো অনুমোদন দিতে পারে না | ✅ ৭ নভেম্বর · ১৮টি unit ও ৮টি integration test |
+| **T33** | 📋 Task তৈরি ও PC-র task নেওয়া — একই অনুরোধ দুবার পাঠালেও একটিই task; PC বন্ধ থাকলে "PC-র অপেক্ষায়", চালু হলে সারিতে; একসাথে কয়েকবার নিতে চাইলেও একটিই PC একবার পায়, অন্য PC কখনো নয়; ৬০ সেকেন্ডের lease, ১৫ মিনিটে থামে; PC চুপ হয়ে গেলে "যাচাই দরকার" — আপনি নিশ্চিত না করা পর্যন্ত আবার চলে না; বাতিল ও আবার চালু revision মিলিয়ে | ✅ ৭ নভেম্বর · ১২টি integration test |
 
-**মোট test:** unit ২৪৩টি · integration ৪৬১টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ২৪৩টি · integration ৪৭৩টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত

@@ -2,6 +2,7 @@ import type { ErrorCode } from '../../../shared/contracts/errors';
 import { authenticateDevice } from '../device-auth';
 import { ApiError, errorResponse } from '../errors';
 import { postAuthorizeStep } from './agentPolicy';
+import { postClaim, postRenew } from './tasks';
 import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
 
 /**
@@ -45,6 +46,11 @@ export async function routeMachineRequest(
     if (!auth.ok) throw new ApiError(auth.code);
     if (rest.length === 2 && rest[1] === 'heartbeat')
       return { response: await postHeartbeat(ctx, auth), role };
+    if (rest.length === 2 && rest[1] === 'claim') return { response: await postClaim(ctx, auth), role };
+    if (rest.length === 4 && rest[1] === 'tasks' && rest[3] === 'renew') {
+      ctx.params = { id: rest[2] ?? '' };
+      return { response: await postRenew(ctx, auth), role };
+    }
     // /device/tasks/:id/steps/:step/authorize
     if (rest.length === 6 && rest[1] === 'tasks' && rest[3] === 'steps' && rest[5] === 'authorize') {
       ctx.params = { id: rest[2] ?? '', step: rest[4] ?? '' };

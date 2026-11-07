@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **52 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T31, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **53 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T31, T33, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -648,13 +648,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T33 — Implement durable task APIs, claim and lease fencing
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T29,T31
 - PRD: R10,R11,R14,R17; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: Idempotent task creation, queue pages, heartbeat/claim/renew, occupied owner slot, CAS cancel/resume.
 - Verification: npm run test:integration -- task-state
 - Definition of Done: Two executors cannot run same task; stale fence denied; no reassignment after side effects; offline status honest.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-07 DONE. worker/src/api/tasks.ts (create, list, detail, events, cancel, resume, delete; device claim and renew) and worker/src/repositories/agent/lifecycle.ts (fenced claim, renew with server-side active time, lease expiry tick, cancel/resume/delete CAS, waiting-device wake-up on heartbeat); tasks admission accepts an initial waiting_device status; error code TASK_BUSY (en/bn). `npm run test:integration -- task-state`: 12 passed — idempotent create with derived title and scope snapshot, concurrent identical creates → 1 task, 6,000 Bengali characters accepted and 6,001 refused; stale policy, ungranted workspace/provider, unknown/other person's/revoked device, member and full queue refused; offline computer → waiting_device → queued on heartbeat; paging with bound cursor and status filter; three concurrent claims → one wins, claim_id replay, other computer never gets the task; one occupied task per user and local stop; renew only with the live fence, active time counted, pause at 15 minutes and no resume of a used-up budget; silent computer → needs_input with reconciliation, resume needs acknowledgement, re-claim gets fence 2 and the old fence is refused, task stays on its computer; cancel immediate vs cancelling with lease-expiry finalization flagged, delete only finished tasks; cancel/claim race with one winner; members and unknown IDs refused; connectivity online/stale/offline from the last heartbeat. Mutation checks (each reverted): claiming any device's task, renewing without any fence check, resuming without reconciliation and re-queuing on lease expiry each failed the matching test. Full: `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 243 passed; `npm run test:integration` 473 passed (32 files); `npm run test:e2e` 265 passed, 3 skipped (container Chromium 1243 alias); `npm run check:bundle` OK; `npm run secret-scan` clean. No UI and no deployment in this task.
 
 #### T34 — Implement task model broker and plan persistence
 
@@ -1417,3 +1417,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-07 (T30): pairing, device credentials and revocation DONE (local tests; deployment gates recorded in 04_TRD.md). Next eligible: T31 (policy intersection and scoped approvals) and T32 (provider registry); T97 side by side.
 
 2026-11-07 (T31): policy intersection, approvals and step permits DONE (local tests). Next eligible: T32 (provider registry and adapters; T28, T09 DONE) and T33 (durable task APIs, claim and lease fencing; T29, T31 DONE); T97 side by side.
+
+2026-11-07 (T33): durable task API, claim and lease fencing DONE (local tests). Next eligible: T32 (provider registry; then T34 broker needs T32, T33, T12) and T35 per its dependencies; T97 side by side.

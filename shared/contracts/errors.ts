@@ -32,6 +32,8 @@ export const ERROR_STATUS = {
   OUTCOME_UNKNOWN: 409,
   /** T31: the task's tool-attempt or active-time budget is used up. */
   BUDGET_EXHAUSTED: 409,
+  /** T33: ten tasks already wait in the queue. */
+  TASK_BUSY: 409,
   PAYLOAD_TOO_LARGE: 413,
   CONTEXT_LIMIT: 413,
   ATTACHMENT_TOO_LARGE: 413,
