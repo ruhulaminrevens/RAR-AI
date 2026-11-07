@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-58%20of%20113%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-59%20of%20113%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -112,8 +112,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T35** | 📁 PC-তে ফাইলের কাজ — শুধু অনুমোদিত folder-এর ভেতরে তালিকা দেখা, বাংলা লেখা পড়া (২৫৬ KB পর্যন্ত) ও নতুন ফাইল লেখা; shortcut/junction কখনো অনুসরণ নয়; .ssh, .env, password-ফাইল ইত্যাদি কখনো নয়; পুরোনো ফাইল কখনো মুছে নতুন লেখা নয়; প্রতিটি কাজ আগে খাতায় (journal) লেখা — হঠাৎ বন্ধ হলে আবার চালায় না, ডিস্কে যা আছে তা দেখে মিলিয়ে নেয় | ✅ ৭ নভেম্বর · ১৩টি test |
 | **T36** | 🌐 Public web পড়া — শুধু অনুমোদিত website, শুধু https; ঠিকানা যদি কোনোভাবে অফিস LAN, router, এই PC বা cloud-এর গোপন ঠিকানায় পৌঁছায় তবে বন্ধ; যাচাই করা ঠিকানাতেই সংযোগ (DNS-এর চালাকি কাজ করে না); browser নেই — কোনো script চলে না, cookie/login নেই, কিছু download হয় না; প্রতি task-এ সর্বোচ্চ ৫ পাতা, পাতাপ্রতি ১ MB; পাতার লেখা শুধু তথ্য, নির্দেশ নয় | ✅ ৭ নভেম্বর · ৮টি test |
 | **T37** | 🔒 Program চালানো (recipe) বন্ধ — নিরাপদভাবে আলাদা করে চালানোর যাচাই করা ব্যবস্থা নেই (আপনার PC-তে Windows Sandbox নেই), তাই PC এই tool কখনো দেখায় না, server plan বা অনুমতিও দিতে পারে না; কোনো shell বা AI-লেখা code চালানোর পথই নেই | ✅ ৭ নভেম্বর · ৫টি test |
+| **T38** | 🔁 PC-র পুরো কাজের ধারা — task নেওয়া → AI-এর plan → প্রতিটি ধাপে অনুমতি (দরকার হলে আপনার অনুমোদনের অপেক্ষা) → ফাইল/web-এর কাজ → রসিদ → server-এর যাচাই → ফল AI-কে; PC নিজে আবার hash মিলিয়ে দেখে, যা অনুমোদিত ঠিক সেটাই চালায়; emergency stop চাপলে নতুন কিছু শুরু হয় না; ৮টা call, ১২টা চেষ্টা, ১৫ মিনিট — সীমায় পৌঁছালে থামে; রসিদে ফাইল বা পাতার লেখা যায় না; ফল অজানা হলে task থামে, যাচাই না করা পর্যন্ত আর চলে না | ✅ ৭ নভেম্বর · ১৮টি integration ও ১১টি unit test |
 
-**মোট test:** unit ২৮২টি · integration ৪৮২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ২৯৩টি · integration ৫০০টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত

@@ -6,8 +6,8 @@ import { agentSystemPrompt } from '../../worker/src/services/agentPrompt';
 
 // T34: strict plan schema v1 (check registry) and the server-owned system message.
 
-function steps(raw: unknown[]) {
-  const p = parseModelProposal(JSON.stringify({ kind: 'plan', steps: raw }));
+async function steps(raw: unknown[]) {
+  const p = await parseModelProposal(JSON.stringify({ kind: 'plan', steps: raw }));
   if (!p.ok || p.value.kind !== 'plan') throw new Error('proposal');
   return parsePlanSteps(p.value.steps);
 }
@@ -15,8 +15,8 @@ const list = { tool_id: 'files.list', args: { workspace_id: 'ws', path: '' } };
 const read = { tool_id: 'files.read_text', args: { workspace_id: 'ws', path: 'a.csv' } };
 
 describe('plan schema v1', () => {
-  it('numbers steps, defaults checks to tool_succeeded and keeps valid checks', () => {
-    const r = steps([{ ...list, checks: [{ type: 'min_entries', value: 2 }] }, read]);
+  it('numbers steps, defaults checks to tool_succeeded and keeps valid checks', async () => {
+    const r = await steps([{ ...list, checks: [{ type: 'min_entries', value: 2 }] }, read]);
     expect(r).toEqual({
       ok: true,
       steps: [
@@ -32,13 +32,13 @@ describe('plan schema v1', () => {
         },
       ],
     });
-    expect(steps([{ ...read, checks: [{ type: 'text_contains', value: '  মোট  ' }] }])).toMatchObject({
+    expect(await steps([{ ...read, checks: [{ type: 'text_contains', value: '  মোট  ' }] }])).toMatchObject({
       ok: true,
       steps: [{ checks: [{ type: 'text_contains', value: 'মোট' }] }],
     });
   });
 
-  it('refuses checks that are unknown, for another tool, duplicated, malformed or too many', () => {
+  it('refuses checks that are unknown, for another tool, duplicated, malformed or too many', async () => {
     for (const checks of [
       [{ type: 'run_script', value: 'rm -rf /' }],
       [{ type: 'file_created' }], // not a files.list check
@@ -49,9 +49,11 @@ describe('plan schema v1', () => {
       [{ type: 'tool_succeeded' }, { type: 'min_entries', value: 1 }, { type: 'tool_succeeded' }],
       Array.from({ length: 6 }, () => ({ type: 'tool_succeeded' })),
     ]) {
-      expect(steps([{ ...list, checks }]).ok, JSON.stringify(checks)).toBe(false);
+      expect((await steps([{ ...list, checks }])).ok, JSON.stringify(checks)).toBe(false);
     }
-    expect(steps([{ ...read, checks: [{ type: 'text_contains', value: 'x'.repeat(201) }] }]).ok).toBe(false);
+    expect((await steps([{ ...read, checks: [{ type: 'text_contains', value: 'x'.repeat(201) }] }])).ok).toBe(
+      false,
+    );
   });
 });
 

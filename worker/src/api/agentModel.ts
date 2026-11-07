@@ -6,7 +6,7 @@ import {
   type ProviderId,
 } from '../../../shared/agent/policy';
 import { parsePlanSteps } from '../../../shared/agent/plan';
-import { parseModelProposal, type Proposal } from '../../../shared/agent/proposal';
+import { parseModelProposal, proposalToJson, type Proposal } from '../../../shared/agent/proposal';
 import { ERROR_STATUS, type ErrorCode } from '../../../shared/contracts/errors';
 import { sha256Hex } from '../../../shared/crypto';
 import { LIMITS } from '../../../shared/limits';
@@ -208,22 +208,11 @@ export async function postModelCall(ctx: MachineContext, auth: Auth): Promise<Re
   let resultJson: string | null = null;
   let errorCode: string | null = null;
   if (outcome.kind === 'completed') {
-    const parsed = parseModelProposal(outcome.text);
+    const parsed = await parseModelProposal(outcome.text);
     if (parsed.ok) {
       state = 'completed';
       const proposal: Proposal = parsed.value;
-      resultJson = JSON.stringify(
-        proposal.kind === 'final'
-          ? proposal
-          : {
-              kind: 'plan',
-              steps: proposal.steps.map((s) => ({
-                tool_id: s.action.tool_id,
-                args: s.action.args,
-                checks: s.checks,
-              })),
-            },
-      );
+      resultJson = JSON.stringify(proposalToJson(proposal));
     } else {
       state = 'failed';
       errorCode = 'MODEL_PLAN_INVALID';
@@ -297,7 +286,7 @@ export async function postPlan(ctx: MachineContext, auth: Auth): Promise<Respons
     !call.result_json
   )
     throw new ApiError('NOT_FOUND');
-  const proposal = parseModelProposal(call.result_json);
+  const proposal = await parseModelProposal(call.result_json);
   if (!proposal.ok || proposal.value.kind !== 'plan') throw new ApiError('MODEL_PLAN_INVALID');
   const plan = parsePlanSteps(proposal.value.steps);
   const bundle = await readPolicyBundle(db, auth.ownerId, auth.deviceId);
@@ -343,6 +332,7 @@ export async function postPlan(ctx: MachineContext, auth: Auth): Promise<Respons
       tool_id: s.action.tool_id,
       args: s.action.args,
       checks: s.checks,
+      ...(s.content !== undefined ? { content: s.content } : {}),
       action_hash: hash,
       decision: decision.decision,
     });

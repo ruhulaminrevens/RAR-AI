@@ -266,16 +266,16 @@ describe('normalized proposals', () => {
   const plan = (steps: unknown) => JSON.stringify({ kind: 'plan', steps });
   const read = { tool_id: 'files.read_text', args: { workspace_id: 'ws', path: 'বিক্রি/অক্টোবর.csv' } };
 
-  it('accepts a final answer and a bounded plan, also inside one json fence', () => {
-    expect(parseModelProposal('{"kind":"final","text":"  কাজ শেষ  "}')).toEqual({
+  it('accepts a final answer and a bounded plan, also inside one json fence', async () => {
+    expect(await parseModelProposal('{"kind":"final","text":"  কাজ শেষ  "}')).toEqual({
       ok: true,
       value: { kind: 'final', text: 'কাজ শেষ' },
     });
-    const parsed = parseModelProposal('```json\n' + plan([read, { ...read, checks: [] }]) + '\n```');
+    const parsed = await parseModelProposal('```json\n' + plan([read, { ...read, checks: [] }]) + '\n```');
     expect(parsed.ok && parsed.value.kind === 'plan' && parsed.value.steps.length).toBe(2);
   });
 
-  it('refuses anything else without repairing it', () => {
+  it('refuses anything else without repairing it', async () => {
     const bad = [
       '',
       'Here is the plan: ' + plan([read]),
@@ -294,6 +294,9 @@ describe('normalized proposals', () => {
       '{kind:"final",text:"x"}',
     ];
     for (const raw of bad)
-      expect(parseModelProposal(raw), raw.slice(0, 60)).toEqual({ ok: false, code: 'MODEL_PLAN_INVALID' });
+      expect(await parseModelProposal(raw), raw.slice(0, 60)).toEqual({
+        ok: false,
+        code: 'MODEL_PLAN_INVALID',
+      });
   });
 });
