@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-49%20of%20113%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-50%20of%20113%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -103,8 +103,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T25** | 💾 Backup ও restore drill — encrypted backup (AES-256-GCM, passphrase), আলাদা database-এ restore করে প্রতিটি table-এর সারি, বাংলা লেখা ও hash মিলিয়ে দেখা; বড় বাংলা উত্তর D1-এর ১০০ KB statement সীমা পেরোলে ভাগ করে import; rollback ও incident নির্দেশিকা ([RUNBOOK](docs/RUNBOOK.md)) | ✅ owner-এর live drill: ১৪টি table, ১৩৬ সারি, বাংলা লেখা ও hash হুবহু মিলেছে (৪৬ সেকেন্ড); production অপরিবর্তিত |
 | **T26** | চূড়ান্ত acceptance — staging-এ আসল free AI দিয়ে ২০টি বাংলা/English প্রশ্ন, বাংলা txt/csv/md/Word/Excel/PDF, password PDF, ছবি পড়া, search ও PWA যাচাই | ✅ owner-এর সম্মতি (৬ নভেম্বর) · ১৭/২০ প্রথমবারেই উত্তর; voice dictation, ফোনে install ও sign-out এখনো যাচাই হয়নি (খোলা) |
 | **T28** | 🖥️ Agent-এর জন্য Windows PC যাচাই — আপনার PC-তে probe: Windows 11 Pro, সাধারণ user (admin নয়), Node 24, node:sqlite বাংলাসহ ঠিক, app-এ সংযোগ ঠিক, Credential Manager-এ token রাখা/মোছা ঠিক; symlink/junction, ADS, CON.txt, শেষে বিন্দু — এগুলো companion নিজেই আটকাবে; Windows Sandbox নেই, তাই recipe বন্ধ থাকবে | ✅ ৬ নভেম্বর · TRD "T28 executor environment gate" |
+| **T29** | 🗄️ Agent-এর database কাঠামো — device, pairing, policy, task, step, attempt, অনুমোদন, event, report ও model-call table (migration 0012–0015); সীমা: user-প্রতি ৩টি device, অপেক্ষায় ১০টি ও মোট ৫০টি task, একসাথে একটিই চলমান task; অন্যের device/task-এ লেখা আটকায়; অনুমোদন একবারই ব্যবহার হয়; মাঝপথে ব্যর্থ হলে পুরো লেখা ফিরে যায় | ✅ ৭ নভেম্বর · ১৯টি নতুন integration test |
 
-**মোট test:** unit ২১৭টি · integration ৪২২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ২১৭টি · integration ৪৪১টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত

@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **49 of 113 DONE as of 2026-11-06 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **50 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28, T29, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -606,13 +606,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T29 — Implement Agent schema and repository primitives
 
-- Phase / priority / status: 1 / P0 / TODO
+- Phase / priority / status: 1 / P0 / DONE
 - Dependencies: T28
 - PRD: R11,R12,R14,R15,R16; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: devices/policies/pairing/tasks/steps/attempts/approvals/events/reports/model-calls; indexes and conditional-batch helpers.
 - Verification: npm run test:integration -- agent-schema
 - Definition of Done: Constraints, capped admission, cross-owner references and batch rollback tested against D1 binding.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-07 DONE. Migrations 0012_agent_devices.sql, 0013_agent_tasks.sql, 0014_agent_steps.sql, 0015_agent_events.sql (additive; 10 tables, 8 indexes); primitives worker/src/repositories/agent/{guard,devices,tasks}.ts (abortUnless/guardedBatch, capped device and pairing inserts, active-credential lookup, revoke CAS, task admission with event 1 and admissionBlocker, owner-scoped event append/list, single-use consumeApproval bound to plan/policy revision and device, callIdUnused for the Chat/Agent ID namespace); AGENT_LIMITS and tool IDs in shared/limits. `npm run test:integration -- agent-schema`: 19 passed (constraints, 3-device cap under 5 concurrent inserts, 3-pending-pairing cap with TTL, 10 waiting/50 stored admission, one occupied task per user, cross-owner FK and guard refusals, rollback on failed guard and on a constraint failure, approval race with 4 consumers → 1, member deletion cascading every Agent row, device delete blocked while referenced). Mutation checks (each reverted): removing the device cap, neutering the guard, making the occupied index non-unique and dropping the plan-revision match each failed the matching test. Full checks: `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 217 passed; `npm run test:integration` 441 passed (29 files; members rebuild test now drops the Agent tables first and its copy-name check no longer matches the tool ID files.write_new); `npm run test:e2e` 265 passed, 3 skipped (local run used the container's preinstalled Chromium 1243 through an alias path because the pinned 1248 build is not installed here; CI installs the pinned build); `npm run secret-scan` clean. No route, deployment or migration on staging; staging migration happens with the first Agent deployment under its own authorization.
 
 #### T30 — Implement pairing, machine credentials and revocation
 
@@ -1411,3 +1411,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-06 (revision8.1): The owner asked whether personal subscriptions could still be used; after the explanation (no subscription sign-in by RAR-AI; manual handoff allowed) the owner set the order "RAR AI > Free API > subscription login > কম খরচের paid API (subscription limit ses hoye gele)" and chose "প্রতিবার জিজ্ঞেস করবে" for paid steps. Added R42, F30, UI revision8.1, ADR12 provider ladder, Schema revision8.1 fields, T111, CLAUDE.md rules 14 and 26. No locked rule relaxed. Documentation change only. Next eligible unchanged: T28 (owner PC probe) and T97.
 
 2026-11-06 (T28): DONE with the owner's Windows probe (details in the T28 entry and 04_TRD.md). Next eligible: T29 (Agent schema), and T97 (revision8 gate) side by side.
+
+2026-11-07 (T29): Agent schema and repository primitives DONE (migrations 0012–0015, local D1 tests). Next eligible: T30 (pairing, machine credentials, revocation) and T32 (provider registry; needs T28, T09 — both DONE); T97 side by side.

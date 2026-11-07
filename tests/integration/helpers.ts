@@ -11,6 +11,17 @@ export function uuid(): string {
 export async function resetDb(db: D1Database): Promise<void> {
   await db.batch(
     [
+      // Agent tables (T29), children first.
+      'task_model_calls',
+      'task_reports',
+      'task_events',
+      'approvals',
+      'step_attempts',
+      'task_steps',
+      'tasks',
+      'device_policies',
+      'pairing_requests',
+      'devices',
       'paid_confirmations',
       'account_usage_buckets',
       'paid_usage_buckets',

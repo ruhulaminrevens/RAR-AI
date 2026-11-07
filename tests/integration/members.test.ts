@@ -169,6 +169,17 @@ describe('migration 0010 on a populated database (T89)', () => {
     ).results.map((r) => r.name);
     // Children first, so no implicit DELETE has a missing parent or a child to cascade into.
     const order = [
+      // Agent tables from 0012+ (T29) reference owners; drop them first.
+      'task_model_calls',
+      'task_reports',
+      'task_events',
+      'approvals',
+      'step_attempts',
+      'task_steps',
+      'tasks',
+      'device_policies',
+      'pairing_requests',
+      'devices',
       ...[...TABLES].reverse(),
       'account_usage_buckets',
       'account_settings',
@@ -286,7 +297,8 @@ describe('migration 0010 on a populated database (T89)', () => {
           s: string;
         }>()
       )?.s ?? '';
-    expect(ddl).not.toMatch(/_new\b/);
+    // No rebuild copy name survives (the tool ID 'files.write_new' from 0014 is not one).
+    expect(ddl).not.toMatch(new RegExp(`\\b(?:${TABLES.join('|')})_new\\b`));
     expect(ddl).not.toContain('singleton_key');
     for (const index of [
       'ux_owners_one_owner',
