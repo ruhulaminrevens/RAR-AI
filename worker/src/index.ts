@@ -1,3 +1,4 @@
+import { routeMachineRequest } from './api/machine';
 import { routeOwnerRequest } from './api/router';
 import { accessConfig, authenticateUser, remoteKeyResolver, type AuthDeps } from './auth/access';
 import type { Env } from './env';
@@ -24,8 +25,9 @@ const isolateRegistry = new ModelRegistry(globalFetch);
 /**
  * Same-origin Worker. Every /api request is authenticated before routing, so
  * unauthenticated callers cannot enumerate routes and asset routing or the SPA
- * fallback can never serve /api. Pairing start/exchange (T30) will be the only
- * explicitly rate-limited unauthenticated exceptions.
+ * fallback can never serve /api. Machine routes (T30) are matched first: pairing
+ * start/exchange are the only unauthenticated exceptions (capped and secret-protected) and
+ * /api/v1/device/* requires a device token; neither accepts an Access JWT as identity.
  */
 export async function handleRequest(request: Request, env: Env, deps: HandlerDeps): Promise<Response> {
   const requestId = crypto.randomUUID();
@@ -34,6 +36,20 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     const started = Date.now();
     const route = routeTemplate(url.pathname);
+    const machine = await routeMachineRequest(request, env.DB, requestId, Date.now);
+    if (machine) {
+      logEvent({
+        event: 'api',
+        request_id: requestId,
+        method: request.method,
+        route,
+        status: machine.response.status,
+        role: machine.role,
+        ...(machine.code ? { code: machine.code } : {}),
+        ms: Date.now() - started,
+      });
+      return withSecurityHeaders(machine.response, requestId, true);
+    }
     const auth = await authenticateUser(request, env, deps);
     if (!auth.ok) {
       logEvent({

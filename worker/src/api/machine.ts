@@ -1,0 +1,52 @@
+import type { ErrorCode } from '../../../shared/contracts/errors';
+import { authenticateDevice } from '../device-auth';
+import { ApiError, errorResponse } from '../errors';
+import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
+
+/**
+ * Companion-facing routes (T30). Matched before Access JWT handling:
+ *   POST /api/v1/pairing/start            anonymous, capped (3 pending overall)
+ *   POST /api/v1/pairing/:handle/exchange anonymous, pairing secret required
+ *   POST /api/v1/device/*                 device bearer token required
+ * The companion is not a browser: a request with an Origin header (any browser POST) is
+ * refused, so a web page cannot drive these routes. Returns null for every other path.
+ */
+export interface MachineResult {
+  response: Response;
+  role: 'device' | 'anonymous';
+  code?: ErrorCode;
+}
+
+export async function routeMachineRequest(
+  request: Request,
+  db: D1Database,
+  requestId: string,
+  now: () => number,
+): Promise<MachineResult | null> {
+  const segments = new URL(request.url).pathname.split('/').slice(1);
+  // ['api', 'v1', ...]
+  if (segments[0] !== 'api' || segments[1] !== 'v1') return null;
+  const rest = segments.slice(2);
+  const isStart = rest.length === 2 && rest[0] === 'pairing' && rest[1] === 'start';
+  const isExchange = rest.length === 3 && rest[0] === 'pairing' && rest[2] === 'exchange' && rest[1] !== '';
+  const isDevice = rest[0] === 'device';
+  if (!isStart && !isExchange && !isDevice) return null;
+
+  const role = isDevice ? 'device' : 'anonymous';
+  try {
+    if (request.method !== 'POST') throw new ApiError('NOT_FOUND');
+    if (request.headers.has('origin') || request.headers.get('sec-fetch-site'))
+      throw new ApiError('FORBIDDEN');
+    const ctx: MachineContext = { request, db, now, params: isExchange ? { id: rest[1] ?? '' } : {} };
+    if (isStart) return { response: await postPairingStart(ctx), role };
+    if (isExchange) return { response: await postPairingExchange(ctx), role };
+    const auth = await authenticateDevice(request, db);
+    if (!auth.ok) throw new ApiError(auth.code);
+    if (rest.length === 2 && rest[1] === 'heartbeat')
+      return { response: await postHeartbeat(ctx, auth), role };
+    throw new ApiError('NOT_FOUND');
+  } catch (err) {
+    const code: ErrorCode = err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE';
+    return { response: errorResponse(code, requestId), role, code };
+  }
+}

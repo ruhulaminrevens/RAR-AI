@@ -23,6 +23,7 @@ import { assertSameOrigin } from './guards';
 import { getMe } from './me';
 import { getMembers, patchMember, postMember, removeMember } from './members';
 import { getAccountSettings, patchAccountSettings } from './account';
+import { getDevices, getPairing, postPairingConfirm, postPairingReject, removeDevice } from './pairing';
 import { getMemories, patchMemory, postMemory, putMemoryProfile, removeMemory } from './memories';
 import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
@@ -64,6 +65,8 @@ interface Route {
  * to ctx.ownerId (the signed-in person), so another person's IDs read as 404.
  * Unknown path or method -> JSON NOT_FOUND (never HTML).
  */
+const OWNER_ONLY_PREFIXES = ['/api/v1/admin/', '/api/v1/devices', '/api/v1/pairing/'];
+
 const ROUTES: Route[] = [
   { path: '/api/v1/me', methods: { GET: getMe } },
   { path: '/api/v1/models', methods: { GET: getModels } },
@@ -90,6 +93,12 @@ const ROUTES: Route[] = [
     path: '/api/v1/admin/provider-keys/:provider',
     methods: { PUT: putProviderKey, DELETE: removeProviderKey },
   },
+  // Devices and pairing confirmation (T30): owner-only until member Agent (T94).
+  { path: '/api/v1/devices', methods: { GET: getDevices } },
+  { path: '/api/v1/devices/:id', methods: { DELETE: removeDevice } },
+  { path: '/api/v1/pairing/:id', methods: { GET: getPairing } },
+  { path: '/api/v1/pairing/:id/confirm', methods: { POST: postPairingConfirm } },
+  { path: '/api/v1/pairing/:id/reject', methods: { POST: postPairingReject } },
   { path: '/api/v1/conversations', methods: { GET: getConversations, POST: postConversation } },
   {
     path: '/api/v1/conversations/:id',
@@ -101,7 +110,7 @@ const ROUTES: Route[] = [
 ].map(({ path, methods }) => ({
   segments: path.split('/'),
   methods,
-  ownerOnly: path.startsWith('/api/v1/admin/'),
+  ownerOnly: OWNER_ONLY_PREFIXES.some((prefix) => path.startsWith(prefix)),
 }));
 
 function match(route: Route, segments: string[]): Record<string, string> | null {

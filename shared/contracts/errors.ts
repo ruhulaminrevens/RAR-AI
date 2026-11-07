@@ -3,6 +3,8 @@ export const ERROR_STATUS = {
   VALIDATION: 400,
   KEY_INVALID: 400,
   AUTH_REQUIRED: 401,
+  /** Machine routes (T30): the device credential was revoked by the owner. */
+  DEVICE_REVOKED: 401,
   UPSTREAM_ACCOUNT_REQUIRED: 402,
   PAID_BUDGET_EXHAUSTED: 402,
   FORBIDDEN: 403,
@@ -16,6 +18,12 @@ export const ERROR_STATUS = {
   MEMBER_LIMIT: 409,
   MEMBER_EXISTS: 409,
   POOL_EXCEEDED: 409,
+  /** T30: the user already has 3 active paired computers. */
+  DEVICE_LIMIT: 409,
+  /** T30: the owner has not confirmed this pairing yet (the companion keeps polling). */
+  PAIRING_PENDING: 409,
+  /** T30/T31: the companion's manifest or local policy changed and needs review. */
+  POLICY_CHANGED: 409,
   PAYLOAD_TOO_LARGE: 413,
   CONTEXT_LIMIT: 413,
   ATTACHMENT_TOO_LARGE: 413,

@@ -11,6 +11,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   VALIDATION: 'The request is invalid.',
   KEY_INVALID: 'The provider did not accept this key.',
   AUTH_REQUIRED: 'Sign-in is required.',
+  DEVICE_REVOKED: 'This computer was removed. Pair it again from the computer.',
   UPSTREAM_ACCOUNT_REQUIRED: 'The AI provider account needs attention.',
   PAID_BUDGET_EXHAUSTED: "This month's paid budget does not cover this answer.",
   FORBIDDEN: 'Access is denied.',
@@ -24,6 +25,9 @@ const MESSAGES: Record<ErrorCode, string> = {
   MEMBER_LIMIT: 'The member limit (10) has been reached.',
   MEMBER_EXISTS: 'This email address is already in use.',
   POOL_EXCEEDED: "The members' daily limits would exceed the free pool.",
+  DEVICE_LIMIT: 'Three computers are already paired. Remove one first.',
+  PAIRING_PENDING: 'Waiting for the owner to confirm this computer.',
+  POLICY_CHANGED: 'The computer’s workspaces or local policy changed. Review them before continuing.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
   CONTEXT_LIMIT:
     'The conversation is too long for this model. Start a new chat, shorten the message or remove an attachment.',
@@ -45,6 +49,7 @@ const MESSAGES: Record<ErrorCode, string> = {
 };
 
 const RETRYABLE = new Set<ErrorCode>([
+  'PAIRING_PENDING',
   'PAID_UNAVAILABLE',
   'BUSY',
   'PROVIDER_RATE_LIMIT',
