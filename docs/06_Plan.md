@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **56 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T35, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **57 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T36, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -678,13 +678,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T36 — Implement public web research tool
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T28,T31
 - PRD: R13; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: Isolated Chromium profile, explicit domains, URL/read limits, redirect/DNS/subresource private-network blocking and source receipts.
 - Verification: npm run test:integration -- companion-web
 - Definition of Done: Local/private/metadata access and prompt injection cannot escape; no personal cookies/forms or hidden downloads.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-07 DONE. companion/src/tools/web.ts (public-address check, pinned lookup, HTTPS transport, redirect/size/type limits, HTML-to-text, per-task page budget, source receipt). Browser engine not used (T28 gate decision; recorded in 04_TRD.md "T36 implementation"). Verification command adapted to the Node runner: `npx vitest run --config vitest.unit.config.ts tests/unit/companion-web.test.ts`: 8 passed — 4 public and 27 non-public/invalid addresses classified correctly; the pinned lookup returns only the checked address; an allowed page read as text with receipt, script/style/comment/image never fetched or shown, exactly one request to the checked address; other origins, http, credentials, IP literals and localhost refused; private, metadata, mixed public+private, mapped and ULA DNS answers refused; redirect to a private host, another origin or http refused, redirect loop stopped at 3, same-origin redirect followed; PDF, attachment, HTTP 500, > 1 MiB (streamed and declared) refused; sixth page refused; injected instructions returned as text only. Mutation checks (each reverted): checking only the first DNS answer, skipping the origin check and removing the content-type gate each failed the matching test (removing the IPv6 link-local rule alone is still caught by the global-unicast allowlist). Full: `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 277 passed. A live read on the owner's PC happens with the companion setup (T44).
 
 #### T37 — Resolve optional trusted recipe execution gate
 
