@@ -109,6 +109,21 @@ export const en = {
   'settings.language': 'Language',
   'settings.language.bn': 'বাংলা',
   'settings.language.en': 'English',
+  'settings.providerStatus.heading': 'Free AI providers',
+  'settings.providerStatus.intro':
+    'Which providers can answer now. This is a read-only view: keys and activation are set up outside the app.',
+  'settings.providerStatus.loading': 'Loading…',
+  'settings.providerStatus.failed': 'Provider status could not be loaded. Try again later.',
+  'settings.providerStatus.state.ready': 'ready',
+  'settings.providerStatus.state.quota': 'daily local limit reached',
+  'settings.providerStatus.state.unavailable': 'not available',
+  'settings.providerStatus.models': 'Free models for chat: {count}',
+  'settings.providerStatus.agentModels': 'checked for Agent: {count}',
+  'settings.providerStatus.today':
+    "Today: {attempts} of {limit} local attempts (estimate, not the provider's own count)",
+  'settings.providerStatus.checked': 'Model list checked: {time}',
+  'settings.providerStatus.dataNote':
+    "What you send goes to the provider you pick, under that provider's own data policy. Do not send passwords or other secrets.",
   'settings.usage': 'Today: {attempts} of {limit} local attempts (estimate)',
   'settings.usageProvider': '{provider}: {attempts} of {limit} local attempts today (estimate)',
 
@@ -534,6 +549,9 @@ export const en = {
   'agent.task.reconcileAck': 'I checked the computer; continue without that step',
   'agent.task.budgetPaused':
     'This task used its whole budget and cannot continue. Create a new task for the rest.',
+  'agent.task.quotaPaused': 'This task is paused',
+  'agent.task.quotaPausedBody':
+    'It stopped before using its whole budget, usually because free AI answers for today are used up. Nothing runs while it is paused. Continue it later when you want to try again.',
   'agent.task.delete': 'Delete task',
   'agent.task.deleteConfirm': 'Delete this task?',
   'agent.task.deleteBody':
@@ -620,8 +638,11 @@ export const en = {
   'agent.report.check.failed': 'Failed',
   'agent.report.check.unknown': 'Not known',
   'agent.report.changes': 'Files created',
+  'agent.report.changesNote':
+    'These files exist only on the named computer. The download below is the report, not the files.',
   'agent.report.changeLocal': 'Only on {device} — the file is not stored in the cloud.',
   'agent.report.sources': 'Web pages read',
+  'agent.report.sourceFinal': 'Opened as {url}',
   'agent.report.sourceFailed': 'could not be read',
   'agent.report.errors': 'Problems',
   'agent.report.unknowns': 'Outcomes that need checking',

@@ -27,6 +27,7 @@ import {
 } from './agentApi';
 import { minutes, StatusBadge, StepBadge, stepTarget, useCheckLabel, useToolLabel } from './parts';
 import { TaskReportView } from './TaskReport';
+import { useCatchUp } from './useCatchUp';
 import styles from './agent.module.css';
 
 const POLL_MS = 5_000;
@@ -203,6 +204,7 @@ export function TaskPage() {
     }, POLL_MS);
     return () => window.clearInterval(timer);
   }, [final, refresh]);
+  useCatchUp(refresh, !final);
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -302,6 +304,11 @@ export function TaskPage() {
         ) : null}
         {task.status === 'paused_budget' && budgetUsed ? (
           <InlineAlert tone="warning" heading={t('agent.task.budgetPaused')} />
+        ) : null}
+        {task.status === 'paused_budget' && !budgetUsed ? (
+          <InlineAlert tone="warning" heading={t('agent.task.quotaPaused')}>
+            <p>{t('agent.task.quotaPausedBody')}</p>
+          </InlineAlert>
         ) : null}
         <p className={styles.muted}>
           {t('agent.budget.used', {

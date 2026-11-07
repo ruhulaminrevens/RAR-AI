@@ -21,6 +21,7 @@ import {
   type TaskSummary,
 } from './agentApi';
 import { minutes, StatusBadge, useToolLabel } from './parts';
+import { useCatchUp } from './useCatchUp';
 import styles from './agent.module.css';
 
 interface Problem {
@@ -96,6 +97,7 @@ export function AgentPage() {
   useEffect(() => {
     void load();
   }, [load]);
+  useCatchUp(load, true);
 
   // Defaults: the first computer, its first workspace, the first Agent model.
   useEffect(() => {
