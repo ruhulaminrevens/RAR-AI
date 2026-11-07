@@ -112,7 +112,11 @@ async function seedTask(
 ) {
   const ownerId = opts.ownerId ?? OWNER;
   const taskId = crypto.randomUUID();
-  const built = buildTaskScope(POLICY, MANIFEST, { workspace_id: 'ws-accounts', provider_id: 'openrouter' });
+  const built = buildTaskScope(POLICY, MANIFEST, {
+    workspace_id: 'ws-accounts',
+    provider_id: 'openrouter',
+    data_policy_version: '2026-11-07',
+  });
   if (!built.ok) throw new Error('scope');
   const ok = await guardedBatch(
     env.DB,

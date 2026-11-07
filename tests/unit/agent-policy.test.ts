@@ -53,7 +53,11 @@ function action(tool: string, args: Record<string, unknown>): ToolAction {
 }
 
 function scope(over: Partial<TaskScope> = {}): TaskScope {
-  const built = buildTaskScope(POLICY, MANIFEST, { workspace_id: 'ws-accounts', provider_id: 'openrouter' });
+  const built = buildTaskScope(POLICY, MANIFEST, {
+    workspace_id: 'ws-accounts',
+    provider_id: 'openrouter',
+    data_policy_version: '2026-11-07',
+  });
   if (!built.ok) throw new Error('scope');
   return { ...built.scope, ...over };
 }
@@ -190,12 +194,25 @@ describe('policy rules and the local ceiling', () => {
       providers: ['openrouter'],
       data_categories: ['file_names', 'file_text', 'web_text'],
       web_origins: ['https://www.bb.org.bd'],
+      data_policy_versions: { openrouter: '2026-11-07' },
     });
     expect(parseTaskScope(s)).toEqual({ ok: true, value: s });
-    expect(buildTaskScope(POLICY, MANIFEST, { workspace_id: 'ws-other', provider_id: 'openrouter' })).toEqual(
-      { ok: false, reason: 'workspace' },
-    );
-    expect(buildTaskScope(POLICY, MANIFEST, { workspace_id: 'ws-accounts', provider_id: 'groq' })).toEqual({
+    // A data-policy version for a provider outside the scope is refused.
+    expect(parseTaskScope({ ...s, data_policy_versions: { groq: '2026-11-07' } }).ok).toBe(false);
+    expect(
+      buildTaskScope(POLICY, MANIFEST, {
+        workspace_id: 'ws-other',
+        provider_id: 'openrouter',
+        data_policy_version: '2026-11-07',
+      }),
+    ).toEqual({ ok: false, reason: 'workspace' });
+    expect(
+      buildTaskScope(POLICY, MANIFEST, {
+        workspace_id: 'ws-accounts',
+        provider_id: 'groq',
+        data_policy_version: '2026-11-07',
+      }),
+    ).toEqual({
       ok: false,
       reason: 'provider',
     });

@@ -68,6 +68,8 @@ describe('GET /api/v1/models (T09)', () => {
         // The registry lists image input at zero price, so the router is image-capable (T81).
         input_modalities: ['text', 'image'],
         free: true,
+        // T32: the free router is never Agent-eligible.
+        modes: ['chat'],
       },
     ]);
     expect(typeof data.checked_at).toBe('number');

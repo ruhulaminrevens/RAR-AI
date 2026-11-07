@@ -13,6 +13,7 @@ import { canonicalJson } from '../../shared/validation/devices';
 import { mintDeviceToken } from '../../worker/src/device-auth';
 import { handleRequest, type HandlerDeps } from '../../worker/src/index';
 import { insertDevicePolicy } from '../../worker/src/repositories/agent/devices';
+import { ModelRegistry } from '../../worker/src/services/providers/openrouter';
 import { resetDb } from './helpers';
 import { makeSigner, OWNER_SUB, type TestSigner } from './jwt';
 
@@ -43,7 +44,29 @@ const POLICY: PolicyRules = {
 
 let signer: TestSigner;
 let clock: number;
-const deps = (): HandlerDeps => ({ getKey: signer.getKey });
+const TODAY = new Date().toISOString().slice(0, 10);
+const REGISTRY = {
+  data: [
+    {
+      id: 'vendor/planner:free',
+      name: 'Planner',
+      architecture: { input_modalities: ['text'], output_modalities: ['text'] },
+      pricing: { prompt: '0', completion: '0' },
+    },
+  ],
+};
+// T32: an Agent-eligible free model (mocked registry, no real key or quota).
+const testEnv = {
+  ...env,
+  OPENROUTER_API_KEY: 'mock-key',
+  FREE_MODEL_ALLOWLIST: 'vendor/planner:free',
+  AGENT_MODEL_POLICY: `openrouter:vendor/planner:free@${TODAY}`,
+  AGENT_DATA_POLICY: `openrouter@${TODAY}`,
+};
+const deps = (): HandlerDeps => ({
+  getKey: signer.getKey,
+  registry: new ModelRegistry(async () => new Response(JSON.stringify(REGISTRY))),
+});
 
 type Res = { status: number; data?: Record<string, unknown> | undefined; code?: string | undefined };
 
@@ -61,7 +84,7 @@ async function owner(method: string, path: string, body?: unknown, sub = OWNER_S
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }),
-    env,
+    testEnv,
     deps(),
   );
   const json = (await res.json()) as { data?: Record<string, unknown>; error?: { code: string } };
@@ -75,7 +98,7 @@ async function device(token: string, path: string, body: unknown): Promise<Res> 
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     }),
-    env,
+    testEnv,
     deps(),
   );
   if (res.status === 204) return { status: 204 };
@@ -112,7 +135,7 @@ function taskBody(deviceId: string, extra: Record<string, unknown> = {}) {
     device_id: deviceId,
     workspace_id: 'ws-accounts',
     provider_id: 'openrouter',
-    model_id: 'openrouter/free-test',
+    model_id: 'vendor/planner:free',
     expected_policy_revision: 0,
     ...extra,
   };
@@ -170,6 +193,7 @@ describe('task creation', () => {
       providers: ['openrouter'],
       data_categories: ['file_names', 'file_text'],
       web_origins: [],
+      data_policy_versions: { openrouter: TODAY },
     });
     expect(detail.device).toMatchObject({ connectivity: 'online' });
     // Concurrent identical requests create one task.
@@ -189,6 +213,13 @@ describe('task creation', () => {
   it('refuses stale policy, ungranted scope, unknown or revoked devices, members and a full queue', async () => {
     const { deviceId, token } = await seedDevice();
     await heartbeat(token);
+    // T32: only Agent-verified free models: not the free router, not an unverified or paid model.
+    for (const model_id of ['openrouter/free', 'vendor/other:free', 'vendor/paid-model']) {
+      expect(await owner('POST', '/api/v1/tasks', taskBody(deviceId, { model_id }))).toMatchObject({
+        status: 503,
+        code: 'MODEL_UNAVAILABLE',
+      });
+    }
     expect(
       await owner('POST', '/api/v1/tasks', taskBody(deviceId, { expected_policy_revision: 3 })),
     ).toMatchObject({ code: 'POLICY_CHANGED' });

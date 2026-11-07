@@ -56,6 +56,8 @@ export interface TaskScope {
   providers: ProviderId[];
   data_categories: DataCategory[];
   web_origins: string[];
+  /** T32: the reviewed data-policy version of each scoped provider when the task was created. */
+  data_policy_versions: Partial<Record<ProviderId, string>>;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -189,7 +191,7 @@ export type ScopeResult = { ok: true; scope: TaskScope } | { ok: false; reason: 
 export function buildTaskScope(
   policy: PolicyRules,
   manifest: DeviceManifest,
-  request: { workspace_id: string; provider_id: ProviderId },
+  request: { workspace_id: string; provider_id: ProviderId; data_policy_version: string },
 ): ScopeResult {
   const offered = manifest.workspaces.some((w) => w.id === request.workspace_id);
   const granted = policy.workspaces.some((w) => w.id === request.workspace_id);
@@ -205,6 +207,7 @@ export function buildTaskScope(
       providers: [request.provider_id],
       data_categories: [...policy.data_categories],
       web_origins: [...policy.web_origins],
+      data_policy_versions: { [request.provider_id]: request.data_policy_version },
     },
   };
 }
@@ -219,6 +222,7 @@ export function parseTaskScope(value: unknown): Parsed<TaskScope> {
       'providers',
       'data_categories',
       'web_origins',
+      'data_policy_versions',
     ]) ||
     value.schema_version !== 1 ||
     !isWorkspaceId(value.workspace_id) ||
@@ -230,6 +234,15 @@ export function parseTaskScope(value: unknown): Parsed<TaskScope> {
   const providers = parseEnumList(value.providers, PROVIDER_IDS);
   const categories = parseEnumList(value.data_categories, DATA_CATEGORIES);
   if (!tools || !providers || !categories) return { ok: false };
+  const versions = value.data_policy_versions;
+  if (
+    !isObject(versions) ||
+    !Object.entries(versions).every(
+      ([k, v]) =>
+        (providers as string[]).includes(k) && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v),
+    )
+  )
+    return { ok: false };
   return {
     ok: true,
     value: {
@@ -239,6 +252,7 @@ export function parseTaskScope(value: unknown): Parsed<TaskScope> {
       providers,
       data_categories: categories,
       web_origins: value.web_origins as string[],
+      data_policy_versions: versions as Partial<Record<ProviderId, string>>,
     },
   };
 }

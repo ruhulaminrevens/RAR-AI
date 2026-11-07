@@ -51,5 +51,9 @@
     // organization (no paid Developer plan), stored as Worker secret GROQ_API_KEY.
     "GROQ_FREE_MODELS": "openai/gpt-oss-120b,llama-3.3-70b-versatile",
     "GROQ_DAILY_LIMIT": "50",
+    // Agent mode (T32): empty disables it. "provider:model@YYYY-MM-DD" per model whose plan output and
+    // free status were checked that day (renew within 7 days), and "provider@YYYY-MM-DD" per reviewed data policy.
+    "AGENT_MODEL_POLICY": "",
+    "AGENT_DATA_POLICY": "",
   },
 }

@@ -25,6 +25,10 @@ export interface Env {
   GROQ_FREE_MODELS?: string;
   /** App-local Groq attempts per UTC day (default 50, never above LIMITS.groqDailyAttemptMax). */
   GROQ_DAILY_LIMIT?: string;
+  /** T32: Agent-mode models, "provider:model@YYYY-MM-DD,…" (plan capability verified that day; valid 7 days). */
+  AGENT_MODEL_POLICY?: string;
+  /** T32: reviewed provider data policies, "provider@YYYY-MM-DD,…" (the date is the version). */
+  AGENT_DATA_POLICY?: string;
   /** Paid-fallback key vault (T84): 32 random bytes, base64. Worker secret only; missing = paid unavailable. */
   KEY_ENCRYPTION_KEY?: string;
 }

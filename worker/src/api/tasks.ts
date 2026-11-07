@@ -27,6 +27,7 @@ import {
   type OwnerTransition,
 } from '../repositories/agent/lifecycle';
 import { readPolicyBundle } from '../repositories/agent/policies';
+import { agentRegistry, findAgentModel } from '../services/providers/agentRegistry';
 import {
   admissionBlocker,
   admitTaskStatements,
@@ -96,7 +97,7 @@ function summary(t: TaskRow) {
 }
 
 /** POST /api/v1/tasks {request_id, command, device_id, workspace_id, provider_id, model_id, expected_policy_revision} */
-export const postTask: RouteHandler = async ({ request, env, ownerId, now }) => {
+export const postTask: RouteHandler = async ({ request, env, ownerId, now, registry }) => {
   // 6,000 Bengali characters are ~18 KB of UTF-8, more than the 16 KiB default control body.
   const body = await readJsonBody(request, TASK_BODY_MAX_BYTES);
   const keys = [
@@ -155,9 +156,24 @@ export const postTask: RouteHandler = async ({ request, env, ownerId, now }) => 
     throw new ApiError('POLICY_CHANGED');
   }
   if (!manifest.ok || !policy.ok) throw new ApiError('POLICY_CHANGED');
+  // The device policy decides which providers may receive this task's data at all.
+  if (!policy.value.providers.includes(provider_id as ProviderId)) throw new ApiError('FORBIDDEN');
+  // T32: only a model verified for Agent mode (free now, plan capability checked within 7 days,
+  // reviewed data policy) may be bound to a task; its data-policy version joins the scope.
+  let snapshot = null;
+  if (provider_id === 'openrouter') {
+    try {
+      snapshot = await registry.get(env, now());
+    } catch {
+      snapshot = null;
+    }
+  }
+  const agentModel = findAgentModel(agentRegistry(env, snapshot, now()), provider_id as string, model_id);
+  if (!agentModel) throw new ApiError('MODEL_UNAVAILABLE');
   const scope = buildTaskScope(policy.value, manifest.value, {
     workspace_id,
     provider_id: provider_id as ProviderId,
+    data_policy_version: agentModel.data_policy_version,
   });
   if (!scope.ok) throw new ApiError('FORBIDDEN');
 
