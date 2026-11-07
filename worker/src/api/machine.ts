@@ -1,6 +1,9 @@
 import type { ErrorCode } from '../../../shared/contracts/errors';
 import { authenticateDevice } from '../device-auth';
 import { ApiError, errorResponse } from '../errors';
+import type { Env } from '../env';
+import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
+import { postModelCall, postPlan } from './agentModel';
 import { postAuthorizeStep } from './agentPolicy';
 import { postClaim, postRenew } from './tasks';
 import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
@@ -21,10 +24,12 @@ export interface MachineResult {
 
 export async function routeMachineRequest(
   request: Request,
-  db: D1Database,
+  env: Env,
+  services: { registry: ModelRegistry; upstream: Fetcher },
   requestId: string,
   now: () => number,
 ): Promise<MachineResult | null> {
+  const db = env.DB;
   const segments = new URL(request.url).pathname.split('/').slice(1);
   // ['api', 'v1', ...]
   if (segments[0] !== 'api' || segments[1] !== 'v1') return null;
@@ -39,7 +44,15 @@ export async function routeMachineRequest(
     if (request.method !== 'POST') throw new ApiError('NOT_FOUND');
     if (request.headers.has('origin') || request.headers.get('sec-fetch-site'))
       throw new ApiError('FORBIDDEN');
-    const ctx: MachineContext = { request, db, now, params: isExchange ? { id: rest[1] ?? '' } : {} };
+    const ctx: MachineContext = {
+      request,
+      db,
+      env,
+      registry: services.registry,
+      upstream: services.upstream,
+      now,
+      params: isExchange ? { id: rest[1] ?? '' } : {},
+    };
     if (isStart) return { response: await postPairingStart(ctx), role };
     if (isExchange) return { response: await postPairingExchange(ctx), role };
     const auth = await authenticateDevice(request, db);
@@ -50,6 +63,10 @@ export async function routeMachineRequest(
     if (rest.length === 4 && rest[1] === 'tasks' && rest[3] === 'renew') {
       ctx.params = { id: rest[2] ?? '' };
       return { response: await postRenew(ctx, auth), role };
+    }
+    if (rest.length === 4 && rest[1] === 'tasks' && (rest[3] === 'model' || rest[3] === 'plan')) {
+      ctx.params = { id: rest[2] ?? '' };
+      return { response: await (rest[3] === 'model' ? postModelCall : postPlan)(ctx, auth), role };
     }
     // /device/tasks/:id/steps/:step/authorize
     if (rest.length === 6 && rest[1] === 'tasks' && rest[3] === 'steps' && rest[5] === 'authorize') {

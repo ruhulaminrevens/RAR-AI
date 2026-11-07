@@ -302,6 +302,7 @@ export const en = {
   'error.BUDGET_EXHAUSTED': 'This task has used its tool or time budget.',
   'error.TASK_BUSY': 'Ten tasks are already waiting. Wait for one to finish or cancel one.',
   'error.UNSUPPORTED_TOOL': 'This tool is not supported on this computer.',
+  'error.MODEL_PLAN_INVALID': 'The AI answer was not a valid plan. Nothing was run.',
   'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
   'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':
