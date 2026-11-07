@@ -8,8 +8,11 @@ import { Skeleton } from '../components/Skeleton';
 import { CONVERSATIONS_CHANGED, listConversations } from '../features/history/historyApi';
 import { useI18n } from '../lib/i18n';
 import { applyUpdate, onUpdateAvailable } from '../lib/swUpdate';
+import { ModeSwitch } from './ModeSwitch';
 import { useSession } from './session';
 import styles from './AppShell.module.css';
+
+const AGENT_NAV = { to: '/agent', key: 'nav.agent', icon: 'computer' } as const;
 
 const NAV = [
   { to: '/history', key: 'nav.history', icon: 'history' },
@@ -92,6 +95,10 @@ export function ShellFrame({
   privateNav?: boolean;
 }) {
   const { t } = useI18n();
+  const session = useSession();
+  // Agent is owner-only (tasks routes until T94): members never see the switch or link.
+  const agent = privateNav && session.state.kind === 'ready' && session.state.role === 'owner';
+  const links = agent ? [AGENT_NAV, ...NAV] : NAV;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
@@ -133,6 +140,7 @@ export function ShellFrame({
           <Icon name={drawerOpen ? 'close' : 'menu'} />
         </Button>
         <Brand />
+        {agent ? <ModeSwitch /> : null}
         {privateNav ? (
           <Link
             to="/chat"
@@ -160,7 +168,7 @@ export function ShellFrame({
         ) : null}
         {privateNav ? <RecentConversations /> : <div className={styles.spacer} />}
         <ul className={styles.navLinks}>
-          {NAV.map((item) => (
+          {links.map((item) => (
             <li key={item.to}>
               <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
                 <Icon name={item.icon} size={18} />

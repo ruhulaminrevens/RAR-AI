@@ -27,6 +27,7 @@ import {
   type OwnerTransition,
 } from '../repositories/agent/lifecycle';
 import { readPolicyBundle } from '../repositories/agent/policies';
+import { currentStepViews, type StepRow } from '../services/agentStepView';
 import { agentRegistry, findAgentModel } from '../services/providers/agentRegistry';
 import {
   admissionBlocker,
@@ -272,7 +273,8 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
          FROM tasks t JOIN devices d ON d.id = t.device_id WHERE t.id = ?1 AND t.owner_id = ?2`,
     ).bind(params.id, ownerId),
     env.DB.prepare(
-      `SELECT s.id, s.ordinal, s.tool_id, s.args_json, s.action_hash, s.status, s.error_code
+      `SELECT s.id, s.ordinal, s.tool_id, s.args_json, s.checks_json, s.action_hash, s.status, s.error_code,
+              s.updated_at
          FROM task_steps s JOIN tasks t ON t.id = s.task_id AND s.plan_revision = t.plan_revision
         WHERE s.task_id = ?1 AND t.owner_id = ?2 ORDER BY s.ordinal`,
     ).bind(params.id, ownerId),
@@ -287,15 +289,7 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
     | (TaskRow & { device_name: string; device_last_seen_at: number | null; device_status: string })
     | undefined;
   if (!row) throw new ApiError('NOT_FOUND');
-  const steps = (stepsRes?.results ?? []) as {
-    id: string;
-    ordinal: number;
-    tool_id: string;
-    args_json: string;
-    action_hash: string;
-    status: string;
-    error_code: string | null;
-  }[];
+  const views = await currentStepViews(env.DB, ownerId, row, (stepsRes?.results ?? []) as StepRow[], t);
   return json({
     ...summary(row),
     command: row.command,
@@ -318,7 +312,9 @@ export const getTask: RouteHandler = async ({ env, ownerId, params, now }) => {
       connectivity: connectivity(row.device_last_seen_at, t),
       last_seen_at: row.device_last_seen_at,
     },
-    steps: steps.map((s) => ({ ...s, args: JSON.parse(s.args_json) as unknown, args_json: undefined })),
+    // T41: current policy revision (approvals are checked against it) and step views.
+    device_policy_revision: views.policy_revision,
+    steps: views.steps,
     // T40: report summary; the full report is GET /tasks/:id/report.
     report: report ?? null,
   });
