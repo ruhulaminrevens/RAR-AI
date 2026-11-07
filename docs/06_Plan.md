@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **53 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T31, T33, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **54 of 113 DONE as of 2026-11-07 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17): T00–T26, T28–T33, T18b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -638,13 +638,13 @@ T28–T52 extend shared Chat foundation. All statuses TODO; none are completed m
 
 #### T32 — Implement verified provider registry and optional adapters
 
-- Phase / priority / status: 2 / P0 / TODO
+- Phase / priority / status: 2 / P0 / DONE
 - Dependencies: T28,T09
 - PRD: R03,R16; specifications: 01_PRD.md Agent requirements, 02_AppFlow.md F08–F12, 03_UI_Spec.md Agent extension, 04_TRD.md ADR04–ADR06/API/protocol, 05_Schema.md revision2.
 - Expected outcome: OpenRouter baseline plus optional Gemini/Groq configured only after account/free/model/capability checks; normalized proposals and bounded routing.
 - Verification: npm run test:unit -- provider-adapters
 - Definition of Done: Paid IDs/features denied; unavailable provider disabled; data-sharing changes paused; no quota bypass.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-07 DONE. worker/src/services/providers/agentRegistry.ts (AGENT_MODEL_POLICY / AGENT_DATA_POLICY parsing, agentRegistry with free-now + 7-day verification + reviewed data policy, agentCallGate, routeAgentCall), shared/agent/proposal.ts (normalized final/plan proposals), task scope data_policy_versions, task creation gated on the Agent registry, GET /models `modes`, env vars empty by default in wrangler.jsonc and the staging example. `npm run test:unit -- provider-adapters`: 10 passed (paid IDs, free router, unknown providers, impossible dates and duplicates dropped; stale registry, missing key or free-list entry fail closed; 7-day expiry boundary and future dates; missing data policy; pause on provider out of scope, model gone, data-policy change; one in-scope alternate only after a definitive failure without tools, never after unknown/partial or a tool run; bodies without tools, plugins, fallback arrays, search or response formats; proposal acceptance and 15 refusal shapes). task-state integration extended: the free router, an unverified model and a paid-shaped model are refused at task creation with MODEL_UNAVAILABLE. Mutation checks (each reverted): removing the 7-day expiry, ignoring the data-policy version, allowing the router/paid IDs and skipping the registry gate at task creation each failed the matching test. Full: `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 253 passed; `npm run test:integration` 473 passed (32 files; models test now expects modes); `npm run test:e2e` 265 passed, 3 skipped; `npm run check:bundle` OK; `npm run secret-scan` clean. No live provider call; Agent stays disabled until the operator lists verified models (first live plan check with the owner, after T34).
 
 #### T33 — Implement durable task APIs, claim and lease fencing
 
@@ -1419,3 +1419,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-07 (T31): policy intersection, approvals and step permits DONE (local tests). Next eligible: T32 (provider registry and adapters; T28, T09 DONE) and T33 (durable task APIs, claim and lease fencing; T29, T31 DONE); T97 side by side.
 
 2026-11-07 (T33): durable task API, claim and lease fencing DONE (local tests). Next eligible: T32 (provider registry; then T34 broker needs T32, T33, T12) and T35 per its dependencies; T97 side by side.
+
+2026-11-07 (T32): Agent provider registry, bounded routing and normalized proposals DONE (unit tests, no live call). Next eligible: T34 (task model broker and plan persistence; T32, T33, T12 DONE); T97 side by side.
