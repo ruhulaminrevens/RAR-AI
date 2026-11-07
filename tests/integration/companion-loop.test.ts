@@ -341,7 +341,7 @@ describe('companion loop: full sequence', () => {
     const ex = fakeExecutor();
     const out = await runOneTask(loopDeps(t, ex));
     expect(out).toMatchObject({
-      outcome: 'ready_to_finalize',
+      outcome: 'final_answer',
       taskId: t.taskId,
       modelCalls: 2,
       toolAttempts: 2,
@@ -362,14 +362,18 @@ describe('companion loop: full sequence', () => {
       'authorize',
       'result',
       'model',
+      'renew',
+      'finalize',
     ]);
+    // T40: the server closed the task from the persisted checks.
+    expect(out.finalized).toEqual({ status: 'completed', outcome: 'completed' });
     expect(
       await row(
         'SELECT status, model_attempts, tool_attempts, reconciliation_required FROM tasks WHERE id = ?1',
         t.taskId,
       ),
     ).toEqual({
-      status: 'running',
+      status: 'completed',
       model_attempts: 2,
       tool_attempts: 2,
       reconciliation_required: 0,
@@ -405,7 +409,7 @@ describe('companion loop: full sequence', () => {
         },
       }),
     );
-    expect(out).toMatchObject({ outcome: 'ready_to_finalize', toolAttempts: 1 });
+    expect(out).toMatchObject({ outcome: 'final_answer', toolAttempts: 1 });
     expect(out.steps[0]?.checks).toEqual([{ type: 'file_created', result: 'passed' }]);
     expect(ex.written.get('রিপোর্ট/সারাংশ.txt')).toBe(REPORT);
     expect(
@@ -432,7 +436,7 @@ describe('companion loop: full sequence', () => {
         },
       }),
     );
-    expect(out).toMatchObject({ outcome: 'ready_to_finalize', toolAttempts: 0 });
+    expect(out).toMatchObject({ outcome: 'final_answer', toolAttempts: 0 });
     expect(out.steps[0]?.state).toBe('rejected');
     expect(ex.runs).toHaveLength(0);
     expect(upstreamBodies[1]?.messages.at(-1)?.content).toContain('turned down by the owner');
@@ -550,35 +554,75 @@ describe('companion loop: strict budgets', () => {
   it('stops at eight model calls without a ninth request; the server refuses a ninth too', async () => {
     answers = [plan(LIST)];
     const t = await queuedTask();
-    const out = await runOneTask(loopDeps(t, fakeExecutor()));
+    let ninth: Res | undefined;
+    const out = await runOneTask(
+      loopDeps(t, fakeExecutor(), {
+        // Before the loop closes the task, the server must refuse a ninth call by itself.
+        wrap: (api) => ({
+          ...api,
+          finalize: async (...a) => {
+            const task = await row('SELECT fence, revision FROM tasks WHERE id = ?1', t.taskId);
+            ninth = await device(t.token, `/api/v1/device/tasks/${t.taskId}/model`, {
+              call_id: crypto.randomUUID(),
+              fence: task?.fence,
+              expected_revision: task?.revision,
+              provider_id: 'openrouter',
+              model_id: MODEL,
+              messages: [{ role: 'user', content: 'আবার' }],
+            });
+            return api.finalize(...a);
+          },
+        }),
+      }),
+    );
     expect(out).toMatchObject({
       outcome: 'budget_exhausted',
       code: 'MODEL_CALLS',
       modelCalls: 8,
       toolAttempts: 8,
     });
+    expect(ninth).toMatchObject({ status: 409, code: 'BUDGET_EXHAUSTED' });
     expect(upstreamBodies).toHaveLength(8);
     expect(await row('SELECT model_attempts FROM tasks WHERE id = ?1', t.taskId)).toEqual({
       model_attempts: 8,
     });
-    const task = await row('SELECT fence, revision FROM tasks WHERE id = ?1', t.taskId);
-    const ninth = await device(t.token, `/api/v1/device/tasks/${t.taskId}/model`, {
-      call_id: crypto.randomUUID(),
-      fence: task?.fence,
-      expected_revision: task?.revision,
-      provider_id: 'openrouter',
-      model_id: MODEL,
-      messages: [{ role: 'user', content: 'আবার' }],
+    // No final answer within the budget: partial at best, even with every check passed.
+    expect(out.finalized).toEqual({ status: 'failed', outcome: 'partial' });
+    expect(await row('SELECT status, error_code FROM tasks WHERE id = ?1', t.taskId)).toEqual({
+      status: 'failed',
+      error_code: 'BUDGET_EXHAUSTED',
     });
-    expect(ninth).toMatchObject({ status: 409, code: 'BUDGET_EXHAUSTED' });
-    expect(upstreamBodies).toHaveLength(8);
   });
 
   it('stops at twelve tool attempts without a thirteenth permit; the server refuses a thirteenth too', async () => {
     answers = [plan(...Array.from({ length: 12 }, () => LIST)), plan(LIST)];
     const t = await queuedTask();
     const ex = fakeExecutor();
-    const out = await runOneTask(loopDeps(t, ex));
+    let thirteenth: Res | undefined;
+    const out = await runOneTask(
+      loopDeps(t, ex, {
+        wrap: (api) => ({
+          ...api,
+          finalize: async (...a) => {
+            const s = await row(
+              "SELECT s.id, s.action_hash, t.fence FROM task_steps s JOIN tasks t ON t.id = s.task_id WHERE s.task_id = ?1 AND s.status = 'proposed'",
+              t.taskId,
+            );
+            thirteenth = await device(
+              t.token,
+              `/api/v1/device/tasks/${t.taskId}/steps/${String(s?.id)}/authorize`,
+              {
+                fence: s?.fence,
+                attempt_id: crypto.randomUUID(),
+                action_hash: s?.action_hash,
+                policy_revision: await policyRevision(),
+              },
+            );
+            return api.finalize(...a);
+          },
+        }),
+      }),
+    );
     expect(out).toMatchObject({
       outcome: 'budget_exhausted',
       code: 'TOOL_ATTEMPTS',
@@ -586,25 +630,13 @@ describe('companion loop: strict budgets', () => {
       modelCalls: 2,
     });
     expect(ex.runs).toHaveLength(12);
-    expect(deviceCalls.filter((c) => c === 'authorize')).toHaveLength(12);
-    const s = await row(
-      "SELECT s.id, s.action_hash, t.fence FROM task_steps s JOIN tasks t ON t.id = s.task_id WHERE s.task_id = ?1 AND s.status = 'proposed'",
-      t.taskId,
-    );
-    const thirteenth = await device(
-      t.token,
-      `/api/v1/device/tasks/${t.taskId}/steps/${String(s?.id)}/authorize`,
-      {
-        fence: s?.fence,
-        attempt_id: crypto.randomUUID(),
-        action_hash: s?.action_hash,
-        policy_revision: await policyRevision(),
-      },
-    );
+    expect(deviceCalls.filter((c) => c === 'authorize')).toHaveLength(12); // the direct call is not the loop's
     expect(thirteenth).toMatchObject({ status: 409, code: 'BUDGET_EXHAUSTED' });
     expect(await row('SELECT tool_attempts FROM tasks WHERE id = ?1', t.taskId)).toEqual({
       tool_attempts: 12,
     });
+    // The second plan's step never ran: not completed.
+    expect(out.finalized).toEqual({ status: 'failed', outcome: 'partial' });
   });
 
   it('pauses at fifteen minutes of active time (waiting for an approval counts) and starts nothing', async () => {
@@ -639,12 +671,13 @@ describe('companion loop: strict budgets', () => {
       },
     });
     const out = await runOneTask(loopDeps(t, fakeExecutor({ 'files.list': big })));
-    expect(out).toMatchObject({ outcome: 'budget_exhausted', code: 'BUDGET_EXHAUSTED', toolAttempts: 5 });
+    expect(out).toMatchObject({ outcome: 'budget_exhausted', code: 'BUDGET_EXHAUSTED', toolAttempts: 4 });
     const bytes = await row(
       'SELECT sum(length(CAST(receipt_json AS BLOB))) AS n FROM step_attempts WHERE task_id = ?1',
       t.taskId,
     );
-    expect(Number(bytes?.n)).toBeLessThanOrEqual(AGENT_LIMITS.reportMaxBytes);
+    // Receipts keep 64 KiB free for the report (T40), so the task can always be finalized.
+    expect(Number(bytes?.n)).toBeLessThanOrEqual(AGENT_LIMITS.reportMaxBytes - 65_536);
   });
 });
 
@@ -667,7 +700,9 @@ describe('companion loop: stops for cancel and unknown outcomes', () => {
     );
     expect(out.outcome).toBe('cancel_requested');
     expect(ex.runs).toHaveLength(0);
-    expect(await row('SELECT status FROM tasks WHERE id = ?1', t.taskId)).toEqual({ status: 'cancelling' });
+    // T40: the stop is acknowledged by finalize: cancelled with its report.
+    expect(out.finalized).toEqual({ status: 'cancelled', outcome: 'cancelled' });
+    expect(await row('SELECT status FROM tasks WHERE id = ?1', t.taskId)).toEqual({ status: 'cancelled' });
   });
 
   it('an unknown outcome stops the task for reconciliation; nothing further is authorized', async () => {

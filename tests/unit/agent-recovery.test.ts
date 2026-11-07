@@ -226,6 +226,9 @@ describe('recoverPending', () => {
       throw new Error('unused');
     },
     result,
+    finalize: async () => {
+      throw new Error('unused');
+    },
   });
 
   it('acknowledges a recorded or definitively refused attempt, keeps one on a network error', async () => {
