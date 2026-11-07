@@ -24,6 +24,15 @@ import { getMe } from './me';
 import { getMembers, patchMember, postMember, removeMember } from './members';
 import { getAccountSettings, patchAccountSettings } from './account';
 import { getDevicePolicy, patchDevicePolicy, postAcceptManifest, postApproval } from './agentPolicy';
+import {
+  getTask,
+  getTaskEvents,
+  getTasks,
+  postTask,
+  postTaskCancel,
+  postTaskResume,
+  removeTask,
+} from './tasks';
 import { getDevices, getPairing, postPairingConfirm, postPairingReject, removeDevice } from './pairing';
 import { getMemories, patchMemory, postMemory, putMemoryProfile, removeMemory } from './memories';
 import { getModels } from './models';
@@ -101,6 +110,12 @@ const ROUTES: Route[] = [
   { path: '/api/v1/devices/:id/policy', methods: { GET: getDevicePolicy, PATCH: patchDevicePolicy } },
   { path: '/api/v1/devices/:id/manifest/accept', methods: { POST: postAcceptManifest } },
   { path: '/api/v1/tasks/:id/approvals', methods: { POST: postApproval } },
+  // T33: durable tasks (owner-only until T94).
+  { path: '/api/v1/tasks', methods: { GET: getTasks, POST: postTask } },
+  { path: '/api/v1/tasks/:id', methods: { GET: getTask, DELETE: removeTask } },
+  { path: '/api/v1/tasks/:id/events', methods: { GET: getTaskEvents } },
+  { path: '/api/v1/tasks/:id/cancel', methods: { POST: postTaskCancel } },
+  { path: '/api/v1/tasks/:id/resume', methods: { POST: postTaskResume } },
   { path: '/api/v1/pairing/:id', methods: { GET: getPairing } },
   { path: '/api/v1/pairing/:id/confirm', methods: { POST: postPairingConfirm } },
   { path: '/api/v1/pairing/:id/reject', methods: { POST: postPairingReject } },

@@ -53,6 +53,8 @@ export interface NewTask {
   title: string;
   policyRevision: number;
   now: number;
+  /** T33: 'waiting_device' when the computer is offline at creation; default 'queued'. */
+  initialStatus?: 'queued' | 'waiting_device';
 }
 
 /**
@@ -76,8 +78,8 @@ export function admitTaskStatements(db: D1Database, t: NewTask): D1PreparedState
     db
       .prepare(
         `INSERT INTO tasks (id, owner_id, device_id, request_id, request_hash, command, workspace_id, provider_id,
-                            model_id, scope_json, title, policy_revision, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)`,
+                            model_id, scope_json, title, policy_revision, created_at, updated_at, status)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14)`,
       )
       .bind(
         t.id,
@@ -93,6 +95,7 @@ export function admitTaskStatements(db: D1Database, t: NewTask): D1PreparedState
         t.title,
         t.policyRevision,
         t.now,
+        t.initialStatus ?? 'queued',
       ),
     ...appendEventStatements(db, t.ownerId, t.id, 'task.created', '{}', t.now),
   ];
