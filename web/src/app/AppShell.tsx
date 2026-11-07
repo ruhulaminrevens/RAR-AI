@@ -12,7 +12,10 @@ import { ModeSwitch } from './ModeSwitch';
 import { useSession } from './session';
 import styles from './AppShell.module.css';
 
-const AGENT_NAV = { to: '/agent', key: 'nav.agent', icon: 'computer' } as const;
+const AGENT_NAV = [
+  { to: '/agent', key: 'nav.agent', icon: 'send' },
+  { to: '/devices', key: 'nav.devices', icon: 'computer' },
+] as const;
 
 const NAV = [
   { to: '/history', key: 'nav.history', icon: 'history' },
@@ -98,7 +101,7 @@ export function ShellFrame({
   const session = useSession();
   // Agent is owner-only (tasks routes until T94): members never see the switch or link.
   const agent = privateNav && session.state.kind === 'ready' && session.state.role === 'owner';
-  const links = agent ? [AGENT_NAV, ...NAV] : NAV;
+  const links = agent ? [...AGENT_NAV, ...NAV] : NAV;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();

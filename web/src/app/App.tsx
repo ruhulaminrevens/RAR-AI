@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AgentPage, TaskPage, TaskReportPage } from '../features/agent';
+import { DevicesPage, PermissionsPage } from '../features/devices';
 import { ChatPage } from '../features/chat/ChatPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { MemoryPage } from '../features/memory/MemoryPage';
@@ -36,6 +37,22 @@ export function App() {
               element={
                 <OwnerOnly>
                   <TaskPage />
+                </OwnerOnly>
+              }
+            />
+            <Route
+              path="/devices"
+              element={
+                <OwnerOnly>
+                  <DevicesPage />
+                </OwnerOnly>
+              }
+            />
+            <Route
+              path="/devices/:id/permissions"
+              element={
+                <OwnerOnly>
+                  <PermissionsPage />
                 </OwnerOnly>
               }
             />
