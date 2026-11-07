@@ -80,8 +80,12 @@ test.describe('document attachments (T80)', () => {
     await expect(composer(page)).toBeVisible();
     await page.waitForLoadState('networkidle');
     const initial = scripts.filter((u) => u.includes('/assets/'));
-    expect(initial).toHaveLength(1);
-    expect(initial[0]).toMatch(/\/assets\/index-[\w-]+\.js$/);
+    // The app script plus the tiny shared build runtime; no document parser and no lazy page
+    // (Agent, Computers) is downloaded on /chat. The size limit itself is `npm run check:bundle`.
+    const isIndex = (u: string) => /\/assets\/index-[\w-]+\.js$/.test(u);
+    const isRuntime = (u: string) => /\/assets\/rolldown-runtime-[\w-]+\.js$/.test(u);
+    expect(initial.filter(isIndex)).toHaveLength(1);
+    expect(initial.filter((u) => !isIndex(u) && !isRuntime(u))).toEqual([]);
   });
 
   test('the + menu opens from the keyboard, Escape closes it and returns focus', async ({ page }) => {
