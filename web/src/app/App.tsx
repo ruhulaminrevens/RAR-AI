@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AgentPage, TaskPage, TaskReportPage } from '../features/agent';
 import { ChatPage } from '../features/chat/ChatPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { MemoryPage } from '../features/memory/MemoryPage';
@@ -22,6 +23,30 @@ export function App() {
             {/* One optional-segment route keeps the page mounted while a new chat gets its ID. */}
             <Route path="/chat/:id?" element={<ChatPage />} />
             <Route path="/history" element={<HistoryPage />} />
+            <Route
+              path="/agent"
+              element={
+                <OwnerOnly>
+                  <AgentPage />
+                </OwnerOnly>
+              }
+            />
+            <Route
+              path="/agent/tasks/:id"
+              element={
+                <OwnerOnly>
+                  <TaskPage />
+                </OwnerOnly>
+              }
+            />
+            <Route
+              path="/agent/tasks/:id/report"
+              element={
+                <OwnerOnly>
+                  <TaskReportPage />
+                </OwnerOnly>
+              }
+            />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/memory" element={<MemoryPage />} />
             <Route
