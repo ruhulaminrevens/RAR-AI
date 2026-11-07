@@ -291,6 +291,10 @@ export const en = {
   'error.MEMBER_LIMIT': 'You already have 10 members. Remove one before inviting someone new.',
   'error.MEMBER_EXISTS': 'This email address is already invited or belongs to the owner.',
   'error.POOL_EXCEEDED': "The members' daily limits would exceed the free pool. Lower a limit first.",
+  'error.DEVICE_REVOKED': 'This computer was removed. Pair it again from the computer.',
+  'error.DEVICE_LIMIT': 'Three computers are already paired. Remove one in Devices first.',
+  'error.PAIRING_PENDING': 'Waiting for confirmation in the app. Check the code on the computer and confirm.',
+  'error.POLICY_CHANGED': "The computer's workspaces or local policy changed. Review them before continuing.",
   'error.ATTACHMENT_TOO_LARGE': 'A file is too large, or there are more than 3 files.',
   'error.ATTACHMENT_UNSUPPORTED': 'This file type is not supported.',
   'error.CONTEXT_LIMIT':

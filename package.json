@@ -14,7 +14,7 @@
     "build:web": "vite build",
     "build:worker": "wrangler deploy --dry-run --outdir dist/worker",
     "build": "npm run build:web && npm run build:worker",
-    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.node.json && tsc -p tests/integration/tsconfig.json && tsc -p tests/unit/ui/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.node.json && tsc -p tsconfig.companion.json && tsc -p tests/integration/tsconfig.json && tsc -p tests/unit/ui/tsconfig.json && tsc -p tests/e2e/tsconfig.json",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",
     "test:unit": "vitest run --config vitest.unit.config.ts",

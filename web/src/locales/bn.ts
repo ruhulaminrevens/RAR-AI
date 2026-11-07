@@ -284,6 +284,10 @@ export const bn: Record<MessageKey, string> = {
   'error.MEMBER_LIMIT': 'ইতিমধ্যে ১০ জন সদস্য আছেন। নতুন কাউকে আমন্ত্রণের আগে একজনকে সরান।',
   'error.MEMBER_EXISTS': 'এই email আগেই আমন্ত্রিত, অথবা এটি owner-এর ঠিকানা।',
   'error.POOL_EXCEEDED': 'সদস্যদের দৈনিক সীমার যোগফল free pool ছাড়িয়ে যাবে। আগে কোনো সীমা কমান।',
+  'error.DEVICE_REVOKED': 'এই কম্পিউটারটি সরানো হয়েছে। কম্পিউটার থেকে আবার যুক্ত (pair) করুন।',
+  'error.DEVICE_LIMIT': 'ইতিমধ্যে ৩টি কম্পিউটার যুক্ত আছে। আগে Devices থেকে একটি সরান।',
+  'error.PAIRING_PENDING': 'App-এ নিশ্চিত করার অপেক্ষা। কম্পিউটারের code মিলিয়ে নিশ্চিত করুন।',
+  'error.POLICY_CHANGED': 'কম্পিউটারের workspace বা local নিয়ম বদলেছে। চালিয়ে যাওয়ার আগে দেখে নিন।',
   'error.ATTACHMENT_TOO_LARGE': 'File অনেক বড়, অথবা একবারে ৩টির বেশি file।',
   'error.ATTACHMENT_UNSUPPORTED': 'এই ধরনের file সমর্থিত নয়।',
   'error.CONTEXT_LIMIT':

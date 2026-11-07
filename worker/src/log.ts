@@ -11,6 +11,8 @@ export function routeTemplate(pathname: string): string {
   return (
     pathname
       .replace(UUID, ':id')
+      // Pairing handles (T30): 26 base32 characters as one path segment.
+      .replace(/\/[A-Za-z2-7]{26}(?=\/|$)/g, '/:handle')
       .replace(/[^A-Za-z0-9/:_.-]/g, '?')
       .slice(0, 120) || '/'
   );
@@ -23,7 +25,7 @@ export interface LogFields {
   route?: string;
   status?: number;
   /** api only: the signed-in person's role (ADR11). Never an email, name or user ID. */
-  role?: 'owner' | 'member';
+  role?: 'owner' | 'member' | 'device' | 'anonymous';
   code?: string;
   ms?: number;
   turn_status?: string;
