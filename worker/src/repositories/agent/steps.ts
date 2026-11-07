@@ -92,3 +92,75 @@ export async function commitStepResult(db: D1Database, r: StepResultInput): Prom
   }
   return (await guardedBatch(db, statements)).ok;
 }
+
+/**
+ * Late evidence for an interrupted attempt (T39; docs/04_TRD.md "Durable execution"): the
+ * task stopped under reconciliation (needs_input, or cancelled after a cancel without
+ * acknowledgement) and no newer claim exists (same fence), so the receipt of the attempt
+ * that was in flight is recorded from the computer's journal. When the evidence is exact
+ * (succeeded or proven not done) and no unresolved attempt remains, the reconciliation
+ * clears by itself; an ambiguous effect (unknown) keeps it for the owner.
+ */
+export async function commitReconciliation(db: D1Database, r: StepResultInput): Promise<boolean> {
+  const unresolved = `EXISTS (SELECT 1 FROM step_attempts
+                               WHERE task_id = ?1 AND state IN ('authorized', 'started', 'unknown'))`;
+  const statements: D1PreparedStatement[] = [
+    abortUnless(
+      db,
+      `EXISTS (SELECT 1 FROM tasks t
+                 JOIN task_steps s ON s.task_id = t.id AND s.plan_revision = t.plan_revision
+                 JOIN step_attempts a ON a.task_id = t.id AND a.step_id = s.id
+                WHERE t.id = ?1 AND t.owner_id = ?2 AND t.device_id = ?3
+                  AND t.status IN ('needs_input', 'cancelled') AND t.reconciliation_required = 1 AND t.fence = ?4
+                  AND s.id = ?5 AND s.status IN ('permitted', 'started')
+                  AND a.id = ?6 AND a.fence = ?4 AND a.state IN ('authorized', 'started'))
+       AND (SELECT COALESCE(sum(length(CAST(receipt_json AS BLOB))), 0) FROM step_attempts WHERE task_id = ?1)
+           + ?7 <= ${AGENT_LIMITS.reportMaxBytes}`,
+      r.taskId,
+      r.ownerId,
+      r.deviceId,
+      r.fence,
+      r.stepId,
+      r.attemptId,
+      new TextEncoder().encode(r.receiptJson).byteLength,
+    ),
+    db
+      .prepare(
+        `UPDATE step_attempts SET state = ?2, receipt_json = ?3, receipt_hash = ?4, finished_at = ?5
+          WHERE id = ?1`,
+      )
+      .bind(r.attemptId, r.state, r.receiptJson, r.receiptHash, r.now),
+    db
+      .prepare(
+        'UPDATE task_steps SET status = ?3, error_code = ?4, updated_at = ?5 WHERE id = ?1 AND task_id = ?2',
+      )
+      .bind(r.stepId, r.taskId, r.state, r.errorCode, r.now),
+    db
+      .prepare(
+        'UPDATE tasks SET event_seq = event_seq + 1, revision = revision + 1, updated_at = ?2 WHERE id = ?1',
+      )
+      .bind(r.taskId, r.now),
+    db
+      .prepare(
+        `INSERT INTO task_events (task_id, seq, kind, payload_json, created_at)
+         SELECT id, event_seq, 'step.reconciled', ?2, ?3 FROM tasks WHERE id = ?1`,
+      )
+      .bind(r.taskId, r.eventPayload, r.now),
+    // Exact evidence for the last open attempt: nothing is left for the owner to check.
+    db
+      .prepare(
+        `UPDATE tasks SET event_seq = event_seq + 1, reconciliation_required = 0
+          WHERE id = ?1 AND reconciliation_required = 1 AND NOT ${unresolved}`,
+      )
+      .bind(r.taskId),
+    db
+      .prepare(
+        `INSERT INTO task_events (task_id, seq, kind, payload_json, created_at)
+         SELECT id, event_seq, 'task.reconciled', json_object('by', 'evidence'), ?2 FROM tasks
+          WHERE id = ?1 AND reconciliation_required = 0 AND NOT EXISTS
+                (SELECT 1 FROM task_events e WHERE e.task_id = tasks.id AND e.seq = tasks.event_seq)`,
+      )
+      .bind(r.taskId, r.now),
+  ];
+  return (await guardedBatch(db, statements)).ok;
+}

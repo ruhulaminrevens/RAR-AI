@@ -12,7 +12,8 @@ import { canonicalJson, hasExactKeys, isPlainRecord } from '../../../shared/vali
 import type { DeviceAuth } from '../device-auth';
 import { ApiError } from '../errors';
 import { json } from '../http';
-import { commitStepResult } from '../repositories/agent/steps';
+import { expireLeases } from '../repositories/agent/lifecycle';
+import { commitReconciliation, commitStepResult } from '../repositories/agent/steps';
 import { isUuid } from '../validation/text';
 import { readJsonBody } from './guards';
 import type { MachineContext } from './pairing';
@@ -23,6 +24,7 @@ interface ResultRow {
   status: string;
   fence: number;
   lease_expires_at: number | null;
+  reconciliation_required: number;
   plan_revision: number;
   step_plan_revision: number;
   tool_id: string;
@@ -81,9 +83,10 @@ export async function postStepResult(
   const receiptHash = await sha256Hex(`${state}\n${receiptJson}`);
   const t = now();
 
-  const row = await db
-    .prepare(
-      `SELECT t.status, t.fence, t.lease_expires_at, t.plan_revision, s.plan_revision AS step_plan_revision,
+  const read = () =>
+    db
+      .prepare(
+        `SELECT t.status, t.fence, t.lease_expires_at, t.reconciliation_required, t.plan_revision, s.plan_revision AS step_plan_revision,
               s.tool_id, s.args_json, s.checks_json, s.status AS step_status,
               a.state AS attempt_state, a.fence AS attempt_fence, a.receipt_hash, a.receipt_json,
               (SELECT COALESCE(sum(length(CAST(receipt_json AS BLOB))), 0) FROM step_attempts WHERE task_id = t.id)
@@ -92,10 +95,18 @@ export async function postStepResult(
          JOIN task_steps s ON s.id = a.step_id AND s.task_id = a.task_id
          JOIN tasks t ON t.id = a.task_id
         WHERE a.id = ?1 AND a.step_id = ?2 AND a.task_id = ?3 AND t.owner_id = ?4 AND t.device_id = ?5`,
-    )
-    .bind(body.attempt_id, stepId, taskId, auth.ownerId, auth.deviceId)
-    .first<ResultRow>();
+      )
+      .bind(body.attempt_id, stepId, taskId, auth.ownerId, auth.deviceId)
+      .first<ResultRow>();
+  let row = await read();
   if (!row || row.attempt_fence !== body.fence) throw new ApiError('NOT_FOUND');
+  // A lease that ran out is settled first (coordinator tick), so late evidence after a
+  // crash meets the task in its reconciliation state rather than a dead "running" row.
+  if ((row.status === 'running' || row.status === 'cancelling') && (row.lease_expires_at ?? 0) <= t) {
+    await expireLeases(db, auth.ownerId, t);
+    row = await read();
+    if (!row) throw new ApiError('NOT_FOUND');
+  }
 
   const action = parseToolAction(row.tool_id, parseJson(row.args_json));
   const checks = action.ok ? parseStoredChecks(parseJson(row.checks_json), action.value.tool_id) : null;
@@ -103,6 +114,8 @@ export async function postStepResult(
 
   // Lost acknowledgement: the identical receipt is acknowledged again and changes nothing.
   if (row.attempt_state !== 'authorized' && row.attempt_state !== 'started') {
+    // Closed by the owner's reconciliation acknowledgement: later evidence is too late.
+    if (row.receipt_hash === null) throw new ApiError('STALE_FENCE');
     if (row.receipt_hash !== receiptHash) throw new ApiError('IDEMPOTENCY_CONFLICT');
     return json({
       attempt_id: body.attempt_id,
@@ -115,19 +128,24 @@ export async function postStepResult(
 
   const parsed = parseReceipt(action.value, checks, state, body.receipt);
   if (!parsed.ok) throw new ApiError('VALIDATION');
-  if (
-    (row.status !== 'running' && row.status !== 'cancelling') ||
-    row.fence !== body.fence ||
-    (row.lease_expires_at ?? 0) <= t ||
-    row.step_plan_revision !== row.plan_revision ||
-    row.step_status !== 'permitted'
-  )
-    throw new ApiError('STALE_FENCE');
+  const late =
+    (row.status === 'needs_input' || row.status === 'cancelled') &&
+    row.reconciliation_required === 1 &&
+    row.fence === body.fence &&
+    row.step_plan_revision === row.plan_revision &&
+    (row.step_status === 'permitted' || row.step_status === 'started');
+  const live =
+    (row.status === 'running' || row.status === 'cancelling') &&
+    row.fence === body.fence &&
+    (row.lease_expires_at ?? 0) > t &&
+    row.step_plan_revision === row.plan_revision &&
+    row.step_status === 'permitted';
+  if (!live && !late) throw new ApiError('STALE_FENCE');
   if (row.evidence_bytes + new TextEncoder().encode(receiptJson).byteLength > AGENT_LIMITS.reportMaxBytes)
     throw new ApiError('BUDGET_EXHAUSTED');
 
   const results = evaluateChecks(checks, action.value, state, parsed.value.receipt);
-  const ok = await commitStepResult(db, {
+  const ok = await (late ? commitReconciliation : commitStepResult)(db, {
     ownerId: auth.ownerId,
     deviceId: auth.deviceId,
     taskId,
@@ -143,12 +161,19 @@ export async function postStepResult(
   });
   // Lost a race with a cancel, lease expiry or another result: nothing was written.
   if (!ok) throw new ApiError('STALE_FENCE');
+  const flag = late
+    ? await db
+        .prepare('SELECT reconciliation_required AS r FROM tasks WHERE id = ?1')
+        .bind(taskId)
+        .first<{ r: number }>()
+    : null;
   return json(
     {
       attempt_id: body.attempt_id,
       state,
       checks: results,
-      reconciliation_required: state === 'unknown',
+      reconciliation_required: late ? flag?.r === 1 : state === 'unknown',
+      ...(late ? { reconciled: true } : {}),
     },
     201,
   );

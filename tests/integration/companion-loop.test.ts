@@ -795,8 +795,10 @@ describe('step result contract', () => {
     const p = await permitted();
     const receipt = await readReceipt();
     expect((await p.send(receipt)).status).toBe(201);
-    const seq = await row('SELECT event_seq FROM tasks WHERE id = ?1', p.taskId);
     clock += AGENT_LIMITS.taskLeaseMs + 1;
+    // The owner's read runs the coordinator tick for the expired lease (T39) first.
+    expect((await owner('GET', `/api/v1/tasks/${p.taskId}`)).status).toBe(200);
+    const seq = await row('SELECT event_seq FROM tasks WHERE id = ?1', p.taskId);
     expect(await p.send(receipt)).toMatchObject({
       status: 200,
       data: { replayed: true, state: 'succeeded' },
@@ -809,16 +811,14 @@ describe('step result contract', () => {
     expect(await row('SELECT event_seq FROM tasks WHERE id = ?1', p.taskId)).toEqual(seq);
   });
 
-  it('a new result needs the live claim: wrong fence, unknown attempt and expired lease are refused', async () => {
+  it('a result needs this attempt and fence; after the lease it counts only as reconciliation evidence (T39)', async () => {
     const p = await permitted();
     const receipt = await readReceipt();
     expect((await p.send(receipt, 'succeeded', p.fence + 1)).code).toBe('NOT_FOUND');
     expect((await p.send(receipt, 'succeeded', p.fence, crypto.randomUUID())).code).toBe('NOT_FOUND');
     clock += AGENT_LIMITS.taskLeaseMs + 1;
-    expect(await p.send(receipt)).toMatchObject({ status: 409, code: 'STALE_FENCE' });
-    expect(await row('SELECT state FROM step_attempts WHERE task_id = ?1', p.taskId)).toEqual({
-      state: 'authorized',
-    });
+    expect(await p.send(receipt)).toMatchObject({ status: 201, data: { reconciled: true } });
+    expect(await row('SELECT status FROM tasks WHERE id = ?1', p.taskId)).toEqual({ status: 'needs_input' });
   });
 
   it('a write receipt must carry the approved hash and size; checks are computed by the server', async () => {
