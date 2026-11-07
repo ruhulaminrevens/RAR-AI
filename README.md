@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-64%20of%20114%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-65%20of%20114%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -118,8 +118,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T41** | 🖥️ Agent-এর পর্দা — Chat \| Agent বদলানোর বোতাম (শুধু owner); নতুন কাজ দেওয়ার ফর্ম (কম্পিউটার, ফোল্ডার, AI model, অনুমতির তালিকা, সীমা); কাজের তালিকা; কাজের পাতা: অবস্থা, থামানো, আবার চালানো ("যাচাই দরকার" হলে আগে নিশ্চিত করতে হয়), প্রতিটি ধাপ, অনুমোদনের কার্ড (ফাইলে ঠিক কী লেখা হবে তা দেখায়, পুরোনো হলে অনুমোদন বন্ধ), রিপোর্ট ও download; Chat-এর Send কখনো কাজ চালায় না | ✅ ৭ নভেম্বর · ২৬টি browser ও ৩টি integration test |
 | **T41b** | ✍️ আপনার নির্দেশ যোগ করা (Respond) — অপেক্ষায় থাকা বা আপনার সিদ্ধান্তের অপেক্ষায় থাকা কাজে ৬,০০০ অক্ষর পর্যন্ত নির্দেশ; পরের বার AI সেটা কাজের সাথে পড়ে; পুরোনো plan বাদ যায়, তার অনুমোদন আর কাজে লাগে না; নির্দেশ নিজে কিছু চালায় না; ফল যাচাই বাকি থাকলে আগে যাচাই | ✅ ৭ নভেম্বর · ৫টি integration ও ২টি browser test |
 | **T42** | 🔗 কম্পিউটার যুক্ত করা ও অনুমতির পর্দা — PC-তে দেখানো pairing code দিয়ে খোঁজা, কম্পিউটারের নাম আর মিলিয়ে দেখার code মিলিয়ে নিশ্চিত করা বা বাতিল; যুক্ত কম্পিউটারের তালিকা (online কি না, emergency stop, কোন ফোল্ডার দেয়), সরানো; অনুমতির পর্দা: কম্পিউটার নিজে যা দেয় তার বেশি কখনো নয় — কোন ফোল্ডার পড়বে, কোথায় নতুন ফাইল বানাবে, কোন website, AI provider-কে কী পাঠানো যাবে; কোনো token, key বা PC-র path কখনো দেখায় না | ✅ ৭ নভেম্বর · ১৬টি browser test |
+| **T43** | 📋 রিপোর্ট, provider অবস্থা ও আপডেট ধরা — ট্যাব আবার খুললে, focus পেলে বা নেট ফিরলে সঙ্গে সঙ্গে নতুন অবস্থা; খরচ-সীমা নয় এমন কারণে থামা কাজের আলাদা বার্তা; রিপোর্টে "ফাইল শুধু ওই কম্পিউটারে" নোট ও redirect-করা ঠিকানা; Settings-এ শুধু-দেখার Free AI provider অবস্থা (কোনো key/বোতাম নেই); শুরুর JS ১৮৬.০ KiB | ✅ ৭ নভেম্বর · ১৬টি browser test |
 
-**মোট test:** unit ৩১০টি · integration ৫৩৪টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩০৯টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ৩১০টি · integration ৫৩৪টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
