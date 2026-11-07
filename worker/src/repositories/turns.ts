@@ -287,7 +287,11 @@ export function reserveTurn(
     const leaseExpiresAt = now + LIMITS.modelLeaseMs;
     const day = utcDayStart(now);
     const minute = utcMinuteStart(now);
-    const held = 'EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2)';
+    // T34: an Agent model call holds the same per-user lease under its call_id. A request ID
+    // already used by a task_model_calls row must never count as this turn's lease (the two
+    // ID namespaces are kept disjoint here and in reserveModelCall).
+    const held =
+      'EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND lease_request_id = ?2) AND NOT EXISTS (SELECT 1 FROM task_model_calls WHERE id = ?2)';
     const paid = opts.paid ?? null;
     // A paid turn uses no free attempt: the free day rules do not apply and no free day bucket grows.
 
@@ -304,6 +308,7 @@ export function reserveTurn(
                       WHERE id = ?7 AND owner_id = ?1 AND conversation_id = ?5
                         AND status IN ('completed', 'failed', 'interrupted')))
                 AND NOT EXISTS (SELECT 1 FROM turns WHERE request_id = ?2)
+                AND NOT EXISTS (SELECT 1 FROM task_model_calls WHERE id = ?2)
                 AND (?16 IS NOT NULL OR ${freeDayOkSql({ owner: 1, provider: 15, day: 8, providerCap: 9, poolCap: 21 })})
                 AND ${minuteOkSql({ minute: 10, minuteCap: 11 })}
                 AND ${slotOkSql({ owner: 1, now: 4 })}

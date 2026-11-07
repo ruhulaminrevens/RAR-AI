@@ -36,7 +36,13 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     const started = Date.now();
     const route = routeTemplate(url.pathname);
-    const machine = await routeMachineRequest(request, env.DB, requestId, Date.now);
+    const machine = await routeMachineRequest(
+      request,
+      env,
+      { registry: deps.registry ?? isolateRegistry, upstream: deps.upstream ?? globalFetch },
+      requestId,
+      Date.now,
+    );
     if (machine) {
       logEvent({
         event: 'api',

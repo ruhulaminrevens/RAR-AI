@@ -42,6 +42,8 @@ export const ERROR_STATUS = {
   ATTACHMENT_UNSUPPORTED: 422,
   /** T31: the tool is not in the registry or not offered by this computer. */
   UNSUPPORTED_TOOL: 422,
+  /** T32/T34: the model's answer is not a valid final answer or plan; nothing runs. */
+  MODEL_PLAN_INVALID: 422,
   LOCAL_QUOTA: 429,
   PROVIDER_RATE_LIMIT: 429,
   PAID_DAILY_CAP: 429,

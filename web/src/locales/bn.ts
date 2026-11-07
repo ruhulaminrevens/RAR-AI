@@ -295,6 +295,7 @@ export const bn: Record<MessageKey, string> = {
   'error.TASK_BUSY':
     'ইতিমধ্যে ১০টি task অপেক্ষায় আছে। একটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন বা একটি বাতিল করুন।',
   'error.UNSUPPORTED_TOOL': 'এই tool এই কম্পিউটারে সমর্থিত নয়।',
+  'error.MODEL_PLAN_INVALID': 'AI-এর উত্তর বৈধ plan ছিল না। কিছুই চালানো হয়নি।',
   'error.ATTACHMENT_TOO_LARGE': 'File অনেক বড়, অথবা একবারে ৩টির বেশি file।',
   'error.ATTACHMENT_UNSUPPORTED': 'এই ধরনের file সমর্থিত নয়।',
   'error.CONTEXT_LIMIT':

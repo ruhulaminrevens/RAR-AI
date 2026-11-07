@@ -38,6 +38,8 @@ import {
 import { storePendingManifest } from '../repositories/agent/policies';
 import { guardedBatch } from '../repositories/agent/guard';
 import { wakeWaitingStatements } from '../repositories/agent/lifecycle';
+import type { Env } from '../env';
+import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { readJsonBody } from './guards';
 import type { RouteHandler } from './router';
 
@@ -50,6 +52,10 @@ import type { RouteHandler } from './router';
 export interface MachineContext {
   request: Request;
   db: D1Database;
+  /** T34: provider keys and limits for the model broker. */
+  env: Env;
+  registry: ModelRegistry;
+  upstream: Fetcher;
   now: () => number;
   params: Record<string, string>;
 }

@@ -34,6 +34,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   BUDGET_EXHAUSTED: 'This task has used its tool or time budget.',
   TASK_BUSY: 'Ten tasks are already waiting. Wait for one to finish or cancel one.',
   UNSUPPORTED_TOOL: 'This tool is not supported on this computer.',
+  MODEL_PLAN_INVALID: 'The AI answer was not a valid plan. Nothing was run.',
   PAYLOAD_TOO_LARGE: 'The request is too large.',
   CONTEXT_LIMIT:
     'The conversation is too long for this model. Start a new chat, shorten the message or remove an attachment.',
