@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-55%20of%20113%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-56%20of%20113%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -109,8 +109,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T32** | 🤖 Agent-এর জন্য যাচাই করা AI model — শুধু এখনই free, ৭ দিনের মধ্যে plan বানানোর ক্ষমতা যাচাই করা, আর provider-এর data নীতি দেখা হয়েছে এমন model; `openrouter/free` বা paid model কখনো নয়; data নীতি বদলালে task থামে; AI-এর উত্তর শুধু নির্দিষ্ট JSON আকারে গ্রহণ, বাড়তি কিছু থাকলে বাতিল; আপাতত Agent বন্ধ, যতক্ষণ না আপনি যাচাই করা model যোগ করেন | ✅ ৭ নভেম্বর · ১০টি unit test |
 | **T33** | 📋 Task তৈরি ও PC-র task নেওয়া — একই অনুরোধ দুবার পাঠালেও একটিই task; PC বন্ধ থাকলে "PC-র অপেক্ষায়", চালু হলে সারিতে; একসাথে কয়েকবার নিতে চাইলেও একটিই PC একবার পায়, অন্য PC কখনো নয়; ৬০ সেকেন্ডের lease, ১৫ মিনিটে থামে; PC চুপ হয়ে গেলে "যাচাই দরকার" — আপনি নিশ্চিত না করা পর্যন্ত আবার চলে না; বাতিল ও আবার চালু revision মিলিয়ে | ✅ ৭ নভেম্বর · ১২টি integration test |
 | **T34** | 🧠 AI দিয়ে plan বানানো — AI-কে call করার আগেই Chat-এর সাথে একই lease, free quota ও task-এর ৮টি call-এর একটি সংরক্ষিত; নির্দেশের নিয়ম server নিজে যোগ করে, PC বদলাতে পারে না; একই call আবার পাঠালে সংরক্ষিত উত্তর, উত্তর হারালে "অজানা" — আবার AI-কে পাঠানো হয় না; plan শুধু সংরক্ষিত AI-উত্তর থেকে, প্রতিটি ধাপ ও যাচাই-নিয়ম মিলিয়ে; একটি ধাপ সীমার বাইরে গেলে পুরো plan বাতিল; Chat ও Agent-এর ID মিশে যাওয়ার একটি ত্রুটি ধরা পড়ে ঠিক করা হয়েছে | ✅ ৭ নভেম্বর · ৯টি integration ও ৩টি unit test |
+| **T35** | 📁 PC-তে ফাইলের কাজ — শুধু অনুমোদিত folder-এর ভেতরে তালিকা দেখা, বাংলা লেখা পড়া (২৫৬ KB পর্যন্ত) ও নতুন ফাইল লেখা; shortcut/junction কখনো অনুসরণ নয়; .ssh, .env, password-ফাইল ইত্যাদি কখনো নয়; পুরোনো ফাইল কখনো মুছে নতুন লেখা নয়; প্রতিটি কাজ আগে খাতায় (journal) লেখা — হঠাৎ বন্ধ হলে আবার চালায় না, ডিস্কে যা আছে তা দেখে মিলিয়ে নেয় | ✅ ৭ নভেম্বর · ১৩টি test |
 
-**মোট test:** unit ২৫৬টি · integration ৪৮২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ২৬৯টি · integration ৪৮২টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ২৬৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
