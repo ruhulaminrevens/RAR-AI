@@ -75,6 +75,10 @@ export interface ResultView {
   state: string;
   checks: { type: string; result: 'passed' | 'failed' }[];
   reconciliation_required: boolean;
+  /** An identical resend of a receipt the server already holds. */
+  replayed?: boolean;
+  /** Recorded as reconciliation evidence after the task stopped (T39). */
+  reconciled?: boolean;
 }
 
 export interface DeviceApi {

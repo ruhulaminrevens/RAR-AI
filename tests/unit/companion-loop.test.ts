@@ -247,6 +247,8 @@ describe('loop with the real Node tools', () => {
       [{ type: 'text_contains', result: 'passed' }],
     ]);
     expect(fs.readFileSync(path.join(root, 'রিপোর্ট', 'সারাংশ.txt'), 'utf8')).toBe(REPORT);
+    // Every recorded receipt was acknowledged: a restart has nothing to resend (T39).
+    expect(journal.unacknowledged()).toEqual([]);
     // Receipts carry hashes and sizes, never the file or page text.
     const receipts = JSON.stringify(server.results);
     expect(receipts).toContain(sha(CSV));

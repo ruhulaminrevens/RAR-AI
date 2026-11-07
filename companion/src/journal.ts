@@ -5,27 +5,19 @@
  * durable, so after a crash the companion knows exactly which actions may have happened and
  * reconciles them instead of running them again. No provider key, device token or full
  * file content is ever stored here (receipts hold metadata and hashes only).
+ *
+ * T39 adds two columns: action_json (the permitted registry action, tool and arguments;
+ * a write's arguments carry only the content hash and size) so a restart can reconcile an
+ * interrupted attempt without the server, and acknowledged_at (when the server took the
+ * attempt's final receipt, or answered that it will not), so recovery resends exactly the
+ * attempts whose outcome the server has not recorded.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-export type JournalState = 'authorized' | 'intent' | 'finished' | 'unknown';
-
-export interface JournalKey {
-  taskId: string;
-  stepId: string;
-  attemptId: string;
-}
-
-export interface JournalEntry extends JournalKey {
-  actionHash: string;
-  fence: number;
-  state: JournalState;
-  relativeArtifactPath: string | null;
-  receipt: Record<string, unknown> | null;
-  updatedAt: number;
-}
+export type { JournalEntry, JournalKey, JournalState } from './journal-types';
+import type { JournalEntry, JournalKey, JournalState } from './journal-types';
 
 interface Row {
   task_id: string;
@@ -36,6 +28,8 @@ interface Row {
   state: JournalState;
   relative_artifact_path: string | null;
   receipt_json: string | null;
+  action_json: string | null;
+  acknowledged_at: number | null;
   updated_at: number;
 }
 
@@ -48,6 +42,8 @@ const toEntry = (r: Row): JournalEntry => ({
   state: r.state,
   relativeArtifactPath: r.relative_artifact_path,
   receipt: r.receipt_json === null ? null : (JSON.parse(r.receipt_json) as Record<string, unknown>),
+  action: r.action_json === null ? null : (JSON.parse(r.action_json) as JournalEntry['action']),
+  acknowledgedAt: r.acknowledged_at,
   updatedAt: r.updated_at,
 });
 
@@ -73,8 +69,20 @@ export class Journal {
         relative_artifact_path TEXT,
         receipt_json TEXT CHECK (receipt_json IS NULL OR json_valid(receipt_json)),
         updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
+        action_json TEXT CHECK (action_json IS NULL OR json_valid(action_json)),
+        acknowledged_at INTEGER,
         PRIMARY KEY (task_id, step_id, attempt_id)
       );`);
+    // A journal created before T39 gains the two columns (existing rows keep NULL).
+    const cols = new Set(
+      (this.db.prepare('PRAGMA table_info(step_journal)').all() as { name: string }[]).map((c) => c.name),
+    );
+    if (!cols.has('action_json'))
+      this.db.exec(
+        'ALTER TABLE step_journal ADD COLUMN action_json TEXT CHECK (action_json IS NULL OR json_valid(action_json))',
+      );
+    if (!cols.has('acknowledged_at'))
+      this.db.exec('ALTER TABLE step_journal ADD COLUMN acknowledged_at INTEGER');
   }
 
   get(k: JournalKey): JournalEntry | null {
@@ -85,13 +93,26 @@ export class Journal {
   }
 
   /** Records the server permit before anything happens locally; repeats are no-ops. */
-  authorize(k: JournalKey, actionHash: string, fence: number): JournalEntry {
+  authorize(
+    k: JournalKey,
+    actionHash: string,
+    fence: number,
+    action: { tool_id: string; args: object } | null = null,
+  ): JournalEntry {
     this.db
       .prepare(
-        `INSERT INTO step_journal (task_id, step_id, attempt_id, action_hash, fence, state, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'authorized', ?) ON CONFLICT DO NOTHING`,
+        `INSERT INTO step_journal (task_id, step_id, attempt_id, action_hash, fence, state, action_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'authorized', ?, ?) ON CONFLICT DO NOTHING`,
       )
-      .run(k.taskId, k.stepId, k.attemptId, actionHash, fence, this.now());
+      .run(
+        k.taskId,
+        k.stepId,
+        k.attemptId,
+        actionHash,
+        fence,
+        action ? JSON.stringify(action) : null,
+        this.now(),
+      );
     const e = this.get(k);
     if (!e || e.actionHash !== actionHash || e.fence !== fence)
       throw new Error('journal: attempt reused for another action');
@@ -135,6 +156,25 @@ export class Journal {
 
   unknown(k: JournalKey, receipt: object): void {
     this.move(k, ['authorized', 'intent'], 'unknown', { receipt });
+  }
+
+  /** The server recorded (or definitively refused) this attempt's final receipt. */
+  acknowledge(k: JournalKey): void {
+    this.db
+      .prepare(
+        `UPDATE step_journal SET acknowledged_at = ?
+          WHERE task_id = ? AND step_id = ? AND attempt_id = ? AND acknowledged_at IS NULL`,
+      )
+      .run(this.now(), k.taskId, k.stepId, k.attemptId);
+  }
+
+  /** Every attempt whose final receipt the server has not acknowledged (any state). */
+  unacknowledged(): JournalEntry[] {
+    return (
+      this.db
+        .prepare('SELECT * FROM step_journal WHERE acknowledged_at IS NULL ORDER BY updated_at')
+        .all() as unknown as Row[]
+    ).map(toEntry);
   }
 
   /** Entries a restart must reconcile before any new work. */

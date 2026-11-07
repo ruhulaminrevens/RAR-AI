@@ -271,7 +271,10 @@ export function runFileStep(
   )
     throw new GuardError('PATH_INVALID');
   const action: ToolAction = parsed.value;
-  const entry = journal.authorize(step, step.actionHash, step.fence);
+  const entry = journal.authorize(step, step.actionHash, step.fence, {
+    tool_id: step.toolId,
+    args: step.args as object,
+  });
   if (entry.state === 'finished' && entry.receipt)
     return { state: 'finished', receipt: entry.receipt as unknown as WriteReceipt };
   if (entry.state === 'unknown' && entry.receipt) return { state: 'unknown', receipt: entry.receipt };
@@ -316,7 +319,12 @@ export function runFileStep(
   return result;
 }
 
-function reconcileStep(journal: Journal, ow: OpenWorkspace, step: FileStep, action: ToolAction): StepResult {
+export function reconcileStep(
+  journal: Journal,
+  ow: OpenWorkspace,
+  step: FileStep,
+  action: ToolAction,
+): StepResult {
   if (action.tool_id === 'files.write_new') {
     const r = reconcileWrite(ow, action.args, step.attemptId);
     if (r === 'done') {

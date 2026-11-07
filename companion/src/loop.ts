@@ -63,6 +63,8 @@ export interface ExecOutcome {
 
 export interface StepExecutor {
   run(step: StepExecution): Promise<ExecOutcome>;
+  /** The server recorded this attempt's receipt; the journal stops offering it to recovery. */
+  acknowledge?(key: { taskId: string; stepId: string; attemptId: string }): void;
 }
 
 export interface LoopDeps {
@@ -312,6 +314,7 @@ export async function runOneTask(deps: LoopDeps): Promise<LoopOutcome> {
           state: out.state,
           receipt: out.receipt,
         });
+        executor.acknowledge?.({ taskId: task.id, stepId: step.id, attemptId });
         stats.steps.push({ step_id: step.id, state: out.state, checks: res.checks });
         if (out.state === 'unknown') throw new Exit('outcome_unknown');
         guard();

@@ -371,6 +371,20 @@ export async function resumeTask(
           WHERE ${where}`,
       )
       .bind(taskId, ownerId, expectedRevision, now),
+    // The owner checked the computer: attempts nobody has evidence for stay unknown for
+    // good (never replayed); their late evidence is refused from now on (T39).
+    db
+      .prepare(
+        `UPDATE step_attempts SET state = 'unknown', finished_at = ?2
+          WHERE task_id = ?1 AND state IN ('authorized', 'started')`,
+      )
+      .bind(taskId, now),
+    db
+      .prepare(
+        `UPDATE task_steps SET status = 'unknown', error_code = 'OWNER_CHECKED', updated_at = ?2
+          WHERE task_id = ?1 AND status IN ('permitted', 'started')`,
+      )
+      .bind(taskId, now),
     db.prepare('UPDATE tasks SET event_seq = event_seq + 1 WHERE id = ?1').bind(taskId),
     db
       .prepare(
