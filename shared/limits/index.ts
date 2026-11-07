@@ -79,3 +79,46 @@ export const D1_LIMITS = {
   queriesPerInvocationFree: 50,
   queryMaxDurationMs: 30_000,
 } as const;
+
+/**
+ * Personal Agent limits (docs/04_TRD.md ADR04, ADR06, machine protocol; docs/05_Schema.md
+ * revision2). The schema CHECKs carry the per-row bounds; the admission statements in
+ * worker/src/repositories/agent/ carry the counted caps.
+ */
+export const AGENT_LIMITS = {
+  maxActiveDevicesPerUser: 3,
+  /** Unexpired pending pairing requests across the whole deployment. */
+  maxPendingPairings: 3,
+  pairingTtlMs: 300_000,
+  maxQueuedTasksPerUser: 10,
+  maxStoredTasksPerUser: 50,
+  maxStepsPerPlan: 12,
+  maxModelCallsPerTask: 8,
+  maxToolAttemptsPerTask: 12,
+  maxActiveMsPerTask: 900_000,
+  taskLeaseMs: 60_000,
+  approvalTtlMs: 600_000,
+  permitTtlMs: 30_000,
+  commandMaxChars: 6_000,
+  deviceNameMaxChars: 60,
+  manifestMaxBytes: 16_384,
+  eventPayloadMaxBytes: 8_192,
+  eventsBeforeCompaction: 500,
+  receiptMaxBytes: 65_536,
+  reportMaxBytes: 262_144,
+} as const;
+
+/** ADR06 tool registry v1 (schema CHECK on task_steps.tool_id lists the same IDs). */
+export const AGENT_TOOL_IDS = [
+  'files.list',
+  'files.read_text',
+  'files.write_new',
+  'web.read_public',
+  'project.run_recipe',
+] as const;
+export type AgentToolId = (typeof AGENT_TOOL_IDS)[number];
+
+/** Task statuses that occupy the user's single execution slot. */
+export const TASK_OCCUPIED_STATUSES = ['running', 'needs_input', 'paused_budget', 'cancelling'] as const;
+export const TASK_WAITING_STATUSES = ['queued', 'waiting_device'] as const;
+export const TASK_TERMINAL_STATUSES = ['completed', 'failed', 'cancelled'] as const;
