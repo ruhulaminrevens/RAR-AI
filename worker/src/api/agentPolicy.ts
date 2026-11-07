@@ -343,7 +343,18 @@ export async function postAuthorizeStep(
       .prepare(`SELECT (${VALID_APPROVAL_CONDITION}) AS ok`)
       .bind(taskId, stepId, body.action_hash, auth.ownerId, t)
       .first<{ ok: number }>();
-    if (!valid?.ok) throw new ApiError('APPROVAL_REQUIRED');
+    if (!valid?.ok) {
+      // The owner turned this exact action down: it will not be released, so say so (T38).
+      const rejected = await db
+        .prepare(
+          `SELECT 1 AS x FROM approvals a JOIN tasks t ON t.id = a.task_id
+            WHERE a.task_id = ?1 AND a.step_id = ?2 AND a.action_hash = ?3 AND a.decision = 'rejected'
+              AND a.plan_revision = t.plan_revision`,
+        )
+        .bind(taskId, stepId, body.action_hash)
+        .first();
+      throw new ApiError(rejected ? 'FORBIDDEN' : 'APPROVAL_REQUIRED');
+    }
   }
   const permitExpiresAt = t + Math.min(AGENT_LIMITS.permitTtlMs, remaining, (row.lease_expires_at ?? t) - t);
   const ok = await grantPermit(db, {

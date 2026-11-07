@@ -5,6 +5,7 @@ import type { Env } from '../env';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { postModelCall, postPlan } from './agentModel';
 import { postAuthorizeStep } from './agentPolicy';
+import { postStepResult } from './agentSteps';
 import { postClaim, postRenew } from './tasks';
 import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
 
@@ -12,7 +13,8 @@ import { postHeartbeat, postPairingExchange, postPairingStart, type MachineConte
  * Companion-facing routes (T30). Matched before Access JWT handling:
  *   POST /api/v1/pairing/start            anonymous, capped (3 pending overall)
  *   POST /api/v1/pairing/:handle/exchange anonymous, pairing secret required
- *   POST /api/v1/device/*                 device bearer token required (heartbeat, step permits)
+ *   POST /api/v1/device/*                 device bearer token required (heartbeat, claim, model, plan,
+ *                                         step permits and results)
  * The companion is not a browser: a request with an Origin header (any browser POST) is
  * refused, so a web page cannot drive these routes. Returns null for every other path.
  */
@@ -68,10 +70,18 @@ export async function routeMachineRequest(
       ctx.params = { id: rest[2] ?? '' };
       return { response: await (rest[3] === 'model' ? postModelCall : postPlan)(ctx, auth), role };
     }
-    // /device/tasks/:id/steps/:step/authorize
-    if (rest.length === 6 && rest[1] === 'tasks' && rest[3] === 'steps' && rest[5] === 'authorize') {
+    // /device/tasks/:id/steps/:step/authorize | result
+    if (
+      rest.length === 6 &&
+      rest[1] === 'tasks' &&
+      rest[3] === 'steps' &&
+      (rest[5] === 'authorize' || rest[5] === 'result')
+    ) {
       ctx.params = { id: rest[2] ?? '', step: rest[4] ?? '' };
-      return { response: await postAuthorizeStep(ctx, auth), role };
+      return {
+        response: await (rest[5] === 'authorize' ? postAuthorizeStep : postStepResult)(ctx, auth),
+        role,
+      };
     }
     throw new ApiError('NOT_FOUND');
   } catch (err) {
