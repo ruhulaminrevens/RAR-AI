@@ -186,7 +186,17 @@ export async function runOneTask(deps: LoopDeps): Promise<LoopOutcome> {
   let revision = task.revision;
   let lastRenew = now();
   let textBudget = LOOP_LIMITS.modelTextBudgetChars;
-  const messages: Message[] = [{ role: 'user', content: task.command }];
+  // The owner's added instruction (T41b) travels with the command, as the owner's own words.
+  const instruction =
+    typeof task.owner_input === 'string' && task.owner_input.trim() !== '' ? task.owner_input : null;
+  const messages: Message[] = [
+    {
+      role: 'user',
+      content: instruction
+        ? `${task.command}\n\nAdded instruction from the owner:\n${instruction}`
+        : task.command,
+    },
+  ];
 
   const guard = () => {
     if (deps.stopped()) throw new Exit('stopped');

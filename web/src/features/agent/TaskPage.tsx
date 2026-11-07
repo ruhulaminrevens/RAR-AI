@@ -5,6 +5,7 @@ import { AGENT_LIMITS } from '../../../../shared/limits';
 import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { TextArea } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Skeleton';
 import { ApiFailure } from '../../lib/api';
@@ -18,6 +19,7 @@ import {
   getReport,
   getTask,
   resumeTask,
+  sendInput,
   TERMINAL,
   type TaskDetail,
   type TaskEvent,
@@ -135,6 +137,8 @@ export function TaskPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [ack, setAck] = useState(false);
+  const [input, setInput] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'stop' | 'delete' | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const lastSeq = useRef(0);
@@ -247,6 +251,9 @@ export function TaskPage() {
     task.budget.active_ms >= task.budget.active_ms_max;
   const canResume = task.status === 'needs_input' || (task.status === 'paused_budget' && !budgetUsed);
   const unknownSteps = task.steps.some((s) => s.status === 'unknown');
+  const canInput = ['queued', 'waiting_device', 'needs_input'].includes(task.status);
+  const inputTooLong = [...input].length > AGENT_LIMITS.commandMaxChars;
+  const inputValid = input.trim() !== '' && !inputTooLong;
 
   return (
     <div className={styles.page}>
@@ -344,7 +351,54 @@ export function TaskPage() {
           <p className={styles.muted}>{t('agent.task.command')}</p>
           <p className={styles.command}>{task.command}</p>
         </div>
+        {task.owner_input ? (
+          <div>
+            <p className={styles.muted}>
+              {t('agent.input.current', { time: formatDateTime(task.owner_input_at ?? task.updated_at) })}
+            </p>
+            <p className={styles.command}>{task.owner_input}</p>
+          </div>
+        ) : null}
       </section>
+
+      {canInput ? (
+        <form
+          className={styles.card}
+          aria-labelledby="input-heading"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!inputValid || task.reconciliation_required) return;
+            void act(async () => {
+              await sendInput(task.id, task.revision, input);
+              setInput('');
+              setNotice(t('agent.input.sent'));
+            });
+          }}
+        >
+          <h2 id="input-heading">{t('agent.input.heading')}</h2>
+          <TextArea
+            label={t('agent.input.label')}
+            hint={t('agent.input.hint', {
+              count: formatNumber([...input].length),
+              max: formatNumber(AGENT_LIMITS.commandMaxChars),
+            })}
+            {...(inputTooLong ? { error: t('error.VALIDATION') } : {})}
+            rows={3}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          {notice ? <InlineAlert tone="success" heading={notice} /> : null}
+          <div className={styles.row}>
+            <Button
+              type="submit"
+              disabled={busy || !inputValid || task.reconciliation_required}
+              {...(task.reconciliation_required ? { disabledReason: t('agent.input.reconcileFirst') } : {})}
+            >
+              {t('agent.input.send')}
+            </Button>
+          </div>
+        </form>
+      ) : null}
 
       <div className={styles.columns}>
         <div className={styles.column}>

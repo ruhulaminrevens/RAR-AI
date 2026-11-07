@@ -618,4 +618,13 @@ export const bn: Record<MessageKey, string> = {
   'agent.report.copy': 'রিপোর্ট copy',
   'agent.report.open': 'পুরো রিপোর্ট খুলুন',
   'agent.report.back': 'কাজে ফিরে যান',
+  'agent.input.heading': 'নির্দেশ যোগ করুন',
+  'agent.input.label': 'পরের বার চালানোর জন্য আপনার নির্দেশ',
+  'agent.input.hint':
+    '{count} / {max} অক্ষর। পরের বার AI এটা কাজের সাথে পড়বে; এটা নিজে থেকে কিছু চালায় না। এর আগে বানানো plan বাদ যাবে।',
+  'agent.input.send': 'নির্দেশ পাঠান',
+  'agent.input.current': 'আপনার যোগ করা নির্দেশ ({time}):',
+  'agent.input.sent': 'নির্দেশ সংরক্ষিত। ব্যবহার করতে কাজ আবার চালান।',
+  'agent.input.reconcileFirst': 'আগে ফল যাচাই করুন; তারপর নির্দেশ যোগ করতে পারবেন।',
+  'agent.event.task.owner_input': 'আপনি নির্দেশ যোগ করেছেন',
 };
