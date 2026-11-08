@@ -119,8 +119,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T41b** | ✍️ আপনার নির্দেশ যোগ করা (Respond) — অপেক্ষায় থাকা বা আপনার সিদ্ধান্তের অপেক্ষায় থাকা কাজে ৬,০০০ অক্ষর পর্যন্ত নির্দেশ; পরের বার AI সেটা কাজের সাথে পড়ে; পুরোনো plan বাদ যায়, তার অনুমোদন আর কাজে লাগে না; নির্দেশ নিজে কিছু চালায় না; ফল যাচাই বাকি থাকলে আগে যাচাই | ✅ ৭ নভেম্বর · ৫টি integration ও ২টি browser test |
 | **T42** | 🔗 কম্পিউটার যুক্ত করা ও অনুমতির পর্দা — PC-তে দেখানো pairing code দিয়ে খোঁজা, কম্পিউটারের নাম আর মিলিয়ে দেখার code মিলিয়ে নিশ্চিত করা বা বাতিল; যুক্ত কম্পিউটারের তালিকা (online কি না, emergency stop, কোন ফোল্ডার দেয়), সরানো; অনুমতির পর্দা: কম্পিউটার নিজে যা দেয় তার বেশি কখনো নয় — কোন ফোল্ডার পড়বে, কোথায় নতুন ফাইল বানাবে, কোন website, AI provider-কে কী পাঠানো যাবে; কোনো token, key বা PC-র path কখনো দেখায় না | ✅ ৭ নভেম্বর · ১৬টি browser test |
 | **T43** | 📋 রিপোর্ট, provider অবস্থা ও আপডেট ধরা — ট্যাব আবার খুললে, focus পেলে বা নেট ফিরলে সঙ্গে সঙ্গে নতুন অবস্থা; খরচ-সীমা নয় এমন কারণে থামা কাজের আলাদা বার্তা; রিপোর্টে "ফাইল শুধু ওই কম্পিউটারে" নোট ও redirect-করা ঠিকানা; Settings-এ শুধু-দেখার Free AI provider অবস্থা (কোনো key/বোতাম নেই); শুরুর JS ১৮৬.০ KiB | ✅ ৭ নভেম্বর · ১৬টি browser test |
+| **T44** | 🧩 Companion চালানোর কাঠামো — installer ছাড়া এক ফাইলের build (`npm.cmd run companion:build`), সাধারণ user হিসেবে চলে (admin হলে থামে), কোনো port খোলে না; command: doctor, setup, folders, web, pair, run, stop/resume (জরুরি থামানো), status, unpair, uninstall; key শুধু Credential Manager-এ; uninstall শুধু নিজের ফাইল মোছে, journal রাখে; গাইড: [docs/COMPANION.md](docs/COMPANION.md) | ⏳ কোড ও automated test শেষ (৪৩টি নতুন) · আপনার Windows drill বাকি, তাই এখনো "সম্পন্ন" গোনা হয়নি |
 
-**মোট test:** unit ৩১০টি · integration ৫৩৪টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ৩৪৮টি · integration ৫৩৯টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
