@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **67 of 115 DONE as of 2026-11-08 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **68 of 115 DONE as of 2026-11-08 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1192,13 +1192,13 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 
 #### T97 — Verify revision8 gates: official provider APIs, credential kinds, retention policies, owner budgets
 
-- Phase / priority / status: R0 / P0 / TODO
+- Phase / priority / status: R0 / P0 / DONE
 - Dependencies: —
 - PRD: R35–R41; specifications: 01_PRD.md revision8, 02_AppFlow.md F26–F29, 03_UI_Spec.md revision8, 04_TRD.md ADR12, 05_Schema.md revision8.
 - Expected outcome: Dated gate register in 04_TRD.md ADR12 for OpenAI, Anthropic, Gemini API, DeepSeek, OpenRouter, Groq: base URL, auth and key format, models and price fields, usage/cost reporting, streaming, rate and spend limits, per-endpoint retention/training policy (OpenRouter ZDR and Safety Retention account settings), availability from Bangladesh; the official consumer app address for the R42 handoff link; Cloudflare free limits re-checked; owner's first paid provider and monthly caps recorded.
 - Verification: Official pages read and cited with dates; owner decision recorded in chat and here.
 - Definition of Done: Every provider either VERIFIED with sources or left disabled; no adapter code before this is DONE.
-- Evidence / blockers: Not executed; planning only.
+- Evidence / blockers: 2026-11-08 DONE (documentation and owner decisions; no code). Official pages for OpenAI, Anthropic, Gemini API, DeepSeek, OpenRouter and Groq read on 2026-11-08 and recorded with URLs in 04_TRD.md "T97 gate register": API origin and auth headers, price fields and usage/cost reporting (admin keys where needed), streaming, spend and rate limits (hard stop or not, lag, error codes), retention/training per endpoint (OpenAI 30-day abuse logs and Responses `store`; Anthropic Covered Models 30 days and non-ZDR features; Gemini paid abuse logs of unstated length and 30-day grounding storage; DeepSeek PRC storage and possible training; OpenRouter no storage by default, `provider.zdr` limits, Safety Retention, CSAM screening; Groq no retention by default, 30-day logs, ZDR switch), Bangladesh availability (listed by OpenAI, Anthropic and Gemini; not found for DeepSeek and Groq), and candidate handoff addresses. Cloudflare Workers and D1 free limits re-checked. No provider documents a key format, so the vault validates shape only. Unverified items stay disabled: DeepSeek (price pages disagree, PRC storage/training, country unknown), Groq paid (training and country not stated), handoff links until the owner opens them in T111, OpenRouter/Groq handoff. Owner decisions (2026-11-08, AskUserQuestion): no paid Router provider for now; default monthly cap USD 5 per paid provider once one is enabled (10 % margin); DeepSeek only possibly later for P0 public data. Verification is documentation only (no app test applies); pages unreachable through the session proxy are noted in the register.
 
 #### T98 — Implement normalized provider interface and dated model catalog
 
@@ -1467,3 +1467,6 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-08 (T17b): model-list loading state DONE. T44 still BLOCKED on the owner's Windows drill; T45/T46 wait for it. Eligible: T97 (needs owner decisions).
 
 2026-11-08 (T22b): sidebar account menu DONE (owner decision, new child task; total 115). T44 still BLOCKED on the owner's Windows drill. Eligible: T97 (needs owner decisions).
+
+
+2026-11-08 (T97): revision8 provider gate register and owner budget decisions DONE (documentation). Next eligible: T98 (normalized provider interface and dated model catalog; depends on T97). T44 still BLOCKED on the owner's Windows drill.
