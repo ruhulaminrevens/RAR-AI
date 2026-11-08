@@ -34,10 +34,8 @@ import { readPolicyBundle } from '../repositories/agent/policies';
 import type { TaskRow } from '../repositories/agent/tasks';
 import { agentSystemPrompt } from '../services/agentPrompt';
 import { agentCallGate, agentRegistry } from '../services/providers/agentRegistry';
-import { buildGeminiBody } from '../services/providers/gemini';
-import { buildGroqBody } from '../services/providers/groq';
-import { buildCompletionBody, type ChatMessage } from '../services/providers/openrouter';
-import { streamCompletion } from '../services/providers/stream';
+import { ADAPTERS, callProvider } from '../services/providers/adapter';
+import type { ChatMessage } from '../services/providers/openrouter';
 import { dailyLimit, providerDailyLimit } from '../services/quota';
 import { codePointLength, isUuid, isWellFormedText } from '../validation/text';
 import { readJsonBody } from './guards';
@@ -189,20 +187,11 @@ export async function postModelCall(ctx: MachineContext, auth: Auth): Promise<Re
   if (!(await markCallDispatching(db, auth.ownerId, callId, now()))) throw new ApiError('OUTCOME_UNKNOWN');
 
   const full: ChatMessage[] = [{ role: 'system', content: agentSystemPrompt(scope.value) }, ...messages];
-  const msg = { model: task.model_id, messages: full, maxTokens: LIMITS.maxOutputTokens };
-  const outcome = await streamCompletion({
-    fetcher: ctx.upstream,
-    apiKey,
-    provider,
-    model: task.model_id,
-    body:
-      provider === 'gemini'
-        ? buildGeminiBody(msg)
-        : provider === 'groq'
-          ? buildGroqBody(msg)
-          : buildCompletionBody(msg),
-    maxOutputChars: PROPOSAL_MAX_CHARS,
-  });
+  const outcome = await callProvider(
+    ADAPTERS[provider],
+    { modelId: task.model_id, messages: full, maxTokens: LIMITS.maxOutputTokens },
+    { fetcher: ctx.upstream, apiKey, maxOutputChars: PROPOSAL_MAX_CHARS },
+  );
 
   let state: 'completed' | 'failed' | 'unknown';
   let resultJson: string | null = null;

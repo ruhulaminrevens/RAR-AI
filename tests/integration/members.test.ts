@@ -169,6 +169,8 @@ describe('migration 0010 on a populated database (T89)', () => {
     ).results.map((r) => r.name);
     // Children first, so no implicit DELETE has a missing parent or a child to cascade into.
     const order = [
+      // Router catalog from 0018 (T98): no foreign keys, recreated by the replay below.
+      'model_catalog',
       // Agent tables from 0012+ (T29) reference owners; drop them first.
       'task_model_calls',
       'task_reports',
