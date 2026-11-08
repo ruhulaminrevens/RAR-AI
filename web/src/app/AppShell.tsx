@@ -23,7 +23,101 @@ const NAV = [
   { to: '/help', key: 'nav.help', icon: 'help' },
 ] as const;
 
+/** Signed-in rows under New chat (owner decision 2026-11-08, T22b): History, then Agent links. */
+const TOP_NAV = [{ to: '/history', key: 'nav.history', icon: 'history' }] as const;
+
 const RECENT_MAX = 12;
+
+/**
+ * Account row at the bottom of the sidebar (T22b): the signed-in person's initial, name and
+ * role; it opens a small disclosure (not an ARIA menu) above it with Settings, Help and Log
+ * out. Escape or a click outside closes it and returns focus to the row; navigating closes it.
+ */
+function AccountMenu() {
+  const { t } = useI18n();
+  const session = useSession();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    // Capture phase so Escape closes this disclosure before the drawer's own Escape handler.
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open]);
+
+  if (session.state.kind !== 'ready') return null;
+  const isOwner = session.state.role === 'owner';
+  const name = session.state.displayName || (isOwner ? 'Owner' : t('members.unnamed'));
+  const role = t(isOwner ? 'account.role.owner' : 'account.role.member');
+  const initial = Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '?';
+
+  return (
+    <div className={styles.account} ref={rootRef}>
+      <button
+        type="button"
+        ref={buttonRef}
+        className={styles.accountButton}
+        aria-expanded={open}
+        aria-controls="account-menu"
+        aria-label={t('nav.accountLabel', { name, role })}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className={styles.avatar} aria-hidden="true">
+          {initial}
+        </span>
+        <span className={styles.accountText}>
+          <span className={styles.accountName}>{name}</span>
+          <span className={styles.accountRole}>{role}</span>
+        </span>
+        <Icon name="unfold" size={18} />
+      </button>
+      {/* After the row in the DOM, so Tab moves from the row into the open menu; drawn above it. */}
+      {open ? (
+        <ul id="account-menu" className={styles.accountMenu}>
+          <li>
+            <NavLink to="/settings" className={({ isActive }) => (isActive ? styles.active : '')}>
+              <Icon name="settings" size={18} />
+              {t('nav.settings')}
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/help" className={({ isActive }) => (isActive ? styles.active : '')}>
+              <Icon name="help" size={18} />
+              {t('nav.help')}
+            </NavLink>
+          </li>
+          <li className={styles.accountMenuSep}>
+            <button type="button" onClick={session.logout}>
+              <Icon name="logout" size={18} />
+              {t('nav.logout')}
+            </button>
+          </li>
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 function Brand() {
   const { t } = useI18n();
@@ -101,7 +195,7 @@ export function ShellFrame({
   const session = useSession();
   // Agent is owner-only (tasks routes until T94): members never see the switch or link.
   const agent = privateNav && session.state.kind === 'ready' && session.state.role === 'owner';
-  const links = agent ? [...AGENT_NAV, ...NAV] : NAV;
+  const links = agent ? [...TOP_NAV, ...AGENT_NAV] : TOP_NAV;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
@@ -169,17 +263,33 @@ export function ShellFrame({
             {t('action.newChat')}
           </Link>
         ) : null}
+        {privateNav ? (
+          <ul className={styles.topLinks}>
+            {links.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
+                  <Icon name={item.icon} size={18} />
+                  {t(item.key)}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {privateNav ? <RecentConversations /> : <div className={styles.spacer} />}
-        <ul className={styles.navLinks}>
-          {links.map((item) => (
-            <li key={item.to}>
-              <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
-                <Icon name={item.icon} size={18} />
-                {t(item.key)}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        {privateNav ? (
+          <AccountMenu />
+        ) : (
+          <ul className={styles.navLinks}>
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
+                  <Icon name={item.icon} size={18} />
+                  {t(item.key)}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        )}
       </nav>
       {drawerOpen ? (
         <div className={styles.scrim} aria-hidden="true" onClick={() => setDrawerOpen(false)} />

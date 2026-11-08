@@ -11,6 +11,7 @@ export const en = {
   'nav.help': 'Help',
   'nav.openMenu': 'Open menu',
   'nav.closeMenu': 'Close menu',
+  'nav.accountLabel': 'Account menu: {name}, {role}',
   'nav.logout': 'Log out',
 
   'action.send': 'Send',

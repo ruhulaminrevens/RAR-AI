@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Route } from '@playwright/test';
-import { fail, mockApi } from './fixtures';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { fail, mockApi, ok } from './fixtures';
 
 test.describe('app shell, routing and auth lifecycle (T16)', () => {
   test('owner bootstrap applies saved theme and language, marks the active route', async ({ page }) => {
@@ -152,15 +152,18 @@ test.describe('mobile navigation (T16)', () => {
     await page.goto('/chat');
     const toggle = page.getByRole('button', { name: 'মেনু খুলুন' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('link', { name: 'সেটিংস' })).toBeHidden();
+    const history = page.locator('#primary-nav').getByRole('link', { name: 'ইতিহাস' });
+    await expect(history).toBeHidden();
     await toggle.click();
     const close = page.getByRole('button', { name: 'মেনু বন্ধ করুন' });
     await expect(close).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('link', { name: 'সেটিংস' })).toBeVisible();
+    await expect(history).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('link', { name: 'সেটিংস' })).toBeHidden();
+    await expect(history).toBeHidden();
     await expect(page.getByRole('button', { name: 'মেনু খুলুন' })).toBeFocused();
+    // Settings now lives in the account menu at the bottom of the drawer (T22b).
     await page.getByRole('button', { name: 'মেনু খুলুন' }).click();
+    await page.getByRole('button', { name: 'অ্যাকাউন্ট মেনু: Owner, Owner' }).click();
     await page.getByRole('link', { name: 'সেটিংস' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'সেটিংস' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'সেটিংস' })).toBeHidden();
@@ -168,5 +171,96 @@ test.describe('mobile navigation (T16)', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('sidebar account menu (T22b)', () => {
+  async function openSidebar(page: Page, mobile: boolean) {
+    if (mobile) await page.getByRole('button', { name: 'মেনু খুলুন' }).click();
+  }
+
+  test('History sits under New chat; Settings, Help and Log out live in the account menu', async ({
+    page,
+  }, info) => {
+    const mobile = info.project.name === 'mobile';
+    await mockApi(page);
+    await page.goto('/chat');
+    await openSidebar(page, mobile);
+    const nav = page.locator('#primary-nav');
+    await expect(nav.getByRole('button', { name: 'অ্যাকাউন্ট মেনু: Owner, Owner' })).toBeVisible();
+    // Order: New chat, History, then recent conversations, then the account row.
+    const rows = await nav
+      .locator('a, button')
+      .evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim()));
+    expect(rows.indexOf('নতুন চ্যাট')).toBeGreaterThanOrEqual(0);
+    expect(rows.indexOf('নতুন চ্যাট')).toBeLessThan(rows.indexOf('ইতিহাস'));
+    expect(rows.at(-1)).toBe('অ্যাকাউন্ট মেনু: Owner, Owner');
+    await expect(nav.getByRole('link', { name: 'সেটিংস' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'সহায়তা' })).toHaveCount(0);
+
+    const account = nav.getByRole('button', { name: 'অ্যাকাউন্ট মেনু: Owner, Owner' });
+    await expect(account).toHaveAttribute('aria-expanded', 'false');
+    await expect(account).toContainText('Owner');
+    await account.click();
+    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    await expect(nav.getByRole('link', { name: 'সেটিংস' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'সহায়তা' })).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'লগ আউট' })).toBeVisible();
+    const axe = await new AxeBuilder({ page })
+      .include('#primary-nav')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(axe.violations).toEqual([]);
+
+    // Keyboard: Tab moves from the row into the menu; Escape closes it and returns focus to
+    // the row (the drawer stays open).
+    await page.keyboard.press('Tab');
+    await expect(nav.getByRole('link', { name: 'সেটিংস' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(nav.getByRole('link', { name: 'সেটিংস' })).toHaveCount(0);
+    await expect(account).toBeFocused();
+    if (mobile) await expect(page.getByRole('button', { name: 'মেনু বন্ধ করুন' })).toBeVisible();
+
+    // A click outside closes it too.
+    await account.click();
+    await expect(nav.getByRole('link', { name: 'সহায়তা' })).toBeVisible();
+    await nav.locator('#recent-heading').click();
+    await expect(nav.getByRole('link', { name: 'সহায়তা' })).toHaveCount(0);
+
+    // Help navigates and closes the menu.
+    await account.click();
+    await nav.getByRole('link', { name: 'সহায়তা' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'সহায়তা' })).toBeVisible();
+    await expect(page.locator('#account-menu')).toHaveCount(0);
+  });
+
+  test('Log out in the account menu leaves through the fixed Access path', async ({ page }, info) => {
+    await mockApi(page);
+    await page.goto('/chat');
+    await openSidebar(page, info.project.name === 'mobile');
+    await page.getByRole('button', { name: 'অ্যাকাউন্ট মেনু: Owner, Owner' }).click();
+    await page.getByRole('button', { name: 'লগ আউট' }).click();
+    await expect(page).toHaveURL(/\/cdn-cgi\/access\/logout$/);
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  });
+
+  test('a member sees their own name and the Member role; long names do not overflow', async ({
+    page,
+  }, info) => {
+    const api = await mockApi(page);
+    api.handlers.set('GET /api/v1/me', (route) =>
+      ok(route, { owner: false, role: 'member', display_name: 'রহিমা খাতুন '.repeat(6).trim() }),
+    );
+    await page.goto('/chat');
+    await openSidebar(page, info.project.name === 'mobile');
+    const account = page.locator('#primary-nav').getByRole('button', { name: /^অ্যাকাউন্ট মেনু: রহিমা/ });
+    await expect(account).toContainText('সদস্য');
+    await expect(account.locator('span[aria-hidden="true"]')).toHaveText('র');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    // Members never get the owner-only Agent or Computers rows.
+    await expect(page.locator('#primary-nav').getByRole('link', { name: 'Agent' })).toHaveCount(0);
   });
 });

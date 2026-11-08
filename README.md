@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-66%20of%20114%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-67%20of%20115%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -120,6 +120,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T42** | 🔗 কম্পিউটার যুক্ত করা ও অনুমতির পর্দা — PC-তে দেখানো pairing code দিয়ে খোঁজা, কম্পিউটারের নাম আর মিলিয়ে দেখার code মিলিয়ে নিশ্চিত করা বা বাতিল; যুক্ত কম্পিউটারের তালিকা (online কি না, emergency stop, কোন ফোল্ডার দেয়), সরানো; অনুমতির পর্দা: কম্পিউটার নিজে যা দেয় তার বেশি কখনো নয় — কোন ফোল্ডার পড়বে, কোথায় নতুন ফাইল বানাবে, কোন website, AI provider-কে কী পাঠানো যাবে; কোনো token, key বা PC-র path কখনো দেখায় না | ✅ ৭ নভেম্বর · ১৬টি browser test |
 | **T43** | 📋 রিপোর্ট, provider অবস্থা ও আপডেট ধরা — ট্যাব আবার খুললে, focus পেলে বা নেট ফিরলে সঙ্গে সঙ্গে নতুন অবস্থা; খরচ-সীমা নয় এমন কারণে থামা কাজের আলাদা বার্তা; রিপোর্টে "ফাইল শুধু ওই কম্পিউটারে" নোট ও redirect-করা ঠিকানা; Settings-এ শুধু-দেখার Free AI provider অবস্থা (কোনো key/বোতাম নেই); শুরুর JS ১৮৬.০ KiB | ✅ ৭ নভেম্বর · ১৬টি browser test |
 | **T17b** | ⏳ Model তালিকা লোড হওয়ার সময় সঠিক বার্তা — sign-in-এর পরপর তালিকা আসতে দেরি হলে আগে ভুলের মতো "আগে একটি free model বেছে নিন" দেখাত; এখন দেখায় "Free model খোঁজা হচ্ছে…", তালিকা এলে model আর Free badge; screen reader একবারই শোনে | ✅ ৮ নভেম্বর · ৪টি browser test |
+| **T22b** | 👤 Sidebar-এর নিচে account row — আপনার পছন্দে ChatGPT-এর মতো: উপরে নতুন চ্যাট, ইতিহাস (owner-এর জন্য Agent, কম্পিউটার); নিচে নাম ও ভূমিকা, চাপলে মেনু: সেটিংস, সহায়তা, লগ আউট; keyboard ও screen reader দিয়েও চলে | ✅ ৮ নভেম্বর · ৬টি browser test |
 
 **মোট test:** unit ৩৪৮টি · integration ৫৩৯টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
