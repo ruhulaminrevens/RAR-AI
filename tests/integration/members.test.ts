@@ -171,6 +171,7 @@ describe('migration 0010 on a populated database (T89)', () => {
     const order = [
       // Router catalog from 0018 (T98): no foreign keys, recreated by the replay below.
       'model_catalog',
+      'model_evaluations',
       // Egress records from 0019 (T103) reference owners.
       'egress_records',
       // Agent tables from 0012+ (T29) reference owners; drop them first.
