@@ -149,3 +149,43 @@ logs show sign-ins. Do not copy chat content into the incident note.
 
 5.8 Record: date, what happened, what was disabled, what was restored (bookmark, backup file
 name), verification result, and what changes so it does not happen again.
+
+## 6. First Agent deployment to staging (gates for T44 Part B)
+
+Prepared 2026-11-08 after the owner asked for the best next step. The live staging database
+has migrations up to 0011; this deployment adds 0012–0020 (Agent tables, owner input, model
+catalog, egress records, model evaluations — all additive) and the Agent/companion code. The
+Agent stays off for tasks until `AGENT_MODEL_POLICY` and `AGENT_DATA_POLICY` are set; pairing
+works without them. Do the steps in order, at a quiet time, in `E:\GitHub\RAR-AI`, PowerShell.
+
+1. Backup drill first (section 2), passphrase typed only into the prompt:
+   `npx.cmd wrangler d1 create rar-ai-restore-drill --config wrangler.staging.jsonc` (first time),
+   then `npm.cmd run backup:drill -- --out E:\rar-ai-backups\<date> --drill-db rar-ai-restore-drill`.
+   Continue only after `OK — backup restored with identical counts and text`. Delete the drill
+   database afterwards (section 2 step 4). Keep the encrypted `.sql.enc` file.
+2. `git pull`, `npm.cmd ci`, then `npm.cmd run deploy:staging:check` (dry run: lists the nine
+   pending migrations, changes nothing).
+3. `npm.cmd run deploy:staging`. It prints the Time Travel bookmark (the rollback point — copy
+   it somewhere safe), asks you to type `deploy`, applies 0012–0020, deploys and runs the smoke
+   check. If anything fails, stop and roll back with section 3/4.
+4. Cloudflare Access bypass for the machine paths only (docs/04_TRD.md "Deployment gates").
+   Zero Trust → Access → Applications → Add an application → Self-hosted. Name
+   `rar-ai machine paths`; add three public hostnames on `rar-ai.sunmark.workers.dev` with paths
+   `api/v1/pairing/start`, `api/v1/pairing/*/exchange` and `api/v1/device/*`; one policy with
+   action **Bypass**, include **Everyone**. Do not add any other path: every owner route keeps
+   the Access login and the Worker's own JWT check. A more specific path rule takes precedence
+   over the main application (https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths).
+   These paths are protected by the pairing secret or the device key inside the Worker, refuse
+   browser origins, and the pairing start is capped at 3 pending requests.
+5. Check: in a private browser window `https://rar-ai.sunmark.workers.dev/api/v1/me` must still
+   ask for login; `npm.cmd run companion -- doctor` must show the app as reachable.
+6. Part B of the T44 drill (docs/COMPANION.md steps 7, 8, 10, 11, 12): setup, add one test
+   folder, `pair` and confirm in Settings → Computers, `run`, `stop`/`resume` seen in the app,
+   remove the computer in the app (the running companion ends and deletes its key), pair again,
+   `unpair`, `uninstall --yes`, and `pair`/`run` from an administrator PowerShell must refuse.
+   Step 9 (crash during a task) needs a task and therefore the Agent model policy; it moves to
+   T46 with the real phone-to-Windows run.
+
+Not part of this step: the per-IP pairing rate rule at the edge (not verified on the Free plan;
+the Worker's 3-pending cap remains), setting the Agent model policy, and any production
+deployment (separate authorization).

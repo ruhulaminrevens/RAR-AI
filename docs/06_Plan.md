@@ -1478,3 +1478,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-08 (T105): evaluation harness, sets v1, storage and quarantine implemented; BLOCKED only on the live-run trigger and the owner-approved live run. Nothing else in Milestone R is eligible without the owner: T99–T101 wait for the adapter go-ahead (T97 decision), T102/T104 depend on T99, T106+ on T104.
 
 2026-11-08 (T44): drill Part A passed on the owner's PC; T44 stays BLOCKED only on Part B (needs the Agent deployment gates).
+
+2026-11-08 (owner: "do what is best"): every TODO task with finished dependencies is T99–T101, and each needs an owner-approved live provider call to be DONE; the path that unblocks the most work (T44 Part B → T45 → T46 → Team Workflow) is the first Agent staging deployment. docs/RUNBOOK.md section 6 now lists its exact steps (backup drill, deploy 0012–0020, Access bypass for the three machine paths only, Part B). The owner runs it when convenient; nothing was deployed by Claude.
