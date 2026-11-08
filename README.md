@@ -119,7 +119,6 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T41b** | ✍️ আপনার নির্দেশ যোগ করা (Respond) — অপেক্ষায় থাকা বা আপনার সিদ্ধান্তের অপেক্ষায় থাকা কাজে ৬,০০০ অক্ষর পর্যন্ত নির্দেশ; পরের বার AI সেটা কাজের সাথে পড়ে; পুরোনো plan বাদ যায়, তার অনুমোদন আর কাজে লাগে না; নির্দেশ নিজে কিছু চালায় না; ফল যাচাই বাকি থাকলে আগে যাচাই | ✅ ৭ নভেম্বর · ৫টি integration ও ২টি browser test |
 | **T42** | 🔗 কম্পিউটার যুক্ত করা ও অনুমতির পর্দা — PC-তে দেখানো pairing code দিয়ে খোঁজা, কম্পিউটারের নাম আর মিলিয়ে দেখার code মিলিয়ে নিশ্চিত করা বা বাতিল; যুক্ত কম্পিউটারের তালিকা (online কি না, emergency stop, কোন ফোল্ডার দেয়), সরানো; অনুমতির পর্দা: কম্পিউটার নিজে যা দেয় তার বেশি কখনো নয় — কোন ফোল্ডার পড়বে, কোথায় নতুন ফাইল বানাবে, কোন website, AI provider-কে কী পাঠানো যাবে; কোনো token, key বা PC-র path কখনো দেখায় না | ✅ ৭ নভেম্বর · ১৬টি browser test |
 | **T43** | 📋 রিপোর্ট, provider অবস্থা ও আপডেট ধরা — ট্যাব আবার খুললে, focus পেলে বা নেট ফিরলে সঙ্গে সঙ্গে নতুন অবস্থা; খরচ-সীমা নয় এমন কারণে থামা কাজের আলাদা বার্তা; রিপোর্টে "ফাইল শুধু ওই কম্পিউটারে" নোট ও redirect-করা ঠিকানা; Settings-এ শুধু-দেখার Free AI provider অবস্থা (কোনো key/বোতাম নেই); শুরুর JS ১৮৬.০ KiB | ✅ ৭ নভেম্বর · ১৬টি browser test |
-| **T44** | 🧩 Companion চালানোর কাঠামো — installer ছাড়া এক ফাইলের build (`npm.cmd run companion:build`), সাধারণ user হিসেবে চলে (admin হলে থামে), কোনো port খোলে না; command: doctor, setup, folders, web, pair, run, stop/resume (জরুরি থামানো), status, unpair, uninstall; key শুধু Credential Manager-এ; uninstall শুধু নিজের ফাইল মোছে, journal রাখে; গাইড: [docs/COMPANION.md](docs/COMPANION.md) | ⏳ কোড ও automated test শেষ (৪৩টি নতুন) · আপনার Windows drill বাকি, তাই এখনো "সম্পন্ন" গোনা হয়নি |
 
 **মোট test:** unit ৩৪৮টি · integration ৫৩৯টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
@@ -138,13 +137,16 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **Owner-এর করণীয় — নতুন design staging-এ দেখা** (E:\GitHub\RAR-AI-এ PowerShell):
+> **Owner-এর করণীয় — T44 Companion-এর Windows drill, Part A** (E:\GitHub\RAR-AI-এ PowerShell; এতে app বদলায় না, deploy লাগে না):
 >
 > 1. `git pull`
-> 2. `npm.cmd ci` (নতুন font package আসবে)
-> 3. `npm.cmd run deploy:staging` (এখন এটি আগে database migration 0006 ও 0007 চালায়, তারপর deploy করে; জিজ্ঞেস করলে `y` দিন)
+> 2. `npm.cmd ci`
+> 3. `npm.cmd run companion:build`
+> 4. `npm.cmd run companion -- doctor`
+> 5. `npm.cmd run companion -- setup --origin https://rar-ai.sunmark.workers.dev --name "Office PC"`
+> 6. বাকি ধাপ ও আশা করা ফল: [docs/COMPANION.md](docs/COMPANION.md)-এর "T44 drill" অংশ। প্রতিটি ধাপের ফল (ঠিক হলো না সমস্যা) Claude-কে জানান। কোনো key বা password লিখবেন না।
 >
-> তারপর PC ও Android-এ app খুলে দেখুন। Install করা app একবার বন্ধ করে আবার খুললে "নতুন version" notice আসবে।
+> Part B (pair, run, revoke) আসবে Agent deploy-এর শর্ত মেটানোর পরে, আলাদা অনুমতিতে। T44 drill শেষ না হওয়া পর্যন্ত "সম্পন্ন" গোনা হবে না।
 
 | ধাপ | কাজ | Task |
 |---|---|---|
