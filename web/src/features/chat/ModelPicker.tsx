@@ -9,6 +9,7 @@ const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq' } as const;
 
 interface Props {
   models: ModelEntry[] | null;
+  loading: boolean;
   failed: boolean;
   value: string;
   onChange: (id: string) => void;
@@ -21,9 +22,18 @@ interface Props {
  * (native select with an accessible label) plus the Free badge; the full model
  * ID stays in the option text and the select's title.
  */
-export function ModelPicker({ models, failed, value, onChange, onRetry, disabled }: Props) {
+export function ModelPicker({ models, loading, failed, value, onChange, onRetry, disabled }: Props) {
   const { t } = useI18n();
   const id = useId();
+  if (loading) {
+    // Plain text, not a live region: the composer's status line is the one place a screen
+    // reader hears "loading", so it is announced once.
+    return (
+      <div className={styles.modelChip}>
+        <span className={styles.muted}>{t('model.loading')}</span>
+      </div>
+    );
+  }
   if (failed || (models && models.length === 0)) {
     return (
       <div className={styles.modelChip}>

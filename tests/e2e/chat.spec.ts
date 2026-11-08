@@ -312,6 +312,59 @@ test.describe('chat composer and streamed messages (T17)', () => {
     await expect(page.getByRole('button', { name: 'পাঠান' })).toBeEnabled();
   });
 
+  test('model list loading shows a loading state, not the "choose a model" error text', async ({ page }) => {
+    const ctx = await setup(page);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    ctx.api.handlers.set('GET /api/v1/models', async (route) => {
+      await gate; // a slow first /models request (cold registry fetch)
+      return ok(route, MODELS);
+    });
+    await page.goto('/chat');
+    const loading = page.getByText('Free model খোঁজা হচ্ছে…');
+    await expect(loading.first()).toBeVisible();
+    // The picker itself is in its loading state: no empty selector is offered yet.
+    await expect(page.getByRole('combobox', { name: 'Model' })).toHaveCount(0);
+    await composer(page).fill('হ্যালো');
+    await expect(page.getByRole('button', { name: 'পাঠান' })).toBeDisabled();
+    // The error-like text never shows while loading; the empty/failed states are not used.
+    await expect(page.getByText('আগে একটি free model বেছে নিন।')).toHaveCount(0);
+    await expect(page.getByText('এই মুহূর্তে কোনো free model পাওয়া যাচ্ছে না।')).toHaveCount(0);
+    // Heard once: only the composer's polite status line carries the text as a live region.
+    await expect(
+      page
+        .locator('[aria-live], [role="status"], [role="alert"]')
+        .filter({ hasText: 'Free model খোঁজা হচ্ছে…' }),
+    ).toHaveCount(1);
+    release();
+    await expect(page.getByRole('combobox', { name: 'Model' })).toBeVisible();
+    await expect(page.getByText('Free', { exact: true })).toBeVisible();
+    await expect(loading).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'পাঠান' })).toBeEnabled();
+  });
+
+  test('Retry models shows the loading state again, then the model', async ({ page }) => {
+    const ctx = await setup(page);
+    ctx.api.handlers.set('GET /api/v1/models', (route) => fail(route, 503, 'MODEL_UNAVAILABLE'));
+    await page.goto('/chat');
+    await expect(page.getByText('এই মুহূর্তে কোনো free model পাওয়া যাচ্ছে না।')).toBeVisible();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    ctx.api.handlers.set('GET /api/v1/models', async (route) => {
+      await gate;
+      return ok(route, MODELS);
+    });
+    await page.getByRole('button', { name: 'Model আবার খুঁজুন' }).click();
+    await expect(page.getByText('Free model খোঁজা হচ্ছে…').first()).toBeVisible();
+    await expect(page.getByText('এই মুহূর্তে কোনো free model পাওয়া যাচ্ছে না।')).toHaveCount(0);
+    release();
+    await expect(page.getByRole('combobox', { name: 'Model' })).toBeVisible();
+  });
+
   test('offline disables Send with an explanation', async ({ page, context }) => {
     await setup(page);
     await page.goto('/chat');

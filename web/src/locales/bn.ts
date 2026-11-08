@@ -76,6 +76,7 @@ export const bn: Record<MessageKey, string> = {
   'model.free': 'Free',
   'model.provider': 'Provider: {provider}',
   'model.unavailable': 'এই মুহূর্তে কোনো free model পাওয়া যাচ্ছে না।',
+  'model.loading': 'Free model খোঁজা হচ্ছে…',
   'model.retry': 'Model আবার খুঁজুন',
 
   'history.title': 'ইতিহাস',
