@@ -13,8 +13,10 @@
  * attempts whose outcome the server has not recorded.
  */
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type * as Sqlite from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 
 export type { JournalEntry, JournalKey, JournalState } from './journal-types';
 import type { JournalEntry, JournalKey, JournalState } from './journal-types';
@@ -54,7 +56,10 @@ export class Journal {
   /** `file` lives in the companion's private data folder (owner-only ACL is set by the installer, T44). */
   constructor(file: string, now: () => number = Date.now) {
     if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    this.db = new DatabaseSync(file);
+    // Loaded when a journal is opened, so commands that never touch it (version, setup,
+    // folders, stop) do not load the SQLite module at all.
+    const sqlite = createRequire(import.meta.url)('node:sqlite') as typeof Sqlite;
+    this.db = new sqlite.DatabaseSync(file);
     this.now = now;
     this.db.exec(`
       PRAGMA journal_mode = WAL;
