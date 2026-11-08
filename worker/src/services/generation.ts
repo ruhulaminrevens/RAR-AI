@@ -21,13 +21,12 @@ import type { TurnRequest } from '../validation/turns';
 import { memoryForContext } from '../repositories/memories';
 import { imageAttachment, textAttachments } from '../validation/attachments';
 import { assembleContext } from './context';
-import { buildGeminiBody } from './providers/gemini';
-import { buildGroqBody } from './providers/groq';
-import { buildCompletionBody, buildPaidCompletionBody, type Fetcher } from './providers/openrouter';
+import { ADAPTERS, callProvider } from './providers/adapter';
+import type { Fetcher } from './providers/openrouter';
 import { reportedCostMicroUsd } from './paid/pricing';
 import type { PaidDispatch } from './paid/routing';
 import { isDefinitiveFreeFailure } from './paid/switchRule';
-import { streamCompletion, type StreamOutcome } from './providers/stream';
+import type { StreamOutcome } from './providers/stream';
 
 export type SseEvent = 'accepted' | 'delta' | 'fallback' | 'completed' | 'error';
 
@@ -135,53 +134,45 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       };
       // One paid provider call on OpenRouter with the owner's key and the approved price ceiling.
       const paidCall = (plan: PaidDispatch) =>
-        streamCompletion({
-          fetcher: input.upstream,
-          apiKey: plan.apiKey,
-          provider: 'openrouter',
-          model: plan.modelId,
-          body: buildPaidCompletionBody({
-            model: plan.modelId,
+        callProvider(
+          ADAPTERS.openrouter,
+          {
+            modelId: plan.modelId,
             messages: context.messages,
             maxTokens: LIMITS.maxOutputTokens,
             maxPrice: plan.maxPrice,
-          }),
-          signal: sink.gone,
-          onDelta,
-          ...input.streamOptions,
-        });
+          },
+          {
+            fetcher: input.upstream,
+            apiKey: plan.apiKey,
+            signal: sink.gone,
+            onDelta,
+            ...input.streamOptions,
+          },
+        );
 
       if (paid) {
         outcome = await paidCall(paid);
       } else {
-        const provider = request.providerId;
+        const adapter = ADAPTERS[request.providerId];
         const image = imageAttachment(request.attachments);
-        const message = {
-          model: request.modelId,
-          messages: context.messages,
-          maxTokens: LIMITS.maxOutputTokens,
-          // Validated JPEG; the acceptance path already proved this model is free and image-capable.
-          image: image ? { mime: image.mime, dataUrl: image.data_url } : null,
-        };
-        outcome = await streamCompletion({
-          fetcher: input.upstream,
-          apiKey: input.apiKey,
-          provider,
-          model: request.modelId,
-          body:
-            provider === 'gemini'
-              ? buildGeminiBody(message)
-              : provider === 'groq'
-                ? buildGroqBody({
-                    messages: message.messages,
-                    model: message.model,
-                    maxTokens: message.maxTokens,
-                  })
-                : buildCompletionBody(message),
-          signal: sink.gone,
-          onDelta,
-          ...input.streamOptions,
-        });
+        outcome = await callProvider(
+          adapter,
+          {
+            modelId: request.modelId,
+            messages: context.messages,
+            maxTokens: LIMITS.maxOutputTokens,
+            // Validated JPEG; the acceptance path already proved this model is free and image-capable.
+            image: image && adapter.supportsImage ? { mime: image.mime, dataUrl: image.data_url } : null,
+          },
+          {
+            fetcher: input.upstream,
+            apiKey: input.apiKey,
+            signal: sink.gone,
+            onDelta,
+            ...input.streamOptions,
+          },
+        );
         // ADR10 same-turn switch: auto mode, definitive free failure before any delta,
         // client still connected. Timeouts, partial streams and unknown outcomes never switch.
         if (input.switchToPaid && !sink.gone.aborted && isDefinitiveFreeFailure(outcome)) {

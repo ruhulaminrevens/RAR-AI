@@ -21,10 +21,17 @@ export type ProviderFailureCode =
   | 'CONTEXT_LIMIT'
   | 'OUTPUT_LIMIT';
 
-/** usage.cost from OpenRouter's final chunk (USD credits), when the provider reported one. */
+/**
+ * usage.cost from OpenRouter's final chunk (USD credits), and token counts the provider
+ * itself reported (OpenAI-style usage, Groq x_groq.usage, Gemini usageMetadata), when it
+ * reported them. Never estimated here (T98: settlement uses only reported numbers).
+ */
 interface CostField {
   cost?: number;
+  tokens?: { input: number; output: number };
 }
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
 export type StreamOutcome = (
   | { kind: 'completed'; text: string; actualModel: string | null }
@@ -151,15 +158,17 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
   let chars = 0;
   let actualModel: string | null = null;
   let cost: number | undefined;
+  let tokens: { input: number; output: number } | undefined;
+  const reported = () => ({ ...(cost !== undefined ? { cost } : {}), ...(tokens ? { tokens } : {}) });
   const result = (kind: 'completed' | 'aborted') =>
-    ({ kind, text, actualModel, ...(cost !== undefined ? { cost } : {}) }) as StreamOutcome;
+    ({ kind, text, actualModel, ...reported() }) as StreamOutcome;
   const fail = (code: ProviderFailureCode, upstreamInfo?: UpstreamDiagnostic): StreamOutcome => ({
     kind: 'failed',
     code,
     text,
     actualModel,
     ...(upstreamInfo ? { upstream: upstreamInfo } : {}),
-    ...(cost !== undefined ? { cost } : {}),
+    ...reported(),
   });
 
   const gemini = opts.provider === 'gemini';
@@ -244,6 +253,10 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
 
       if (gemini) {
         actualModel = sanitizeModel(chunk.modelVersion) ?? actualModel;
+        const meta = chunk.usageMetadata as
+          { promptTokenCount?: unknown; candidatesTokenCount?: unknown } | undefined;
+        if (meta && isCount(meta.promptTokenCount) && isCount(meta.candidatesTokenCount))
+          tokens = { input: meta.promptTokenCount, output: meta.candidatesTokenCount };
         if (chunk.error !== undefined)
           return fail(errorCodeFromEvent(chunk.error), eventDiagnostic(chunk.error));
         const feedback = chunk.promptFeedback as { blockReason?: unknown } | undefined;
@@ -283,6 +296,10 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       ) {
         cost = usage.cost;
       }
+      const counted = (usage ?? (chunk.x_groq as { usage?: unknown } | undefined)?.usage) as
+        { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined;
+      if (counted && isCount(counted.prompt_tokens) && isCount(counted.completion_tokens))
+        tokens = { input: counted.prompt_tokens, output: counted.completion_tokens };
       if (chunk.error !== undefined) return fail(errorCodeFromEvent(chunk.error));
       const choice = Array.isArray(chunk.choices)
         ? (chunk.choices[0] as Record<string, unknown> | undefined)
