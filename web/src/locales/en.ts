@@ -75,6 +75,7 @@ export const en = {
   'model.free': 'Free',
   'model.provider': 'Provider: {provider}',
   'model.unavailable': 'No free model is available right now.',
+  'model.loading': 'Loading free models…',
   'model.retry': 'Retry models',
 
   'history.title': 'History',

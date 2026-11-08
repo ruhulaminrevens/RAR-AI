@@ -276,6 +276,9 @@ export function ChatPage() {
             ? t('attach.disabled.noRoom', { max: formatNumber(LIMITS.turnInputMaxChars) })
             : null;
 
+  // First /models request still running: say so instead of the error-like "choose a model".
+  const modelsLoading = models === null && !modelsFailed;
+  const noModelReason = modelsLoading ? t('model.loading') : t('chat.disabled.noModel');
   const disabledReason: string | null = remoteChanged
     ? t('chat.remoteChanged')
     : generating
@@ -283,7 +286,7 @@ export function ChatPage() {
       : !online
         ? t('status.offline')
         : !modelId
-          ? t('chat.disabled.noModel')
+          ? noModelReason
           : draft.trim() === ''
             ? t('chat.disabled.blank')
             : attachmentReason;
@@ -716,7 +719,7 @@ export function ChatPage() {
                 : !online
                   ? t('status.offline')
                   : !modelId
-                    ? t('chat.disabled.noModel')
+                    ? noModelReason
                     : null
           }
         />
@@ -745,6 +748,7 @@ export function ChatPage() {
           <>
             <ModelPicker
               models={pickerModels}
+              loading={modelsLoading}
               failed={modelsFailed}
               value={modelId}
               onChange={setModelId}
