@@ -138,6 +138,17 @@ export type CallOptions = Omit<StreamOptions, 'body' | 'provider' | 'model' | 'f
   apiKey: string;
 };
 
+/** Sends an already built and checked body (the egress gate hashes exactly what it sends). */
+export function sendProviderBody(
+  adapter: ProviderAdapter,
+  modelId: string,
+  body: object,
+  options: CallOptions,
+): Promise<StreamOutcome> {
+  assertSingleModel(adapter, body, modelId);
+  return streamCompletion({ ...options, provider: adapter.id, model: modelId, body });
+}
+
 /** One provider call: one body, one upstream request, the provider's own usage report. */
 export function callProvider(
   adapter: ProviderAdapter,

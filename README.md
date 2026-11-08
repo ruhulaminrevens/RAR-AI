@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-69%20of%20115%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-70%20of%20115%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -123,6 +123,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T22b** | 👤 Sidebar-এর নিচে account row — আপনার পছন্দে ChatGPT-এর মতো: উপরে নতুন চ্যাট, ইতিহাস (owner-এর জন্য Agent, কম্পিউটার); নিচে নাম ও ভূমিকা, চাপলে মেনু: সেটিংস, সহায়তা, লগ আউট; keyboard ও screen reader দিয়েও চলে | ✅ ৮ নভেম্বর · ৬টি browser test |
 | **T97** | 🔍 Multi-AI Router-এর provider যাচাই — OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Groq-এর official পাতা থেকে ঠিকানা, key, দাম, খরচের সীমা, data কতদিন রাখে ও Bangladesh-এ চলে কি না লিখে রাখা; আপনার সিদ্ধান্ত: এখন কোনো paid provider নয়, পরে চালু হলে প্রতিটিতে মাসে সর্বোচ্চ $৫, DeepSeek বন্ধ | ✅ ৮ নভেম্বর · শুধু docs, কোড নয় |
 | **T98** | 🔌 সব AI provider-এর জন্য একটাই নিয়ম — প্রতিটি অনুরোধে ঠিক একটি model, নির্দিষ্ট official ঠিকানা, কোনো fallback/tool নয়; provider নিজে যত token জানায় শুধু সেটাই রাখা (অনুমান নয়); তারিখসহ model তালিকার database (দাম, data নীতি); পুরনো (৩০ দিনের বেশি), দাম-অজানা বা নীতি-ছাড়া model paid/গোপন কাজে চলবে না | ✅ ৮ নভেম্বর · ১২টি unit ও ৫টি integration test |
+| **T103** | 🔐 Data-র শ্রেণি ও বাইরে পাঠানোর ছাঁকনি — P0 সর্বজনীন, P1 ব্যক্তিগত (মূল), P2 গোপন ব্যবসা, P3 গোপন তথ্য; password, PIN, card নম্বর (Luhn), হিসাব নম্বর, API key, private key ধরা পড়লে (বাংলা লেখাসহ) অনুরোধ কখনো বাইরে যায় না; P2 শুধু অনুমোদিত provider-এ; দুর্বল নীতির provider-এ সরে যাওয়া বন্ধ; প্রতিটি পাঠানোর হিসাব থাকে, লেখা নয় | ✅ ৮ নভেম্বর · ৯টি unit ও ৬টি integration test |
 
 **মোট test:** unit ৩৪৮টি · integration ৫৩৯টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
