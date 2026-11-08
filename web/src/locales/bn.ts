@@ -13,6 +13,7 @@ export const bn: Record<MessageKey, string> = {
   'nav.help': 'সহায়তা',
   'nav.openMenu': 'মেনু খুলুন',
   'nav.closeMenu': 'মেনু বন্ধ করুন',
+  'nav.accountLabel': 'অ্যাকাউন্ট মেনু: {name}, {role}',
   'nav.logout': 'লগ আউট',
 
   'action.send': 'পাঠান',
