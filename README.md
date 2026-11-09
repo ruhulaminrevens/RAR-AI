@@ -145,7 +145,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 > [!NOTE]
 > **এখন আপনার কিছু করার নেই।** Gemini ঠিক হয়েছে (T95b), T44 Part A পাস করেছে।
 >
-> - পরের কাজ (Claude): Claude/GPT paid API-এর সম্ভাব্যতা report — শুধু লেখা, কিছু চালু বা খরচ হবে না।
+> - Claude/GPT paid API-এর সম্ভাব্যতা report তৈরি: [docs/PAID_API_FEASIBILITY.md](docs/PAID_API_FEASIBILITY.md) — কিছু চালু বা খরচ হয়নি; কোন পথে যাবেন (A/B/C) তা আপনার সিদ্ধান্ত।
 > - T44 Part B (pair, run, revoke) আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬ নম্বর অংশ), আপনার আলাদা অনুমতিতে।
 > - কখনো deploy করলে PowerShell-এ (E:\GitHub\RAR-AI): `git pull` → `npm.cmd ci` → `npm.cmd run deploy:staging`। কোনো key বা password কোথাও লিখবেন না।
 
