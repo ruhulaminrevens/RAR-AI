@@ -49,7 +49,7 @@
     "GEMINI_IMAGE_MODELS": "gemini-3.8-flash",
     // Groq free plan (T96): models from the official models/rate-limit pages; key from a free-plan
     // organization (no paid Developer plan), stored as Worker secret GROQ_API_KEY.
-    "GROQ_FREE_MODELS": "openai/gpt-oss-120b,llama-3.3-70b-versatile",
+    "GROQ_FREE_MODELS": "openai/gpt-oss-120b",
     "GROQ_DAILY_LIMIT": "50",
     // Agent mode (T32): empty disables it. "provider:model@YYYY-MM-DD" per model whose plan output and
     // free status were checked that day (renew within 7 days), and "provider@YYYY-MM-DD" per reviewed data policy.

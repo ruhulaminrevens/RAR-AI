@@ -15,7 +15,7 @@ import type { ChatMessage } from './openrouter';
 
 export const GROQ_API_BASE = 'https://api.groq.com/openai/v1';
 
-/** e.g. openai/gpt-oss-120b, llama-3.3-70b-versatile. */
+/** e.g. openai/gpt-oss-120b (llama-3.3-70b-versatile was retired by Groq on 2026-08-16). */
 const GROQ_MODEL_RE = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)?$/;
 const GROQ_ID_MAX = 64;
 
