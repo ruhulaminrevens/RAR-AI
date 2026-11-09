@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-70%20of%20115%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-71%20of%20116%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -124,8 +124,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T97** | 🔍 Multi-AI Router-এর provider যাচাই — OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Groq-এর official পাতা থেকে ঠিকানা, key, দাম, খরচের সীমা, data কতদিন রাখে ও Bangladesh-এ চলে কি না লিখে রাখা; আপনার সিদ্ধান্ত: এখন কোনো paid provider নয়, পরে চালু হলে প্রতিটিতে মাসে সর্বোচ্চ $৫, DeepSeek বন্ধ | ✅ ৮ নভেম্বর · শুধু docs, কোড নয় |
 | **T98** | 🔌 সব AI provider-এর জন্য একটাই নিয়ম — প্রতিটি অনুরোধে ঠিক একটি model, নির্দিষ্ট official ঠিকানা, কোনো fallback/tool নয়; provider নিজে যত token জানায় শুধু সেটাই রাখা (অনুমান নয়); তারিখসহ model তালিকার database (দাম, data নীতি); পুরনো (৩০ দিনের বেশি), দাম-অজানা বা নীতি-ছাড়া model paid/গোপন কাজে চলবে না | ✅ ৮ নভেম্বর · ১২টি unit ও ৫টি integration test |
 | **T103** | 🔐 Data-র শ্রেণি ও বাইরে পাঠানোর ছাঁকনি — P0 সর্বজনীন, P1 ব্যক্তিগত (মূল), P2 গোপন ব্যবসা, P3 গোপন তথ্য; password, PIN, card নম্বর (Luhn), হিসাব নম্বর, API key, private key ধরা পড়লে (বাংলা লেখাসহ) অনুরোধ কখনো বাইরে যায় না; P2 শুধু অনুমোদিত provider-এ; দুর্বল নীতির provider-এ সরে যাওয়া বন্ধ; প্রতিটি পাঠানোর হিসাব থাকে, লেখা নয় | ✅ ৮ নভেম্বর · ৯টি unit ও ৬টি integration test |
+| **T95b** | 🩺 Gemini-র সমস্যার মূল কারণ ও সমাধান — gemini-3.8-flash Google-এর দিকে ব্যস্ত থাকায় ৯০ সেকেন্ড চুপ থাকত; এখন কিছু না এলে ২৫ সেকেন্ডে থামে, ব্যস্ত (503) হলে "ব্যস্ত, অন্য free model বেছে নিন" দেখায়; staging-এ আপনার উপস্থিতিতে OpenRouter free আর Gemini 3.1 Flash Lite উত্তর দিয়েছে | ✅ ৯ নভেম্বর · ৩টি নতুন unit test · staging smoke |
 
-**মোট test:** unit ৩৪৮টি · integration ৫৩৯টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩২৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ৩৮২টি · integration ৫৫৪টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩৩৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -142,16 +143,11 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **Owner-এর করণীয় — T44 Companion-এর Windows drill, Part A** (E:\GitHub\RAR-AI-এ PowerShell; এতে app বদলায় না, deploy লাগে না):
+> **এখন আপনার কিছু করার নেই।** Gemini ঠিক হয়েছে (T95b), T44 Part A পাস করেছে।
 >
-> 1. `git pull`
-> 2. `npm.cmd ci`
-> 3. `npm.cmd run companion:build`
-> 4. `npm.cmd run companion -- doctor`
-> 5. `npm.cmd run companion -- setup --origin https://rar-ai.sunmark.workers.dev --name "Office PC"`
-> 6. বাকি ধাপ ও আশা করা ফল: [docs/COMPANION.md](docs/COMPANION.md)-এর "T44 drill" অংশ। প্রতিটি ধাপের ফল (ঠিক হলো না সমস্যা) Claude-কে জানান। কোনো key বা password লিখবেন না।
->
-> Part B (pair, run, revoke) আসবে Agent deploy-এর শর্ত মেটানোর পরে, আলাদা অনুমতিতে। T44 drill শেষ না হওয়া পর্যন্ত "সম্পন্ন" গোনা হবে না।
+> - পরের কাজ (Claude): Claude/GPT paid API-এর সম্ভাব্যতা report — শুধু লেখা, কিছু চালু বা খরচ হবে না।
+> - T44 Part B (pair, run, revoke) আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬ নম্বর অংশ), আপনার আলাদা অনুমতিতে।
+> - কখনো deploy করলে PowerShell-এ (E:\GitHub\RAR-AI): `git pull` → `npm.cmd ci` → `npm.cmd run deploy:staging`। কোনো key বা password কোথাও লিখবেন না।
 
 | ধাপ | কাজ | Task |
 |---|---|---|
