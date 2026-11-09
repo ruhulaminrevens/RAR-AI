@@ -59,6 +59,8 @@ export interface StreamOptions {
   signal?: AbortSignal;
   deadlineMs?: number;
   idleTimeoutMs?: number;
+  /** Time allowed until the provider's response headers arrive (T95b). */
+  headersTimeoutMs?: number;
   maxOutputChars?: number;
 }
 
@@ -77,7 +79,8 @@ export function safeReason(value: unknown): string | undefined {
 
 export function mapHttpStatus(status: number, message: string): ProviderFailureCode {
   if (status === 402) return 'UPSTREAM_ACCOUNT_REQUIRED';
-  if (status === 429) return 'PROVIDER_RATE_LIMIT';
+  // 503: the provider is overloaded or has no capacity (T95b) — busy, try later or another model.
+  if (status === 429 || status === 503) return 'PROVIDER_RATE_LIMIT';
   if (status === 408 || status === 504 || status === 524) return 'PROVIDER_TIMEOUT';
   if (status === 404) return 'MODEL_UNAVAILABLE';
   if ((status === 400 || status === 413) && /context|too long|maximum.*tokens|token limit/i.test(message)) {
@@ -130,6 +133,7 @@ class Timeout extends Error {}
 export async function streamCompletion(opts: StreamOptions): Promise<StreamOutcome> {
   const deadlineMs = opts.deadlineMs ?? LIMITS.providerDeadlineMs;
   const idleMs = opts.idleTimeoutMs ?? LIMITS.providerIdleTimeoutMs;
+  const headersMs = Math.min(opts.headersTimeoutMs ?? LIMITS.providerHeadersTimeoutMs, deadlineMs);
   const maxChars = opts.maxOutputChars ?? LIMITS.outputMaxChars;
 
   const upstream = new AbortController();
@@ -176,9 +180,21 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
   try {
     if (opts.signal?.aborted) return result('aborted');
     let res: Response;
+    // A provider that sends no headers at all (seen with an overloaded model: 0 bytes for 90 s)
+    // fails after headersMs instead of holding the turn for the whole deadline.
+    let headersTimer: ReturnType<typeof setTimeout> | null = null;
+    const headersLate = new Promise<never>((_, reject) => {
+      headersTimer = setTimeout(() => {
+        timedOut = true;
+        upstream.abort(new Timeout());
+        reject(new Timeout());
+      }, headersMs);
+    });
+    headersLate.catch(() => undefined);
     try {
       res = await Promise.race([
         stopped,
+        headersLate,
         opts.fetcher(
           gemini
             ? geminiStreamRequest(opts.apiKey, opts.model ?? '', opts.body as GeminiBody, upstream.signal)
@@ -200,6 +216,8 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
     } catch {
       if (opts.signal?.aborted) return result('aborted');
       return timedOut ? fail('PROVIDER_TIMEOUT', { reason: 'HEADERS_TIMEOUT' }) : fail('PROVIDER_ERROR');
+    } finally {
+      if (headersTimer !== null) clearTimeout(headersTimer);
     }
     if (!res.ok) {
       const { message, reason } = await safeJson(res);

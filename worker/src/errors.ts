@@ -44,7 +44,7 @@ const MESSAGES: Record<ErrorCode, string> = {
     'Your history is larger than one backup file allows. Delete some conversations and try again.',
   UNSUPPORTED_MEDIA_TYPE: 'Unsupported content type.',
   LOCAL_QUOTA: 'The local usage limit has been reached.',
-  PROVIDER_RATE_LIMIT: 'The AI provider rate limit was reached.',
+  PROVIDER_RATE_LIMIT: 'The AI provider is busy or its rate limit was reached.',
   PAID_DAILY_CAP: "Today's paid answer limit has been reached.",
   PROVIDER_ERROR: 'The AI provider returned an error.',
   PROVIDER_EMPTY: 'The AI provider returned an empty answer.',

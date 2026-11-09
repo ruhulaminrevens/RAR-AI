@@ -284,7 +284,8 @@ export const bn: Record<MessageKey, string> = {
   'error.UNSUPPORTED_MEDIA_TYPE': 'App একটি অসমর্থিত request পাঠিয়েছে। পেজটি আবার লোড করুন।',
   'error.LOCAL_QUOTA':
     'স্থানীয় সীমা পূর্ণ হয়েছে। পরে চেষ্টা করুন (দৈনিক সীমা ঢাকা সময় সকাল ৬টায় নতুন হয়)।',
-  'error.PROVIDER_RATE_LIMIT': 'AI provider এখন request সীমিত করছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।',
+  'error.PROVIDER_RATE_LIMIT':
+    'AI provider এখন ব্যস্ত বা request সীমিত করছে। একটু পরে আবার চেষ্টা করুন, অথবা অন্য একটি free model বেছে নিন।',
   'error.PROVIDER_ERROR': 'AI provider একটি error দিয়েছে। আবার চেষ্টা করতে পারেন।',
   'error.PROVIDER_EMPTY': 'AI provider ফাঁকা উত্তর দিয়েছে। আবার চেষ্টা করতে পারেন।',
   'error.MODEL_UNAVAILABLE': 'নির্বাচিত model পাওয়া যাচ্ছে না। অন্য একটি free model বেছে নিন।',
