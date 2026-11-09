@@ -28,6 +28,8 @@ export const LIMITS = {
   memberDeleteBatch: 25,
   modelLeaseMs: 120_000,
   providerDeadlineMs: 90_000,
+  /** T95b: no response headers within this time = the provider is not answering (busy or stuck). */
+  providerHeadersTimeoutMs: 25_000,
   providerIdleTimeoutMs: 30_000,
   modelRegistryCacheMs: 300_000,
   importMaxBytes: 5 * 1024 * 1024,

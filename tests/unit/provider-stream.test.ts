@@ -140,6 +140,66 @@ describe('provider stream adapter (T11)', () => {
     });
   });
 
+  it('fails fast when the provider sends no headers at all (T95b), and aborts the request', async () => {
+    let signal: AbortSignal | undefined;
+    const started = Date.now();
+    const fetcher = vi.fn<(r: Request) => Promise<Response>>(
+      (r) =>
+        new Promise<Response>(() => {
+          signal = r.signal; // never resolves: an overloaded model that answers nothing
+        }),
+    );
+    const outcome = await streamCompletion({
+      fetcher,
+      apiKey: 'k',
+      body: BODY,
+      headersTimeoutMs: 80,
+      deadlineMs: 5_000,
+    });
+    expect(outcome).toMatchObject({
+      kind: 'failed',
+      code: 'PROVIDER_TIMEOUT',
+      text: '',
+      upstream: { reason: 'HEADERS_TIMEOUT' },
+    });
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(signal?.aborted).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(1); // no retry
+  });
+
+  it('the headers limit does not cut a stream that started in time', async () => {
+    const slowBody = () =>
+      new Promise<Response>((resolve) =>
+        setTimeout(
+          () =>
+            resolve(
+              new Response(
+                new ReadableStream<Uint8Array>({
+                  start(c) {
+                    setTimeout(() => {
+                      c.enqueue(enc.encode(delta('ধীরে')));
+                      c.enqueue(enc.encode(ev({ choices: [{ delta: {}, finish_reason: 'stop' }] })));
+                      c.enqueue(enc.encode('data: [DONE]\n\n'));
+                      c.close();
+                    }, 150); // first bytes after the headers limit, within the idle limit
+                  },
+                }),
+                { status: 200, headers: { 'content-type': 'text/event-stream' } },
+              ),
+            ),
+          20,
+        ),
+      );
+    const { outcome } = run(slowBody, { headersTimeoutMs: 80, idleTimeoutMs: 1_000, deadlineMs: 5_000 });
+    expect(await outcome).toMatchObject({ kind: 'completed', text: 'ধীরে' });
+  });
+
+  it('the default headers limit is 25 s and never longer than the deadline', async () => {
+    const { LIMITS } = await import('../../shared/limits');
+    expect(LIMITS.providerHeadersTimeoutMs).toBe(25_000);
+    expect(LIMITS.providerHeadersTimeoutMs).toBeLessThan(LIMITS.providerDeadlineMs);
+  });
+
   it.each([
     [400, "This model's maximum context length is 8192 tokens", 'CONTEXT_LIMIT'],
     [400, 'invalid parameter', 'PROVIDER_ERROR'],
@@ -149,7 +209,7 @@ describe('provider stream adapter (T11)', () => {
     [408, 'timeout', 'PROVIDER_TIMEOUT'],
     [429, 'rate limited', 'PROVIDER_RATE_LIMIT'],
     [502, 'bad gateway', 'PROVIDER_ERROR'],
-    [503, 'no providers', 'PROVIDER_ERROR'],
+    [503, 'no providers', 'PROVIDER_RATE_LIMIT'],
   ])('maps HTTP %i before streaming to a safe code', async (status, message, code) => {
     const res = new Response(JSON.stringify({ error: { code: status, message } }), { status });
     const { outcome, fetcher } = run(res);

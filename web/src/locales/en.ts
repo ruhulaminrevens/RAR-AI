@@ -289,7 +289,8 @@ export const en = {
   'error.UNSUPPORTED_MEDIA_TYPE': 'The app sent an unsupported request. Reload the page.',
   'error.LOCAL_QUOTA':
     'The local limit is reached. Try again later (the daily limit resets at 06:00 Dhaka time).',
-  'error.PROVIDER_RATE_LIMIT': 'The AI provider is rate limiting requests. Wait a little and retry.',
+  'error.PROVIDER_RATE_LIMIT':
+    'The AI provider is busy or rate limiting requests. Retry a little later, or choose another free model.',
   'error.PROVIDER_ERROR': 'The AI provider returned an error. You can retry.',
   'error.PROVIDER_EMPTY': 'The AI provider returned an empty answer. You can retry.',
   'error.MODEL_UNAVAILABLE': 'The selected model is not available. Choose another free model.',

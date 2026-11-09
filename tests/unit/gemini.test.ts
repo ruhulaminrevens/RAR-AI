@@ -225,7 +225,7 @@ describe('Gemini stream parsing (T95)', () => {
     );
     expect(ctx.outcome).toMatchObject({ code: 'CONTEXT_LIMIT' });
     const inStream = await run(sse([chunk('ক'), ev({ error: { code: 503, message: 'overloaded' } })]));
-    expect(inStream.outcome).toMatchObject({ kind: 'failed', code: 'PROVIDER_ERROR', text: 'ক' });
+    expect(inStream.outcome).toMatchObject({ kind: 'failed', code: 'PROVIDER_RATE_LIMIT', text: 'ক' });
   });
 
   it('keeps only safe diagnostics for logs: HTTP status and an enum reason, never message text', async () => {

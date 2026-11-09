@@ -181,7 +181,7 @@ test.describe('chat composer and streamed messages (T17)', () => {
     await composer(page).fill('প্রশ্ন');
     await page.getByRole('button', { name: 'পাঠান' }).click();
     await acceptNotice(page);
-    await expect(page.getByText('সম্পূর্ণ হয়নি: AI provider এখন request সীমিত করছে')).toBeVisible();
+    await expect(page.getByText('সম্পূর্ণ হয়নি: AI provider এখন ব্যস্ত বা request সীমিত করছে')).toBeVisible();
     ctx.api.handlers.delete('POST turns');
     await page.getByRole('button', { name: 'আবার চেষ্টা' }).click();
     await expect.poll(() => ctx.posts.filter((p) => p.kind === 'turn').length).toBe(2);
