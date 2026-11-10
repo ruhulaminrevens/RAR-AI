@@ -152,7 +152,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 > - ✅ **১০ নভেম্বর staging-এ deploy হয়েছে:** backup drill-এ data মিলেছে, migration 0021 ও 0022 চলেছে, Worker version 17de1ec1, smoke OK, foreign key check পরিষ্কার।
 > - ✅ **Revision 9-এর architecture অনুমোদিত** (১২টা সিদ্ধান্ত)। ছয়টা document হালনাগাদ হয়েছে। Code, migration বা deploy-এর জন্য আলাদা অনুমোদন লাগবে।
 > - 🔒 **Agent-এর জন্য Access Bypass অনুমোদিত নয়।** বিকল্প হিসেবে Service Token দিয়ে Service Auth প্রস্তাব করা হয়েছে ([ACCESS_SERVICE_AUTH_FEASIBILITY](docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md))। আপনার সিদ্ধান্তের অপেক্ষায় আছে (task T44a)। T44 Part B ততদিন blocked।
-> - 📋 ছোট stabilization task (mobile menu, keyboard, scroll: T125–T127), Projects/folders proposal (T124, [লেখা হয়েছে](docs/PROJECTS_PROPOSAL.md) — আপনার সিদ্ধান্তের অপেক্ষায়) আর Chat-এ password/card সুরক্ষার design (T128) পরিকল্পনায় যোগ হয়েছে।
+> - 📋 ছোট stabilization task (mobile menu, keyboard, scroll: T125–T127), Projects/folders proposal (T124, [লেখা হয়েছে](docs/PROJECTS_PROPOSAL.md) — আপনার সিদ্ধান্তের অপেক্ষায়) আর Chat-এ password/card সুরক্ষার design (T128, [লেখা হয়েছে](docs/CHAT_SECRET_PROTECTION_DESIGN.md) — আপনার সিদ্ধান্তের অপেক্ষায়) পরিকল্পনায় যোগ হয়েছে।
 > - Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
 
 | ধাপ | কাজ | Task |
@@ -216,6 +216,7 @@ RAR-AI/
 | 6 | [06_Plan.md](docs/06_Plan.md) | ১৩৯টি task-এর roadmap ও progress tracker |
 | — | [REVISION9_PROPOSAL.md](docs/REVISION9_PROPOSAL.md) | Revision 9 প্রস্তাব (অনুমোদিত সিদ্ধান্ত 01_PRD.md-তে) |
 | — | [PROJECTS_PROPOSAL.md](docs/PROJECTS_PROPOSAL.md) | ব্যক্তিগত Projects/folder, chat সরানো, project নির্দেশনা (প্রস্তাব) |
+| — | [CHAT_SECRET_PROTECTION_DESIGN.md](docs/CHAT_SECRET_PROTECTION_DESIGN.md) | Chat-এ password/card/key সুরক্ষার design (প্রস্তাব) |
 | — | [ACCESS_SERVICE_AUTH_FEASIBILITY.md](docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md) | Agent machine route-এর নিরাপদ login (Bypass-এর বিকল্প) |
 | — | [RUNBOOK.md](docs/RUNBOOK.md) | Backup, restore, rollback ও incident-এর ধাপ (owner-এর জন্য) |
 

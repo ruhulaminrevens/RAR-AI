@@ -1575,13 +1575,13 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 - Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
 #### T128 — Design and security review: password/card/credential protection in plain Chat
 
-- Phase / priority / status: S / P0 / TODO
+- Phase / priority / status: S / P0 / TODO — design written 2026-11-11, owner decision pending
 - Dependencies: T103 (DONE)
 - PRD: D9-11, R36
 - Expected outcome: Design document: server-side P3 detection before egress, false-positive handling (owner can confirm 'not a secret' without the value being logged), clear warning, nothing silently transmitted or logged; test plan.
 - Verification: Security review of the design; owner decision.
 - Definition of Done: Design approved or changed by the owner; implementation is a separate task after approval.
-- Evidence / blockers: Design and review approved by D9-11; implementation needs its own approval.
+- Evidence / blockers: 2026-11-11 design written: docs/CHAT_SECRET_PROTECTION_DESIGN.md (two tiers on the T103 detector — Block for API keys, private keys and bearer tokens; Confirm for card, password and account numbers with a hash-bound "not a secret" override; client advisory check plus authoritative server check before any insert; draft kept; attachments, retry, memory and project instructions covered; Block-tier history excluded from context; metadata-only logs; threat table, false-positive corpus targets, tests, tasks T128a–T128c, 7 owner decisions). Verification is documentation only: `npm run lint` (Prettier) and `npm run secret-scan`. Not DONE until the owner's decision is recorded; implementation needs its own approval.
 ## Revision 9 traceability matrix
 
 | Requirement / decision | Flow | UI | Data | Tasks |
@@ -1764,3 +1764,5 @@ Status at a glance (2026-11-11): Verified — staging at migration 0022 with Wor
 2026-11-11 (owner decision file 2026-11-10, Parts A–C): Revision 9 architecture and documentation approved with 12 decisions (D9-01…D9-12; audit retention 180 days, client tenants disabled, test store first, customer fields never to AI, numbers-only without a P2 endpoint). Six documents synchronized: 01_PRD.md "Confirmed revision9" (R44–R51), 02_AppFlow.md F31–F35, 03_UI_Spec.md Revision9 extension, 04_TRD.md ADR01/ADR11 amendments and ADR13–ADR16 plus audit and machine-route sections, 05_Schema.md Revision9 tables (not migrated), this Plan (Milestone T: T44a, T112–T128, traceability). Part B: Bypass → Everyone not approved; docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md recommends Service Auth with per-PC service tokens and Worker re-verification, decisions pending. No code, migration, configuration or deployment changed. Verification is documentation only (no app test applies): `npm run lint` (Prettier on docs), `npm run secret-scan`. Next: owner decisions on the Service Auth report and on starting Revision 9 implementation; T124 and T128 documents can be written without implementation approval.
 
 2026-11-11 (T124, owner: "next"): Projects proposal written (docs/PROJECTS_PROPOSAL.md); awaiting the owner's 8 decisions. No code or migration. Still pending from the previous step: the owner's four decisions on docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md section 8.
+
+2026-11-11 (T128, owner: "Next"): design and security review written (docs/CHAT_SECRET_PROTECTION_DESIGN.md); awaiting the owner's 7 decisions. No code. Open owner decisions now: Service Auth report (4), Projects proposal (8), this design (7).
