@@ -59,6 +59,7 @@ function person(key: Person['key'], role: Person['role'], sub: string, email: st
 let signer: TestSigner;
 let people: Person[];
 let upstreamCalls: number;
+let lastBody: { messages: { role: string; content: string }[] } | null = null;
 let pending: Promise<unknown>[];
 
 function deps(): HandlerDeps {
@@ -79,8 +80,9 @@ function deps(): HandlerDeps {
           }),
         ),
     ),
-    upstream: vi.fn(async () => {
+    upstream: vi.fn(async (req: Request) => {
       upstreamCalls += 1;
+      lastBody = (await req.clone().json()) as { messages: { role: string; content: string }[] };
       return new Response(
         new ReadableStream({
           start(c) {
@@ -351,6 +353,36 @@ describe('cross-person matrix: every endpoint × every ID type (T92)', () => {
     expect(bConvs.results).toHaveLength(2);
     // The owner's conversation ID stays unreachable for the importer.
     expect((await call(as(b), 'GET', `/api/v1/conversations/${owner.conv}`)).status).toBe(404);
+  });
+
+  it('the assistant is told true app facts; owner-only areas are named only to the owner (T82b)', async () => {
+    const [owner, b] = people as [Person, Person];
+    const systemFor = async (p: Person) => {
+      lastBody = null;
+      const r = await call(as(p), 'POST', `/api/v1/conversations/${p.conv}/turns`, {
+        request_id: crypto.randomUUID(),
+        text: 'RAR-AI কী কী পারে?',
+        model_id: 'openrouter/free',
+        expected_revision: 2,
+      });
+      expect(r.status).toBe(200);
+      await Promise.all(pending);
+      return (
+        (lastBody as { messages: { role: string; content: string }[] } | null)?.messages[0]?.content ?? ''
+      );
+    };
+    const ownerSystem = await systemFor(owner);
+    const memberSystem = await systemFor(b);
+    for (const s of [ownerSystem, memberSystem]) {
+      expect(s).toContain('Facts about RAR-AI');
+      expect(s).toContain('there is no offline mode');
+      expect(s).toContain('never invent features');
+      // Both have saved notes, so no "memory is empty" hint.
+      expect(s).not.toContain('Memory is on but empty');
+    }
+    expect(ownerSystem).toContain('The owner also has Agent and Devices');
+    expect(memberSystem).not.toContain('Agent');
+    expect(memberSystem).not.toContain('Members');
   });
 
   it('client-supplied ownership or role fields are refused on every write', async () => {

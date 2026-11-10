@@ -93,7 +93,7 @@ export function memoryForContext(db: D1Database, ownerId: string): Promise<Memor
     const enabled = (settingsRes?.results[0] as { memory_enabled: number } | undefined)?.memory_enabled === 1;
     if (!enabled) return null;
     const rows = (rowsRes?.results ?? []) as { kind: string; text: string }[];
-    if (rows.length === 0) return null;
+    // Enabled but empty is returned as such (T82b): the instruction then explains how to save notes.
     return {
       enabled,
       profile: rows.find((r) => r.kind === 'profile')?.text ?? null,

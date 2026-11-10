@@ -323,6 +323,34 @@ describe('context assembly (T11)', () => {
     expect(assembleContext([], 'x', new Date(0), { profile: null, notes: [] }).messages).toHaveLength(2);
   });
 
+  it('states true app facts; owner-only areas only for the owner; memory hint only when on and empty (T82b)', () => {
+    const d = new Date(0);
+    const owner = chatSystemInstruction(d, 'owner', 'off');
+    const member = chatSystemInstruction(d, 'member', 'off');
+    for (const s of [owner, member]) {
+      expect(s).toContain('Facts about RAR-AI');
+      expect(s).toContain('Settings → Memory');
+      expect(s).toContain('there is no offline mode, no app-store app and no developer mode');
+      expect(s).toContain('You cannot create downloadable files or links');
+      expect(s).toContain('never invent features');
+    }
+    expect(owner).toContain('The owner also has Agent and Devices');
+    expect(member).not.toContain('Agent');
+    expect(member).not.toContain('AI provider & cost');
+    expect(chatSystemInstruction(d, 'owner', 'present')).toBe(owner);
+    expect(chatSystemInstruction(d, 'owner', 'empty')).toContain('Memory is on but empty');
+    expect(owner).not.toContain('Memory is on but empty');
+    // assembleContext derives the state: null -> off, empty -> hint without a memory block, notes -> block.
+    const empty = assembleContext([], 'x', d, { profile: null, notes: [] });
+    expect(empty.messages).toHaveLength(2);
+    expect(empty.messages[0]?.content).toContain('Memory is on but empty');
+    const present = assembleContext([], 'x', d, { profile: null, notes: ['n'] }, [], 'member');
+    expect(present.messages[0]?.content).toBe(chatSystemInstruction(d, 'member', 'present'));
+    expect(present.messages[1]?.content).toContain('- n');
+    // The fixed instruction stays small next to the 48,000-character context budget.
+    expect(owner.length).toBeLessThan(3_000);
+  });
+
   it('keeps at most 12 turns and flags omission', () => {
     const history = Array.from({ length: 13 }, (_, i) => turn(13 - i));
     const ctx = assembleContext(history, 'x');

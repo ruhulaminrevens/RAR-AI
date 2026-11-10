@@ -723,9 +723,9 @@ Impact explained to the owner on 2026-11-09/10 and approved 2026-11-10. Two chan
 
 Rollback: set paid mode off (both features stop); the table is additive and unused by earlier code.
 
-### T82b assistant facts (planned)
+### T82b assistant facts (implemented 2026-11-10)
 
-context.ts systemInstruction gains a fixed capability block (Chat answers through the free model named under each reply; Settings has theme, language, backup, memory and — for the owner — AI providers and members; memory holds only notes the person saved and is sent with each message when on; the chat menu has rename/delete (and export after T19b); Chat never runs computer tasks, browses the web or makes files) and the rule "for questions about RAR-AI not covered here, say you are not sure and point to Settings or Help; never invent features". memoryInstruction is unchanged; when memory is on and empty a one-line hint explains how to save notes. Owner-only items are omitted for members.
+context.ts systemInstruction gains a fixed capability block (Chat answers through the free model named under each reply; Settings has theme, language, backup, memory and — for the owner — AI providers and members; memory holds only notes the person saved and is sent with each message when on; the chat menu has rename/delete (and export after T19b); Chat never runs computer tasks, browses the web or makes files) and the rule "for questions about RAR-AI not covered here, say you are not sure and point to Settings or Help; never invent features". memoryInstruction is unchanged; when memory is on and empty a one-line hint explains how to save notes. Owner-only items are omitted for members. Implemented as appFacts(role, memory) in context.ts; memoryForContext returns an enabled-but-empty snapshot so the hint can be shown, and the role comes from the authenticated request context (GenerationInput.role, default member).
 
 ### T19b single chat export (planned)
 

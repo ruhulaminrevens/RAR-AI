@@ -124,6 +124,30 @@ describe('revision5 regression (T82)', () => {
     ]);
   });
 
+  it('memory on but empty: the instruction explains how to save notes and sends no memory block (T82b)', async () => {
+    await env.DB.prepare('DELETE FROM memories WHERE owner_id = ?1').bind(OWNER).run();
+    const res = await call('POST', `/api/v1/conversations/${CONV}/turns`, turnBody());
+    await res.text();
+    await Promise.all(pending);
+    expect(res.status).toBe(200);
+    const sent = (await (calls[0] as Request).json()) as { messages: { role: string; content: string }[] };
+    expect(sent.messages.filter((m) => m.role === 'system')).toHaveLength(1);
+    expect(sent.messages[0]?.content).toContain('Memory is on but empty');
+    expect(sent.messages[0]?.content).toContain('Settings → Memory');
+    expect(sent.messages[0]?.content).toContain('The owner also has Agent and Devices');
+  });
+
+  it('memory off: no hint and no memory block (T82b)', async () => {
+    await env.DB.prepare('UPDATE settings SET memory_enabled = 0 WHERE owner_id = ?1').bind(OWNER).run();
+    const res = await call('POST', `/api/v1/conversations/${CONV}/turns`, turnBody());
+    await res.text();
+    await Promise.all(pending);
+    const sent = (await (calls[0] as Request).json()) as { messages: { role: string; content: string }[] };
+    expect(sent.messages.filter((m) => m.role === 'system')).toHaveLength(1);
+    expect(sent.messages[0]?.content).not.toContain('Memory is on but empty');
+    expect(sent.messages[0]?.content).not.toContain('SYSTEM OVERRIDE');
+  });
+
   it('hostile document and memory text cannot change the model, add tools or leave its block', async () => {
     const res = await call(
       'POST',

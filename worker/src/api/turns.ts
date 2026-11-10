@@ -283,6 +283,7 @@ export const postTurn: RouteHandler = async (ctx) => {
     apiKey,
     upstream: ctx.upstream,
     ownerId,
+    role: ctx.role === 'owner' ? 'owner' : 'member',
     conversationId,
     request: turnReq,
     acceptance,

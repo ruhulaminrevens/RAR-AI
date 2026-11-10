@@ -47,6 +47,8 @@ export interface GenerationInput {
   apiKey: string;
   upstream: Fetcher;
   ownerId: string;
+  /** Who is chatting: owner-only areas are described only to the owner (T82b). */
+  role?: 'owner' | 'member';
   conversationId: string;
   request: TurnRequest;
   acceptance: Acceptance;
@@ -128,6 +130,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         new Date(input.now()),
         memory,
         textAttachments(request.attachments),
+        input.role ?? 'member',
       );
       const onDelta = (text: string) => {
         send('delta', { turn_id: turnId, text });
