@@ -179,10 +179,17 @@ async function seedPolicy(
   }));
   await env.DB.prepare(
     `INSERT INTO paid_policy (owner_id, mode, monthly_budget_micro_usd, daily_paid_call_cap, approved_models_json,
-                              updated_at, revision)
-     VALUES (?1, ?2, ?3, ?4, ?5, 1, 1)`,
+                              updated_at, revision, provider_caps_json)
+     VALUES (?1, ?2, ?3, ?4, ?5, 1, 1, '{"vendor":10000000000}')`,
   )
     .bind(OWNER, over.mode ?? 'auto', over.budget ?? 5_000_000, over.cap ?? 20, JSON.stringify(approved))
+    .run();
+}
+
+/** Replaces the owner's per-family caps (T87b). */
+async function setCaps(caps: Record<string, number>): Promise<void> {
+  await env.DB.prepare('UPDATE paid_policy SET provider_caps_json = ?2 WHERE owner_id = ?1')
+    .bind(OWNER, JSON.stringify(caps))
     .run();
 }
 
@@ -596,6 +603,159 @@ describe('paid policy, budget reservation and free-first routing (T85)', () => {
       expect(b.month?.reserved_micro_usd ?? 0).toBeLessThanOrEqual(ESTIMATE * 2 + 10);
       expect(paidCalls()).toHaveLength(2);
       expect(await scalar("SELECT COUNT(*) FROM turns WHERE billing_mode = 'paid'")).toBe(2);
+    });
+
+    it('per-family cap (T87b): refused before dispatch when the family cap does not fit; another family does not help', async () => {
+      await seedKey();
+      await seedPolicy({ mode: 'auto', budget: 50_000_000 });
+      await setCaps({ vendor: ESTIMATE - 1, other: 10_000_000_000 });
+      await exhaustFree();
+      const r = await send();
+      expect(r.res.status).toBe(402);
+      expect(errorOf(r).code).toBe('PAID_FAMILY_CAP');
+      expect(paidCalls()).toHaveLength(0);
+      expect(await scalar('SELECT COUNT(*) FROM paid_family_usage')).toBe(0);
+      // A family with no entry at all has cap 0.
+      await setCaps({ other: 10_000_000_000 });
+      expect(errorOf(await send()).code).toBe('PAID_FAMILY_CAP');
+      expect(paidCalls()).toHaveLength(0);
+    });
+
+    it('per-family cap (T87b): the acceptance batch itself refuses over the family cap and writes nothing', async () => {
+      await seedKey();
+      await seedPolicy({ mode: 'auto', budget: 50_000_000 });
+      await setCaps({ vendor: ESTIMATE * 2 - 1 });
+      const periods = paidPeriods(Date.now());
+      await env.DB.prepare(
+        `INSERT INTO paid_family_usage (owner_id, family, period, reserved_micro_usd, recorded_micro_usd, calls, updated_at)
+         VALUES (?1, 'vendor', ?2, ?3, 0, 1, 1)`,
+      )
+        .bind(OWNER, periods.month, ESTIMATE)
+        .run();
+      const req = {
+        requestId: crypto.randomUUID(),
+        text: 'প্রশ্ন',
+        modelId: 'openrouter/free',
+        providerId: 'openrouter' as const,
+        expectedRevision: 0,
+        retryOf: null,
+        attachments: [],
+      };
+      await expect(
+        reserveTurn(env.DB, OWNER, CONV, req, {
+          now: Date.now(),
+          limits: { providerCap: 45, poolCap: 45 },
+          paid: { modelId: PAID, estimate: ESTIMATE, periods, tokenHash: null },
+        }),
+      ).rejects.toMatchObject({ code: 'PAID_FAMILY_CAP' });
+      expect(await scalar('SELECT COUNT(*) FROM turns')).toBe(0);
+      expect(await scalar('SELECT COUNT(*) FROM paid_usage_buckets')).toBe(0);
+      expect(await scalar('SELECT reserved_micro_usd FROM paid_family_usage')).toBe(ESTIMATE);
+    });
+
+    it('per-family cap (T87b): concurrent turns cannot exceed the family cap; settlement records the cost per family', async () => {
+      await seedKey();
+      await seedPolicy({ mode: 'auto', budget: 50_000_000 });
+      await setCaps({ vendor: ESTIMATE * 2 + 10 });
+      await exhaustFree();
+      respond = (body) => answer(String(body.model), 0.000777);
+      const conversations = [CONV];
+      for (let i = 0; i < 5; i += 1) {
+        const id = crypto.randomUUID();
+        conversations.push(id);
+        await env.DB.prepare(
+          "INSERT INTO conversations (id, owner_id, title, created_at, updated_at) VALUES (?1, ?2, 'Chat', 1, 1)",
+        )
+          .bind(id, OWNER)
+          .run();
+      }
+      const fire = (conv: string) =>
+        call('POST', `/api/v1/conversations/${conv}/turns`, {
+          request_id: crypto.randomUUID(),
+          text: 'একসাথে',
+          model_id: 'openrouter/free',
+          expected_revision: 0,
+        }).then(async (res) => ({ status: res.status, text: await res.text() }));
+      for (let wave = 0; wave < 4; wave += 1) {
+        await Promise.all(conversations.map(fire));
+        await Promise.all(pending);
+      }
+      // Reported cost 0.000777 USD = 777 micro-USD settles each reservation, so more turns fit
+      // than two estimates would allow; the guard still reads committed totals atomically.
+      const fam = await env.DB.prepare(
+        "SELECT reserved_micro_usd, recorded_micro_usd, calls FROM paid_family_usage WHERE owner_id = ?1 AND family = 'vendor'",
+      )
+        .bind(OWNER)
+        .first<{ reserved_micro_usd: number; recorded_micro_usd: number; calls: number }>();
+      const month = (await paidBuckets()).month;
+      expect(fam?.calls).toBe(month?.calls);
+      expect(fam?.recorded_micro_usd).toBe(month?.recorded_micro_usd);
+      expect(fam?.recorded_micro_usd).toBe(777 * (fam?.calls ?? 0));
+      expect(fam?.reserved_micro_usd ?? 0).toBeLessThanOrEqual(ESTIMATE * 2 + 10);
+      expect(paidCalls()).toHaveLength(fam?.calls ?? -1);
+
+      // With reservations that stand (no reported cost), exactly two estimates fit under the cap.
+      await env.DB.prepare('DELETE FROM paid_family_usage').run();
+      await env.DB.prepare('DELETE FROM paid_usage_buckets').run();
+      calls.length = 0;
+      respond = (body) => answer(String(body.model));
+      for (let wave = 0; wave < 4; wave += 1) {
+        await Promise.all(conversations.map(fire));
+        await Promise.all(pending);
+      }
+      expect(await scalar("SELECT calls FROM paid_family_usage WHERE family = 'vendor'")).toBe(2);
+      expect(await scalar("SELECT reserved_micro_usd FROM paid_family_usage WHERE family = 'vendor'")).toBe(
+        ESTIMATE * 2,
+      );
+      expect(paidCalls()).toHaveLength(2);
+    });
+
+    it('per-family caps (T87b): defaults, strict validation, revision check and usage in the admin policy', async () => {
+      const fresh = (
+        (await (await call('GET', '/api/v1/admin/paid-policy')).json()) as {
+          data: { provider_caps: Record<string, number>; revision: number; usage: { families: unknown[] } };
+        }
+      ).data;
+      expect(fresh.provider_caps).toEqual({ anthropic: 5_000_000, openai: 5_000_000 });
+      expect(fresh.usage.families).toEqual([]);
+      for (const bad of [
+        { 'Bad Family': 1 },
+        { anthropic: -1 },
+        { anthropic: 1.5 },
+        { anthropic: 10_000_000_001 },
+        { 'a/b': 1 },
+        Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`f${i}`, 1])),
+        [],
+        'x',
+      ]) {
+        const r = await call('PATCH', '/api/v1/admin/paid-policy', {
+          provider_caps: bad,
+          expected_revision: 0,
+        });
+        expect([JSON.stringify(bad), r.status]).toEqual([JSON.stringify(bad), 400]);
+      }
+      const ok = await call('PATCH', '/api/v1/admin/paid-policy', {
+        provider_caps: { anthropic: 2_000_000, openai: 0 },
+        expected_revision: 0,
+      });
+      expect(ok.status).toBe(200);
+      const saved = (
+        (await ok.json()) as { data: { provider_caps: Record<string, number>; revision: number } }
+      ).data;
+      expect(saved).toMatchObject({ provider_caps: { anthropic: 2_000_000, openai: 0 }, revision: 1 });
+      const stale = await call('PATCH', '/api/v1/admin/paid-policy', {
+        provider_caps: { anthropic: 1 },
+        expected_revision: 0,
+      });
+      expect(stale.status).toBe(409);
+      // Other fields keep the caps.
+      await call('PATCH', '/api/v1/admin/paid-policy', { daily_paid_call_cap: 3, expected_revision: 1 });
+      const after = (
+        (await (await call('GET', '/api/v1/admin/paid-policy')).json()) as {
+          data: { provider_caps: Record<string, number> };
+        }
+      ).data;
+      expect(after.provider_caps).toEqual({ anthropic: 2_000_000, openai: 0 });
     });
 
     it("the client's model choice cannot pick a paid model: the server chooses the approved one", async () => {

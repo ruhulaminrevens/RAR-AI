@@ -29,6 +29,7 @@ import {
 } from './attachments';
 import { atomicBatch, isConstraintError } from './db';
 import { hasProviderKey, readPaidPolicy } from './paidPolicy';
+import { modelFamily } from '../services/paid/pricing';
 import { BILLING_COLUMNS, billingOf, type BillingRow } from './turnBilling';
 
 const TURN_COLUMNS = `id, conversation_id, input_text, output_text, requested_model, provider_id, actual_model, status, error_code, created_at, finished_at, retry_of, ${BILLING_COLUMNS}`;
@@ -52,6 +53,9 @@ export interface PaidReservation {
   /** SHA-256 of the ask-mode confirmation token; null in auto mode. */
   tokenHash: string | null;
 }
+
+/** SQL for the model family (text before "/"); model IDs are validated, so no quote can appear. */
+const familySql = (model: string) => `substr(${model}, 1, instr(${model}, '/') - 1)`;
 
 /**
  * Paid eligibility guard evaluated inside the same statement that claims the
@@ -79,7 +83,12 @@ function paidGuardSql(p: {
                          + ${p.estimate} <= p.monthly_budget_micro_usd
                      AND COALESCE((SELECT b.calls FROM paid_usage_buckets b
                                     WHERE b.owner_id = ${p.owner} AND b.period = ${p.day}), 0)
-                         + 1 <= p.daily_paid_call_cap)
+                         + 1 <= p.daily_paid_call_cap
+                     AND COALESCE((SELECT u.reserved_micro_usd FROM paid_family_usage u
+                                    WHERE u.owner_id = ${p.owner} AND u.family = ${familySql(p.model)}
+                                      AND u.period = ${p.month}), 0)
+                         + ${p.estimate}
+                         <= COALESCE(json_extract(p.provider_caps_json, '$."' || ${familySql(p.model)} || '"'), 0))
           AND EXISTS (SELECT 1 FROM provider_keys k WHERE k.owner_id = ${p.owner} AND k.provider_id = 'openrouter')
           AND (${p.token} IS NULL OR EXISTS (SELECT 1 FROM paid_confirmations c
                 WHERE c.token_hash = ${p.token} AND c.owner_id = ${p.owner} AND c.request_id = ${p.request}
@@ -105,12 +114,22 @@ function paidBucketReserve(
   db: D1Database,
   ownerId: string,
   requestId: string,
-  plan: { estimate: number; periods: { month: string; day: string } },
+  plan: { modelId: string; estimate: number; periods: { month: string; day: string } },
   now: number,
   guard: string,
   extra: unknown[] = [],
 ): D1PreparedStatement[] {
-  return [plan.periods.month, plan.periods.day].map((period) =>
+  // The family cap (T87b) is reserved under the same guard, in the same batch.
+  const family = db
+    .prepare(
+      `INSERT INTO paid_family_usage (owner_id, family, period, reserved_micro_usd, recorded_micro_usd, calls, updated_at)
+       SELECT ?1, ?${6 + extra.length}, ?3, ?4, 0, 1, ?5 WHERE ${guard}
+       ON CONFLICT (owner_id, family, period) DO UPDATE
+         SET reserved_micro_usd = reserved_micro_usd + excluded.reserved_micro_usd,
+             calls = calls + 1, updated_at = max(updated_at, excluded.updated_at)`,
+    )
+    .bind(ownerId, requestId, plan.periods.month, plan.estimate, now, ...extra, modelFamily(plan.modelId));
+  const buckets = [plan.periods.month, plan.periods.day].map((period) =>
     db
       .prepare(
         `INSERT INTO paid_usage_buckets (owner_id, period, reserved_micro_usd, recorded_micro_usd, calls, updated_at)
@@ -121,6 +140,7 @@ function paidBucketReserve(
       )
       .bind(ownerId, requestId, period, plan.estimate, now, ...extra),
   );
+  return [...buckets, family];
 }
 
 /** Error code stored on turns interrupted by stale-lease recovery. */
@@ -537,6 +557,16 @@ async function classifyPaidRejection(
   if ((month?.reserved_micro_usd ?? 0) + paid.estimate > policy.monthlyBudget) {
     throw new ApiError('PAID_BUDGET_EXHAUSTED');
   }
+  const family = modelFamily(paid.modelId);
+  const used = await db
+    .prepare(
+      'SELECT reserved_micro_usd FROM paid_family_usage WHERE owner_id = ?1 AND family = ?2 AND period = ?3',
+    )
+    .bind(ownerId, family, paid.periods.month)
+    .first<{ reserved_micro_usd: number }>();
+  if ((used?.reserved_micro_usd ?? 0) + paid.estimate > (policy.providerCaps[family] ?? 0)) {
+    throw new ApiError('PAID_FAMILY_CAP');
+  }
 }
 
 /**
@@ -634,6 +664,8 @@ export interface TerminalResult {
 
 /** Cost settlement for a paid turn: the provider-reported cost replaces the reservation. */
 export interface PaidSettlement {
+  /** The paid model, whose family bucket is settled with the budget buckets (T87b). */
+  modelId: string;
   estimate: number;
   /** micro-USD reported by the provider; null = the estimate stands as the recorded figure. */
   reported: number | null;
@@ -706,6 +738,25 @@ export function finalizeTurn(
                   now,
                   paid.periods.month,
                   paid.periods.day,
+                ),
+              db
+                .prepare(
+                  `UPDATE paid_family_usage
+                      SET reserved_micro_usd = max(0, reserved_micro_usd - ?4 + ?5),
+                          recorded_micro_usd = recorded_micro_usd + ?5, updated_at = max(updated_at, ?6)
+                    WHERE owner_id = ?2 AND family = ?8 AND period = ?7 AND ${held}
+                      AND EXISTS (SELECT 1 FROM turns WHERE id = ?1 AND billing_mode = 'paid'
+                                    AND status NOT IN ('accepted', 'dispatching'))`,
+                )
+                .bind(
+                  turnId,
+                  ownerId,
+                  requestId,
+                  paid.estimate,
+                  recorded,
+                  now,
+                  paid.periods.month,
+                  modelFamily(paid.modelId),
                 ),
             ]
           : []),

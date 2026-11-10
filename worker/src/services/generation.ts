@@ -215,7 +215,12 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         terminal,
         input.now(),
         paid
-          ? { estimate: paid.estimate, reported: reportedCostMicroUsd(outcome.cost), periods: paid.periods }
+          ? {
+              modelId: paid.modelId,
+              estimate: paid.estimate,
+              reported: reportedCostMicroUsd(outcome.cost),
+              periods: paid.periods,
+            }
           : null,
       );
     } catch {

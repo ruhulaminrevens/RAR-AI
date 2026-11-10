@@ -48,6 +48,8 @@ export interface PaidUsageDto {
   day: string;
   day_calls: number;
   day_committed_micro_usd: number;
+  /** This month per model family (T87b): committed counts toward the family cap. */
+  families: { family: string; committed_micro_usd: number; recorded_micro_usd: number; calls: number }[];
 }
 
 export interface PaidPolicyDto {
@@ -55,6 +57,8 @@ export interface PaidPolicyDto {
   monthly_budget_micro_usd: number;
   daily_paid_call_cap: number;
   approved_models: ApprovedPaidModelDto[];
+  /** Monthly cap per model family in micro-USD (T87b); a family without an entry is refused. */
+  provider_caps: Record<string, number>;
   usage: PaidUsageDto;
   ready: boolean;
   blockers: PaidBlocker[];
@@ -68,6 +72,8 @@ export interface PaidPolicyPatch {
   monthly_budget_micro_usd?: number;
   daily_paid_call_cap?: number;
   approved_models?: string[];
+  /** Full replacement map {family: micro-USD per month}, at most 10 families (T87b). */
+  provider_caps?: Record<string, number>;
   expected_revision: number;
 }
 

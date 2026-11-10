@@ -31,6 +31,7 @@ class AdminStore {
   cap = 0;
   approved: { model_id: string; prompt_price: number; completion_price: number }[] = [];
   revision = 0;
+  caps: Record<string, number> = { anthropic: 5_000_000, openai: 5_000_000 };
   catalog = [
     { model_id: PAID_2, label: 'Backup Model', prompt_price: 1_000_000, completion_price: 2_000_000 },
     { model_id: PAID, label: 'Paid Model', prompt_price: 3_000_000, completion_price: 15_000_000 },
@@ -56,6 +57,7 @@ class AdminStore {
       monthly_budget_micro_usd: this.budget,
       daily_paid_call_cap: this.cap,
       approved_models: this.approved.map((m) => ({ provider_id: 'openrouter', ...m, approved_at: 1 })),
+      provider_caps: this.caps,
       usage: {
         month: 'month:2026-11',
         month_committed_micro_usd: 174_720,
@@ -64,6 +66,9 @@ class AdminStore {
         day: 'day:2026-11-01',
         day_calls: 1,
         day_committed_micro_usd: 4_321,
+        families: [
+          { family: 'anthropic', committed_micro_usd: 1_250_000, recorded_micro_usd: 4_321, calls: 2 },
+        ],
       },
       ready: blockers.length === 0,
       blockers,
@@ -135,6 +140,8 @@ class AdminStore {
       if (typeof body.mode === 'string') this.mode = body.mode as Mode;
       if (typeof body.monthly_budget_micro_usd === 'number') this.budget = body.monthly_budget_micro_usd;
       if (typeof body.daily_paid_call_cap === 'number') this.cap = body.daily_paid_call_cap;
+      if (body.provider_caps && typeof body.provider_caps === 'object')
+        this.caps = body.provider_caps as Record<string, number>;
       if (Array.isArray(body.approved_models)) {
         const kept = new Map(this.approved.map((m) => [m.model_id, m]));
         this.approved = (body.approved_models as string[]).map((id) => {
@@ -267,10 +274,39 @@ test.describe('AI provider & cost panel (T86)', () => {
     expect(store.writes.at(-1)?.body).toEqual({
       monthly_budget_micro_usd: 2_500_000,
       daily_paid_call_cap: 10,
+      provider_caps: { anthropic: 5_000_000, openai: 5_000_000 },
       expected_revision: 0,
     });
     await expect(budget).toHaveValue('2.5');
     await expect(main(page).getByText(/এ মাসে: ~\$০\.০০৪৩ খরচ/)).toBeVisible();
+  });
+
+  test('per-provider caps (T87b): Claude and GPT have their own monthly limits inside the budget', async ({
+    page,
+  }) => {
+    const { store } = await adminSetup(page);
+    store.caps = { anthropic: 5_000_000, openai: 5_000_000, mistralai: 700_000 };
+    await page.goto('/settings/providers');
+    const claude = main(page).getByLabel('Claude (Anthropic), মাসে কত USD');
+    const gpt = main(page).getByLabel('GPT (OpenAI), মাসে কত USD');
+    await expect(claude).toHaveValue('5');
+    await expect(gpt).toHaveValue('5');
+    await expect(
+      main(page).getByText(/Claude \(Anthropic\) এই মাসে: \$৫\.০০-এর মধ্যে \$১\.২৫/),
+    ).toBeVisible();
+    await claude.fill('x');
+    await main(page).getByRole('button', { name: 'সীমা সংরক্ষণ করুন' }).click();
+    await expect(claude).toHaveAttribute('aria-invalid', 'true');
+    expect(store.writes).toHaveLength(0);
+    await claude.fill('3');
+    await gpt.fill('0');
+    await main(page).getByRole('button', { name: 'সীমা সংরক্ষণ করুন' }).click();
+    await expect(gpt).toHaveValue('0');
+    // Families without a field keep their saved cap.
+    expect(store.writes.at(-1)?.body).toMatchObject({
+      provider_caps: { anthropic: 3_000_000, openai: 0, mistralai: 700_000 },
+      expected_revision: 0,
+    });
   });
 
   test('approves models from the searchable list in order and flags a price rise', async ({ page }) => {

@@ -31,8 +31,10 @@ import {
   type PaidPolicy,
 } from '../repositories/paidPolicy';
 import {
+  isFamily,
   isPaidModelId,
   MAX_APPROVED_MODELS,
+  MAX_PROVIDER_CAP_FAMILIES,
   MAX_DAILY_PAID_CALLS,
   MAX_MONTHLY_BUDGET_MICRO_USD,
 } from '../services/paid/pricing';
@@ -131,6 +133,7 @@ const POLICY_KEYS = [
   'daily_paid_call_cap',
   'approved_models',
   'expected_revision',
+  'provider_caps',
 ] as const;
 
 /** Everything that keeps paid answers from being sent, in a stable order for the panel. */
@@ -161,6 +164,7 @@ async function policyDto(
     monthly_budget_micro_usd: policy.monthlyBudget,
     daily_paid_call_cap: policy.dailyCap,
     approved_models: policy.approved,
+    provider_caps: policy.providerCaps,
     usage: await readPaidUsage(env.DB, ownerId, now),
     ready: blockers.length === 0,
     blockers,
@@ -189,7 +193,28 @@ export const patchPaidPolicy: RouteHandler = async ({ request, env, ownerId, reg
     throw new ApiError('VALIDATION');
   }
   if (Object.keys(body).length < 2) throw new ApiError('VALIDATION');
-  const { mode, monthly_budget_micro_usd: budget, daily_paid_call_cap: cap, approved_models: models } = body;
+  const {
+    mode,
+    monthly_budget_micro_usd: budget,
+    daily_paid_call_cap: cap,
+    approved_models: models,
+    provider_caps: caps,
+  } = body;
+  if (
+    caps !== undefined &&
+    (!isPlainObject(caps) ||
+      Object.keys(caps).length > MAX_PROVIDER_CAP_FAMILIES ||
+      !Object.entries(caps).every(
+        ([family, n]) =>
+          isFamily(family) &&
+          typeof n === 'number' &&
+          Number.isSafeInteger(n) &&
+          n >= 0 &&
+          n <= MAX_MONTHLY_BUDGET_MICRO_USD,
+      ))
+  ) {
+    throw new ApiError('VALIDATION');
+  }
   if (mode !== undefined && !isOneOf(mode, PAID_MODES)) throw new ApiError('VALIDATION');
   if (
     budget !== undefined &&
@@ -249,6 +274,7 @@ export const patchPaidPolicy: RouteHandler = async ({ request, env, ownerId, reg
       monthlyBudget: (budget as number | undefined) ?? current.monthlyBudget,
       dailyCap: (cap as number | undefined) ?? current.dailyCap,
       approved,
+      providerCaps: (caps as Record<string, number> | undefined) ?? current.providerCaps,
     },
     body.expected_revision,
     current.exists,

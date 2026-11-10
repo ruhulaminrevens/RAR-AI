@@ -170,6 +170,7 @@ describe('migration 0010 on a populated database (T89)', () => {
     // Children first, so no implicit DELETE has a missing parent or a child to cascade into.
     const order = [
       // Router catalog from 0018 (T98): no foreign keys, recreated by the replay below.
+      'paid_family_usage',
       'model_catalog',
       'model_evaluations',
       // Egress records from 0019 (T103) reference owners.

@@ -138,6 +138,39 @@ export function reportedCostMicroUsd(cost: unknown): number | null {
   return Math.ceil(Math.round(cost * 1e9) / 1e3);
 }
 
+/** Family of an OpenRouter model ID: the vendor part before "/" (anthropic, openai, ...). */
+export function modelFamily(modelId: string): string {
+  const i = modelId.indexOf('/');
+  return i > 0 ? modelId.slice(0, i) : modelId;
+}
+
+/** Owner decision 2026-11-10 (T87b): USD 5 per month each for Claude and GPT; other families 0 until set. */
+export const DEFAULT_PROVIDER_CAPS: Readonly<Record<string, number>> = Object.freeze({
+  anthropic: 5_000_000,
+  openai: 5_000_000,
+});
+export const MAX_PROVIDER_CAP_FAMILIES = 10;
+const FAMILY_RE = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+export const isFamily = (v: unknown): v is string => typeof v === 'string' && FAMILY_RE.test(v);
+
+/** Stored JSON re-validated on read: malformed entries are dropped (a dropped family has cap 0). */
+export function parseProviderCaps(json: string | null | undefined): Record<string, number> {
+  if (json === null || json === undefined) return { ...DEFAULT_PROVIDER_CAPS };
+  try {
+    const v: unknown = JSON.parse(json);
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
+    const out: Record<string, number> = {};
+    for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+      if (isFamily(k) && typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 10_000_000_000) {
+        out[k] = n;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 /** UTC budget periods used by paid_usage_buckets. */
 export function paidPeriods(now: number): { month: string; day: string } {
   const iso = new Date(now).toISOString();
