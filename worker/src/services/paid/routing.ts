@@ -28,7 +28,7 @@ import { geminiModels } from '../providers/gemini';
 import { groqModels } from '../providers/groq';
 import type { ModelRegistry } from '../providers/openrouter';
 import { MINUTE_LIMIT, utcMinuteStart } from '../quota';
-import { paidPeriods, worstCaseEstimate, type PaidPrice } from './pricing';
+import { modelFamily, paidPeriods, worstCaseEstimate, type PaidPrice } from './pricing';
 
 export type FreeProvider = 'openrouter' | 'gemini' | 'groq';
 export type FreeState = 'available' | 'cap' | 'cooling' | 'unavailable';
@@ -175,6 +175,10 @@ export async function checkPaidHeadroom(
   const budgetRemaining = Math.max(0, policy.monthlyBudget - usage.month_committed_micro_usd);
   if (usage.day_calls + 1 > policy.dailyCap) throw new ApiError('PAID_DAILY_CAP');
   if (plan.estimate > budgetRemaining) throw new ApiError('PAID_BUDGET_EXHAUSTED');
+  // Per-family cap (T87b): no switch to another family; the owner sees which limit stopped it.
+  const family = modelFamily(plan.modelId);
+  const familyUsed = usage.families.find((f) => f.family === family)?.committed_micro_usd ?? 0;
+  if (familyUsed + plan.estimate > (policy.providerCaps[family] ?? 0)) throw new ApiError('PAID_FAMILY_CAP');
   return { budgetRemaining };
 }
 

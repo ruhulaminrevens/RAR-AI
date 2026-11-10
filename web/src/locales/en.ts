@@ -322,6 +322,8 @@ export const en = {
     'This paid confirmation is no longer valid. Send again to see the current cost.',
   'error.PAID_BUDGET_EXHAUSTED':
     "This month's paid budget does not cover this answer. Check the budget in Settings.",
+  'error.PAID_FAMILY_CAP':
+    "This AI provider's monthly paid limit (for example Claude or GPT) has been reached. Check the limits in Settings → AI provider & cost.",
   'error.PAID_DAILY_CAP': "Today's paid answer limit has been reached. Check the limit in Settings.",
   'error.MEMBER_LIMIT': 'You already have 10 members. Remove one before inviting someone new.',
   'error.MEMBER_EXISTS': 'This email address is already invited or belongs to the owner.',
@@ -400,6 +402,13 @@ export const en = {
   'paid.capHint': '0 to 500.',
   'paid.budgetInvalid': 'Enter an amount like 5 or 2.50 (at most 6 decimals, up to 10000).',
   'paid.capInvalid': 'Enter a whole number from 0 to 500.',
+  'paid.familyCapAnthropic': 'Claude (Anthropic) per month, USD',
+  'paid.familyCapOpenai': 'GPT (OpenAI) per month, USD',
+  'paid.familyCapHint': 'Inside the monthly budget. 0 blocks this provider.',
+  'paid.familyCapInvalid': 'Enter an amount in USD, for example 5.',
+  'paid.familyAnthropic': 'Claude (Anthropic)',
+  'paid.familyOpenai': 'GPT (OpenAI)',
+  'paid.usageFamily': '{family} this month: {committed} of {cap}',
   'paid.saveBudget': 'Save limits',
   'paid.usageMonth':
     'This month: {recorded} used · {committed} counted against the budget (open answers count at their worst case) · {calls} answers',

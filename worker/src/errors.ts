@@ -46,6 +46,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   LOCAL_QUOTA: 'The local usage limit has been reached.',
   PROVIDER_RATE_LIMIT: 'The AI provider is busy or its rate limit was reached.',
   PAID_DAILY_CAP: "Today's paid answer limit has been reached.",
+  PAID_FAMILY_CAP: "This AI provider's monthly paid limit has been reached.",
   PROVIDER_ERROR: 'The AI provider returned an error.',
   PROVIDER_EMPTY: 'The AI provider returned an empty answer.',
   MODEL_UNAVAILABLE: 'The selected model is not available.',

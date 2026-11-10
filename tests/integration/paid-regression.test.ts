@@ -167,8 +167,8 @@ async function seedKey(reset: string | null = null): Promise<string> {
 async function seedPolicy(over: { mode?: string; budget?: number; cap?: number } = {}) {
   await env.DB.prepare(
     `INSERT INTO paid_policy (owner_id, mode, monthly_budget_micro_usd, daily_paid_call_cap, approved_models_json,
-                              updated_at, revision)
-     VALUES (?1, ?2, ?3, ?4, ?5, 1, 1)`,
+                              updated_at, revision, provider_caps_json)
+     VALUES (?1, ?2, ?3, ?4, ?5, 1, 1, '{"vendor":10000000000}')`,
   )
     .bind(
       OWNER,
@@ -302,8 +302,8 @@ describe('paid-fallback security and cost regression (T87)', () => {
       await seedKey();
       await env.DB.prepare(
         `INSERT INTO paid_policy (owner_id, mode, monthly_budget_micro_usd, daily_paid_call_cap, approved_models_json,
-                                  updated_at, revision)
-         VALUES (?1, 'auto', 5000000, 20, ?2, 1, 1)`,
+                                  updated_at, revision, provider_caps_json)
+         VALUES (?1, 'auto', 5000000, 20, ?2, 1, 1, '{"vendor":10000000000}')`,
       )
         .bind(
           OWNER,

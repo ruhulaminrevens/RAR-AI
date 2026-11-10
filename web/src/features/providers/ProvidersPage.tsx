@@ -41,6 +41,9 @@ const problemOf = (err: unknown): Problem => ({
  * OpenRouter key (write-only), paid mode, budget and daily cap, approved paid
  * models. Everything is enforced again on the server; this page only edits it.
  */
+/** Families with their own cap field in the panel (owner decision 2026-11-10, T87b). */
+const PANEL_FAMILIES = ['anthropic', 'openai'] as const;
+
 export function ProvidersPage() {
   const { t, formatNumber, formatDateTime, locale } = useI18n();
   const { reportFailure } = useSession();
@@ -61,6 +64,9 @@ export function ProvidersPage() {
   const [capText, setCapText] = useState('');
   const [budgetError, setBudgetError] = useState<MessageKey | null>(null);
   const [capError, setCapError] = useState<MessageKey | null>(null);
+  /** Per-family monthly caps shown in the panel (T87b); other families keep their saved values. */
+  const [familyText, setFamilyText] = useState<Record<string, string>>({ anthropic: '', openai: '' });
+  const [familyError, setFamilyError] = useState<MessageKey | null>(null);
 
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
@@ -70,6 +76,9 @@ export function ProvidersPage() {
     setPolicy(p);
     setBudgetText(microToUsdInput(p.monthly_budget_micro_usd));
     setCapText(String(p.daily_paid_call_cap));
+    setFamilyText(
+      Object.fromEntries(PANEL_FAMILIES.map((f) => [f, microToUsdInput(p.provider_caps[f] ?? 0)])),
+    );
     setSelected(p.approved_models.map((m) => m.model_id));
   }, []);
 
@@ -171,10 +180,17 @@ export function ProvidersPage() {
     const capNumber = Number(capText.trim());
     const capOk = /^\d{1,3}$/.test(capText.trim()) && capNumber <= 500;
     const budgetOk = budget !== null && budget <= 10_000_000_000;
+    const familyCaps = Object.fromEntries(PANEL_FAMILIES.map((f) => [f, usdToMicro(familyText[f] ?? '')]));
+    const familyOk = Object.values(familyCaps).every((v) => v !== null && v <= 10_000_000_000);
     setBudgetError(budgetOk ? null : 'paid.budgetInvalid');
     setCapError(capOk ? null : 'paid.capInvalid');
-    if (!budgetOk || !capOk) return;
-    void patchPolicy({ monthly_budget_micro_usd: budget, daily_paid_call_cap: capNumber });
+    setFamilyError(familyOk ? null : 'paid.familyCapInvalid');
+    if (!budgetOk || !capOk || !familyOk || !policy) return;
+    void patchPolicy({
+      monthly_budget_micro_usd: budget,
+      daily_paid_call_cap: capNumber,
+      provider_caps: { ...policy.provider_caps, ...(familyCaps as Record<string, number>) },
+    });
   };
 
   const approvedById = useMemo(
@@ -433,6 +449,18 @@ export function ProvidersPage() {
               {...(capError ? { error: t(capError) } : {})}
               onChange={(e) => setCapText(e.target.value)}
             />
+            {PANEL_FAMILIES.map((family) => (
+              <TextInput
+                key={family}
+                label={t(family === 'anthropic' ? 'paid.familyCapAnthropic' : 'paid.familyCapOpenai')}
+                hint={t('paid.familyCapHint')}
+                inputMode="decimal"
+                value={familyText[family] ?? ''}
+                disabled={busy}
+                {...(familyError ? { error: t(familyError) } : {})}
+                onChange={(e) => setFamilyText((prev) => ({ ...prev, [family]: e.target.value }))}
+              />
+            ))}
           </div>
           <div className={settingsStyles.row}>
             <Button type="submit" variant="primary" disabled={busy}>
@@ -453,6 +481,17 @@ export function ProvidersPage() {
             cap: formatNumber(policy.daily_paid_call_cap),
           })}
         </p>
+        {PANEL_FAMILIES.map((family) => (
+          <p key={family} className={settingsStyles.muted}>
+            {t('paid.usageFamily', {
+              family: t(family === 'anthropic' ? 'paid.familyAnthropic' : 'paid.familyOpenai'),
+              committed: usd(
+                policy.usage.families.find((f) => f.family === family)?.committed_micro_usd ?? 0,
+              ),
+              cap: usd(policy.provider_caps[family] ?? 0),
+            })}
+          </p>
+        ))}
       </section>
 
       <section className={settingsStyles.card} aria-labelledby="paid-models-heading">

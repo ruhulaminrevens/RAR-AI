@@ -590,7 +590,11 @@ egress_records (IMPLEMENTED T103, migration 0019_egress_records.sql, 2026-11-08)
 
 tasks / task_role_stages / task_events (revision2–3): tasks.kind adds 'router'; status adds needs_input, awaiting_approval, paused_budget, reconciliation_required where missing; task_role_stages adds provider_id and model_id bound at approval; task_events gains types review_request, finding, answer and owner_input with sender_role, target_role and max_followups; owner_input carries kind (text, handoff_answer, handoff_limit, handoff_skip, paid_confirm), step_id and plan_hash, and a handoff_answer is stored as untrusted text with source 'handoff:<app>' (R42). Plan steps record rung ('rar','free','handoff','paid') and skip_reason.
 
-## paid_provider_caps (planned, T87b, ADR10 amendment 2026-11-10)
+## Per-provider caps (implemented 2026-11-10, T87b, migration 0021; supersedes the planned paid_provider_caps table)
+
+paid_policy.provider_caps_json TEXT NOT NULL DEFAULT '{"anthropic":5000000,"openai":5000000}' CHECK valid JSON object ≤ 2,000 chars ({family: micro-USD per UTC month}; validated again in the Worker: ≤ 10 families, ^[a-z0-9][a-z0-9._-]{0,39}$, 0–10,000,000,000). paid_family_usage: owner_id FK owners CASCADE; family TEXT 1–40 chars [a-z0-9._-]; period 'month:YYYY-MM'; reserved_micro_usd, recorded_micro_usd, calls INTEGER ≥ 0; updated_at; PRIMARY KEY (owner_id, family, period). Not exported.
+
+### Original plan (kept for history)
 
 paid_provider_caps: owner_id FK owners CASCADE; family TEXT CHECK lower-case [a-z0-9-]{1,40}; monthly_cap_micro_usd INTEGER CHECK 0–10,000,000,000; revision INTEGER default 0; updated_at TEXT; PRIMARY KEY (owner_id, family). Usage per family per month lives in paid_usage_buckets with a family-scoped key (exact shape fixed in T87b). Additive migration (next free number, 0021 expected); not exported; included in the T89-style owners rebuild list.
 

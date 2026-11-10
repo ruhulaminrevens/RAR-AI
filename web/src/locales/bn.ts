@@ -314,6 +314,8 @@ export const bn: Record<MessageKey, string> = {
   'error.PAID_CONFIRMATION_REQUIRED': 'Free model শেষ। Paid model দিয়ে উত্তর নিতে নিশ্চিত করুন।',
   'error.PAID_CONFIRMATION_INVALID': 'এই paid নিশ্চিতকরণ আর বৈধ নেই। আবার পাঠিয়ে বর্তমান খরচ দেখুন।',
   'error.PAID_BUDGET_EXHAUSTED': 'এ মাসের paid budget-এ এই উত্তরের খরচ ধরছে না। Settings-এ budget দেখুন।',
+  'error.PAID_FAMILY_CAP':
+    'এই AI provider-এর (যেমন Claude বা GPT) মাসিক paid সীমা শেষ হয়েছে। Settings → AI provider ও খরচ-এ সীমা দেখুন।',
   'error.PAID_DAILY_CAP': 'আজকের paid উত্তরের সীমা পূর্ণ হয়েছে। Settings-এ সীমা দেখুন।',
   'error.MEMBER_LIMIT': 'ইতিমধ্যে ১০ জন সদস্য আছেন। নতুন কাউকে আমন্ত্রণের আগে একজনকে সরান।',
   'error.MEMBER_EXISTS': 'এই email আগেই আমন্ত্রিত, অথবা এটি owner-এর ঠিকানা।',
@@ -390,6 +392,13 @@ export const bn: Record<MessageKey, string> = {
   'paid.capHint': '০ থেকে ৫০০।',
   'paid.budgetInvalid': '5 বা 2.50-এর মতো পরিমাণ দিন (দশমিকের পরে সর্বোচ্চ ৬ ঘর, ১০০০০ পর্যন্ত)।',
   'paid.capInvalid': '০ থেকে ৫০০-এর মধ্যে একটি পূর্ণ সংখ্যা দিন।',
+  'paid.familyCapAnthropic': 'Claude (Anthropic), মাসে কত USD',
+  'paid.familyCapOpenai': 'GPT (OpenAI), মাসে কত USD',
+  'paid.familyCapHint': 'মাসিক budget-এর ভেতরে। ০ দিলে এই provider বন্ধ।',
+  'paid.familyCapInvalid': 'USD-তে একটি পরিমাণ দিন, যেমন 5।',
+  'paid.familyAnthropic': 'Claude (Anthropic)',
+  'paid.familyOpenai': 'GPT (OpenAI)',
+  'paid.usageFamily': '{family} এই মাসে: {cap}-এর মধ্যে {committed}',
   'paid.saveBudget': 'সীমা সংরক্ষণ করুন',
   'paid.usageMonth':
     'এ মাসে: {recorded} খরচ · budget-এ ধরা হয়েছে {committed} (চলমান উত্তর সর্বোচ্চ খরচে ধরা হয়) · {calls}টি উত্তর',
