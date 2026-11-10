@@ -42,7 +42,7 @@ export type BackupParse = { ok: true; value: ImportPlan } | { ok: false; path: s
 
 const THEMES: readonly string[] = ['system', 'light', 'dark'];
 const LOCALES: readonly string[] = ['bn', 'en'];
-const PROVIDERS: readonly string[] = ['openrouter', 'gemini', 'groq'];
+const PROVIDERS: readonly string[] = ['openrouter', 'gemini', 'groq', 'cloudflare'];
 const STATUSES: readonly string[] = ['completed', 'failed', 'interrupted'];
 /** Imported timestamps may not be in the future beyond normal clock skew. */
 const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;

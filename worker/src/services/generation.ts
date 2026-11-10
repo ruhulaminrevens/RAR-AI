@@ -19,6 +19,7 @@ import {
 } from '../repositories/turns';
 import type { TurnRequest } from '../validation/turns';
 import { memoryForContext } from '../repositories/memories';
+import { WORKERS_AI_CONTEXT_MAX_CHARS } from './providers/cloudflare';
 import { imageAttachment, textAttachments } from '../validation/attachments';
 import { assembleContext } from './context';
 import { ADAPTERS, callProvider } from './providers/adapter';
@@ -49,6 +50,8 @@ export interface GenerationInput {
   ownerId: string;
   /** Who is chatting: owner-only areas are described only to the owner (T82b). */
   role?: 'owner' | 'member';
+  /** Cloudflare Workers AI only: the account for the fixed REST path (T96b). */
+  accountId?: string;
   conversationId: string;
   request: TurnRequest;
   acceptance: Acceptance;
@@ -131,6 +134,8 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         memory,
         textAttachments(request.attachments),
         input.role ?? 'member',
+        // T96b: a smaller whole-context cap keeps one Workers AI call within its neuron estimate.
+        request.providerId === 'cloudflare' ? WORKERS_AI_CONTEXT_MAX_CHARS : LIMITS.contextMaxChars,
       );
       const onDelta = (text: string) => {
         send('delta', { turn_id: turnId, text });
@@ -173,6 +178,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
             apiKey: input.apiKey,
             signal: sink.gone,
             onDelta,
+            ...(input.accountId ? { accountId: input.accountId } : {}),
             ...input.streamOptions,
           },
         );

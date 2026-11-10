@@ -11,7 +11,11 @@ export interface UsageDto {
    * Since T90 local_limit = attempts + what the person can still use today under
    * every rule (own cap, account pool, member share or owner remainder).
    */
-  providers: { provider_id: 'openrouter' | 'gemini' | 'groq'; attempts: number; local_limit: number }[];
+  providers: {
+    provider_id: 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
+    attempts: number;
+    local_limit: number;
+  }[];
   /** Members only (T90): their daily share of the free pool, summed over providers. */
   share: { used: number; limit: number } | null;
 }

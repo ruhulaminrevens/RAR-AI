@@ -18,6 +18,7 @@
  *
  * Agent and Team never call into this module (no task route imports it).
  */
+import { cloudflareModels } from '../providers/cloudflare';
 import { ApiError } from '../../errors';
 import type { Env } from '../../env';
 import { readKeyMaterial } from '../../repositories/providerKeys';
@@ -30,7 +31,7 @@ import type { ModelRegistry } from '../providers/openrouter';
 import { MINUTE_LIMIT, utcMinuteStart } from '../quota';
 import { modelFamily, paidPeriods, worstCaseEstimate, type PaidPrice } from './pricing';
 
-export type FreeProvider = 'openrouter' | 'gemini' | 'groq';
+export type FreeProvider = 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
 export type FreeState = 'available' | 'cap' | 'cooling' | 'unavailable';
 
 /** A free provider that answered 429 within this window is treated as cooling. */
@@ -100,11 +101,12 @@ export async function freeProviderStates(
     openrouter: openrouterModels > 0,
     gemini: Boolean(env.GEMINI_API_KEY) && geminiModels(env).length > 0,
     groq: Boolean(env.GROQ_API_KEY) && groqModels(env).length > 0,
+    cloudflare: cloudflareModels(env).length > 0,
   };
   const out = {} as Record<FreeProvider, FreeState>;
   // T90: the same day rules as acceptance (own cap, account pool, owner remainder).
   const allowance = await readAllowance(env.DB, env, ownerId, now);
-  for (const provider of ['openrouter', 'gemini', 'groq'] as const) {
+  for (const provider of ['openrouter', 'gemini', 'groq', 'cloudflare'] as const) {
     if (!configured[provider]) {
       out[provider] = 'unavailable';
     } else if (allowance.providers[provider].remaining <= 0) {

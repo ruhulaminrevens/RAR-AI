@@ -40,8 +40,9 @@ const MESSAGES = [
 const IMAGE = { mime: 'image/jpeg' as const, dataUrl: 'data:image/jpeg;base64,AAAA' };
 
 describe('normalized provider interface', () => {
-  it('has exactly the three verified chat providers, each with its fixed official base', () => {
-    expect(Object.keys(ADAPTERS).sort()).toEqual(['gemini', 'groq', 'openrouter']);
+  it('has exactly the four verified chat providers, each with its fixed official base', () => {
+    expect(Object.keys(ADAPTERS).sort()).toEqual(['cloudflare', 'gemini', 'groq', 'openrouter']);
+    expect(ADAPTERS.cloudflare.base).toBe('https://api.cloudflare.com/client/v4/accounts');
     expect(ADAPTERS.openrouter.base).toBe('https://openrouter.ai/api/v1');
     expect(ADAPTERS.gemini.base).toBe('https://generativelanguage.googleapis.com/v1beta');
     expect(ADAPTERS.groq.base).toBe('https://api.groq.com/openai/v1');

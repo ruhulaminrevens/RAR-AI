@@ -164,6 +164,8 @@ export function assembleContext(
   memory: MemoryBlock | null = null,
   newAttachments: readonly ContextAttachment[] = [],
   role: ChatRole = 'owner',
+  /** Whole-context budget in code points (Workers AI uses a smaller one, T96b). */
+  maxChars: number = LIMITS.contextMaxChars,
 ): AssembledContext {
   const hasMemory = memory !== null && (memory.profile !== null || memory.notes.length > 0);
   const memoryText = hasMemory && memory ? memoryInstruction(memory) : null;
@@ -177,7 +179,7 @@ export function assembleContext(
   for (const turn of recentSuccessful.slice(0, LIMITS.contextMaxTurns)) {
     const user = userContent(turn.input_text, turn.attachments ?? [], boundary);
     const cost = codePointLength(user) + codePointLength(turn.output_text);
-    if (used + cost > LIMITS.contextMaxChars) break;
+    if (used + cost > maxChars) break;
     used += cost;
     included.push({ user, assistant: turn.output_text });
   }

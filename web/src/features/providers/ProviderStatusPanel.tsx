@@ -7,8 +7,13 @@ import { useI18n } from '../../lib/i18n';
 import type { MessageKey } from '../../locales';
 import styles from '../settings/settings.module.css';
 
-type ProviderId = 'openrouter' | 'gemini' | 'groq';
-const NAMES: Record<ProviderId, string> = { openrouter: 'OpenRouter', gemini: 'Google Gemini', groq: 'Groq' };
+type ProviderId = 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
+const NAMES: Record<ProviderId, string> = {
+  openrouter: 'OpenRouter',
+  gemini: 'Google Gemini',
+  groq: 'Groq',
+  cloudflare: 'Cloudflare Workers AI',
+};
 type State = 'ready' | 'quota' | 'unavailable';
 const STATE_ICON: Record<State, IconName> = { ready: 'success', quota: 'warning', unavailable: 'warning' };
 
@@ -47,7 +52,7 @@ export function ProviderStatusPanel({
     };
   }, [onFailure]);
 
-  const ids: ProviderId[] = ['openrouter', 'gemini', 'groq'];
+  const ids: ProviderId[] = ['openrouter', 'gemini', 'groq', 'cloudflare'];
   const rows = ids
     .map((id) => {
       const mine = models?.models.filter((m) => m.provider_id === id) ?? [];

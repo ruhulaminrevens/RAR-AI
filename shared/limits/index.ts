@@ -18,6 +18,8 @@ export const LIMITS = {
   geminiDailyAttemptMax: 250,
   groqDailyAttemptDefault: 50,
   groqDailyAttemptMax: 1_000,
+  /** Workers AI account-wide calls per UTC day before the neuron ceiling (T96b). */
+  workersAiDailyAttemptDefault: 20,
   minuteAttemptLimit: 10,
   /** ADR11 invited members (R33): at most 10 besides the owner. */
   maxMembers: 10,

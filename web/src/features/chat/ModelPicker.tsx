@@ -4,8 +4,13 @@ import { Button } from '../../components/Button';
 import { useI18n } from '../../lib/i18n';
 import styles from './chat.module.css';
 
-const PROVIDER_NAMES = { openrouter: 'OpenRouter', gemini: 'Google Gemini', groq: 'Groq' } as const;
-const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq' } as const;
+const PROVIDER_NAMES = {
+  openrouter: 'OpenRouter',
+  gemini: 'Google Gemini',
+  groq: 'Groq',
+  cloudflare: 'Cloudflare Workers AI',
+} as const;
+const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq', cloudflare: 'Cloudflare' } as const;
 
 interface Props {
   models: ModelEntry[] | null;

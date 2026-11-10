@@ -5,7 +5,7 @@ import { parseAttachments } from './attachments';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision, type Parsed } from './common';
 import { codePointLength, isUuid, isWellFormedText } from './text';
 
-export const PROVIDER_IDS = ['openrouter', 'gemini', 'groq'] as const;
+export const PROVIDER_IDS = ['openrouter', 'gemini', 'groq', 'cloudflare'] as const;
 
 export interface TurnRequest {
   requestId: string;
