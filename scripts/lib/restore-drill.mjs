@@ -164,11 +164,20 @@ export function hashRows(rows) {
  * Splits the schema query plus two statements per table into batches whose SQL stays
  * under maxChars (Windows limits a command line to 32,767 characters).
  */
+// D1 refuses a result set with more than 100 columns ("too many columns in result set"). The
+// aggregate SELECT returns up to four columns per table column, so wide tables (tasks has 30+
+// columns) are fingerprinted in chunks of AGG_COLUMN_CHUNK columns and merged on read.
+export const AGG_COLUMN_CHUNK = 20;
+
 export function fingerprintBatches(columnsByTable, maxChars = 6000) {
   const items = [{ kind: 'schema', sql: SCHEMA_SQL }];
   for (const t of Object.keys(columnsByTable).sort()) {
-    items.push({ kind: 'agg', table: t, sql: fingerprintSql(t, columnsByTable[t]) });
-    items.push({ kind: 'rows', table: t, sql: rowsSql(t, columnsByTable[t]) });
+    const cols = columnsByTable[t];
+    for (let start = 0; start < Math.max(cols.length, 1); start += AGG_COLUMN_CHUNK) {
+      const chunk = cols.slice(start, start + AGG_COLUMN_CHUNK);
+      items.push({ kind: 'agg', table: t, columns: chunk, sql: fingerprintSql(t, chunk) });
+    }
+    items.push({ kind: 'rows', table: t, sql: rowsSql(t, cols) });
   }
   const batches = [];
   let current = [];
@@ -198,9 +207,12 @@ export function readFingerprintBatches(columnsByTable, batches, resultsPerBatch)
       const rows = results[i].results ?? [];
       if (item.kind === 'schema') fp.schema = rows;
       else if (item.kind === 'agg') {
+        const part = readFingerprintRow(item.columns ?? columnsByTable[item.table], rows[0] ?? {});
+        const prev = fp.tables[item.table] ?? {};
         fp.tables[item.table] = {
-          ...readFingerprintRow(columnsByTable[item.table], rows[0] ?? {}),
-          ...(fp.tables[item.table]?.sha256 ? { sha256: fp.tables[item.table].sha256 } : {}),
+          ...prev,
+          rows: part.rows,
+          columns: { ...(prev.columns ?? {}), ...part.columns },
         };
       } else {
         fp.tables[item.table] = { ...(fp.tables[item.table] ?? {}), sha256: hashRows(rows) };

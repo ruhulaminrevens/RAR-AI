@@ -173,3 +173,27 @@ CREATE UNIQUE INDEX ux_att_turn ON turn_attachments (turn_id);`;
     expect(r.sql).toContain('CREATE INDEX IF NOT EXISTS ix_turns_owner');
   });
 });
+
+describe('wide tables (2026-11-10 live drill failure)', () => {
+  it('splits the aggregate of a wide table so no D1 result set exceeds 100 columns, and merges it back', () => {
+    const db = new DatabaseSync(':memory:');
+    const cols = Array.from({ length: 41 }, (_, i) => `c${i} ${i % 3 === 0 ? 'INTEGER' : 'TEXT'}`);
+    db.exec(`CREATE TABLE wide (${cols.join(', ')})`);
+    db.exec(
+      `INSERT INTO wide VALUES (${Array.from({ length: 41 }, (_, i) => (i % 3 === 0 ? i : `'বাংলা ${i}'`)).join(', ')})`,
+    );
+    const columnsByTable = { wide: columnsOf(db, 'wide') };
+    const batches = fingerprintBatches(columnsByTable);
+    const aggs = batches.flatMap((b) => b.items).filter((i) => i.kind === 'agg');
+    expect(aggs.length).toBe(3);
+    // Result columns: count(*) plus at most four per table column.
+    for (const a of aggs) expect(1 + 4 * (a.columns?.length ?? 99)).toBeLessThanOrEqual(100);
+    // Run every batch here (node:sqlite has no column limit) and merge as for D1.
+    const results = batches.map((b) => b.items.map((i) => ({ results: db.prepare(i.sql).all() })));
+    const merged = readFingerprintBatches(columnsByTable, batches, results);
+    const direct = fingerprintSqlite(db);
+    expect(merged.tables.wide?.rows).toBe(1);
+    expect(merged.tables.wide?.columns).toEqual(direct.tables.wide?.columns);
+    expect(Object.keys(merged.tables.wide?.columns ?? {})).toHaveLength(41);
+  });
+});

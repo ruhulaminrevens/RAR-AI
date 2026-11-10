@@ -48,7 +48,7 @@ export function restoreToSqlite(
 ): Promise<{ db: DatabaseSync; fkViolations: number }>;
 export function fingerprintSqlite(db: DatabaseSync): Fingerprint;
 export interface Batch {
-  items: { kind: 'schema' | 'agg' | 'rows'; table?: string; sql: string }[];
+  items: { kind: 'schema' | 'agg' | 'rows'; table?: string; columns?: string[]; sql: string }[];
   sql: string;
 }
 export function rowsSql(table: string, columns: Column[]): string;
@@ -61,6 +61,7 @@ export function readFingerprintBatches(
 ): Fingerprint;
 export function appliedMigrations(db: DatabaseSync): string[];
 export const D1_STATEMENT_LIMIT: number;
+export const AGG_COLUMN_CHUNK: number;
 export function d1ImportSql(
   db: DatabaseSync,
   opts?: { maxStatementBytes?: number; chunkBytes?: number },
