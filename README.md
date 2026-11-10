@@ -152,6 +152,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 >
 > - ১০ নভেম্বরের ৫টি task-ই code-এ সম্পন্ন (T82b, T19b, T87b, T96b, T87c)। Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
 > - T44 Part B আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬), আপনার আলাদা অনুমতিতে।
+> - **Revision 9 proposal তৈরি** ([REVISION9_PROPOSAL](docs/REVISION9_PROPOSAL.md)) — একাধিক ব্যবসার workspace, শুধু-পড়া WooCommerce, যাচাই করা report; এখনো অনুমোদিত নয়, কোনো code হয়নি।
 
 | ধাপ | কাজ | Task |
 |---|---|---|
