@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-71%20of%20116%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-71%20of%20121%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -143,10 +143,10 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **এখন আপনার কিছু করার নেই।** Gemini ঠিক হয়েছে (T95b), T44 Part A পাস করেছে।
+> **১০ নভেম্বরের সিদ্ধান্ত:** নতুন ৫টি task যোগ হয়েছে — ক্রম: **T82b** (AI-কে app-এর সঠিক তথ্য ও স্মৃতির নির্দেশ) → **T96b** (Cloudflare Workers AI, free) → **T19b** (একটি chat download/print/share) → **T87b** (Claude ও GPT-এর আলাদা $৫ সীমা) → **T87c** (নিজে বেছে paid, প্রতিবার অনুমতি)।
 >
-> - Claude/GPT paid API-এর সম্ভাব্যতা report তৈরি: [docs/PAID_API_FEASIBILITY.md](docs/PAID_API_FEASIBILITY.md) — কিছু চালু বা খরচ হয়নি; কোন পথে যাবেন (A/B/C) তা আপনার সিদ্ধান্ত।
-> - T44 Part B (pair, run, revoke) আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬ নম্বর অংশ), আপনার আলাদা অনুমতিতে।
+> - এখন আপনার কিছু করার নেই। Claude/GPT-এর জন্য credit কেনা বা key দেওয়া শুধু T87c শেষ হওয়ার পরে, আপনার সিদ্ধান্তে ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
+> - T44 Part B আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬), আপনার আলাদা অনুমতিতে।
 > - কখনো deploy করলে PowerShell-এ (E:\GitHub\RAR-AI): `git pull` → `npm.cmd ci` → `npm.cmd run deploy:staging`। কোনো key বা password কোথাও লিখবেন না।
 
 | ধাপ | কাজ | Task |

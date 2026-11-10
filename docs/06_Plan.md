@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **71 of 116 DONE as of 2026-11-09 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **71 of 121 DONE as of 2026-11-10 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -250,6 +250,15 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 - Definition of Done: File cancellation, invalid JSON, duplicate copies and failed save keep valid state.
 - Evidence / blockers: 2026-10-31 DONE (Playwright with mocked API; import/export semantics are covered by T13/T14 integration tests). SettingsPage: theme and language native selects with optimistic preview and rollback, CAS conflict reload, local usage estimate, readable-backup warning, Export (attachment download), Import (5 MB pre-check, JSON parse, shared parseBackup preview with counts, duplicates and settings notice, busy dialog), and Logout. `npm run test:e2e -- backup-settings` 20/20 passed on desktop and mobile: theme previews immediately and PATCHes {theme, locale, expected_revision 0}; a failed save restores the previous theme and value; a 409 reloads settings and explains; language switches labels and html lang; export downloads rar-ai-backup-2026-10-31.json with identical JSON; EXPORT_TOO_LARGE shown inline; cancelled picker, invalid JSON, unknown top-level field ($) and an active turn ($.conversations[0].turns[0]) change nothing and send nothing; >5 MB rejected before upload; preview shows Bengali counts and copy notice, Cancel sends nothing, Confirm posts the exact document and applies imported settings; a 507 STORAGE_LIMIT import is reported and the page stays usable. Full e2e 87 passed/1 skipped, unit 120/120, typecheck, lint, secret-scan OK.
 
+
+### T19b — Export or share one chat: Markdown/HTML download, clean print to PDF, phone share (child of T19).
+
+- Phase / priority / status: 3 / P1 / TODO
+- Dependencies: T19
+- PRD: R43; specifications: 02_AppFlow.md "Single chat export", 03_UI_Spec.md "Chat export menu", 04_TRD.md "T19b single chat export".
+- Expected outcome: Owner decision 2026-11-10. The chat title ⋮ menu offers Download Markdown (.md), Download HTML (self-contained, escaped, no scripts, no external requests) and Print / Save as PDF (print stylesheet without sidebar, composer or buttons); on devices with the Web Share API a Share action passes the file. The export is built in the browser from the owner's own conversation read through the existing owner-scoped API, paged until complete; it states complete or partial with the reason; it contains turn text, time, model label and error status, never keys, system instructions, memory text or attachment contents (attachment names only). No public share link (out of scope). Nothing is sent to any provider.
+- Verification: npm run test:unit; npm run test:e2e -- chat-export; npm run lint; npm run typecheck
+- Definition of Done: 1, 100 and 250-turn chats export completely or say partial; Bangla, code fences, tables and emoji survive; HTML escaping test with hostile markup; print preview hides navigation; axe light/dark; members export only their own chats.
 ### T20 — Implement installable PWA and public-only offline shell.
 
 - Phase / priority / status: 3 / P0 / DONE
@@ -356,6 +365,15 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ## Phase 4c — Opt-in paid fallback for Chat (revision6, R32)
 
+
+### T82b — Give the Chat assistant accurate facts about RAR-AI and how memory works (child of T82).
+
+- Phase / priority / status: 4b / P1 / TODO
+- Dependencies: T82
+- PRD: R02, R31; specifications: 04_TRD.md "T82b assistant facts".
+- Expected outcome: Owner decision 2026-11-10, after a staging chat where free models invented app features (offline mode, developer mode, data only on the device, app-store updates, "model cannot be changed") and told the owner to keep notes elsewhere although memory exists. The fixed system instruction gains a short, true capability list (what Chat can and cannot do, where memory, export and settings live, that the model label is under each reply) and a rule to answer "not sure — see Settings or Help" for app questions outside it; when memory is on but empty, it tells the person how to save notes (Settings → Memory, or the save icon under a reply) and that saved notes reach the provider with each message. Memory stays owner-written only; nothing is saved automatically. Text stays within the context budget.
+- Verification: npm run test:unit -- context; npm run test:integration; npm run lint; npm run typecheck
+- Definition of Done: Unit tests pin the instruction text and budget; memory-empty and memory-present variants; members get the same facts without owner-only items (Agent, paid); no instruction lets memory or file text change rules.
 ### T83 — Verify paid-fallback gates: OpenRouter pricing, usage cost, key endpoint, crypto.
 
 - Phase / priority / status: 4c / P1-Paid / DONE
@@ -408,6 +426,24 @@ Tasks T00–T27 retain the Chat baseline. Shared foundation supports Agent; Chat
 
 ## Phase 4d — Invited family members (revision7, R33–R34)
 
+
+### T87b — Per-provider monthly caps inside the paid budget (child of T87).
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T87
+- PRD: R32 (revision 8.2 amendment); specifications: 04_TRD.md "ADR10 amendment (2026-11-10)", 05_Schema.md "paid_provider_caps", 03_UI_Spec.md paid panel.
+- Expected outcome: Owner decision 2026-11-10 (option C of docs/PAID_API_FEASIBILITY.md). Each model family behind OpenRouter (anthropic/*, openai/*; other families default to cap 0 = blocked until set) gets its own monthly cap, default USD 5, inside the existing monthly budget. Every paid reservation checks the overall budget, the daily paid-call cap and the family cap in the same D1 transaction; concurrent requests cannot exceed any of them; reconciliation updates both. Owner edits caps in Settings → AI provider ও খরচ with expected_revision. Migration additive (new table); rollback = caps ignored by the previous code, table left in place.
+- Verification: npm run test:unit; npm run test:integration (concurrent reservations, cap exhaustion, reconciliation); npm run test:e2e -- paid; npm run lint; npm run typecheck
+- Definition of Done: No mix of requests can push a family past its cap or the total past the budget; exhaustion message names the family; backup/export unchanged; members unaffected.
+
+### T87c — Choose an approved paid model on request, with confirmation every time (child of T87).
+
+- Phase / priority / status: 4c / P1-Paid / TODO
+- Dependencies: T87b
+- PRD: R32 (revision 8.2 amendment); specifications: 04_TRD.md "ADR10 amendment (2026-11-10)", 02_AppFlow.md paid flow, 03_UI_Spec.md model picker.
+- Expected outcome: Owner decision 2026-11-10 (option B). When paid mode is not off, a key is saved and the budget is above zero, the owner's model picker also lists the owner-approved paid models labelled "Paid · ~$x"; choosing one sends a paid turn even while free models have capacity, always through the ask-mode confirmation (worst-case estimate, single-use token), regardless of ask/auto mode. New chats still start on a free model; members never see paid models; Agent and Team stay free-only; image turns are never paid; no fallback, retry or fan-out.
+- Verification: npm run test:unit; npm run test:integration; npm run test:e2e -- paid; npm run lint; npm run typecheck; owner-attended staging call within the owner's budget
+- Definition of Done: Paid on request impossible for members, without confirmation, above any cap or for images; free-first default unchanged; R32 amended acceptance met.
 ### T88 — Verify member gates: Access Google sign-in and email code, JWT email, D1 rebuild, seats.
 
 - Phase / priority / status: 4d / P1-Family / DONE
@@ -494,6 +530,15 @@ R03 already allows explicitly verified optional Gemini and Groq free-tier config
 
 ## Phase 4 (continued) — Performance
 
+
+### T96b — Add Cloudflare Workers AI as a free Chat provider (child of T96).
+
+- Phase / priority / status: 4e / P2 / TODO
+- Dependencies: T96
+- PRD: R03,R02,R08; specifications: 04_TRD.md optional providers table, "T96b Workers AI".
+- Expected outcome: Owner decision 2026-11-10. Gate first (official Cloudflare docs, dated): integration path (Worker AI binding versus REST with a scoped token), streaming format, current text-generation models and neuron prices, the daily free allocation (10,000 neurons, reset 00:00 UTC, read 2026-11-09), behaviour on the Workers Free plan when exceeded, data use and retention, and whether the owner's account is on Workers Free or Paid. Then an allowlist WORKERS_AI_FREE_MODELS, a local per-day neuron budget kept below the free allocation (fail closed, never billable overage), adapter through the T98 interface, picker label "· Cloudflare".
+- Verification: npm run test:unit; npm run test:integration (mocked binding/upstream); npm run test:e2e -- chat; owner-attended staging call
+- Definition of Done: Same fail-closed and no-paid guarantees as T95/T96; the local budget stops before the free allocation; nothing billable is possible from the app.
 ### T22b — Sidebar account menu: History under New chat, Settings/Help/Log out behind the account row (child of T22).
 
 - Phase / priority / status: 3 / P2 / DONE
@@ -1496,3 +1541,7 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-09 (T95b): provider reliability DONE — owner-attended staging smoke passed (OpenRouter free answered, gemini-3.8-flash recorded HEADERS_TIMEOUT, gemini-3.1-flash-lite answered). Next Priority 1 item: Claude/GPT paid-API feasibility report (documentation only, nothing activated).
 
 2026-11-09 (Priority 1, paid Claude/GPT feasibility): report in docs/PAID_API_FEASIBILITY.md — documentation only, no purchase, no key, no paid call. Findings: ADR10 (T83–T87) already offers Claude/GPT through OpenRouter, but only after the free models are ruled out and with one shared monthly budget; official prices read 2026-11-08/09 (Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50, gpt-5-nano $0.05/$0.40 per 1M); computed USD 4.50 usable ≈ 562 Sonnet or ≈ 11,250 Haiku typical turns. Options A (use as built), B (paid on request) and C (per-provider sub-caps) — B and C change ADR10 and wait for the owner's decision; D (direct APIs) stays with T99–T101. Checks: `npx prettier --check .`, `npm run lint`, `npm run secret-scan`.
+
+2026-11-10 (owner decision, "ঠিক আছে, B+C আর T82b, T19b যোগ করুন, next"): approved the ADR10 amendment (options B and C of docs/PAID_API_FEASIBILITY.md) after the impact summary, and added T82b (assistant facts and memory hint), T96b (Cloudflare Workers AI, approved 2026-11-09 night), T19b (single chat export) and T87b/T87c (per-provider caps, then paid on request). Work order: T82b → T96b → T19b → T87b → T87c. The 2026-11-10 "Technical Implementation Proposal" (Projects, long-press menu, export, work dashboard, coding/research) is candidate input only; its single-chat export overlaps T19b; the rest waits for separate approval.
+
+2026-11-10 (CI on main): the push run for a751875 (PR #36 merge, run 42672504263) failed with zero jobs started (no step ran); re-run attempt 2 passed (`verify` success). Recorded as a transient GitHub Actions start failure, not a code failure; the PR's own check had passed before merge. Checks for this documentation PR: `npx prettier --check .` clean, `npm run lint` exit 0, `npm run test:unit` 382 passed, `npm run secret-scan` clean.
