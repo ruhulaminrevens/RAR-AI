@@ -28,6 +28,7 @@ import { decryptBackup, encryptBackup, promptHidden, sha256 } from './lib/backup
 import {
   appliedMigrations,
   columnsOf,
+  compareMigrations,
   compareFingerprints,
   fingerprintBatches,
   fingerprintSqlite,
@@ -300,15 +301,14 @@ const repoMigrations = readdirSync(join(root, 'migrations'))
   .filter((f) => /^\d{4}_.+\.sql$/.test(f))
   .sort();
 const dbMigrations = appliedMigrations(db);
-report.migrations = {
-  applied: dbMigrations.length,
-  repository: repoMigrations.length,
-  last_applied: dbMigrations.at(-1) ?? null,
-  matches_repository: JSON.stringify(dbMigrations) === JSON.stringify(repoMigrations),
-};
+report.migrations = compareMigrations(dbMigrations, repoMigrations);
 log(
   `migrations: ${dbMigrations.length} applied (last ${report.migrations.last_applied}); repository ${repoMigrations.length}; ` +
-    (report.migrations.matches_repository ? 'same' : 'DIFFERENT'),
+    (report.migrations.matches_repository
+      ? 'same'
+      : report.migrations.compatible
+        ? `pending (not yet applied, expected before a deploy): ${report.migrations.pending.join(', ')}`
+        : 'DIFFERENT — the live database has migrations this repository does not have in the same order'),
 );
 db.close();
 
@@ -341,7 +341,7 @@ report.duration_seconds = Math.round((Date.now() - started) / 1000);
 report.ok =
   report.local_restore.matches_live &&
   report.fk_violations === 0 &&
-  report.migrations.matches_repository &&
+  report.migrations.compatible &&
   (!report.d1_restore || (report.d1_restore.matches_local_restore && report.d1_restore.matches_live));
 writeFileSync(join(out, 'restore-drill-report.json'), `${JSON.stringify(report, null, 2)}\n`);
 log(`report → ${join(out, 'restore-drill-report.json')} (numbers only; safe to share)`);
