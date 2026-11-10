@@ -17,6 +17,8 @@ export interface TurnRequest {
   attachments: AttachmentInput[];
   /** Ask-mode paid confirmation token (ADR10); checked only when the server routes the turn to paid. */
   paidConfirmation?: string | null;
+  /** T87c: the owner chose an approved paid model; always confirmed, never for members or images. */
+  paidOnRequest?: boolean;
 }
 
 const KEYS = [
@@ -28,6 +30,7 @@ const KEYS = [
   'retry_of',
   'attachments',
   'paid_confirmation',
+  'paid_on_request',
 ] as const;
 
 /**
@@ -46,7 +49,11 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
     retry_of,
     attachments,
     paid_confirmation,
+    paid_on_request,
   } = body;
+  if (paid_on_request !== undefined && paid_on_request !== true) return { ok: false };
+  if (paid_on_request === true && provider_id !== undefined && provider_id !== 'openrouter')
+    return { ok: false };
   if (!isUuid(request_id) || !isRevision(expected_revision)) return { ok: false };
   if (typeof text !== 'string' || text.trim() === '' || codePointLength(text) > LIMITS.promptMaxChars) {
     return { ok: false };
@@ -79,6 +86,7 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
       retryOf: retry_of ?? null,
       attachments: parsedAttachments.value,
       ...(typeof paid_confirmation === 'string' ? { paidConfirmation: paid_confirmation } : {}),
+      ...(paid_on_request === true ? { paidOnRequest: true } : {}),
     },
   };
 }

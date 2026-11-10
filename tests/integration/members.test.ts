@@ -596,6 +596,20 @@ describe('per-person isolation on every Chat endpoint (T89)', () => {
     expect([capped.status, capped.json.error?.code]).toEqual([429, 'LOCAL_QUOTA']);
     expect(upstreamCalls).toBe(2);
     expect(await count('SELECT COUNT(*) AS n FROM paid_confirmations')).toBe(0);
+    // T87c: a member can neither see nor request the owner's paid models.
+    const asked = await call('POST', `/api/v1/conversations/${conv}/turns`, memberId, {
+      request_id: crypto.randomUUID(),
+      text: 'paid দিন',
+      model_id: 'vendor/ok',
+      paid_on_request: true,
+      expected_revision: await count('SELECT revision AS n FROM conversations WHERE id = ?1', conv),
+    });
+    expect([asked.status, asked.json.error?.code]).toEqual([403, 'FORBIDDEN']);
+    const list = await call('GET', '/api/v1/models', memberId);
+    expect(list.status).toBe(200);
+    expect(JSON.stringify(list.json)).not.toContain('paid_models');
+    expect(upstreamCalls).toBe(2);
+    expect(await count('SELECT COUNT(*) AS n FROM paid_confirmations')).toBe(0);
   });
 
   it('gives a member with no assigned share no free answers (default 0)', async () => {

@@ -91,6 +91,8 @@ export const en = {
 
   'model.label': 'Model',
   'model.free': 'Free',
+  'model.paid': 'Paid',
+  'model.paidGroup': 'Paid (asks before each answer)',
   'model.provider': 'Provider: {provider}',
   'model.unavailable': 'No free model is available right now.',
   'model.loading': 'Loading free models…',

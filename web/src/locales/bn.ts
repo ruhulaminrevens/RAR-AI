@@ -91,6 +91,8 @@ export const bn: Record<MessageKey, string> = {
 
   'model.label': 'Model',
   'model.free': 'Free',
+  'model.paid': 'Paid',
+  'model.paidGroup': 'Paid (প্রতিটি উত্তরের আগে জিজ্ঞেস করে)',
   'model.provider': 'Provider: {provider}',
   'model.unavailable': 'এই মুহূর্তে কোনো free model পাওয়া যাচ্ছে না।',
   'model.loading': 'Free model খোঁজা হচ্ছে…',
