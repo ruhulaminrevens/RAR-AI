@@ -4,6 +4,7 @@ import { decryptBackup, encryptBackup, sha256 } from '../../scripts/lib/backup-c
 import {
   columnsOf,
   compareFingerprints,
+  compareMigrations,
   D1_STATEMENT_LIMIT,
   d1ImportSql,
   fingerprintBatches,
@@ -195,5 +196,31 @@ describe('wide tables (2026-11-10 live drill failure)', () => {
     expect(merged.tables.wide?.rows).toBe(1);
     expect(merged.tables.wide?.columns).toEqual(direct.tables.wide?.columns);
     expect(Object.keys(merged.tables.wide?.columns ?? {})).toHaveLength(41);
+  });
+});
+
+describe('migrations against the repository (2026-11-10 drill before 0021/0022)', () => {
+  const repo = ['0001_a.sql', '0002_b.sql', '0003_c.sql'];
+  it('accepts a database behind the repository and lists the pending migrations', () => {
+    expect(compareMigrations(['0001_a.sql'], repo)).toMatchObject({
+      compatible: true,
+      matches_repository: false,
+      pending: ['0002_b.sql', '0003_c.sql'],
+    });
+    expect(compareMigrations(repo, repo)).toMatchObject({
+      compatible: true,
+      matches_repository: true,
+      pending: [],
+    });
+  });
+  it('fails on an unknown, skipped or reordered migration, or a database ahead of the repository', () => {
+    for (const applied of [
+      ['0001_a.sql', '0002_x.sql'],
+      ['0001_a.sql', '0003_c.sql'],
+      ['0002_b.sql', '0001_a.sql'],
+      [...repo, '0004_d.sql'],
+    ]) {
+      expect(compareMigrations(applied, repo).compatible, applied.join(',')).toBe(false);
+    }
   });
 });

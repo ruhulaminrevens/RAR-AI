@@ -331,3 +331,23 @@ export function appliedMigrations(db) {
     return [];
   }
 }
+
+/**
+ * Applied migrations against this repository. A drill runs BEFORE a release
+ * with new migrations, so the repository may be ahead: that is fine when the
+ * database's list is exactly the start of the repository's list (the rest are
+ * pending and listed). Anything else — an unknown, missing-in-between or
+ * reordered migration, or a database ahead of the repository — fails.
+ */
+export function compareMigrations(applied, repository) {
+  const prefix = applied.length <= repository.length && applied.every((name, i) => repository[i] === name);
+  const pending = prefix ? repository.slice(applied.length) : [];
+  return {
+    applied: applied.length,
+    repository: repository.length,
+    last_applied: applied.at(-1) ?? null,
+    matches_repository: prefix && pending.length === 0,
+    pending,
+    compatible: prefix,
+  };
+}

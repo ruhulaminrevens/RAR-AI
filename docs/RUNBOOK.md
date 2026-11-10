@@ -50,7 +50,7 @@ The drill only reads the live database. It restores into a new local SQLite file
 What "identical" means: for every table the same row count, the same NULL, UTF-8 byte and
 character totals per column, the same number of cells with Bengali letters, the same integer
 checksums and the same SHA-256 over every value; the same tables and indexes; foreign keys
-consistent; the applied migrations equal to this repository's `migrations/`. If the family used
+consistent; the applied migrations equal to this repository's `migrations/` or exactly its first part (a drill before a release lists the not-yet-applied migrations as pending; anything unknown, skipped or reordered fails). If the family used
 the app during the export the first comparison can differ; the drill retries once.
 
 Rehearsal without real data (any PC): load synthetic rows into the default local D1 and run

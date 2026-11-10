@@ -66,3 +66,14 @@ export function d1ImportSql(
   db: DatabaseSync,
   opts?: { maxStatementBytes?: number; chunkBytes?: number },
 ): { sql: string; statements: number; splitRows: number; longestStatementBytes: number };
+export function compareMigrations(
+  applied: string[],
+  repository: string[],
+): {
+  applied: number;
+  repository: number;
+  last_applied: string | null;
+  matches_repository: boolean;
+  pending: string[];
+  compatible: boolean;
+};
