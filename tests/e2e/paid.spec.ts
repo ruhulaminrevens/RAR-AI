@@ -501,6 +501,89 @@ test.describe('paid answers in chat (T86)', () => {
     expect(posts[1]).not.toHaveProperty('paid_confirmation');
   });
 
+  test('paid on request (T87c): the owner picks a paid model, confirms, and a new chat starts free again', async ({
+    page,
+  }) => {
+    const { api, posts } = await chatSetup(page);
+    api.handlers.set('GET /api/v1/models', (route) =>
+      ok(route, {
+        ...MODELS,
+        paid_models: [{ id: PAID, label: PAID, provider_id: 'openrouter', estimate_micro_usd: 174_720 }],
+      }),
+    );
+    api.handlers.set('POST turns', (route: Route) => {
+      const body = route.request().postDataJSON() as { paid_confirmation?: string };
+      if (!body.paid_confirmation) {
+        return route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: {
+              code: 'PAID_CONFIRMATION_REQUIRED',
+              message: 'x',
+              request_id: 'req-e2e-87c',
+              retryable: false,
+              details: {
+                model_id: PAID,
+                estimate_micro_usd: 174_720,
+                budget_remaining: 1_825_280,
+                confirmation_token: 'v1.token-87c.mac',
+                expires_at: 9_999_999_999_999,
+              },
+            },
+          }),
+        });
+      }
+      return paidStream(route, [
+        [
+          'accepted',
+          {
+            turn_id: TURN_ID,
+            conversation_revision: 1,
+            billing_mode: 'paid',
+            model_id: PAID,
+            estimate_micro_usd: 174_720,
+          },
+        ],
+        ['delta', { turn_id: TURN_ID, text: 'নিজে বাছা paid উত্তর' }],
+        [
+          'completed',
+          {
+            turn_id: TURN_ID,
+            conversation_revision: 2,
+            status: 'completed',
+            actual_model: PAID,
+            billing: { mode: 'paid', estimate_micro_usd: 174_720, actual_micro_usd: 4_321 },
+          },
+        ],
+      ]);
+    });
+    await page.goto('/chat');
+    const picker = page.getByRole('combobox', { name: 'Model' });
+    // Free first: a new chat never starts on a paid model.
+    await expect(picker).toHaveValue('openrouter/free');
+    await expect(picker.locator('optgroup')).toHaveAttribute(
+      'label',
+      'Paid (প্রতিটি উত্তরের আগে জিজ্ঞেস করে)',
+    );
+    await picker.selectOption(PAID);
+    await expect(main(page).getByText('Paid', { exact: true })).toBeVisible();
+    await send(page, 'Claude দিয়ে উত্তর দিন');
+    const dialog = page.getByRole('dialog', { name: 'Paid model দিয়ে উত্তর নেবেন?' });
+    await dialog.getByRole('button', { name: 'paid দিয়ে পাঠান' }).click();
+    await expect(main(page).getByText('নিজে বাছা paid উত্তর', { exact: true })).toBeVisible();
+    expect(posts).toHaveLength(2);
+    expect(posts[0]).toMatchObject({ model_id: PAID, provider_id: 'openrouter', paid_on_request: true });
+    expect(posts[0]).not.toHaveProperty('paid_confirmation');
+    expect(posts[1]).toMatchObject({
+      model_id: PAID,
+      paid_on_request: true,
+      paid_confirmation: 'v1.token-87c.mac',
+    });
+    await page.getByRole('link', { name: 'নতুন চ্যাট' }).first().click();
+    await expect(picker).toHaveValue('openrouter/free');
+  });
+
   test('auto mode: the fallback is shown and the answer is labelled paid; free answers say free', async ({
     page,
   }) => {

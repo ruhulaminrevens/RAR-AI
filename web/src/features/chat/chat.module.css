@@ -389,6 +389,10 @@
   color: var(--color-text);
 }
 
+.badgePaid {
+  color: var(--color-warning);
+}
+
 .badge {
   flex: none;
   white-space: nowrap;

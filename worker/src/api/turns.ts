@@ -20,6 +20,7 @@ import {
 import {
   checkPaidHeadroom,
   choosePaidModel,
+  choosePaidModelById,
   freeProviderStates,
   minuteCapReached,
   otherFreeAvailable,
@@ -236,28 +237,41 @@ export const postTurn: RouteHandler = async (ctx) => {
   const replay = await lookupReplay(env.DB, ownerId, conversationId, turnReq);
   if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
 
+  // T87c paid on request: the owner picked an approved paid model. Owner only, never an image,
+  // always the ask-mode confirmation (even in auto mode), same budget, daily and family caps.
+  const policy = await readPaidPolicy(env.DB, ownerId);
+  let paid: PaidDispatch | null = null;
+  let tokenHash: string | null = null;
+  if (turnReq.paidOnRequest) {
+    if (ctx.role !== 'owner') throw new ApiError('FORBIDDEN');
+    if (!paidConsidered(policy, image !== null)) throw new ApiError('PAID_UNAVAILABLE');
+    const t = now();
+    const plan = await choosePaidModelById(env, ctx.registry, policy, turnReq.modelId, t);
+    const { budgetRemaining } = await checkPaidHeadroom(env.DB, ownerId, policy, plan, t);
+    tokenHash = await askConfirmation(ctx, conversationId, turnReq, plan, budgetRemaining, t);
+    paid = { ...plan, apiKey: await unlockPaidKey(env, ownerId) };
+  }
+
   // Free model policy first (unchanged): its key, or the free error it would return.
   let freeKey: string | null = null;
   let freeError: ApiError | null = null;
-  try {
-    freeKey = await freeModelKey(
-      ctx,
-      turnReq.providerId,
-      turnReq.modelId,
-      image !== null,
-      turnReq.attachments.length > 0,
-    );
-  } catch (err) {
-    if (!(err instanceof ApiError)) throw err;
-    freeError = err;
-  }
+  if (!paid)
+    try {
+      freeKey = await freeModelKey(
+        ctx,
+        turnReq.providerId,
+        turnReq.modelId,
+        image !== null,
+        turnReq.attachments.length > 0,
+      );
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err;
+      freeError = err;
+    }
 
   // Free-first routing (ADR10): paid only when the owner opted in and every free provider is ruled out.
   // Paid fallback stays owner-only (R34): a member's turn never considers it.
-  const policy = await readPaidPolicy(env.DB, ownerId);
-  const paidOn = ctx.role === 'owner' && paidConsidered(policy, image !== null);
-  let paid: PaidDispatch | null = null;
-  let tokenHash: string | null = null;
+  const paidOn = !paid && ctx.role === 'owner' && paidConsidered(policy, image !== null);
   if (paidOn) {
     const t = now();
     const states = await freeProviderStates(env, ctx.registry, ownerId, t);

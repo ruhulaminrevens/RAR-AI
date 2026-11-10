@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-75%20of%20121%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-76%20of%20121%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -129,8 +129,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T19b** | 📤 একটি chat download, print ও share — chat-এর ⋮ মেনুতে Markdown বা HTML file, Print / PDF (শুধু chat, sidebar ছাড়া, সাদা কাগজে কালো লেখা), আর ফোনে Share; লম্বা chat-ও পুরোটা আসে, না এলে file-এই কারণ লেখা থাকে; file তৈরি হয় আপনার device-এই, কোনো key, স্মৃতি বা গোপন নির্দেশ থাকে না | ✅ ১০ নভেম্বর · ৬টি unit ও ১২টি browser test |
 | **T87b** | 🧮 Claude আর GPT-এর আলাদা মাসিক সীমা — প্রতিটায় default $৫, মোট মাসিক budget-এর ভেতরে; Settings → AI provider ও খরচ-এ বদলানো যায়, ০ দিলে বন্ধ; একসাথে অনেক request এলেও কোনো সীমা পার হয় না; সীমা শেষ হলে অন্য provider-এ নিজে থেকে যায় না | ✅ ১০ নভেম্বর (code) · ৪টি integration ও ১টি browser test · staging-এ database বদল আপনার পরের deploy-এ |
 | **T96b** | ☁️ Cloudflare Workers AI — চতুর্থ free AI provider (প্রতিদিন ১০,০০০ neuron free); app নিজের হিসাবে দিনে এমন সংখ্যক উত্তরই দেয় যাতে সবচেয়ে বেশি খরচের ক্ষেত্রেও free সীমা পার না হয়; ফাইল ছাড়া শুধু লেখা; database-এর ৪টি table নতুন করে বানানো, প্রতিটি সারি হুবহু রেখে | ✅ ১০ নভেম্বর (code) · ৬টি unit ও ৬টি integration test · staging-এ আপনার deploy ও token বাকি ([RUNBOOK](docs/RUNBOOK.md) ৭) |
+| **T87c** | 🎯 নিজে বেছে Claude/GPT — paid চালু থাকলে model তালিকায় free-এর পরে "Paid" অংশ; বাছলে প্রতিবার খরচ দেখিয়ে আপনার "হ্যাঁ" নেয় (auto mode-এও); মোট budget, দৈনিক সীমা ও Claude/GPT-এর আলাদা সীমা মেনে; নতুন chat আবার free দিয়ে শুরু; সদস্যরা দেখতেই পান না; ছবি দিলে paid নয় | ✅ ১০ নভেম্বর (code) · ৪টি integration ও ২টি browser test · আসল paid উত্তর আপনার credit ও সিদ্ধান্তে |
 
-**মোট test:** unit ৩৯৫টি · integration ৫৬৭টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩৪৯টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ৩৯৫টি · integration ৫৭০টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩৫১টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -149,7 +150,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 > [!NOTE]
 > **আপনার করণীয় (সময় পেলে, শান্ত সময়ে):** [RUNBOOK](docs/RUNBOOK.md)-এর ৭ নম্বর অংশ — backup drill → row count → `npm.cmd run deploy:staging` (database বদল 0021 ও 0022) → আবার row count মিলানো → ইচ্ছা হলে Workers AI token। এতে কোনো টাকা লাগে না। কোনো key বা password কোথাও লিখবেন না, শুধু wrangler-এর প্রশ্নে paste করবেন।
 >
-> - ১০ নভেম্বরের ৫টি task-এর ৪টি সম্পন্ন (T82b, T19b, T87b, T96b); বাকি **T87c** (নিজে বেছে Claude/GPT, প্রতিবার অনুমতি)।
+> - ১০ নভেম্বরের ৫টি task-ই code-এ সম্পন্ন (T82b, T19b, T87b, T96b, T87c)। Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
 > - T44 Part B আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬), আপনার আলাদা অনুমতিতে।
 
 | ধাপ | কাজ | Task |

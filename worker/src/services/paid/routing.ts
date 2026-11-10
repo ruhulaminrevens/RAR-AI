@@ -135,6 +135,33 @@ export async function minuteCapReached(db: D1Database, now: number): Promise<boo
 }
 
 /**
+ * T87c: the owner's chosen model, which must be approved and priced at or below its
+ * approval snapshot right now. Anything else: PAID_UNAVAILABLE (no substitute model).
+ */
+export async function choosePaidModelById(
+  env: Env,
+  registry: ModelRegistry,
+  policy: PaidPolicy,
+  modelId: string,
+  now: number,
+): Promise<PaidPlan> {
+  const approved = policy.approved.find((m) => m.model_id === modelId);
+  if (!approved) throw new ApiError('PAID_UNAVAILABLE');
+  let prices;
+  try {
+    prices = (await registry.get(env, now)).paidPrices;
+  } catch {
+    throw new ApiError('PAID_UNAVAILABLE');
+  }
+  const current = prices?.get(modelId);
+  if (!current || current.prompt > approved.prompt_price || current.completion > approved.completion_price) {
+    throw new ApiError('PAID_UNAVAILABLE');
+  }
+  const maxPrice = { prompt: approved.prompt_price, completion: approved.completion_price };
+  return { modelId, maxPrice, estimate: worstCaseEstimate(maxPrice), periods: paidPeriods(now) };
+}
+
+/**
  * First approved model whose current price is not above its approval snapshot.
  * No registry, no such model: PAID_UNAVAILABLE.
  */

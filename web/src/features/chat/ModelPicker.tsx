@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { ModelEntry } from '../../../../shared/contracts/models';
+import type { ModelEntry, PaidModelEntry } from '../../../../shared/contracts/models';
 import { Button } from '../../components/Button';
 import { useI18n } from '../../lib/i18n';
 import styles from './chat.module.css';
@@ -14,6 +14,8 @@ const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq', cloudflare: 'Cloudflare
 
 interface Props {
   models: ModelEntry[] | null;
+  /** T87c: owner-approved paid models, listed after the free ones; empty for members. */
+  paidModels?: PaidModelEntry[];
   loading: boolean;
   failed: boolean;
   value: string;
@@ -27,7 +29,16 @@ interface Props {
  * (native select with an accessible label) plus the Free badge; the full model
  * ID stays in the option text and the select's title.
  */
-export function ModelPicker({ models, loading, failed, value, onChange, onRetry, disabled }: Props) {
+export function ModelPicker({
+  models,
+  paidModels = [],
+  loading,
+  failed,
+  value,
+  onChange,
+  onRetry,
+  disabled,
+}: Props) {
   const { t } = useI18n();
   const id = useId();
   if (loading) {
@@ -48,6 +59,7 @@ export function ModelPicker({ models, loading, failed, value, onChange, onRetry,
     );
   }
   const selected = models?.find((m) => m.id === value);
+  const selectedPaid = selected ? undefined : paidModels.find((m) => m.id === value);
   return (
     <div className={styles.modelChip}>
       <label htmlFor={id} className="visually-hidden">
@@ -61,7 +73,9 @@ export function ModelPicker({ models, loading, failed, value, onChange, onRetry,
         title={
           selected
             ? `${selected.label} · ${t('model.provider', { provider: PROVIDER_NAMES[selected.provider_id] })}`
-            : undefined
+            : selectedPaid
+              ? `${selectedPaid.label} · ${t('model.paid')}`
+              : undefined
         }
         onChange={(e) => onChange(e.target.value)}
       >
@@ -70,8 +84,18 @@ export function ModelPicker({ models, loading, failed, value, onChange, onRetry,
             {m.provider_id === 'openrouter' ? m.label : `${m.label} · ${PROVIDER_SHORT[m.provider_id]}`}
           </option>
         ))}
+        {paidModels.length > 0 ? (
+          <optgroup label={t('model.paidGroup')}>
+            {paidModels.map((m) => (
+              <option key={m.id} value={m.id}>
+                {`${m.label} · ${t('model.paid')}`}
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
       </select>
       {selected ? <span className={styles.badge}>{t('model.free')}</span> : null}
+      {selectedPaid ? <span className={`${styles.badge} ${styles.badgePaid}`}>{t('model.paid')}</span> : null}
     </div>
   );
 }

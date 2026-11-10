@@ -1,5 +1,7 @@
 import { cloudflareModels } from '../services/providers/cloudflare';
-import type { ModelEntry, ModelList } from '../../../shared/contracts/models';
+import type { ModelEntry, ModelList, PaidModelEntry } from '../../../shared/contracts/models';
+import { hasProviderKey, readPaidPolicy } from '../repositories/paidPolicy';
+import { choosePaidModelById, paidConsidered } from '../services/paid/routing';
 import { ApiError } from '../errors';
 import { json } from '../http';
 import { geminiModels } from '../services/providers/gemini';
@@ -13,7 +15,8 @@ import type { RouteHandler } from './router';
  * any configured Gemini free-tier models. Either source may be unavailable on
  * its own; a failed OpenRouter registry with no Gemini models is 503 MODEL_UNAVAILABLE.
  */
-export const getModels: RouteHandler = async ({ env, registry, now }) => {
+export const getModels: RouteHandler = async (ctx) => {
+  const { env, registry, now } = ctx;
   let openrouter: ModelEntry[] = [];
   let checkedAt = now();
   let registryFailed = false;
@@ -36,6 +39,41 @@ export const getModels: RouteHandler = async ({ env, registry, now }) => {
     }),
   );
   if (registryFailed && models.length === 0) throw new ApiError('MODEL_UNAVAILABLE');
-  const body: ModelList = { models, checked_at: checkedAt };
+  const paid = await paidModelsFor(ctx);
+  const body: ModelList = {
+    models,
+    checked_at: checkedAt,
+    ...(paid.length > 0 ? { paid_models: paid } : {}),
+  };
   return json(body);
 };
+
+/**
+ * T87c: the owner's approved paid models that could be sent right now (paid set up, key
+ * stored, current price at or below the approval snapshot). Members get none.
+ */
+async function paidModelsFor(ctx: Parameters<RouteHandler>[0]): Promise<PaidModelEntry[]> {
+  if (ctx.role !== 'owner') return [];
+  try {
+    const policy = await readPaidPolicy(ctx.env.DB, ctx.ownerId);
+    if (!paidConsidered(policy, false)) return [];
+    if (!(await hasProviderKey(ctx.env.DB, ctx.ownerId, 'openrouter'))) return [];
+    const out: PaidModelEntry[] = [];
+    for (const m of policy.approved) {
+      try {
+        const plan = await choosePaidModelById(ctx.env, ctx.registry, policy, m.model_id, ctx.now());
+        out.push({
+          id: m.model_id,
+          label: m.model_id,
+          provider_id: 'openrouter',
+          estimate_micro_usd: plan.estimate,
+        });
+      } catch {
+        // Price rose above the approval or the registry is down: not offered.
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}

@@ -770,6 +770,70 @@ describe('paid policy, budget reservation and free-first routing (T85)', () => {
     });
   });
 
+  describe('paid on request (T87c)', () => {
+    it('the owner picks an approved paid model while free is available: confirm first, then exactly that model', async () => {
+      await seedKey();
+      await seedPolicy({
+        mode: 'auto',
+        budget: 50_000_000,
+        models: [PAID, PAID_2],
+        prices: { prompt: 1_000_000, completion: 2_000_000 },
+      });
+      // Free capacity is NOT used up: on request skips free-first, but still asks even in auto mode.
+      const first = await send({ model_id: PAID_2, paid_on_request: true });
+      expect(first.res.status).toBe(409);
+      const details = errorOf(first).details as { model_id: string; confirmation_token: string };
+      expect(details.model_id).toBe(PAID_2);
+      expect(paidCalls()).toHaveLength(0);
+      expect(await scalar('SELECT COUNT(*) FROM turns')).toBe(0);
+      const ok = await send({ ...first.body, paid_confirmation: details.confirmation_token });
+      expect(ok.res.status).toBe(200);
+      expect(ok.events[0]?.data).toMatchObject({ billing_mode: 'paid', model_id: PAID_2 });
+      expect(paidCalls()).toHaveLength(1);
+      expect(paidCalls()[0]?.body.model).toBe(PAID_2);
+      expect(await scalar('SELECT requested_model FROM turns')).toBe(PAID_2);
+    });
+
+    it('refuses unapproved models, images, other providers, paid off and a used-up family cap without a call', async () => {
+      await seedKey();
+      await seedPolicy({ mode: 'ask', budget: 50_000_000 });
+      const code = async (over: Record<string, unknown>) => {
+        const r = await send(over);
+        return [r.res.status, errorOf(r).code];
+      };
+      expect(await code({ model_id: PAID_2, paid_on_request: true })).toEqual([503, 'PAID_UNAVAILABLE']);
+      expect(await code({ model_id: PAID, paid_on_request: true, provider_id: 'groq' })).toEqual([
+        400,
+        'VALIDATION',
+      ]);
+      expect(await code({ model_id: PAID, paid_on_request: false })).toEqual([400, 'VALIDATION']);
+      await setCaps({ vendor: 1 });
+      expect(await code({ model_id: PAID, paid_on_request: true })).toEqual([402, 'PAID_FAMILY_CAP']);
+      await env.DB.prepare("UPDATE paid_policy SET mode = 'off' WHERE owner_id = ?1").bind(OWNER).run();
+      expect(await code({ model_id: PAID, paid_on_request: true })).toEqual([503, 'PAID_UNAVAILABLE']);
+      expect(paidCalls()).toHaveLength(0);
+      expect(await scalar('SELECT COUNT(*) FROM paid_confirmations')).toBe(0);
+    });
+
+    it('GET /models lists the paid models only when paid is set up, with the worst-case estimate', async () => {
+      const list = async () =>
+        (
+          (await (await call('GET', '/api/v1/models')).json()) as {
+            data: { models: { id: string }[]; paid_models?: { id: string; estimate_micro_usd: number }[] };
+          }
+        ).data;
+      expect((await list()).paid_models).toBeUndefined();
+      await seedPolicy({ mode: 'ask', budget: 50_000_000 });
+      expect((await list()).paid_models).toBeUndefined(); // no key yet
+      await seedKey();
+      const withKey = await list();
+      expect(withKey.paid_models).toEqual([
+        { id: PAID, label: PAID, provider_id: 'openrouter', estimate_micro_usd: ESTIMATE },
+      ]);
+      expect(withKey.models.map((m) => m.id)).not.toContain(PAID);
+    });
+  });
+
   describe('ask mode confirmation', () => {
     beforeEach(async () => {
       await seedKey();

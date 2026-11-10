@@ -9,7 +9,7 @@ import type {
 import { LIMITS } from '../../../../shared/limits';
 import { AttachButton, AttachmentList } from '../attachments/AttachControls';
 import { buildPayload, planAttachments, useAttachments } from '../attachments/useAttachments';
-import type { ModelEntry } from '../../../../shared/contracts/models';
+import type { ModelEntry, PaidModelEntry } from '../../../../shared/contracts/models';
 import { useSession } from '../../app/session';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { InlineAlert } from '../../components/InlineAlert';
@@ -100,6 +100,8 @@ export function ChatPage() {
   const routeId = params.id ?? null;
 
   const [models, setModels] = useState<ModelEntry[] | null>(null);
+  /** T87c: owner-approved paid models (owner only, empty when paid is not set up). */
+  const [paidModels, setPaidModels] = useState<PaidModelEntry[]>([]);
   const [modelsFailed, setModelsFailed] = useState(false);
   const [modelId, setModelId] = useState('');
   const [conversation, setConversation] = useState<ConversationSummary | null>(null);
@@ -157,8 +159,11 @@ export function ChatPage() {
     listModels().then(
       (list) => {
         setModels(list.models);
+        setPaidModels(list.paid_models ?? []);
         setModelId((current) =>
-          list.models.some((m) => m.id === current) ? current : (list.models[0]?.id ?? ''),
+          list.models.some((m) => m.id === current) || (list.paid_models ?? []).some((m) => m.id === current)
+            ? current
+            : (list.models[0]?.id ?? ''),
         );
       },
       (err: unknown) => {
@@ -270,6 +275,12 @@ export function ChatPage() {
   // R30: a photo may go only to a verified free image-capable model; the picker narrows to those.
   const imageModels = (models ?? []).filter((m) => m.input_modalities.includes('image'));
   const hasImage = attach.drafts.some((d) => d.kind === 'image' && d.status !== 'error');
+  // T87c: a new chat always starts on a free model.
+  useEffect(() => {
+    if (routeId === null && paidModels.some((m) => m.id === modelId)) setModelId(models?.[0]?.id ?? '');
+    // Only when the route changes to a new chat.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeId]);
   const pickerModels = hasImage ? imageModels : models;
   const imageDisabledReason = models && imageModels.length === 0 ? t('attach.imageUnavailable') : null;
   useEffect(() => {
@@ -369,6 +380,7 @@ export function ChatPage() {
         text: pending.text,
         model_id: modelId,
         provider_id: models?.find((m) => m.id === modelId)?.provider_id ?? 'openrouter',
+        ...(paidModels.some((m) => m.id === modelId) ? { paid_on_request: true } : {}),
         expected_revision: conv.revision,
         ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
         ...(pending.attachments.length > 0 ? { attachments: pending.attachments } : {}),
@@ -850,6 +862,7 @@ export function ChatPage() {
           <>
             <ModelPicker
               models={pickerModels}
+              paidModels={hasImage ? [] : paidModels}
               loading={modelsLoading}
               failed={modelsFailed}
               value={modelId}
