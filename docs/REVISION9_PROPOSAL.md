@@ -1,6 +1,6 @@
 # Revision 9 proposal — Multi-Business & Multi-Client Supervised AI Platform (first stage)
 
-Status: **PROPOSAL — not approved, nothing implemented.** Prepared 2026-11-10 (Asia/Dhaka) on the owner's order of 2026-11-09 (Priority 3). It changes no code, migration or deployment, and it does not yet edit the six architecture documents: section 12 lists the exact edits that would be made to them **after** the owner approves. Implementation needs a separate approval (Priority 4).
+Status: **ARCHITECTURE APPROVED 2026-11-10 with changes (see 01_PRD.md "Confirmed revision9", decisions D9-01…D9-12: audit retention 180 days, test store first, numbers-only without a P2 endpoint, Projects as a near-term proposal); implementation not approved, nothing implemented.** Originally: Prepared 2026-11-10 (Asia/Dhaka) on the owner's order of 2026-11-09 (Priority 3). It changes no code, migration or deployment, and it does not yet edit the six architecture documents: section 12 lists the exact edits that would be made to them **after** the owner approves. Implementation needs a separate approval (Priority 4).
 
 Inputs used as candidate material, not as facts: the 2026-11-09 audit ("RAR AI Master Plan", audited SHA a59ce61b), the 2026-11-09 Implementation & Engineering Guide, the 2026-11-10 Technical Implementation Proposal (Projects, chat actions, export, work dashboard), and ideas from Hermes Agent and Teamily discussed on 2026-11-09/10. Where they conflict with locked decisions, section 3 says so and asks the owner.
 

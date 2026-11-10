@@ -170,7 +170,7 @@ Behaviour: start is capped at 3 unexpired pending requests overall (409 BUSY) an
 
 Companion (companion/src): pairing.ts (start, poll exchange, heartbeat; removes the stored token on DEVICE_REVOKED) and credentials.ts (Windows Credential Manager through @napi-rs/keyring 2.1.2, one entry per app origin, write verified by read-back; missing binding or non-Windows → CredentialStoreUnavailable; there is no file or plaintext path). The binding is installed with the companion package in T44.
 
-Deployment gates (before the first Agent deployment): Cloudflare Access must let the three machine paths reach the Worker without a browser sign-in (bypass for /api/v1/pairing/start, /api/v1/pairing/*/exchange and /api/v1/device/*), while every owner route keeps the Worker's own JWT check; the per-IP limit of 5 pairing starts per hour is an edge rate-limiting rule, not yet configured or verified on the owner's plan; staging needs migrations 0012–0015. None of this is done in T30.
+Deployment gates (before the first Agent deployment; **superseded 2026-11-10: the Bypass below is not approved — see 'Machine-route authentication for the companion' at the end of this document**): Cloudflare Access must let the three machine paths reach the Worker without a browser sign-in (bypass for /api/v1/pairing/start, /api/v1/pairing/*/exchange and /api/v1/device/*), while every owner route keeps the Worker's own JWT check; the per-IP limit of 5 pairing starts per hour is an edge rate-limiting rule, not yet configured or verified on the owner's plan; staging needs migrations 0012–0015. None of this is done in T30.
 
 ### T31 implementation (2026-11-07)
 
@@ -740,3 +740,42 @@ Client-side only: the page reads GET /conversations/:id (and pages turns until c
 Provider id cloudflare. Gate T96b decides binding (env.AI, no secret) versus REST (fixed origin https://api.cloudflare.com, scoped token secret) and records models, prices in neurons, free allocation and data policy with dates. Local daily neuron budget WORKERS_AI_DAILY_NEURONS (default and maximum below the free allocation) is reserved before dispatch from a worst-case estimate and reconciled after; at the budget the provider is unavailable for the day.
 
 As built: REST, not the binding — POST https://api.cloudflare.com/client/v4/accounts/{WORKERS_AI_ACCOUNT_ID}/ai/v1/chat/completions (OpenAI-compatible, Bearer WORKERS_AI_API_TOKEN, redirect manual, account validated as 32 hex, model as @cf/vendor/name), so the call uses the same single-request stream path, timeouts, error mapping and mocked upstream as the other providers. Because the official page does not say whether this endpoint streams, the parser accepts either OpenAI-style SSE or one chat.completion JSON (shown as a single delta); malformed JSON is PROVIDER_ERROR, empty content PROVIDER_EMPTY. Allowed models: only IDs in WORKERS_AI_NEURONS (neuron prices read on the pricing page and present on the models page 2026-11-10: @cf/openai/gpt-oss-20b 18,182/27,273 and @cf/meta/llama-3.3-70b-instruct-fp8-fast 26,668/204,805 neurons per 1M input/output tokens). Bound per call: no attachments (MODEL_UNAVAILABLE), whole context ≤ 24,000 code points (system < 3,000 + memory ≤ ~8,450 + input ≤ 12,000 always fit; history trimmed; unit-tested), output ≤ 2,048 tokens → worst case 492 neurons (gpt-oss-20b) or 1,059 (llama-3.3-70b). Daily: account-wide calls ≤ min(WORKERS_AI_DAILY_LIMIT, default 20; floor(9,000 / worst case of the most expensive allowed model)) — 18 or 8 a day, below the 10,000 free neurons even if every call were worst case. provider_id 'cloudflare' needed migration 0022 (table rebuild, 05_Schema.md). Not an Agent provider (agent PROVIDER_IDS and tables unchanged); free-ruled-out for ADR10 now also requires Cloudflare to be capped/cooling/unconfigured.
+
+## Revision9 architecture (approved 2026-11-10 for documentation; implementation not approved)
+
+Owner decisions D9-01…D9-12 are listed in 01_PRD.md "Confirmed revision9". Nothing below is implemented; each task in 06_Plan.md Milestone T needs the owner's separate implementation approval.
+
+ADR01 amendment (L1): the deployment remains one private app for one owner and invited members, and gains a tenant layer for business work: one personal tenant per person (created by backfill; personal routes keep reading by the signed-in person's id exactly as now) and one own-business tenant owned by the owner. Client tenants are modelled but disabled (the server refuses to create or activate them).
+
+ADR11 amendment (L2): membership and sign-in stay as ADR11 (Access is the only sign-in gate, at most ten invited members). A family role never implies a business role; business roles come only from `tenant_memberships` rows created by the owner. `owners.id` remains "the signed-in person" and never means "tenant owner" in joins.
+
+### ADR13 — Tenants, business workspaces and request context
+
+- Route prefix `/api/v1/t/:tenant/…`; personal routes are unchanged.
+- Context chain on every request: verified Access identity (existing verifier) → active membership in `:tenant` → role → workspace in that tenant (composite key tenant_id + workspace_id) → asset in that workspace → action allowed for role and tier → data class allowed for the destination. Missing step: 404 for unknown or foreign identifiers, 403 for a known resource in the person's own tenant without permission. Deny by default.
+- Tiers: A0 public research, A1 authorised read, A2 draft/report (automatic within quota); A3 write, A4 spend/credential/scope change, A5 irreversible — **disabled** in Revision 9. Connecting or revoking a store is an owner-only administrative action with confirmation and an audit event.
+- Rollout: shadow mode first (decisions logged, not enforced) on the new routes, then enforce; the personal routes never pass through this chain.
+- The Agent's `workspace_id` (a folder on a PC) is unrelated; the new concept is named `business_workspace` everywhere.
+
+### ADR14 — Connections and connector vault
+
+- A connection binds one asset to a provider (`woocommerce` only), a scope set (read-only), health and revoke state. Credentials live in `connector_keys` with the ADR10 construction (AES-256-GCM, `KEY_ENCRYPTION_KEY`, random IV, additional data `tenant|connection|record`), returned only as last four characters, never logged or exported.
+- Revoke deletes the ciphertext and stops calls before the next request; health checks are read-only.
+
+### ADR15 — WooCommerce read-only connector (gate first)
+
+- No code before gate task T113 records, from official WooCommerce documentation with dates: REST base path and version, authentication over HTTPS with key permission levels, the GET endpoints for orders, refunds, products and stock, pagination and rate behaviour, timezone and currency fields, and whether key permission can be detected.
+- Runtime rules: only allowlisted GET endpoints; fixed store origin per connection (public HTTPS, T36-style private-address checks); redirects to another origin refused; page and record limits; CI uses a mocked upstream and synthetic fixtures (D9-05); a real store needs the separate approval of D9-05.
+
+### ADR16 — Deterministic business reports
+
+- Snapshots store code-computed figures with range, timezone, currency, sources, retrieval time, record counts and the SHA-256 of the canonical input set.
+- The report shows numbers with references (snapshot, metric, range). An AI explanation is generated only if a P2-approved endpoint exists (T103 gate, recorded retention policy); its input contains aggregates and product names only, never customer name, email, phone, address, payment information or credentials (D9-06); a checker rejects any number in the explanation that is not in the snapshot. Without an approved endpoint the report is numbers only (D9-07). Business workspaces make no paid model call in Revision 9.
+
+### Audit events (R50)
+
+Append-only `audit_events` with metadata only; no update or delete route; default retention **180 days** with a scheduled purge and owner export (D9-08); 400 days only after a separate justification and approval. Denied cross-tenant attempts are recorded with a reason code, never with request content.
+
+### Machine-route authentication for the companion (owner decision 2026-11-10)
+
+The "Deployment gates" text in the T30 section above described a Bypass application for the three machine paths. **That bypass is not approved.** The replacement under review is Cloudflare Service Auth with one service token per PC plus a Worker-side check of the Access JWT on machine routes (`aud` = machine application, empty `sub`, allowlisted `common_name`), keeping the device token, pairing secret, owner confirmation and revocation. Report, gate tests and decisions: [ACCESS_SERVICE_AUTH_FEASIBILITY.md](ACCESS_SERVICE_AUTH_FEASIBILITY.md). Until the owner approves it and its gates pass, T44 Part B stays BLOCKED and no Access application for the machine paths is created.

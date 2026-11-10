@@ -197,3 +197,12 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 - Paid panel (T87b, implemented): two TextInputs in the budget form, "Claude (Anthropic), মাসে কত USD" and "GPT (OpenAI), মাসে কত USD" (hint: inside the monthly budget, 0 blocks), saved with the budget button; one muted usage line per family ("{family} এই মাসে: {cap}-এর মধ্যে {committed}"); revision conflicts as in T86.
 - Chat ⋮ menu (T19b, implemented): Download Markdown and Download HTML (file icon), Print / PDF (new print icon), Share (new share icon, only when the device can share files), disabled while an answer is being written; the print view shows only the chat in system colours (CanvasText on Canvas, GrayText rules) so it prints black on white in either theme — the one documented exception to token colours.
 - Model picker and provider status (T96b, implemented): Workers AI models show as "<model> · Cloudflare" (title "Cloudflare Workers AI"), like Google and Groq; the status panel and the usage line list Cloudflare Workers AI when configured.
+
+## Revision9 UI extension (architecture approved 2026-11-10; exact components fixed in each implementation task)
+
+- Sidebar: a "Business" group below Chat and Agent, visible only to the owner and people with a business role; workspace switcher inside it. Existing tokens and components only; no new colours.
+- Report view: number cards (value, label, range, timezone, currency) each with a source/freshness chip; partial and stale states use the existing warning style; the AI explanation block is labelled "AI explanation" and sits below the numbers, collapsed when absent with the "numbers only" note.
+- Assets: connection status badge (Connected · read only / Needs attention / Revoked), last check time, key shown as ••••last4, Revoke as a destructive button with the existing confirmation dialog.
+- Members per workspace: role select limited to the four roles; the owner's own row is fixed; removal uses the confirmation dialog.
+- Not found / no permission screens reuse the existing empty-state component with plain text; no tenant or workspace names leak into the not-found view.
+- Bangla and English strings for every new label, same accessibility rules (keyboard, focus, axe clean at 360 px and desktop).

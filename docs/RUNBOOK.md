@@ -168,7 +168,7 @@ works without them. Do the steps in order, at a quiet time, in `E:\GitHub\RAR-AI
 3. `npm.cmd run deploy:staging`. It prints the Time Travel bookmark (the rollback point — copy
    it somewhere safe), asks you to type `deploy`, applies 0012–0020, deploys and runs the smoke
    check. If anything fails, stop and roll back with section 3/4.
-4. Cloudflare Access bypass for the machine paths only (docs/04_TRD.md "Deployment gates").
+4. **NOT APPROVED (owner decision 2026-11-10): do not create this Bypass application.** The replacement under review is Service Auth with per-PC service tokens (docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md, task T44a); this step will be rewritten when it is approved. Old text, kept for history: Cloudflare Access bypass for the machine paths only (docs/04_TRD.md "Deployment gates").
    Zero Trust → Access → Applications → Add an application → Self-hosted. Name
    `rar-ai machine paths`; add three public hostnames on `rar-ai.sunmark.workers.dev` with paths
    `api/v1/pairing/start`, `api/v1/pairing/*/exchange` and `api/v1/device/*`; one policy with
