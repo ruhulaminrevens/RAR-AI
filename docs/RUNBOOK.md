@@ -200,7 +200,9 @@ order, at a quiet time, in `E:\GitHub\RAR-AI`, PowerShell. Nothing here costs mo
 1. Backup drill (section 2); continue only after `OK — backup restored with identical counts
    and text`; delete the drill database afterwards; keep the `.sql.enc` file.
 2. Row counts before (copy the output):
-   `npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --json --command (Get-Content scripts/d1-row-counts.sql -Raw)`
+   (two lines; the first drops the comment lines, which `npx.cmd` otherwise splits into stray arguments):
+   `$q = (Get-Content scripts/d1-row-counts.sql | Where-Object { $_ -notmatch '^\s*--' }) -join ' '`
+   `npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --json --command "$q"`
 3. `git pull`, `npm.cmd ci`, `npm.cmd run deploy:staging:check` (should list 0021 and 0022, plus
    any earlier pending ones; changes nothing).
 4. `npm.cmd run deploy:staging`. Copy the Time Travel bookmark it prints, type `deploy`.
