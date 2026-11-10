@@ -190,3 +190,10 @@ Ticket thread (task detail): existing timeline plus worker events with role and 
 
 
 Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pill per plan step reading "RAR-AI", "Free", "আপনার app" (handoff) or "Paid" plus, when a rung was skipped, a muted xs reason. HandoffCard (Card inside the ticket thread or under a blocked Chat message): heading "আপনার নিজের app-এ চালান"; the prompt in a read-only mono block with a Copy button (secondary); an "Open ChatGPT / Claude / Gemini / DeepSeek" link button (secondary, opens a new tab, external-link icon, only addresses from the T97 list); muted xs line "RAR-AI এই app-এ login করে না, পড়েও না"; a Textarea "উত্তর এখানে paste করুন"; buttons "উত্তর ব্যবহার করুন" (primary, disabled while empty), "Subscription limit শেষ" (secondary), "বাদ দিন" (ghost). For P2 a warning InlineAlert names the app and needs a checkbox before Copy is enabled. A pasted answer is shown as a quoted card with the label "আপনি <app> থেকে paste করেছেন — যাচাই হয়নি". PaidConfirm: InlineAlert-style confirmation with provider · model in mono xs, worst-case cost, budget left, buttons "নিশ্চিত করুন" (primary) and "ফিরে যান" (ghost); shown for every paid step. Keyboard reachable, 44 px targets, 320 px reflow, status never by colour alone.
+
+## Revision 8.2 UI additions (2026-11-10, owner-approved; exact components fixed in each task)
+
+- Model picker (T87c): a separate "Paid" group after the free models, each item "Name · Paid · ~$x" using the existing paid label tokens from T86; never shown to members.
+- Paid panel (T87b): per-family rows (Anthropic, OpenAI) with cap input in USD, used this month, and revision-conflict handling as in T86.
+- Chat ⋮ menu (T19b): Download Markdown, Download HTML, Print / PDF, Share (only when supported); print stylesheet hides sidebar, composer, buttons and the account row; existing tokens only.
+

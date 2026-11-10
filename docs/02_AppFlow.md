@@ -232,3 +232,10 @@ Isolation rule: every query is scoped by the signed-in person's user ID; there i
 | F29 Budget, /settings/connections#budget | Owner | Per provider: reserved, settled, month total, cap, last reconciliation date | GET /api/v1/admin/router-usage | Over-cap tickets show paused_budget with the cap that stopped them |
 
 Router rules in flows: the provider ladder (R42) is RAR-AI → free → handoff → paid, and every paid step asks again; nothing leaves RAR-AI before the plan is approved, except plain Chat Send which keeps its single-model behaviour; members see no Router screens until a later revision enables them; a follow-up never widens data class, providers or tools without a new approval.
+
+## Revision 8.2 additions (2026-11-10, owner-approved)
+
+- Paid on request (T87c): owner opens the model picker → sees free models first, then approved paid models marked Paid · ~$x (only when paid mode is on, a key is saved and budget remains) → picks one → Send → confirmation dialog with model, worst-case estimate and remaining budget/family cap → Confirm sends once, Cancel keeps the draft. Members see no paid entries. New chat resets to a free model.
+- Per-provider caps (T87b): Settings → AI provider ও খরচ → each family's monthly cap and what is used; reaching a cap blocks that family with a message naming it.
+- Single chat export (T19b): chat ⋮ → Download Markdown / Download HTML / Print or PDF / Share (if supported) → file saved on the device; partial exports say why.
+
