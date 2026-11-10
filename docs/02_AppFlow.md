@@ -239,3 +239,14 @@ Router rules in flows: the provider ladder (R42) is RAR-AI → free → handoff 
 - Per-provider caps (T87b): Settings → AI provider ও খরচ → each family's monthly cap and what is used; reaching a cap blocks that family with a message naming it.
 - Single chat export (T19b): chat ⋮ → Download Markdown / Download HTML / Print or PDF / Share (if supported) → file saved on the device; partial exports say why.
 
+## Revision9 extension (F31–F35; R44–R51; architecture approved 2026-11-10, not implemented)
+
+Routes (planned; owner and assigned business roles only; personal routes unchanged): `/w` business workspace list; `/w/:workspace` overview and reports; `/w/:workspace/assets/:asset` connection health; `/settings/tenants` owner-only administration (workspaces, memberships, connections). API prefix `/api/v1/t/:tenant/…`; every request passes the R45 context check before any data is read.
+
+- F31 Create workspace (owner): Settings → Businesses → New workspace → name, timezone, currency → saved in the own-business tenant → audit event. Client tenant creation is not offered (D9-02).
+- F32 Assign a business role (owner): workspace → Members → pick an existing person → role (business_admin / analyst / approver) → confirm → audit event. Family members appear only when the owner assigns them (D9-03); removing the role removes access at the next request.
+- F33 Connect a store (owner, read-only): workspace → Assets → Add WooCommerce store → store address (public HTTPS) → read key pasted once → server stores ciphertext, shows last four → health check → "Connected (read only)" or a clear error (write key refused, private address, unreachable). First stage: test store or fixture only; a real store needs the separate approval of D9-05.
+- F34 Run a report: workspace → Reports → range and timezone → Run → snapshot (counts, sources, retrieval time, freshness) → number cards; "Explanation" appears only if a P2-approved endpoint exists, otherwise the view says "Numbers only — no approved AI endpoint for business data" (D9-07). States: running, done, partial (pages missing, shown), stale (older than the chosen limit, shown), failed (reason, retry).
+- F35 Revoke and denied access: Assets → Revoke → confirm → calls stop at once, key deleted, audit event. A person without a role who opens a workspace URL sees "Not found" (no hint that it exists); a known workspace without permission in the owner's own tenant shows "No permission".
+
+Unchanged: Chat Send, Agent, pairing, members, paid flows. Business flows never read personal chats, files or memory.

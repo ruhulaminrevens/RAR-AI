@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **76 of 121 DONE as of 2026-11-10 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **76 of 139 DONE as of 2026-11-11; Revision 9 (architecture approved 2026-11-10) adds T44a, T112–T128 as TODO pending implementation approval (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1413,6 +1413,196 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 | R41 Numbers | F28 | report | task_reports, evidence refs | T108 (with the T35 XLSX tool) |
 | R42 Ladder and handoff | F30 | LadderLine, HandoffCard, PaidConfirm | egress_records channel, task_events owner_input | T97, T111, T109 |
 
+## Milestone T — Revision 9 first stage (multi-business supervised platform, R44–R51) and 2026-11-10 follow-ups
+
+Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture and documentation approved; nothing here may be implemented, migrated or deployed without a separate owner approval that shows scope, risks, permissions and acceptance gates. Status keys: **Verified** (evidence recorded), **Assumption** (to be proven in the named gate), **Blocked**, **Pending approval**. Every task: own branch and PR, unit/integration/e2e evidence where code changes, rollback note, Plan evidence line. Gates G00–G12 refer to the 2026-11-09 audit numbering where named; acceptance criteria are R44–R51 in 01_PRD.md.
+
+### Security gate for the Agent (Part B)
+#### T44a — Machine-route Service Auth for the companion (replaces the rejected Bypass)
+
+- Phase / priority / status: T-Sec / P0 / TODO — PENDING APPROVAL
+- Dependencies: T44 (code), owner decision on docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md section 8
+- PRD: R17 pairing, R18 device; TRD 'Machine-route authentication for the companion'
+- Expected outcome: Worker verifies the Access JWT on the three machine paths (machine AUD, empty sub, allowlisted common_name) before the existing device/pairing checks; human routes refuse service-token JWTs; per-token pairing-start limit in D1; companion `access-token set|show|clear` storing the service token in Credential Manager; RUNBOOK §6 rewritten without Bypass. No dashboard change, no deployment.
+- Verification: Automated gate tests G-M1–G-M8 of the report (mocked Access keys); mutation checks; full lint/typecheck/unit/integration/e2e; live checks G-A1–G-A6 later under a separate owner-attended approval.
+- Definition of Done: G-M1–G-M8 green; no secret in logs or output; fail closed without configuration; docs synchronized.
+- Evidence / blockers: Pending the owner's choice of Option B. Assumptions to prove live: path-specific Access app precedence, middle-wildcard path, JWT forwarding on workers.dev, no-cost service tokens on this plan. T44 Part B remains BLOCKED until T44a and G-A1–G-A6 pass.
+### Revision 9 vertical slice
+#### T112 — Baseline lock (G00)
+
+- Phase / priority / status: T0 / P0 / TODO
+- Dependencies: staging at migration 0022 (done 2026-11-10), T25 drill result recorded
+- PRD: R44–R51
+- Expected outcome: Record SHA, CI run, test counts, staging migration level (0022), latest backup drill report and the Worker version in this Plan.
+- Verification: Evidence line with commands and CI link.
+- Definition of Done: Baseline recorded and referenced by T114.
+- Evidence / blockers: Documentation task; eligible once the owner approves starting Revision 9 implementation. Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T113 — WooCommerce read-only gate
+
+- Phase / priority / status: T0 / P0 / TODO
+- Dependencies: T112
+- PRD: R48
+- Expected outcome: Read official WooCommerce REST documentation and record with dates in TRD ADR15: base path and version, HTTPS key auth and permission levels, GET endpoints for orders/refunds/products/stock, pagination, rate behaviour, timezone and currency fields, detectability of key permission.
+- Verification: Sources cited; unverifiable items marked UNVERIFIED and kept disabled.
+- Definition of Done: Gate register complete; no connector code before it.
+- Evidence / blockers: All WooCommerce details are Assumptions until this gate. Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T114 — Schema: tenants, memberships, workspaces, workspace roles + backfill
+
+- Phase / priority / status: T1 / P0 / TODO
+- Dependencies: T112
+- PRD: R44, R46
+- Expected outcome: Migrations 0023+ (additive) and backfill per 05_Schema.md Revision9; populated-database migration test.
+- Verification: Integration: row parity for every existing table, FK check empty, backfill counts; RUNBOOK drill before staging.
+- Definition of Done: Existing rows unchanged; new tables populated as specified.
+- Evidence / blockers: No migration runs before a separate approval (decision file Part C item 3). Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T115 — Tenant request context and authorization helper (shadow, then enforce)
+
+- Phase / priority / status: T1 / P0 / TODO
+- Dependencies: T114
+- PRD: R45, R46
+- Expected outcome: ADR13 context chain, deny by default, 404/403 mapping, shadow mode with logged decisions.
+- Verification: Cross-tenant matrix: every new route × foreign IDs → 404 and no writes; family member without role → denied; personal routes untouched (existing suites green).
+- Definition of Done: Matrix green; shadow then enforced behind a flag.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T116 — Audit events with 180-day retention
+
+- Phase / priority / status: T1 / P0 / TODO
+- Dependencies: T114
+- PRD: R50
+- Expected outcome: Append-only audit_events, scheduled purge after 180 days, owner export; denied attempts logged.
+- Verification: Tests: no update/delete route, purge boundary, no content/secret/customer field in rows.
+- Definition of Done: Retention 180 days (D9-08) enforced and tested.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T117 — Workspace UI and owner administration
+
+- Phase / priority / status: T2 / P1 / TODO
+- Dependencies: T115
+- PRD: R44, R46
+- Expected outcome: /w, /w/:workspace, /settings/tenants; create/rename/archive workspace; assign/remove business roles (owner only).
+- Verification: e2e desktop and 360 px, axe light/dark, Bangla/English strings.
+- Definition of Done: Flows F31/F32 pass; existing UI unchanged.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T118 — Assets, connections and connector vault
+
+- Phase / priority / status: T2 / P0 / TODO
+- Dependencies: T115, T113
+- PRD: R47
+- Expected outcome: Store asset, connection with read scope, connector_keys ciphertext (ADR14), last4 display, health, revoke.
+- Verification: Tests: key never returned/logged/exported; write key refused where detectable; revoke stops calls; foreign tenant cannot see the asset.
+- Definition of Done: F33/F35 pass with a fixture store.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T119 — WooCommerce read-only client (mocked upstream in CI)
+
+- Phase / priority / status: T3 / P0 / TODO
+- Dependencies: T118
+- PRD: R48
+- Expected outcome: Allowlisted GET client, pagination, timezone, refunds; private-address and cross-origin redirect refusal.
+- Verification: Unit/integration against synthetic fixtures; no real store in CI.
+- Definition of Done: Fixture results exact; refusal cases covered.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T120 — Metric snapshots (deterministic computations)
+
+- Phase / priority / status: T3 / P0 / TODO
+- Dependencies: T119
+- PRD: R49
+- Expected outcome: metric_snapshots with sources, counts, input hash, freshness.
+- Verification: Fixture stores → exact figures; input hash stable; boundary and partial cases shown.
+- Definition of Done: Numbers reproducible from fixtures.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T121 — Verified report (numbers, optional AI explanation through the egress gate)
+
+- Phase / priority / status: T3 / P1 / TODO
+- Dependencies: T120
+- PRD: R49, R51
+- Expected outcome: Report view; explanation only with a P2-approved endpoint; aggregates only, no customer fields; number checker.
+- Verification: Tests: captured model input has zero customer personal fields; explanation with a foreign number rejected; no P2 endpoint → numbers only.
+- Definition of Done: F34 passes; D9-06/D9-07 enforced.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T122 — Security and acceptance suite
+
+- Phase / priority / status: T4 / P0 / TODO
+- Dependencies: T121
+- PRD: R44–R51
+- Expected outcome: Isolation, auth, egress, injection, recovery and metric accuracy tests (audit gates G01–G05, G07, G10).
+- Verification: Full suite plus existing suites green; mutation checks on the context chain.
+- Definition of Done: All Revision 9 acceptance criteria evidenced.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T123 — Owner-attended staging validation on a test store; nabiad.com only after separate approval
+
+- Phase / priority / status: T5 / P1 / TODO
+- Dependencies: T122 + owner
+- PRD: R48, R49
+- Expected outcome: Test store or fixture with a read key on staging; owner-attended report; evidence kept. A read-only check of nabiad.com needs a separate approval (D9-05).
+- Verification: Owner-attended run, screenshots, report numbers compared with the store's own totals.
+- Definition of Done: Owner acceptance recorded.
+- Evidence / blockers: Deployment needs the separately required authorization. Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+### 2026-11-10 follow-ups outside Revision 9 (owner decisions D9-09, D9-10, D9-11)
+#### T124 — Near-term proposal: personal Projects/folders, move chat, project instructions, chat organisation
+
+- Phase / priority / status: S / P1 / TODO
+- Dependencies: —
+- PRD: D9-09 (planned proposal P9-A)
+- Expected outcome: Approval-ready proposal (scope, schema impact, UI, tests, risks) in a docs file; must not be deferred indefinitely.
+- Verification: Document review by the owner.
+- Definition of Done: Owner decision recorded.
+- Evidence / blockers: Documentation only; eligible now as a proposal. Implementation needs a separate approval.
+#### T125 — Mobile chat actions: sidebar long-press / ⋯ menu with rename, pin, archive
+
+- Phase / priority / status: S / P1 / TODO
+- Dependencies: —
+- PRD: D9-10
+- Expected outcome: Long-press and ⋯ menu on conversations; rename (existing API); pin and archive (new fields need an additive migration — called out in the approval request).
+- Verification: e2e at 360 px and desktop, axe, keyboard access; integration for new fields.
+- Definition of Done: Menu works by touch and keyboard; no regression.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T126 — Mobile keyboard overlap and composer layout
+
+- Phase / priority / status: S / P1 / TODO
+- Dependencies: —
+- PRD: D9-10
+- Expected outcome: Composer and last message stay visible when the on-screen keyboard opens; composer growth does not cover controls.
+- Verification: e2e with mobile viewport resize emulation; owner check on Android.
+- Definition of Done: No overlap at 360 px; owner confirms on the phone.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T127 — Scroll position after Send and when returning to a chat
+
+- Phase / priority / status: S / P1 / TODO
+- Dependencies: —
+- PRD: D9-10 (T26 finding)
+- Expected outcome: Conversation scrolls to the waiting state after Send in a long chat and restores position on return.
+- Verification: e2e on a long synthetic chat.
+- Definition of Done: Finding from the T26 acceptance closed.
+- Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
+#### T128 — Design and security review: password/card/credential protection in plain Chat
+
+- Phase / priority / status: S / P0 / TODO
+- Dependencies: T103 (DONE)
+- PRD: D9-11, R36
+- Expected outcome: Design document: server-side P3 detection before egress, false-positive handling (owner can confirm 'not a secret' without the value being logged), clear warning, nothing silently transmitted or logged; test plan.
+- Verification: Security review of the design; owner decision.
+- Definition of Done: Design approved or changed by the owner; implementation is a separate task after approval.
+- Evidence / blockers: Design and review approved by D9-11; implementation needs its own approval.
+## Revision 9 traceability matrix
+
+| Requirement / decision | Flow | UI | Data | Tasks |
+|---|---|---|---|---|
+| R44 Tenants and workspaces (D9-02) | F31 | Business group, workspace switcher | tenants, tenant_memberships, business_workspaces | T112, T114, T117 |
+| R45 Server-side context (D9-01, D9-03) | all F31–F35 | not-found / no-permission states | composite keys | T115, T122 |
+| R46 Roles and tiers (D9-03) | F32 | workspace members | workspace_roles | T114, T115, T117 |
+| R47 Assets and connections (D9-04) | F33, F35 | asset status badge | assets, connections, connector_keys | T118 |
+| R48 Read-only WooCommerce (D9-04, D9-05) | F33 | — | — | T113, T119, T123 |
+| R49 Verified report (D9-06, D9-07) | F34 | number cards, AI explanation block | metric_snapshots | T120, T121 |
+| R50 Audit (D9-08) | F31–F35 | — | audit_events | T116 |
+| R51 Egress (D9-06, D9-07) | F34 | numbers-only note | egress_records | T121, T122 |
+| D9-09 Projects/folders | — | — | — | T124 |
+| D9-10 Mobile UX | — | — | — | T125–T127 |
+| D9-11 Chat secret protection | — | — | — | T128 |
+| D9-12 Presets/skills | — | — | — | later revision (no task) |
+| Part B Agent access | — | — | — | T44a, then T44 Part B |
+
+Status at a glance (2026-11-11): Verified — staging at migration 0022 with Worker 17de1ec1 (2026-11-10), T25 drill data checks MATCH; Assumption — every WooCommerce API detail and the Cloudflare behaviours listed in the Service Auth report; Blocked — T44 Part B (Access security decision), T105 (live run); Pending approval — implementation of T44a and T112–T127 (T124 and T128 documents may be written now).
+
+
 ## Revision4 documentation quality record
 
 27requirements,75atomic implementation tasks,14specialist responsibilities. Source report's18phase consolidation does not delete existing19phase detailed coverage. Static file/link/ID/dependency checks are documentation checks only. All implementation tasks TODO;no source code,package installation,SQL migrations,real research/model calls,paired device setup or deployment executed. Official Perplexity retrieval attempts returned tool errors;its current API prices/entitlement/endpoint are expressly unverified and integration disabled. Core public-web research depends on existing egress/isolation gates and needs no Perplexity account.
@@ -1570,3 +1760,5 @@ Approved by the owner 2026-11-06 (01_PRD.md revision8). Order: T28–T46 (phone�
 2026-11-10 (T25 live drill, second run, 22:5x Asia/Dhaka, owner's PC, staging): export 189,509 bytes, encrypted to rar-ai-backup-2026-11-10.sql.enc (189,558 bytes) and the decrypted copy matched; local restore 27 tables, 291 rows, 61,044 text characters, 83 Bengali cells, FK violations 0, MATCHES live; separate D1 restore (337 statements, longest 12,385 bytes) MATCHES; rollback point printed (previous Worker version f15f57dd…, 2026-11-09). The script still printed FAILED only because the live database had 20 migrations (last 0020_model_evaluations.sql) and the repository 22 — 0021/0022 are the migrations this drill protects, so they are pending by design. Fix: `compareMigrations` in scripts/lib/restore-drill.mjs accepts a database whose applied list is exactly the start of the repository's list and reports the rest as pending; an unknown, skipped or reordered migration, or a database ahead of the repository, still fails; RUNBOOK §2 wording updated. Evidence for the backup itself is the owner's screenshot of the run (data checks all MATCH); no re-run needed for the data. Checks 2026-11-10: restore-drill unit 14 passed; `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 398 passed; `npm run secret-scan` 398 files clean.
 
 2026-11-10 23:3x (RUNBOOK §7 on staging, owner's PC): `deploy:staging` applied 0021_paid_provider_caps.sql and 0022_cloudflare_provider.sql (Time Travel bookmark 00000075-00000000-0000511f-91a2f89dd48a0423c26d994205d5f531 printed before), deployed Worker version 17de1ec1-1959-42f4-95a9-3d01394ea17d, smoke OK (/api/v1/me without a session → 302 Access); `PRAGMA foreign_key_check` executed and returned no rows. The row-count command in RUNBOOK §7 failed in PowerShell (comment lines split into stray arguments by npx.cmd, nothing executed); corrected to strip comments first — the stripped query verified here against local D1 (`npx wrangler d1 execute DB --local --json --command "$q"` returned the 14 counts). Row counts after the deploy are compared with the T25 drill report (per-table rows taken minutes before the deploy).
+
+2026-11-11 (owner decision file 2026-11-10, Parts A–C): Revision 9 architecture and documentation approved with 12 decisions (D9-01…D9-12; audit retention 180 days, client tenants disabled, test store first, customer fields never to AI, numbers-only without a P2 endpoint). Six documents synchronized: 01_PRD.md "Confirmed revision9" (R44–R51), 02_AppFlow.md F31–F35, 03_UI_Spec.md Revision9 extension, 04_TRD.md ADR01/ADR11 amendments and ADR13–ADR16 plus audit and machine-route sections, 05_Schema.md Revision9 tables (not migrated), this Plan (Milestone T: T44a, T112–T128, traceability). Part B: Bypass → Everyone not approved; docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md recommends Service Auth with per-PC service tokens and Worker re-verification, decisions pending. No code, migration, configuration or deployment changed. Verification is documentation only (no app test applies): `npm run lint` (Prettier on docs), `npm run secret-scan`. Next: owner decisions on the Service Auth report and on starting Revision 9 implementation; T124 and T128 documents can be written without implementation approval.

@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-76%20of%20121%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-76%20of%20139%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -45,6 +45,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **B — Personal Agent** | প্রতিটি PC/laptop-এ Windows companion; phone/laptop/PC থেকে task দেওয়া, দেখা, cancel করা ও report পড়া। |
 | **B extension — Team Workflow** | একই companion-এ ধাপে ধাপে role stage; free-model/tool/time budget সবাই মিলে ভাগ করে। |
 | **R — Multi-AI Router** (revision8, ৬ নভেম্বর অনুমোদিত) | এক command-এ RAR-AI ঠিক করবে কোন AI (Claude, GPT, Gemini, DeepSeek, free model) কোন অংশ করবে; শুধু official API key, আপনার অনুমোদিত plan, তথ্যের শ্রেণি P0–P3, provider-প্রতি budget, ভিন্ন AI দিয়ে review। কাজের ক্রম: RAR-AI নিজে → free API → আপনার subscription app-এ হাতে (copy/paste) → paid API (প্রতিবার জিজ্ঞেস করে)। Task T97–T111; আগে ফোন → Windows PC (T28–T46)। |
+| **T — Revision 9** (১০ নভেম্বর architecture অনুমোদিত) | একাধিক ব্যবসার আলাদা workspace, শুধু-পড়া WooCommerce (আগে test store), code দিয়ে হিসাব করা report, audit log (১৮০ দিন)। Customer-এর ব্যক্তিগত তথ্য কখনো AI-তে যাবে না। Implementation এখনো অনুমোদিত নয়। Task T112–T123। |
 | **C — ভবিষ্যৎ** | Native Android execution, নির্দিষ্ট connector ও notification — আলাদা design ও অনুমতির পর। |
 
 > [!NOTE]
@@ -148,11 +149,11 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **আপনার করণীয় (সময় পেলে, শান্ত সময়ে):** [RUNBOOK](docs/RUNBOOK.md)-এর ৭ নম্বর অংশ — backup drill → row count → `npm.cmd run deploy:staging` (database বদল 0021 ও 0022) → আবার row count মিলানো → ইচ্ছা হলে Workers AI token। এতে কোনো টাকা লাগে না। কোনো key বা password কোথাও লিখবেন না, শুধু wrangler-এর প্রশ্নে paste করবেন।
->
-> - ১০ নভেম্বরের ৫টি task-ই code-এ সম্পন্ন (T82b, T19b, T87b, T96b, T87c)। Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
-> - T44 Part B আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬), আপনার আলাদা অনুমতিতে।
-> - **Revision 9 proposal তৈরি** ([REVISION9_PROPOSAL](docs/REVISION9_PROPOSAL.md)) — একাধিক ব্যবসার workspace, শুধু-পড়া WooCommerce, যাচাই করা report; এখনো অনুমোদিত নয়, কোনো code হয়নি।
+> - ✅ **১০ নভেম্বর staging-এ deploy হয়েছে:** backup drill-এ data মিলেছে, migration 0021 ও 0022 চলেছে, Worker version 17de1ec1, smoke OK, foreign key check পরিষ্কার।
+> - ✅ **Revision 9-এর architecture অনুমোদিত** (১২টা সিদ্ধান্ত)। ছয়টা document হালনাগাদ হয়েছে। Code, migration বা deploy-এর জন্য আলাদা অনুমোদন লাগবে।
+> - 🔒 **Agent-এর জন্য Access Bypass অনুমোদিত নয়।** বিকল্প হিসেবে Service Token দিয়ে Service Auth প্রস্তাব করা হয়েছে ([ACCESS_SERVICE_AUTH_FEASIBILITY](docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md))। আপনার সিদ্ধান্তের অপেক্ষায় আছে (task T44a)। T44 Part B ততদিন blocked।
+> - 📋 ছোট stabilization task (mobile menu, keyboard, scroll: T125–T127), Projects/folders proposal (T124) আর Chat-এ password/card সুরক্ষার design (T128) পরিকল্পনায় যোগ হয়েছে।
+> - Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
 
 | ধাপ | কাজ | Task |
 |---|---|---|
@@ -207,12 +208,14 @@ RAR-AI/
 
 | # | Document | বিষয় |
 |---|---|---|
-| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R42) ও milestone |
+| 1 | [01_PRD.md](docs/01_PRD.md) | Requirements (R01–R51) ও milestone |
 | 2 | [02_AppFlow.md](docs/02_AppFlow.md) | Chat, Agent, device ও approval flow |
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
-| 6 | [06_Plan.md](docs/06_Plan.md) | ৯৬টি task-এর roadmap ও progress tracker |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ১৩৯টি task-এর roadmap ও progress tracker |
+| — | [REVISION9_PROPOSAL.md](docs/REVISION9_PROPOSAL.md) | Revision 9 প্রস্তাব (অনুমোদিত সিদ্ধান্ত 01_PRD.md-তে) |
+| — | [ACCESS_SERVICE_AUTH_FEASIBILITY.md](docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md) | Agent machine route-এর নিরাপদ login (Bypass-এর বিকল্প) |
 | — | [RUNBOOK.md](docs/RUNBOOK.md) | Backup, restore, rollback ও incident-এর ধাপ (owner-এর জন্য) |
 
 Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.cursorrules)

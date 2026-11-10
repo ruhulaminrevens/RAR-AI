@@ -602,3 +602,20 @@ paid_provider_caps: owner_id FK owners CASCADE; family TEXT CHECK lower-case [a-
 
 turns.provider_id, usage_buckets.provider_id and account_usage_buckets.provider_id now CHECK IN('openrouter','gemini','groq','cloudflare'). SQLite cannot alter a CHECK, so 0022 rebuilds these three tables plus turn_attachments (its ON DELETE CASCADE to turns would otherwise empty it during DROP) with the T89 method: new copies with explicit column lists, old tables dropped children first, renames, indexes idx_turns_owner_status_created, ux_turns_one_active_per_owner and idx_turn_attachments_owner recreated. Columns, defaults, other CHECKs and keys are unchanged. Agent tables (tasks, task_model_calls) keep CHECK IN('openrouter','gemini','groq'). tests/integration/migration-0022.test.ts proves identical rows, valid foreign keys, restored indexes and the cascade on a populated pre-0022 database.
 
+## Revision9 extension (R44–R51) — proposed, not migrated
+
+Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0023; exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
+
+| Table | Key columns and constraints | Notes |
+|---|---|---|
+| tenants | id PK, type CHECK IN('personal','own','client'), name, status CHECK IN('active','disabled'), created_by FK owners, created_at, revision | 'client' rows refused by the application (D9-02) |
+| tenant_memberships | tenant_id FK, principal_id FK owners, role CHECK IN('tenant_owner','business_admin','analyst','approver','member'), status, created_at, revision; UNIQUE(tenant_id, principal_id) | personal tenant: the person as tenant_owner of their own tenant only |
+| business_workspaces | id, tenant_id FK, name, timezone, currency, status, revision; PK(id); UNIQUE(tenant_id, id) | composite target for child foreign keys |
+| workspace_roles | tenant_id, workspace_id, principal_id, role CHECK IN('business_admin','analyst','approver'), revision; FK (tenant_id, workspace_id); UNIQUE(workspace_id, principal_id) | explicit assignment required (D9-03) |
+| assets | id, tenant_id, workspace_id, asset_type CHECK IN('woocommerce_store'), external_id, display_name, status; FK (tenant_id, workspace_id); UNIQUE(asset_type, external_id) | one store belongs to one tenant |
+| connections | id, tenant_id, asset_id FK, provider CHECK IN('woocommerce'), scopes_json (read-only set), health, checked_at, revoked_at, revision | credential never in this row |
+| connector_keys | id, connection_id FK, ciphertext, iv, last4, created_at | ADR14 construction; deleted on revoke |
+| metric_snapshots | id, tenant_id, asset_id, range_start, range_end, timezone, currency, metrics_json, sources_json, record_counts_json, input_sha256, retrieved_at | numbers for ADR16 reports |
+| audit_events | id, tenant_id, principal_id, action, resource_type, resource_id, decision CHECK IN('allowed','denied'), reason_code, request_id, created_at | append-only; purge after 180 days (D9-08); no content, secrets or customer fields |
+
+Backfill (one migration after the tables): one personal tenant and membership per existing person; one own-business tenant with the owner as tenant_owner. Verification per RUNBOOK: backup drill → row counts before → apply locally, then staging → existing table counts equal, new counts as expected → `PRAGMA foreign_key_check` empty. Rollback: older code ignores the new tables; Time Travel bookmark and the encrypted backup. The personal JSON export is unchanged; the operator backup includes the new tables.
