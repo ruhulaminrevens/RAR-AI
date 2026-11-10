@@ -144,7 +144,19 @@ const report = {
 
 function cleanup() {
   if (keepPlain) return;
-  for (const f of plainFiles) rmSync(f, { force: true });
+  // The restored SQLite copy must be closed first, or Windows refuses to delete it (EPERM).
+  try {
+    db?.close();
+  } catch {
+    // already closed
+  }
+  for (const f of plainFiles) {
+    try {
+      rmSync(f, { force: true });
+    } catch {
+      console.error(`restore-drill: could not delete ${f} — it holds real chats; delete it by hand.`);
+    }
+  }
 }
 process.on('exit', cleanup);
 
