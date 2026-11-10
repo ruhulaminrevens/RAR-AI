@@ -1,3 +1,4 @@
+import { cloudflareModels } from '../services/providers/cloudflare';
 import type { ModelEntry, ModelList } from '../../../shared/contracts/models';
 import { ApiError } from '../errors';
 import { json } from '../http';
@@ -26,12 +27,14 @@ export const getModels: RouteHandler = async ({ env, registry, now }) => {
     registryFailed = true;
   }
   const agent = agentRegistry(env, snapshot, now());
-  const models = [...openrouter, ...geminiModels(env), ...groqModels(env)].map((m) => ({
-    ...m,
-    modes: findAgentModel(agent, m.provider_id, m.id)
-      ? (['chat', 'agent'] as ('chat' | 'agent')[])
-      : (['chat'] as ('chat' | 'agent')[]),
-  }));
+  const models = [...openrouter, ...geminiModels(env), ...groqModels(env), ...cloudflareModels(env)].map(
+    (m) => ({
+      ...m,
+      modes: findAgentModel(agent, m.provider_id, m.id)
+        ? (['chat', 'agent'] as ('chat' | 'agent')[])
+        : (['chat'] as ('chat' | 'agent')[]),
+    }),
+  );
   if (registryFailed && models.length === 0) throw new ApiError('MODEL_UNAVAILABLE');
   const body: ModelList = { models, checked_at: checkedAt };
   return json(body);

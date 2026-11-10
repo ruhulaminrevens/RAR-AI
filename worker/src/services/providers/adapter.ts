@@ -9,6 +9,7 @@
  * the Router adds providers only after their T97 gate, as new adapters of this shape.
  */
 import type { ProviderId } from '../../../../shared/contracts/conversations';
+import { buildCloudflareBody, CLOUDFLARE_API_BASE } from './cloudflare';
 import type { PaidPrice } from '../paid/pricing';
 import { buildGeminiBody, GEMINI_API_BASE } from './gemini';
 import { buildGroqBody, GROQ_API_BASE } from './groq';
@@ -116,10 +117,23 @@ const groq: ProviderAdapter = {
   },
 };
 
+const cloudflare: ProviderAdapter = {
+  id: 'cloudflare',
+  base: CLOUDFLARE_API_BASE,
+  supportsImage: false,
+  supportsPaid: false,
+  buildBody(call) {
+    if (call.maxPrice) throw new AdapterRefusal('paid_unsupported');
+    if (call.image) throw new AdapterRefusal('image_unsupported');
+    return buildCloudflareBody({ model: call.modelId, messages: call.messages, maxTokens: call.maxTokens });
+  },
+};
+
 export const ADAPTERS: Readonly<Record<ProviderId, ProviderAdapter>> = Object.freeze({
   openrouter,
   gemini,
   groq,
+  cloudflare,
 });
 
 export function adapterFor(id: ProviderId): ProviderAdapter {

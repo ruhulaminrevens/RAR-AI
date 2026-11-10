@@ -2,7 +2,7 @@
 export interface ModelEntry {
   id: string;
   label: string;
-  provider_id: 'openrouter' | 'gemini' | 'groq';
+  provider_id: 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
   /** 'image' only for models verified free and image-capable (R30). */
   input_modalities: ('text' | 'image')[];
   free: true;

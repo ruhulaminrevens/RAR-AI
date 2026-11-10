@@ -598,3 +598,7 @@ paid_policy.provider_caps_json TEXT NOT NULL DEFAULT '{"anthropic":5000000,"open
 
 paid_provider_caps: owner_id FK owners CASCADE; family TEXT CHECK lower-case [a-z0-9-]{1,40}; monthly_cap_micro_usd INTEGER CHECK 0–10,000,000,000; revision INTEGER default 0; updated_at TEXT; PRIMARY KEY (owner_id, family). Usage per family per month lives in paid_usage_buckets with a family-scoped key (exact shape fixed in T87b). Additive migration (next free number, 0021 expected); not exported; included in the T89-style owners rebuild list.
 
+## Provider CHECK widened for Cloudflare Workers AI (implemented 2026-11-10, T96b, migration 0022)
+
+turns.provider_id, usage_buckets.provider_id and account_usage_buckets.provider_id now CHECK IN('openrouter','gemini','groq','cloudflare'). SQLite cannot alter a CHECK, so 0022 rebuilds these three tables plus turn_attachments (its ON DELETE CASCADE to turns would otherwise empty it during DROP) with the T89 method: new copies with explicit column lists, old tables dropped children first, renames, indexes idx_turns_owner_status_created, ux_turns_one_active_per_owner and idx_turn_attachments_owner recreated. Columns, defaults, other CHECKs and keys are unchanged. Agent tables (tasks, task_model_calls) keep CHECK IN('openrouter','gemini','groq'). tests/integration/migration-0022.test.ts proves identical rows, valid foreign keys, restored indexes and the cascade on a populated pre-0022 database.
+

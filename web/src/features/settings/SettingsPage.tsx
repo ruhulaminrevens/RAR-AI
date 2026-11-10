@@ -217,7 +217,9 @@ export function SettingsPage() {
                     ? 'Google Gemini'
                     : p.provider_id === 'groq'
                       ? 'Groq'
-                      : 'OpenRouter',
+                      : p.provider_id === 'cloudflare'
+                        ? 'Cloudflare Workers AI'
+                        : 'OpenRouter',
                 attempts: formatNumber(p.attempts),
                 limit: formatNumber(p.local_limit),
               })}

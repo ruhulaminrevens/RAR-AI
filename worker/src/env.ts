@@ -25,6 +25,14 @@ export interface Env {
   GROQ_FREE_MODELS?: string;
   /** App-local Groq attempts per UTC day (default 50, never above LIMITS.groqDailyAttemptMax). */
   GROQ_DAILY_LIMIT?: string;
+  /** Optional Cloudflare Workers AI free adapter (T96b): scoped API token ("Workers AI"), Worker secret. */
+  WORKERS_AI_API_TOKEN?: string;
+  /** Cloudflare account ID (32 hex) for the Workers AI REST path; kept in the private operator config. */
+  WORKERS_AI_ACCOUNT_ID?: string;
+  /** Comma-separated @cf/... model IDs with verified neuron prices (cloudflare.ts); empty disables. */
+  WORKERS_AI_FREE_MODELS?: string;
+  /** Account-wide calls per UTC day (default 20), never above the neuron ceiling. */
+  WORKERS_AI_DAILY_LIMIT?: string;
   /** T32: Agent-mode models, "provider:model@YYYY-MM-DD,…" (plan capability verified that day; valid 7 days). */
   AGENT_MODEL_POLICY?: string;
   /** T32: reviewed provider data policies, "provider@YYYY-MM-DD,…" (the date is the version). */

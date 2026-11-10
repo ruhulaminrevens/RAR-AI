@@ -1,6 +1,6 @@
 /** Conversation and turn read contracts (docs/04_TRD.md "Common API rules"). */
 export type TurnStatus = 'accepted' | 'dispatching' | 'completed' | 'failed' | 'interrupted';
-export type ProviderId = 'openrouter' | 'gemini' | 'groq';
+export type ProviderId = 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
 
 export interface ConversationSummary {
   id: string;

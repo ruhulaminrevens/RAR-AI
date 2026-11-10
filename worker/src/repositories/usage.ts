@@ -6,7 +6,7 @@ export async function dayAttempts(
   db: D1Database,
   ownerId: string,
   now: number,
-  providerId: 'openrouter' | 'gemini' | 'groq' = 'openrouter',
+  providerId: 'openrouter' | 'gemini' | 'groq' | 'cloudflare' = 'openrouter',
 ): Promise<number> {
   try {
     const row = await db

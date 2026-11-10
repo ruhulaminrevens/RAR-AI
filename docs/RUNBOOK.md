@@ -189,3 +189,39 @@ works without them. Do the steps in order, at a quiet time, in `E:\GitHub\RAR-AI
 Not part of this step: the per-IP pairing rate rule at the edge (not verified on the Free plan;
 the Worker's 3-pending cap remains), setting the Agent model policy, and any production
 deployment (separate authorization).
+
+## 7. Paid provider caps and Cloudflare Workers AI (migrations 0021–0022, T87b and T96b)
+
+Prepared 2026-11-10. 0021 only adds (a column on paid_policy and the paid_family_usage table).
+0022 rebuilds turns, turn_attachments, usage_buckets and account_usage_buckets to allow the
+provider `cloudflare` (every row is copied; tested on a populated database). Do the steps in
+order, at a quiet time, in `E:\GitHub\RAR-AI`, PowerShell. Nothing here costs money.
+
+1. Backup drill (section 2); continue only after `OK — backup restored with identical counts
+   and text`; delete the drill database afterwards; keep the `.sql.enc` file.
+2. Row counts before (copy the output):
+   `npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --json --command (Get-Content scripts/d1-row-counts.sql -Raw)`
+3. `git pull`, `npm.cmd ci`, `npm.cmd run deploy:staging:check` (should list 0021 and 0022, plus
+   any earlier pending ones; changes nothing).
+4. `npm.cmd run deploy:staging`. Copy the Time Travel bookmark it prints, type `deploy`.
+5. Row counts after (same command as step 2): every number must be equal. Then
+   `npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --command "PRAGMA foreign_key_check"`
+   must return no rows. If anything differs: Time Travel to the bookmark (section 4 A) and tell Claude.
+6. Optional, Workers AI (free 10,000 neurons a day):
+   - Check the account's Workers plan in the Cloudflare dashboard (Workers & Pages → Plans). On
+     **Workers Free** calls beyond the free allocation simply fail. If it says **Workers Paid**,
+     tell Claude first (overage would be billed; the app's own daily cap stays below the
+     allocation, but the owner decides).
+   - Create an API token with the official **Workers AI** template (My Profile → API Tokens →
+     Create Token), limited to this account. Store it only as a secret:
+     `npx.cmd wrangler secret put WORKERS_AI_API_TOKEN --config wrangler.staging.jsonc`
+     (paste it only into that prompt).
+   - In `wrangler.staging.jsonc` "vars": `"WORKERS_AI_FREE_MODELS": "@cf/openai/gpt-oss-20b"`,
+     `"WORKERS_AI_ACCOUNT_ID": "<32-character account ID from the dashboard>"`,
+     `"WORKERS_AI_DAILY_LIMIT": "15"`. Save, `npm.cmd run deploy:staging` again.
+   - Smoke: `npx.cmd wrangler tail --config wrangler.staging.jsonc --format pretty`, pick
+     "gpt-oss-20b · Cloudflare" in the model list, send "hi"; send the screenshot and log line.
+
+Rollback: code with section 3; data with Time Travel to the step-4 bookmark (section 4 A).
+Turning Workers AI off needs no rollback: empty `WORKERS_AI_FREE_MODELS` and deploy.
+

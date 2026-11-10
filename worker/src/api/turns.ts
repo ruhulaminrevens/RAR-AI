@@ -35,6 +35,7 @@ import { isImageModelAllowed, isModelAllowed } from '../services/providers/model
 import { dailyLimit, providerDailyLimit } from '../services/quota';
 import { ATTACHMENT_TEXT_MIMES, LIMITS } from '../../../shared/limits';
 import { decodeJpegDataUrl, imageAttachment, turnInputChars } from '../validation/attachments';
+import { isCloudflareModelAllowed } from '../services/providers/cloudflare';
 import { isOneOf, isPlainObject } from '../validation/common';
 import { isUuid } from '../validation/text';
 import { parseTurnRequest, type TurnRequest } from '../validation/turns';
@@ -94,8 +95,15 @@ async function freeModelKey(
   providerId: TurnRequest['providerId'],
   modelId: string,
   hasImage: boolean,
+  hasAttachments = hasImage,
 ): Promise<string> {
   const { env, now } = ctx;
+  if (providerId === 'cloudflare') {
+    // T96b: no attachments, so one call's context (and neurons) stays bounded.
+    if (!env.WORKERS_AI_API_TOKEN || !isCloudflareModelAllowed(env, modelId) || hasAttachments)
+      throw new ApiError('MODEL_UNAVAILABLE');
+    return env.WORKERS_AI_API_TOKEN;
+  }
   if (providerId === 'gemini') {
     if (!env.GEMINI_API_KEY || !isGeminiModelAllowed(env, modelId)) throw new ApiError('MODEL_UNAVAILABLE');
     if (hasImage && !isGeminiImageModel(env, modelId)) throw new ApiError('MODEL_UNAVAILABLE');
@@ -232,7 +240,13 @@ export const postTurn: RouteHandler = async (ctx) => {
   let freeKey: string | null = null;
   let freeError: ApiError | null = null;
   try {
-    freeKey = await freeModelKey(ctx, turnReq.providerId, turnReq.modelId, image !== null);
+    freeKey = await freeModelKey(
+      ctx,
+      turnReq.providerId,
+      turnReq.modelId,
+      image !== null,
+      turnReq.attachments.length > 0,
+    );
   } catch (err) {
     if (!(err instanceof ApiError)) throw err;
     freeError = err;
@@ -284,6 +298,7 @@ export const postTurn: RouteHandler = async (ctx) => {
     upstream: ctx.upstream,
     ownerId,
     role: ctx.role === 'owner' ? 'owner' : 'member',
+    ...(turnReq.providerId === 'cloudflare' && !paid ? { accountId: env.WORKERS_AI_ACCOUNT_ID ?? '' } : {}),
     conversationId,
     request: turnReq,
     acceptance,

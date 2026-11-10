@@ -1,3 +1,4 @@
+import { workersAiDailyLimit, type WorkersAiEnv } from './providers/cloudflare';
 import { LIMITS } from '../../../shared/limits';
 
 const DAY_MS = 86_400_000;
@@ -48,10 +49,11 @@ export function groqDailyLimit(raw: string | undefined): number {
 
 /** Daily cap for one provider. Day buckets are per provider; the minute cap is shared. */
 export function providerDailyLimit(
-  env: { DAILY_ATTEMPT_LIMIT: string; GEMINI_DAILY_LIMIT?: string; GROQ_DAILY_LIMIT?: string },
+  env: { DAILY_ATTEMPT_LIMIT: string; GEMINI_DAILY_LIMIT?: string; GROQ_DAILY_LIMIT?: string } & WorkersAiEnv,
   providerId: string,
 ): number {
   if (providerId === 'gemini') return geminiDailyLimit(env.GEMINI_DAILY_LIMIT);
+  if (providerId === 'cloudflare') return workersAiDailyLimit(env);
   if (providerId === 'groq') return groqDailyLimit(env.GROQ_DAILY_LIMIT);
   return dailyLimit(env.DAILY_ATTEMPT_LIMIT);
 }

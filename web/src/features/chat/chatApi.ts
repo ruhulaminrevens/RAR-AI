@@ -22,7 +22,7 @@ export interface TurnBody {
   request_id: string;
   text: string;
   model_id: string;
-  provider_id: 'openrouter' | 'gemini' | 'groq';
+  provider_id: 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
   expected_revision: number;
   retry_of?: string;
   attachments?: AttachmentInput[];

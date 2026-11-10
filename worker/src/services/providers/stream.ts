@@ -7,6 +7,7 @@
  * and truncated streams as failures. Raw upstream messages are never returned.
  */
 import { LIMITS } from '../../../../shared/limits';
+import { cloudflareStreamRequest, type CloudflareBody } from './cloudflare';
 import { geminiStreamRequest, type GeminiBody } from './gemini';
 import { groqStreamRequest, type GroqBody } from './groq';
 import { OPENROUTER_API_BASE, type Fetcher } from './openrouter';
@@ -53,8 +54,10 @@ export interface StreamOptions {
   apiKey: string;
   body: object;
   /** Defaults to openrouter. Gemini also needs `model` for its URL path. */
-  provider?: 'openrouter' | 'gemini' | 'groq';
+  provider?: 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
   model?: string;
+  /** Cloudflare Workers AI only: the account in the fixed REST path (T96b). */
+  accountId?: string;
   onDelta?: (text: string) => void | Promise<void>;
   signal?: AbortSignal;
   deadlineMs?: number;
@@ -200,17 +203,24 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
             ? geminiStreamRequest(opts.apiKey, opts.model ?? '', opts.body as GeminiBody, upstream.signal)
             : opts.provider === 'groq'
               ? groqStreamRequest(opts.apiKey, opts.body as GroqBody, upstream.signal)
-              : new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
-                  method: 'POST',
-                  headers: {
-                    authorization: `Bearer ${opts.apiKey}`,
-                    'content-type': 'application/json',
-                    accept: 'text/event-stream',
-                  },
-                  body: JSON.stringify(opts.body),
-                  redirect: 'manual',
-                  signal: upstream.signal,
-                }),
+              : opts.provider === 'cloudflare'
+                ? cloudflareStreamRequest(
+                    opts.accountId ?? '',
+                    opts.apiKey,
+                    opts.body as CloudflareBody,
+                    upstream.signal,
+                  )
+                : new Request(`${OPENROUTER_API_BASE}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                      authorization: `Bearer ${opts.apiKey}`,
+                      'content-type': 'application/json',
+                      accept: 'text/event-stream',
+                    },
+                    body: JSON.stringify(opts.body),
+                    redirect: 'manual',
+                    signal: upstream.signal,
+                  }),
         ),
       ]);
     } catch {
@@ -224,6 +234,36 @@ export async function streamCompletion(opts: StreamOptions): Promise<StreamOutco
       return fail(mapHttpStatus(res.status, message), { status: res.status, ...(reason ? { reason } : {}) });
     }
     if (!res.body) return fail('PROVIDER_EMPTY');
+    // Workers AI's OpenAI-compatible endpoint is not documented to stream (T96b gate): accept a
+    // single chat.completion JSON as one delta; anything else in JSON is a provider error.
+    if (
+      opts.provider === 'cloudflare' &&
+      (res.headers.get('content-type') ?? '').includes('application/json')
+    ) {
+      let doc: unknown;
+      try {
+        doc = await res.json();
+      } catch {
+        return fail('PROVIDER_ERROR');
+      }
+      const d = doc as {
+        model?: unknown;
+        choices?: { message?: { content?: unknown }; finish_reason?: unknown }[];
+        usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
+      };
+      const content = d?.choices?.[0]?.message?.content;
+      if (typeof content !== 'string') return fail('PROVIDER_ERROR');
+      if (content.trim() === '') return fail('PROVIDER_EMPTY');
+      actualModel = sanitizeModel(d.model) ?? actualModel;
+      const u = d.usage;
+      if (u && isCount(u.prompt_tokens) && isCount(u.completion_tokens))
+        tokens = { input: u.prompt_tokens, output: u.completion_tokens };
+      const all = Array.from(content);
+      text = all.slice(0, maxChars).join('');
+      chars = Math.min(all.length, maxChars);
+      await opts.onDelta?.(text);
+      return all.length > maxChars ? fail('OUTPUT_LIMIT') : result('completed');
+    }
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();

@@ -51,6 +51,12 @@
     // organization (no paid Developer plan), stored as Worker secret GROQ_API_KEY.
     "GROQ_FREE_MODELS": "openai/gpt-oss-120b",
     "GROQ_DAILY_LIMIT": "50",
+    // Cloudflare Workers AI free allocation (T96b): empty disables it. Models must have verified
+    // neuron prices (worker/src/services/providers/cloudflare.ts); WORKERS_AI_API_TOKEN is a Worker
+    // secret (API token with the "Workers AI" permission); the account ID is the 32-hex ID.
+    "WORKERS_AI_FREE_MODELS": "@cf/openai/gpt-oss-20b",
+    "WORKERS_AI_ACCOUNT_ID": "REPLACE_WITH_32_HEX_ACCOUNT_ID",
+    "WORKERS_AI_DAILY_LIMIT": "15",
     // Agent mode (T32): empty disables it. "provider:model@YYYY-MM-DD" per model whose plan output and
     // free status were checked that day (renew within 7 days), and "provider@YYYY-MM-DD" per reviewed data policy.
     "AGENT_MODEL_POLICY": "",

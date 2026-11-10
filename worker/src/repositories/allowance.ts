@@ -4,6 +4,7 @@
  * usage line, the "another free model can answer" hint and free-first paid
  * routing. Advisory only: acceptance re-checks everything in its transaction.
  */
+import { workersAiDailyLimit, type WorkersAiEnv } from '../services/providers/cloudflare';
 import { ApiError } from '../errors';
 import {
   geminiDailyLimit,
@@ -14,8 +15,8 @@ import {
   utcMinuteStart,
 } from '../services/quota';
 
-export type FreeProviderId = 'openrouter' | 'gemini' | 'groq';
-const PROVIDERS: readonly FreeProviderId[] = ['openrouter', 'gemini', 'groq'];
+export type FreeProviderId = 'openrouter' | 'gemini' | 'groq' | 'cloudflare';
+const PROVIDERS: readonly FreeProviderId[] = ['openrouter', 'gemini', 'groq', 'cloudflare'];
 
 export interface ProviderAllowance {
   /** The person's own free attempts on this provider today. */
@@ -45,12 +46,18 @@ interface Row {
   u_openrouter: number;
   u_gemini: number;
   u_groq: number;
+  u_cloudflare: number;
   a_openrouter: number;
   a_gemini: number;
   a_groq: number;
+  a_cloudflare: number;
 }
 
-type CapEnv = { DAILY_ATTEMPT_LIMIT: string; GEMINI_DAILY_LIMIT?: string; GROQ_DAILY_LIMIT?: string };
+type CapEnv = {
+  DAILY_ATTEMPT_LIMIT: string;
+  GEMINI_DAILY_LIMIT?: string;
+  GROQ_DAILY_LIMIT?: string;
+} & WorkersAiEnv;
 
 /** The configured per-provider caps (each person's own cap; the account cap for Gemini and Groq). */
 export function providerCaps(env: CapEnv): Record<FreeProviderId, number> {
@@ -58,6 +65,7 @@ export function providerCaps(env: CapEnv): Record<FreeProviderId, number> {
     openrouter: dailyLimit(env.DAILY_ATTEMPT_LIMIT),
     gemini: geminiDailyLimit(env.GEMINI_DAILY_LIMIT),
     groq: groqDailyLimit(env.GROQ_DAILY_LIMIT),
+    cloudflare: workersAiDailyLimit(env),
   };
 }
 
