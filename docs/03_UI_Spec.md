@@ -195,5 +195,5 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 
 - Model picker (T87c): a separate "Paid" group after the free models, each item "Name · Paid · ~$x" using the existing paid label tokens from T86; never shown to members.
 - Paid panel (T87b): per-family rows (Anthropic, OpenAI) with cap input in USD, used this month, and revision-conflict handling as in T86.
-- Chat ⋮ menu (T19b): Download Markdown, Download HTML, Print / PDF, Share (only when supported); print stylesheet hides sidebar, composer, buttons and the account row; existing tokens only.
+- Chat ⋮ menu (T19b, implemented): Download Markdown and Download HTML (file icon), Print / PDF (new print icon), Share (new share icon, only when the device can share files), disabled while an answer is being written; the print view shows only the chat in system colours (CanvasText on Canvas, GrayText rules) so it prints black on white in either theme — the one documented exception to token colours.
 
