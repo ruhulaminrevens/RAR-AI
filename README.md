@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-71%20of%20121%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-72%20of%20121%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -125,8 +125,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T98** | 🔌 সব AI provider-এর জন্য একটাই নিয়ম — প্রতিটি অনুরোধে ঠিক একটি model, নির্দিষ্ট official ঠিকানা, কোনো fallback/tool নয়; provider নিজে যত token জানায় শুধু সেটাই রাখা (অনুমান নয়); তারিখসহ model তালিকার database (দাম, data নীতি); পুরনো (৩০ দিনের বেশি), দাম-অজানা বা নীতি-ছাড়া model paid/গোপন কাজে চলবে না | ✅ ৮ নভেম্বর · ১২টি unit ও ৫টি integration test |
 | **T103** | 🔐 Data-র শ্রেণি ও বাইরে পাঠানোর ছাঁকনি — P0 সর্বজনীন, P1 ব্যক্তিগত (মূল), P2 গোপন ব্যবসা, P3 গোপন তথ্য; password, PIN, card নম্বর (Luhn), হিসাব নম্বর, API key, private key ধরা পড়লে (বাংলা লেখাসহ) অনুরোধ কখনো বাইরে যায় না; P2 শুধু অনুমোদিত provider-এ; দুর্বল নীতির provider-এ সরে যাওয়া বন্ধ; প্রতিটি পাঠানোর হিসাব থাকে, লেখা নয় | ✅ ৮ নভেম্বর · ৯টি unit ও ৬টি integration test |
 | **T95b** | 🩺 Gemini-র সমস্যার মূল কারণ ও সমাধান — gemini-3.8-flash Google-এর দিকে ব্যস্ত থাকায় ৯০ সেকেন্ড চুপ থাকত; এখন কিছু না এলে ২৫ সেকেন্ডে থামে, ব্যস্ত (503) হলে "ব্যস্ত, অন্য free model বেছে নিন" দেখায়; staging-এ আপনার উপস্থিতিতে OpenRouter free আর Gemini 3.1 Flash Lite উত্তর দিয়েছে | ✅ ৯ নভেম্বর · ৩টি নতুন unit test · staging smoke |
+| **T82b** | 🧭 AI-কে app-এর সত্যিকারের তথ্য — কোন ফাইল দেওয়া যায়, স্মৃতি কোথায় (Settings → Memory বা উত্তরের নিচের icon), chat server-এ থাকে, offline/app-store/developer mode নেই; জানা না থাকলে "নিশ্চিত নই, Settings বা Help দেখুন"; স্মৃতি খালি থাকলে কীভাবে মনে রাখাবেন তা বলে; Agent/খরচ/সদস্যের কথা শুধু owner-কে | ✅ ১০ নভেম্বর · ১টি unit ও ৩টি integration test |
 
-**মোট test:** unit ৩৮২টি · integration ৫৫৪টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩৩৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
+**মোট test:** unit ৩৮৩টি · integration ৫৫৭টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩৩৫টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
 বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
@@ -143,7 +144,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 ## ⏳ পরের ধাপ
 
 > [!NOTE]
-> **১০ নভেম্বরের সিদ্ধান্ত:** নতুন ৫টি task যোগ হয়েছে — ক্রম: **T82b** (AI-কে app-এর সঠিক তথ্য ও স্মৃতির নির্দেশ) → **T96b** (Cloudflare Workers AI, free) → **T19b** (একটি chat download/print/share) → **T87b** (Claude ও GPT-এর আলাদা $৫ সীমা) → **T87c** (নিজে বেছে paid, প্রতিবার অনুমতি)।
+> **১০ নভেম্বরের সিদ্ধান্ত:** নতুন ৫টি task যোগ হয়েছে — **T82b** ✅ সম্পন্ন; বাকি ক্রম: **T96b** (Cloudflare Workers AI, free) → **T19b** (একটি chat download/print/share) → **T87b** (Claude ও GPT-এর আলাদা $৫ সীমা) → **T87c** (নিজে বেছে paid, প্রতিবার অনুমতি)।
 >
 > - এখন আপনার কিছু করার নেই। Claude/GPT-এর জন্য credit কেনা বা key দেওয়া শুধু T87c শেষ হওয়ার পরে, আপনার সিদ্ধান্তে ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
 > - T44 Part B আসবে Agent deploy-এর শর্ত মেটানোর পরে ([RUNBOOK](docs/RUNBOOK.md) ৬), আপনার আলাদা অনুমতিতে।
