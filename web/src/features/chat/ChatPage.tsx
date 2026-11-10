@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type {
   AttachmentMeta,
@@ -36,6 +36,17 @@ import {
 } from './chatApi';
 import { Composer } from './Composer';
 import { MessageList, type DisplayTurn } from './MessageList';
+import { canShareFiles, downloadText } from './exportDom';
+import {
+  collectConversation,
+  fetchPage,
+  safeFileName,
+  toHtml,
+  toMarkdown,
+  type ExportLabels,
+  type ExportSnapshot,
+} from './exportChat';
+import { PrintableChat } from './PrintableChat';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
 import { RememberDialog } from '../memory/RememberDialog';
 import { ModelPicker } from './ModelPicker';
@@ -80,7 +91,7 @@ interface Pending {
 
 /** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
 export function ChatPage() {
-  const { t, formatNumber, locale } = useI18n();
+  const { t, formatNumber, formatDateTime, locale } = useI18n();
   const { reportFailure, state: sessionState } = useSession();
   const isMember = sessionState.kind === 'ready' && sessionState.role === 'member';
   const params = useParams();
@@ -125,6 +136,10 @@ export function ChatPage() {
   /** Payloads sent from this tab, so Retry can resend the same files (never kept across reloads). */
   const sentAttachments = useRef(new Map<string, AttachmentInput[]>());
   const menuRef = useRef<HTMLDivElement>(null);
+  /** Single chat export (T19b): busy while pages are read; printDoc renders the print-only view. */
+  const [exporting, setExporting] = useState(false);
+  const [printDoc, setPrintDoc] = useState<ExportSnapshot | null>(null);
+  const shareSupported = useMemo(() => canShareFiles(), []);
 
   const abortRef = useRef<AbortController | null>(null);
   const liveTurnId = useRef<string | null>(null);
@@ -613,6 +628,74 @@ export function ChatPage() {
     return { label: t('action.retry'), onClick: () => pendingRef.current && void run(pendingRef.current) };
   })();
 
+  const exportLabels = (): ExportLabels => ({
+    you: t('export.you'),
+    assistant: t('export.assistant'),
+    exportedAt: t('export.exportedAt'),
+    partialSize: t('export.partialSize'),
+    partialPages: t('export.partialPages'),
+    attachments: t('export.attachments'),
+    notCompleted: t('chat.notCompleted'),
+    inProgress: t('export.inProgress'),
+    paid: t('export.paid'),
+    free: t('export.free'),
+    errorText: (code) => t(errorKey(code)),
+    formatTime: formatDateTime,
+  });
+
+  const runExport = async (kind: 'md' | 'html' | 'print' | 'share') => {
+    if (!conversation) return;
+    setMenuOpen(false);
+    setExporting(true);
+    try {
+      const snap = await collectConversation(fetchPage(conversation.id));
+      const now = new Date();
+      if (kind === 'print') {
+        setPrintDoc(snap);
+        return;
+      }
+      const labels = exportLabels();
+      const md = toMarkdown(snap, labels, now);
+      if (kind === 'share') {
+        const file = new File([md], safeFileName(snap.title, 'md', now), { type: 'text/markdown' });
+        try {
+          await navigator.share({ files: [file], title: snap.title });
+        } catch (err) {
+          // The person closing the share sheet is not a failure.
+          if (!(err instanceof DOMException && err.name === 'AbortError')) throw err;
+          return;
+        }
+      } else if (kind === 'md') {
+        downloadText(md, safeFileName(snap.title, 'md', now), 'text/markdown');
+      } else {
+        downloadText(toHtml(snap, labels, now, locale), safeFileName(snap.title, 'html', now), 'text/html');
+      }
+      setToast(snap.partial ? t('export.donePartial') : t('export.done'));
+    } catch (err) {
+      reportFailure(err);
+      setAlert({ key: 'export.failed', requestId: err instanceof ApiFailure ? err.requestId : null });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Print the export view once it is in the page, then remove it.
+  useEffect(() => {
+    if (!printDoc) return undefined;
+    const done = () => {
+      document.body.classList.remove('rar-print-chat');
+      setPrintDoc(null);
+    };
+    document.body.classList.add('rar-print-chat');
+    window.addEventListener('afterprint', done, { once: true });
+    const id = window.setTimeout(() => window.print(), 0);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('afterprint', done);
+      document.body.classList.remove('rar-print-chat');
+    };
+  }, [printDoc]);
+
   // The waiting placeholder is cleared in the same update that adds the accepted turn.
   const shownTurns = waiting ? [...turns, waiting] : turns;
   const empty = !loading && shownTurns.length === 0 && !conversation;
@@ -652,6 +735,25 @@ export function ChatPage() {
                     <Icon name="edit" size={18} />
                     {t('action.rename')}
                   </Button>
+                  {(
+                    [
+                      ['md', 'file', 'export.markdown'],
+                      ['html', 'file', 'export.html'],
+                      ['print', 'print', 'export.print'],
+                      ...(shareSupported ? ([['share', 'share', 'export.share']] as const) : []),
+                    ] as const
+                  ).map(([kind, icon, label]) => (
+                    <Button
+                      key={kind}
+                      className={styles.menuItem}
+                      onClick={() => void runExport(kind)}
+                      disabled={generating || exporting}
+                      {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                    >
+                      <Icon name={icon} size={18} />
+                      {t(label)}
+                    </Button>
+                  ))}
                   <Button
                     variant="danger"
                     className={styles.menuItem}
@@ -775,6 +877,7 @@ export function ChatPage() {
           if (pending) void run(pending);
         }}
       />
+      {printDoc ? <PrintableChat snapshot={printDoc} labels={exportLabels()} now={new Date()} /> : null}
       <RenameDialog
         conversation={renaming}
         onClose={() => setRenaming(null)}

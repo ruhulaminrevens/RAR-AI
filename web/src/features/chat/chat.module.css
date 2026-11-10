@@ -441,3 +441,52 @@
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
 }
+
+/* Single chat print view (T19b): hidden on screen; while printing it is the only visible content. */
+.printRoot {
+  display: none;
+}
+
+@media print {
+  :global(body.rar-print-chat) * {
+    visibility: hidden;
+  }
+
+  :global(body.rar-print-chat) .printRoot,
+  :global(body.rar-print-chat) .printRoot * {
+    visibility: visible;
+  }
+
+  :global(body.rar-print-chat) .printRoot {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    /* System colours: black on white paper whatever the screen theme. */
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  .printRoot h1 {
+    font-size: var(--type-xl);
+  }
+
+  .printRoot h2 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--type-sm);
+  }
+
+  .printTurn {
+    break-inside: avoid-page;
+    border-top: var(--border-width) solid GrayText;
+  }
+
+  .printMeta {
+    font-size: var(--type-sm);
+  }
+
+  .printText {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
