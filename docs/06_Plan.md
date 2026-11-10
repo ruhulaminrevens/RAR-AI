@@ -1539,13 +1539,13 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 ### 2026-11-10 follow-ups outside Revision 9 (owner decisions D9-09, D9-10, D9-11)
 #### T124 — Near-term proposal: personal Projects/folders, move chat, project instructions, chat organisation
 
-- Phase / priority / status: S / P1 / TODO
+- Phase / priority / status: S / P1 / TODO — proposal written 2026-11-11, owner decision pending
 - Dependencies: —
 - PRD: D9-09 (planned proposal P9-A)
 - Expected outcome: Approval-ready proposal (scope, schema impact, UI, tests, risks) in a docs file; must not be deferred indefinitely.
 - Verification: Document review by the owner.
 - Definition of Done: Owner decision recorded.
-- Evidence / blockers: Documentation only; eligible now as a proposal. Implementation needs a separate approval.
+- Evidence / blockers: 2026-11-11 proposal written: docs/PROJECTS_PROPOSAL.md (R52–R55 proposed; two additive tables `projects` and `project_conversations` with composite ownership keys, no rebuild of `conversations`; API, context placement and budget for project instructions, UI, export v3, test plan, tasks T124a–T124d, 8 owner decisions). Verification is documentation only: `npm run lint` (Prettier) and `npm run secret-scan`. Not DONE until the owner records a decision (Definition of Done). Implementation needs a separate approval.
 #### T125 — Mobile chat actions: sidebar long-press / ⋯ menu with rename, pin, archive
 
 - Phase / priority / status: S / P1 / TODO
@@ -1762,3 +1762,5 @@ Status at a glance (2026-11-11): Verified — staging at migration 0022 with Wor
 2026-11-10 23:3x (RUNBOOK §7 on staging, owner's PC): `deploy:staging` applied 0021_paid_provider_caps.sql and 0022_cloudflare_provider.sql (Time Travel bookmark 00000075-00000000-0000511f-91a2f89dd48a0423c26d994205d5f531 printed before), deployed Worker version 17de1ec1-1959-42f4-95a9-3d01394ea17d, smoke OK (/api/v1/me without a session → 302 Access); `PRAGMA foreign_key_check` executed and returned no rows. The row-count command in RUNBOOK §7 failed in PowerShell (comment lines split into stray arguments by npx.cmd, nothing executed); corrected to strip comments first — the stripped query verified here against local D1 (`npx wrangler d1 execute DB --local --json --command "$q"` returned the 14 counts). Row counts after the deploy are compared with the T25 drill report (per-table rows taken minutes before the deploy).
 
 2026-11-11 (owner decision file 2026-11-10, Parts A–C): Revision 9 architecture and documentation approved with 12 decisions (D9-01…D9-12; audit retention 180 days, client tenants disabled, test store first, customer fields never to AI, numbers-only without a P2 endpoint). Six documents synchronized: 01_PRD.md "Confirmed revision9" (R44–R51), 02_AppFlow.md F31–F35, 03_UI_Spec.md Revision9 extension, 04_TRD.md ADR01/ADR11 amendments and ADR13–ADR16 plus audit and machine-route sections, 05_Schema.md Revision9 tables (not migrated), this Plan (Milestone T: T44a, T112–T128, traceability). Part B: Bypass → Everyone not approved; docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md recommends Service Auth with per-PC service tokens and Worker re-verification, decisions pending. No code, migration, configuration or deployment changed. Verification is documentation only (no app test applies): `npm run lint` (Prettier on docs), `npm run secret-scan`. Next: owner decisions on the Service Auth report and on starting Revision 9 implementation; T124 and T128 documents can be written without implementation approval.
+
+2026-11-11 (T124, owner: "next"): Projects proposal written (docs/PROJECTS_PROPOSAL.md); awaiting the owner's 8 decisions. No code or migration. Still pending from the previous step: the owner's four decisions on docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md section 8.
