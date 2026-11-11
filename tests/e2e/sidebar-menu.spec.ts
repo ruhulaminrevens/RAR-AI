@@ -201,3 +201,47 @@ test('the panel of the last row opens upward when there is no room below (T125)'
   expect(p).not.toBeNull();
   expect((p?.y ?? 0) + (p?.height ?? 0)).toBeLessThanOrEqual(b?.y ?? 0); // above the button
 });
+
+for (const size of [
+  { width: 360, height: 780 },
+  { width: 1440, height: 700 },
+]) {
+  test(`a long recent list never runs under the account row (${size.width}×${size.height})`, async ({
+    context,
+    page,
+  }) => {
+    // Owner report 2026-11-11 (Android): with ⋯ on every row the list grew taller than the
+    // drawer, shrank to nothing and painted over the "Owner" row.
+    const s = new FakeServer();
+    await s.install(context);
+    for (let i = 1; i <= 12; i += 1) s.add(`T26 file test: এই তিনটি ফাইল ${i}`);
+    await page.setViewportSize(size);
+    await page.goto('/chat');
+    const toggle = page.getByRole('button', { name: 'মেনু খুলুন' });
+    if (await toggle.isVisible()) await toggle.click();
+    const nav = page.locator('#primary-nav');
+    const account = nav.getByRole('button', { name: /Owner/ });
+    await account.scrollIntoViewIfNeeded();
+    const acc = await account.boundingBox();
+    const rows = nav.getByRole('listitem').filter({ has: page.getByRole('link', { name: /T26 file test/ }) });
+    await expect(rows).toHaveCount(12);
+    for (let i = 0; i < 12; i += 1) {
+      const r = await rows.nth(i).boundingBox();
+      const overlaps = r && acc && r.y < acc.y + acc.height && r.y + r.height > acc.y;
+      expect(overlaps, `row ${i + 1} overlaps the account row`).toBeFalsy();
+    }
+    // What is painted on the account row is the account row itself.
+    const hit = await page.evaluate(
+      ([x, y]) =>
+        document
+          .elementFromPoint(x as number, y as number)
+          ?.closest('button')
+          ?.getAttribute('aria-label') ?? '',
+      [(acc?.x ?? 0) + 20, (acc?.y ?? 0) + (acc?.height ?? 0) / 2],
+    );
+    expect(hit).toMatch(/Owner/);
+    // Every row can still be reached by scrolling the drawer.
+    await rows.nth(11).scrollIntoViewIfNeeded();
+    await expect(rows.nth(11)).toBeInViewport();
+  });
+}
