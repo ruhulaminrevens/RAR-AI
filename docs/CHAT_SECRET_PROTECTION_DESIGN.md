@@ -1,6 +1,6 @@
 # Design and security review — password, card and credential protection in plain Chat (task T128)
 
-Status: **DESIGN FOR REVIEW — not approved for implementation, nothing implemented.** Written 2026-11-11 (Asia/Dhaka) as task T128 under the owner's decision D9-11 of 2026-11-10: "A separate design and security review for password/card/credential protection in plain Chat is approved. Server-side checks, false-positive handling and a clear user warning are required. No secret may be transmitted or logged silently. Implementation needs a separate approval." This document changes no code, configuration or deployment.
+Status: **DESIGN APPROVED 2026-11-11 (all 7 recommendations, no off switch for anyone; docs/APPROVAL_REGISTER.md); implementation tasks T128a–T128c each need their own approval; nothing implemented.** Originally: design for review. Written 2026-11-11 (Asia/Dhaka) as task T128 under the owner's decision D9-11 of 2026-11-10: "A separate design and security review for password/card/credential protection in plain Chat is approved. Server-side checks, false-positive handling and a clear user warning are required. No secret may be transmitted or logged silently. Implementation needs a separate approval." This document changes no code, configuration or deployment.
 
 Status keys: **Verified** (seen in code or tests on `main` today), **Assumption**, **Pending approval**.
 

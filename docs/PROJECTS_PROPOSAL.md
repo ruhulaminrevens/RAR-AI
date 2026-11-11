@@ -1,6 +1,6 @@
 # Proposal P9-A — Personal Projects, move chat, project instructions and chat organisation (task T124)
 
-Status: **PROPOSAL — not approved, nothing implemented.** Written 2026-11-11 (Asia/Dhaka) as task T124, on the owner's decision D9-09 of 2026-11-10: Projects/folders stay outside the first Revision 9 business slice, but they get a separate near-term proposal and must not be deferred indefinitely. This document changes no code, migration, configuration or deployment. Implementation needs the owner's separate approval of the decisions in section 10.
+Status: **APPROVED 2026-11-11 (all 8 recommendations; docs/APPROVAL_REGISTER.md); implementation tasks T124a–T124d each need their own approval; nothing implemented.** Originally: proposal. Written 2026-11-11 (Asia/Dhaka) as task T124, on the owner's decision D9-09 of 2026-11-10: Projects/folders stay outside the first Revision 9 business slice, but they get a separate near-term proposal and must not be deferred indefinitely. This document changes no code, migration, configuration or deployment. Implementation needs the owner's separate approval of the decisions in section 10.
 
 Inputs: the owner's 2026-11-10 Technical Implementation Proposal (Projects, chat actions, export, work dashboard), treated as candidate material only, and the current code on `main` (571fdb3). Status keys: **Verified** (seen in code or tests today), **Assumption**, **Pending approval**.
 

@@ -1,6 +1,6 @@
 # Access Service Auth feasibility for the companion's machine routes (Security Decision Report)
 
-Status: **REPORT ONLY.** Nothing in Cloudflare, staging, production or code changed. Prepared 2026-11-11 (Asia/Dhaka) on the owner's decision of 2026-11-10 (Revision 9 decision file, Part B): "`Bypass → Everyone` is not approved; first test Cloudflare Service Auth / Service Token or an equivalent secure machine authentication." T44 Part B stays **BLOCKED** until the owner approves a design below and its gate tests pass.
+Status: **Option B ADOPTED 2026-11-11; T44a code and automated tests approved; dashboard, live configuration, migration and deployment not approved (docs/APPROVAL_REGISTER.md).** Originally: report only. Nothing in Cloudflare, staging, production or code changed. Prepared 2026-11-11 (Asia/Dhaka) on the owner's decision of 2026-11-10 (Revision 9 decision file, Part B): "`Bypass → Everyone` is not approved; first test Cloudflare Service Auth / Service Token or an equivalent secure machine authentication." T44 Part B stays **BLOCKED** until the owner approves a design below and its gate tests pass.
 
 Status keys used below: **Verified** (read on an official page today, or seen in this repository's code and tests), **Assumption** (believed true, not yet proven for this account), **Blocked**, **Pending approval**.
 

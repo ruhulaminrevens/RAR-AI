@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **76 of 139 DONE as of 2026-11-11; Revision 9 (architecture approved 2026-11-10) adds T44a, T112–T128 as TODO pending implementation approval (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **78 of 146 DONE as of 2026-11-11 (T124 and T128 DONE by owner decision; T124a–T124d and T128a–T128c added 2026-11-11); Revision 9 (architecture approved 2026-11-10) adds T44a, T112–T128 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1420,13 +1420,13 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 ### Security gate for the Agent (Part B)
 #### T44a — Machine-route Service Auth for the companion (replaces the rejected Bypass)
 
-- Phase / priority / status: T-Sec / P0 / TODO — PENDING APPROVAL
+- Phase / priority / status: T-Sec / P0 / TODO — code and automated tests APPROVED 2026-11-11 (dashboard, live configuration, migration, deployment not approved)
 - Dependencies: T44 (code), owner decision on docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md section 8
 - PRD: R17 pairing, R18 device; TRD 'Machine-route authentication for the companion'
 - Expected outcome: Worker verifies the Access JWT on the three machine paths (machine AUD, empty sub, allowlisted common_name) before the existing device/pairing checks; human routes refuse service-token JWTs; per-token pairing-start limit in D1; companion `access-token set|show|clear` storing the service token in Credential Manager; RUNBOOK §6 rewritten without Bypass. No dashboard change, no deployment.
 - Verification: Automated gate tests G-M1–G-M8 of the report (mocked Access keys); mutation checks; full lint/typecheck/unit/integration/e2e; live checks G-A1–G-A6 later under a separate owner-attended approval.
 - Definition of Done: G-M1–G-M8 green; no secret in logs or output; fail closed without configuration; docs synchronized.
-- Evidence / blockers: Pending the owner's choice of Option B. Assumptions to prove live: path-specific Access app precedence, middle-wildcard path, JWT forwarding on workers.dev, no-cost service tokens on this plan. T44 Part B remains BLOCKED until T44a and G-A1–G-A6 pass.
+- Evidence / blockers: 2026-11-11 owner adopted Option B and approved T44a code and automated security tests (docs/APPROVAL_REGISTER.md). Assumptions to prove live: path-specific Access app precedence, middle-wildcard path, JWT forwarding on workers.dev, no-cost service tokens on this plan. T44 Part B remains BLOCKED until T44a and G-A1–G-A6 pass.
 ### Revision 9 vertical slice
 #### T112 — Baseline lock (G00)
 
@@ -1539,13 +1539,13 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 ### 2026-11-10 follow-ups outside Revision 9 (owner decisions D9-09, D9-10, D9-11)
 #### T124 — Near-term proposal: personal Projects/folders, move chat, project instructions, chat organisation
 
-- Phase / priority / status: S / P1 / TODO — proposal written 2026-11-11, owner decision pending
+- Phase / priority / status: S / P1 / DONE
 - Dependencies: —
 - PRD: D9-09 (planned proposal P9-A)
 - Expected outcome: Approval-ready proposal (scope, schema impact, UI, tests, risks) in a docs file; must not be deferred indefinitely.
 - Verification: Document review by the owner.
 - Definition of Done: Owner decision recorded.
-- Evidence / blockers: 2026-11-11 proposal written: docs/PROJECTS_PROPOSAL.md (R52–R55 proposed; two additive tables `projects` and `project_conversations` with composite ownership keys, no rebuild of `conversations`; API, context placement and budget for project instructions, UI, export v3, test plan, tasks T124a–T124d, 8 owner decisions). Verification is documentation only: `npm run lint` (Prettier) and `npm run secret-scan`. Not DONE until the owner records a decision (Definition of Done). Implementation needs a separate approval.
+- Evidence / blockers: 2026-11-11 proposal written: docs/PROJECTS_PROPOSAL.md (R52–R55 proposed; two additive tables `projects` and `project_conversations` with composite ownership keys, no rebuild of `conversations`; API, context placement and budget for project instructions, UI, export v3, test plan, tasks T124a–T124d, 8 owner decisions). Verification is documentation only: `npm run lint` (Prettier) and `npm run secret-scan`. Owner decision recorded 2026-11-11 08:17: all 8 recommendations accepted (docs/APPROVAL_REGISTER.md) → DONE. Implementation follows as T124a–T124d (Priority 4), each with its own approval.
 #### T125 — Mobile chat actions: sidebar long-press / ⋯ menu with rename, pin, archive
 
 - Phase / priority / status: S / P1 / TODO
@@ -1575,13 +1575,81 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 - Evidence / blockers: Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
 #### T128 — Design and security review: password/card/credential protection in plain Chat
 
-- Phase / priority / status: S / P0 / TODO — design written 2026-11-11, owner decision pending
+- Phase / priority / status: S / P0 / DONE
 - Dependencies: T103 (DONE)
 - PRD: D9-11, R36
 - Expected outcome: Design document: server-side P3 detection before egress, false-positive handling (owner can confirm 'not a secret' without the value being logged), clear warning, nothing silently transmitted or logged; test plan.
 - Verification: Security review of the design; owner decision.
 - Definition of Done: Design approved or changed by the owner; implementation is a separate task after approval.
-- Evidence / blockers: 2026-11-11 design written: docs/CHAT_SECRET_PROTECTION_DESIGN.md (two tiers on the T103 detector — Block for API keys, private keys and bearer tokens; Confirm for card, password and account numbers with a hash-bound "not a secret" override; client advisory check plus authoritative server check before any insert; draft kept; attachments, retry, memory and project instructions covered; Block-tier history excluded from context; metadata-only logs; threat table, false-positive corpus targets, tests, tasks T128a–T128c, 7 owner decisions). Verification is documentation only: `npm run lint` (Prettier) and `npm run secret-scan`. Not DONE until the owner's decision is recorded; implementation needs its own approval.
+- Evidence / blockers: 2026-11-11 design written: docs/CHAT_SECRET_PROTECTION_DESIGN.md (two tiers on the T103 detector — Block for API keys, private keys and bearer tokens; Confirm for card, password and account numbers with a hash-bound "not a secret" override; client advisory check plus authoritative server check before any insert; draft kept; attachments, retry, memory and project instructions covered; Block-tier history excluded from context; metadata-only logs; threat table, false-positive corpus targets, tests, tasks T128a–T128c, 7 owner decisions). Verification is documentation only: `npm run lint` (Prettier) and `npm run secret-scan`. Owner decision recorded 2026-11-11 08:17: all 7 recommendations accepted, no off switch for anyone (docs/APPROVAL_REGISTER.md) → DONE. Implementation follows as T128a–T128c (Priority 3), each with its own approval.
+### Implementation tasks from the approved designs (added 2026-11-11)
+
+Order set by the owner on 2026-11-11: Priority 1 T44a; 2 T125–T127; 3 T128a–T128c; 4 T124a–T124d; 5 T112–T123.
+
+#### T128a — Secret protection: shared tiers, mask function, server enforcement in turns, retry and history
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T128
+- PRD: D9-11; CHAT_SECRET_PROTECTION_DESIGN.md §3–§7
+- Expected outcome: Block/Confirm tiers, maskSecrets, check before insert (SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED), hash-bound override, Block-tier history excluded. The `secret_override` metadata column needs migration approval.
+- Verification: Unit (tiers, mask, corpus, fuzz), integration (no rows written, no quota attempt, captured request clean, logs clean, owner = member).
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+#### T128b — Secret protection: composer warning panel, Mask, Not a secret, e2e and axe
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T128a
+- PRD: D9-11
+- Expected outcome: Inline panel with role=alert, Mask/Edit/confirm, draft kept on error.
+- Verification: e2e desktop and 360 px, axe light/dark, Bangla/English.
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+#### T128c — Secret protection: memory and project instructions
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T128a
+- PRD: D9-11
+- Expected outcome: Memory profile/notes and (after T124b) project instructions refuse Block and Confirm kinds.
+- Verification: Integration and e2e.
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+#### T124a — Projects: schema (projects, project_conversations), API, move route, list filter
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T125, migration approval
+- PRD: R52–R53; PROJECTS_PROPOSAL.md §3–§4
+- Expected outcome: Two additive tables with composite ownership keys; routes of §4.
+- Verification: Integration incl. cross-person matrix and populated-DB migration parity.
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+#### T124b — Projects: project instructions in context and provider notice
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T124a
+- PRD: R54
+- Expected outcome: Labelled block within contextMaxChars.
+- Verification: Unit placement/budget; e2e captured request.
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+#### T124c — Projects: sidebar section, project page, move dialog, composer chip, delete dialog
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T124a, T125
+- PRD: R55
+- Expected outcome: UI per PROJECTS_PROPOSAL.md §6.
+- Verification: e2e desktop/360 px, axe.
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+#### T124d — Projects: export/import v3 and single-chat export header
+
+- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Dependencies: T124a
+- PRD: R55
+- Expected outcome: schema_version 3; v2 still imports.
+- Verification: Round trip, atomic failure.
+- Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+
 ## Revision 9 traceability matrix
 
 | Requirement / decision | Flow | UI | Data | Tasks |
@@ -1766,3 +1834,5 @@ Status at a glance (2026-11-11): Verified — staging at migration 0022 with Wor
 2026-11-11 (T124, owner: "next"): Projects proposal written (docs/PROJECTS_PROPOSAL.md); awaiting the owner's 8 decisions. No code or migration. Still pending from the previous step: the owner's four decisions on docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md section 8.
 
 2026-11-11 (T128, owner: "Next"): design and security review written (docs/CHAT_SECRET_PROTECTION_DESIGN.md); awaiting the owner's 7 decisions. No code. Open owner decisions now: Service Auth report (4), Projects proposal (8), this design (7).
+
+2026-11-11 08:17 (owner, final decision on the three proposals; docs/APPROVAL_REGISTER.md): Service Auth Option B adopted and T44a code/automated tests approved (no dashboard, live configuration, Bypass, migration or deployment); Projects all 8 and secret protection all 7 recommendations accepted (no off switch for anyone) → T124 and T128 DONE; implementation tasks T124a–T124d and T128a–T128c added, each needing its own approval; priorities 1 T44a, 2 T125–T127, 3 T128a–c, 4 T124a–d, 5 T112–T123. Next: T44a.
