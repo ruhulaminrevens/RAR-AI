@@ -115,11 +115,13 @@
 }
 
 .recent {
-  flex: 1 1 auto;
+  /* Grows to push the account row to the bottom when the list is short, but never shrinks below
+     its content: a long list (taller rows since T125's ⋯ button) makes the whole drawer scroll
+     instead of overflowing on top of the account row (owner's Android report, 2026-11-11). */
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  min-height: 0;
 }
 
 .spacer {
