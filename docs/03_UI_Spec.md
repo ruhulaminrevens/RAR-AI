@@ -214,3 +214,9 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 - Items now: Rename (existing dialog with revision conflict and Reload) and Delete (existing confirmation, Cancel focused). Renaming the open chat updates its title in place; deleting it returns to a new chat.
 - Prepared, not implemented (each needs its own approval; Pin and Archive need a migration): **Pin** (icon `bookmark`), **Archive** and **Move to project** (P9-A) join the same `items` list in this order: Rename, Pin, Move to project, Archive, Delete (destructive last). No new component or token is needed.
 
+## Revision 9.1 — on-screen keyboard and composer (T126, owner-approved 2026-11-11)
+
+- Viewport meta adds `interactive-widget=resizes-content` (with `viewport-fit=cover`): Android Chrome 108+ and the installed PWA shrink the layout viewport when the keyboard opens, so the sticky composer stays above it and nothing jumps when it closes.
+- Fallback for browsers that ignore the hint: `--keyboard-inset` is a runtime value (not a design token) set on `<html>` by web/src/lib/keyboardInset.ts from `visualViewport` (covered height, ignored below 80 px so address-bar changes do nothing), plus `data-keyboard="open"`. The composer uses it as its sticky `bottom`; with the keyboard open the safe-area bottom padding drops to `--space-2` (no blank band). With resizes-content the inset is always 0.
+- Composer text box: at most `min(240px, 30% of the visible height)`; longer text scrolls inside the box, so Send, Stop, the model chip and attachments never leave a 320 px screen. Desktop keeps the 240 px ceiling. No new colour, spacing or component tokens.
+

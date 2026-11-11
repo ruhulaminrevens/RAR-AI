@@ -111,6 +111,8 @@ test.describe('sidebar conversation actions (T125)', () => {
     await nav.getByRole('button', { name: '“পুরনো বাজেট”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'নাম বদলান' }).click();
     const dialog = page.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
+    // Wait until the dialog has filled in the current title, or fill() can race with it.
+    await expect(dialog.getByLabel('শিরোনাম')).toHaveValue('পুরনো বাজেট');
     await dialog.getByLabel('শিরোনাম').fill('নতুন বাজেট ২০২৬');
     await dialog.getByRole('button', { name: 'সংরক্ষণ' }).click();
     await expect(dialog).toHaveCount(0);
@@ -153,6 +155,7 @@ test.describe('sidebar conversation actions (T125)', () => {
     const c = server.conversations.get('00000000-0000-4000-8000-000000000001');
     if (c) c.revision += 1;
     const dialog = page.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
+    await expect(dialog.getByLabel('শিরোনাম')).toHaveValue('পুরনো বাজেট');
     await dialog.getByLabel('শিরোনাম').fill('আমার নাম');
     await dialog.getByRole('button', { name: 'সংরক্ষণ' }).click();
     await expect(dialog.getByRole('button', { name: /আবার লোড/ })).toBeVisible();
