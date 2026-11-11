@@ -52,7 +52,7 @@ async function setup(page: Page, opts: { share?: boolean } = {}) {
 
 async function openMenu(page: Page) {
   await page.goto(`/chat/${CONV}`);
-  await page.getByRole('button', { name: '“বাজেট / হিসাব”-এর আরও অপশন' }).click();
+  await page.getByRole('main').getByRole('button', { name: '“বাজেট / হিসাব”-এর আরও অপশন' }).click();
 }
 
 test.describe('single chat export (T19b)', () => {
@@ -150,7 +150,7 @@ test.describe('single chat export (T19b)', () => {
     page.on('download', () => {
       downloaded = true;
     });
-    await page.getByRole('button', { name: '“বাজেট / হিসাব”-এর আরও অপশন' }).click();
+    await page.getByRole('main').getByRole('button', { name: '“বাজেট / হিসাব”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'Markdown হিসেবে download' }).click();
     await expect(page.getByText('Chat export করা যায়নি। আবার চেষ্টা করুন।')).toBeVisible();
     expect(downloaded).toBe(false);

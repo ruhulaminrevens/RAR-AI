@@ -25,6 +25,7 @@ import { errorKey } from '../../locales';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
+import { CONVERSATION_RENAMED } from '../history/historyApi';
 import {
   billingFrom,
   cancelTurn,
@@ -262,6 +263,16 @@ export function ChatPage() {
       document.removeEventListener('visibilitychange', handler);
     };
   }, [navigate, reportFailure]);
+
+  // T125: a rename from the sidebar menu updates this page's title (and revision) in place.
+  useEffect(() => {
+    const onRenamed = (event: Event) => {
+      const summary = (event as CustomEvent<ConversationSummary>).detail;
+      setConversation((cur) => (cur && summary && cur.id === summary.id ? summary : cur));
+    };
+    window.addEventListener(CONVERSATION_RENAMED, onRenamed);
+    return () => window.removeEventListener(CONVERSATION_RENAMED, onRenamed);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return undefined;

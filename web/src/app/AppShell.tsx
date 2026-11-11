@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import type { ConversationSummary } from '../../../shared/contracts/conversations';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { InlineAlert } from '../components/InlineAlert';
+import { OverflowMenu, type OverflowItem } from '../components/OverflowMenu';
 import { Skeleton } from '../components/Skeleton';
-import { CONVERSATIONS_CHANGED, listConversations } from '../features/history/historyApi';
+import { DeleteDialog, RenameDialog } from '../features/history/ConversationDialogs';
+import {
+  CONVERSATIONS_CHANGED,
+  listConversations,
+  notifyConversationRenamed,
+} from '../features/history/historyApi';
 import { useI18n } from '../lib/i18n';
 import { applyUpdate, onUpdateAvailable } from '../lib/swUpdate';
 import { ModeSwitch } from './ModeSwitch';
@@ -154,7 +160,24 @@ function RecentConversations() {
     };
   }, [location.pathname]);
 
+  const navigate = useNavigate();
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
+  const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
+
+  const openMenu = useCallback((id: string) => setMenuFor(id), []);
+  const onOpenChange = useCallback(
+    (id: string) => (open: boolean) => setMenuFor((cur) => (open ? id : cur === id ? null : cur)),
+    [],
+  );
+
   if (items === null) return null;
+  const actionsFor = (c: ConversationSummary): OverflowItem[] => [
+    // T125: Rename and Delete now. Pin, Archive and Move to project join this list only after
+    // their backend (and, for pin/archive, a migration) is approved — see 03_UI_Spec.md.
+    { key: 'rename', icon: 'edit', label: t('action.rename'), onSelect: () => setRenaming(c) },
+    { key: 'delete', icon: 'trash', label: t('action.delete'), danger: true, onSelect: () => setDeleting(c) },
+  ];
   return (
     <section className={styles.recent} aria-labelledby="recent-heading">
       <h2 id="recent-heading" className={styles.sectionLabel}>
@@ -165,18 +188,119 @@ function RecentConversations() {
       ) : (
         <ul className={styles.recentList}>
           {items.map((c) => (
-            <li key={c.id}>
-              <NavLink
-                to={`/chat/${c.id}`}
-                className={({ isActive }) => `${styles.recentLink} ${isActive ? styles.recentActive : ''}`}
-              >
-                {c.title}
-              </NavLink>
-            </li>
+            <RecentRow
+              key={c.id}
+              conversation={c}
+              open={menuFor === c.id}
+              onOpenMenu={openMenu}
+              onOpenChange={onOpenChange(c.id)}
+              actions={actionsFor(c)}
+              moreLabel={t('history.more', { title: c.title })}
+            />
           ))}
         </ul>
       )}
+      <RenameDialog
+        conversation={renaming}
+        onClose={() => setRenaming(null)}
+        onRenamed={(summary) => {
+          setRenaming(null);
+          setItems((cur) => cur?.map((x) => (x.id === summary.id ? summary : x)) ?? cur);
+          // An open chat page shows the new title without reloading.
+          notifyConversationRenamed(summary);
+        }}
+      />
+      <DeleteDialog
+        conversation={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={(id) => {
+          setDeleting(null);
+          setItems((cur) => cur?.filter((x) => x.id !== id) ?? cur);
+          // Deleting the chat that is open leaves it for a new chat.
+          if (location.pathname === `/chat/${id}`) navigate('/chat', { replace: true });
+        }}
+      />
     </section>
+  );
+}
+
+/**
+ * One recent conversation (T125): a tap opens it as before; press-and-hold on touch, right-click
+ * on desktop or the keyboard context-menu key opens RAR-AI's own action panel instead of the
+ * browser's link menu; the ⋯ button does the same for everyone.
+ */
+function RecentRow({
+  conversation: c,
+  open,
+  onOpenMenu,
+  onOpenChange,
+  actions,
+  moreLabel,
+}: {
+  conversation: ConversationSummary;
+  open: boolean;
+  onOpenMenu: (id: string) => void;
+  onOpenChange: (open: boolean) => void;
+  actions: OverflowItem[];
+  moreLabel: string;
+}) {
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+  const LONG_PRESS_MS = 500;
+
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  };
+  useEffect(() => cancelPress, []);
+
+  return (
+    <li className={`${styles.recentRow} ${open ? styles.recentRowOpen : ''}`}>
+      <NavLink
+        to={`/chat/${c.id}`}
+        className={({ isActive }) => `${styles.recentLink} ${isActive ? styles.recentActive : ''}`}
+        onContextMenu={(e) => {
+          // Desktop right-click, Android long-press and the context-menu key all arrive here.
+          e.preventDefault();
+          cancelPress();
+          onOpenMenu(c.id);
+        }}
+        onPointerDown={(e) => {
+          suppressClick.current = false;
+          if (e.pointerType !== 'touch') return;
+          // Fallback for browsers that do not fire contextmenu on a long touch.
+          const timer = window.setTimeout(() => {
+            suppressClick.current = true;
+            press.current = null;
+            onOpenMenu(c.id);
+          }, LONG_PRESS_MS);
+          press.current = { timer, x: e.clientX, y: e.clientY };
+        }}
+        onPointerMove={(e) => {
+          const p = press.current;
+          if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) cancelPress(); // a scroll, not a hold
+        }}
+        onPointerUp={cancelPress}
+        onPointerCancel={cancelPress}
+        onClick={(e) => {
+          if (suppressClick.current) {
+            // The hold opened the menu; the finger lifting must not also open the chat.
+            e.preventDefault();
+            suppressClick.current = false;
+          }
+        }}
+      >
+        {c.title}
+      </NavLink>
+      <OverflowMenu
+        id={`recent-menu-${c.id}`}
+        label={moreLabel}
+        items={actions}
+        open={open}
+        onOpenChange={onOpenChange}
+        className={styles.recentMore ?? ''}
+      />
+    </li>
   );
 }
 

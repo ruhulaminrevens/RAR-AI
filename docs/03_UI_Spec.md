@@ -206,3 +206,11 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 - Members per workspace: role select limited to the four roles; the owner's own row is fixed; removal uses the confirmation dialog.
 - Not found / no permission screens reuse the existing empty-state component with plain text; no tenant or workspace names leak into the not-found view.
 - Bangla and English strings for every new label, same accessibility rules (keyboard, focus, axe clean at 360 px and desktop).
+
+## Revision 9.1 — conversation actions in the sidebar (T125, owner-approved 2026-11-11)
+
+- Component `OverflowMenu` (web/src/components/OverflowMenu.tsx): the existing disclosure pattern (⋯ icon button with aria-expanded/aria-controls, a panel of plain buttons; not an ARIA menu), same tokens as the chat title menu (surface, border-subtle, radius.card, shadow-overlay, 44 px rows, danger text for destructive). Opening focuses the first item; Arrow Up/Down, Home and End move; Tab leaves and closes; Escape or a tap outside closes and returns focus to ⋯. Opens upward when there is no room below.
+- Sidebar recent rows: link + ⋯. A tap opens the chat as before. Press-and-hold (500 ms, cancelled by a move of more than 10 px), desktop right-click and the keyboard context-menu key open the same panel instead of the browser's link menu (`contextmenu` default prevented; `-webkit-touch-callout: none` and no text selection on the link). On pointer devices ⋯ shows on hover, focus, the open chat or an open panel; on touch devices it is always visible.
+- Items now: Rename (existing dialog with revision conflict and Reload) and Delete (existing confirmation, Cancel focused). Renaming the open chat updates its title in place; deleting it returns to a new chat.
+- Prepared, not implemented (each needs its own approval; Pin and Archive need a migration): **Pin** (icon `bookmark`), **Archive** and **Move to project** (P9-A) join the same `items` list in this order: Rename, Pin, Move to project, Archive, Delete (destructive last). No new component or token is needed.
+

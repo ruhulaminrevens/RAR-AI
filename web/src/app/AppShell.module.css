@@ -168,6 +168,41 @@
   overflow-wrap: normal;
 }
 
+/* T125: row = link + ⋯ action button. Press-and-hold opens RAR-AI's own panel, so the
+   browser's link callout and text selection are switched off on the link. */
+.recentRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.recentRow .recentLink {
+  flex: 1 1 auto;
+  min-width: 0;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.recentMore {
+  flex: none;
+}
+
+/* Pointer devices: the ⋯ button appears on hover, keyboard focus, the open chat or an open panel.
+   Touch devices always show it (no hover). */
+@media (hover: hover) and (pointer: fine) {
+  .recentMore {
+    opacity: 0;
+  }
+
+  .recentRow:hover .recentMore,
+  .recentRow:focus-within .recentMore,
+  .recentRowOpen .recentMore,
+  .recentRow:has(.recentActive) .recentMore {
+    opacity: 1;
+  }
+}
+
 .recentActive,
 .active {
   background: var(--color-surface);
