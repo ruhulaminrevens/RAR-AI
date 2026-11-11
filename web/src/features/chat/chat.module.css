@@ -262,6 +262,21 @@
   }
 }
 
+/* T127: "latest message" button, centred just above the docked composer. */
+.composerAbove {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: var(--space-2);
+}
+
+.composerAbove .jumpLatest {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-overlay);
+  white-space: nowrap;
+}
+
 .composerCard {
   position: relative;
   display: flex;

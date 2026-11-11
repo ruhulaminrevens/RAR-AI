@@ -220,3 +220,10 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 - Fallback for browsers that ignore the hint: `--keyboard-inset` is a runtime value (not a design token) set on `<html>` by web/src/lib/keyboardInset.ts from `visualViewport` (covered height, ignored below 80 px so address-bar changes do nothing), plus `data-keyboard="open"`. The composer uses it as its sticky `bottom`; with the keyboard open the safe-area bottom padding drops to `--space-2` (no blank band). With resizes-content the inset is always 0.
 - Composer text box: at most `min(240px, 30% of the visible height)`; longer text scrolls inside the box, so Send, Stop, the model chip and attachments never leave a 320 px screen. Desktop keeps the 240 px ceiling. No new colour, spacing or component tokens.
 
+## Revision 9.1 — smart chat scrolling (T127, owner-approved 2026-11-11)
+
+- The page (window) is the scroller, as before. Opening a chat: back to the saved reading position if the person was reading older messages and no new turn arrived; otherwise the latest message, which ends just above the docked composer.
+- Sending or retrying always goes to the latest. Streaming text, keyboard open/close (T126), rotation and content that grows after rendering follow only while the person is within 80 px of the end; once they scroll up, nothing moves.
+- "সর্বশেষ বার্তায় যান" / "Go to the latest message": a secondary pill button with the new `arrowDown` icon, centred just above the composer (`aboveSlot`), shown only when not at the latest; smooth scroll unless reduced motion. No new colour or spacing token.
+- Positions are kept per conversation in memory and sessionStorage (this tab only, last 50 chats; ignored if storage is blocked).
+

@@ -32,6 +32,8 @@ interface Props {
   attachSlot?: ReactNode;
   /** Attachment chips, above the text area. */
   topSlot?: ReactNode;
+  /** T127: floats just above the docked composer (the "latest message" button). */
+  aboveSlot?: ReactNode;
 }
 
 const COUNTER_FROM = Math.floor(LIMITS.promptMaxChars * 0.8);
@@ -52,6 +54,7 @@ export function Composer({
   modelSlot,
   attachSlot,
   topSlot,
+  aboveSlot,
 }: Props) {
   const { t, formatNumber, locale } = useI18n();
   const inputId = useId();
@@ -160,6 +163,7 @@ export function Composer({
           if (!generating && !blocked) onSend();
         }}
       >
+        {aboveSlot ? <div className={styles.composerAbove}>{aboveSlot}</div> : null}
         <div className={`${styles.composerCard} ${tooLong ? styles.composerInvalid : ''}`}>
           {topSlot}
           <label htmlFor={inputId} className="visually-hidden">
