@@ -228,10 +228,17 @@
 
 .composer {
   position: sticky;
-  bottom: 0;
+  /* T126: above the on-screen keyboard where the browser only resizes the visual viewport
+     (lib/keyboardInset.ts); 0 everywhere else, including Chrome with resizes-content. */
+  bottom: var(--keyboard-inset, 0px);
   margin-top: auto;
   padding: var(--space-2) 0 max(var(--space-2), env(safe-area-inset-bottom));
   background: var(--color-bg);
+}
+
+/* With the keyboard open the home-indicator inset is under the keyboard: no extra blank band. */
+:global(html[data-keyboard='open']) .composer {
+  padding-bottom: var(--space-2);
 }
 
 /* On a new chat the composer follows the greeting instead of docking to the bottom (wide screens). */
@@ -285,7 +292,9 @@
   display: block;
   width: 100%;
   min-height: var(--layout-touch-min);
-  max-height: 240px;
+  /* T126: a long message scrolls inside the box instead of pushing Send off a short screen
+     (keyboard open, 320 px phones): at most 240 px and at most 30 % of the visible height. */
+  max-height: min(240px, calc((100dvh - var(--keyboard-inset, 0px)) * 0.3));
   field-sizing: content;
   resize: none;
   padding: var(--space-2) var(--space-2) 0;

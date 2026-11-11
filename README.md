@@ -155,6 +155,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 >   - Agent-এর জন্য Service Token দিয়ে Service Auth গ্রহণ করা হয়েছে। **T44a-এর code আর automated test সম্পন্ন।** Dashboard বদল আর deploy এখনো অনুমোদিত নয়।
 >   - Projects/folders (৮টা) আর Chat-এ গোপন তথ্যের সুরক্ষা (৭টা, বন্ধ করার কোনো switch নেই)-এর সব সুপারিশ অনুমোদিত।
 >   - ✅ T125 (sidebar-এর ⋯ / চেপে ধরে রাখার menu: নাম বদল, মুছা) code-এ সম্পন্ন — আপনার Android-এ যাচাইয়ের অপেক্ষায়।
+>   - ✅ T126 (keyboard খুললে composer আর Send দেখা যাবে) code-এ সম্পন্ন — আপনার Android-এ যাচাইয়ের অপেক্ষায়।
 >   - কাজের ক্রম: T44a → mobile-এর ছোট কাজ (T125–T127) → গোপন তথ্যের সুরক্ষা (T128a–c) → Projects (T124a–d) → Revision 9 (T112–T123)। প্রতিটা শুরুর আগে আলাদা অনুমোদন লাগবে।
 > - Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
 
