@@ -57,6 +57,7 @@ export const bn: Record<MessageKey, string> = {
 
   'chat.greeting': 'আজ কী নিয়ে সাহায্য করতে পারি?',
   'chat.title': 'চ্যাট',
+  'chat.scrollLatest': 'সর্বশেষ বার্তায় যান',
   'chat.composerLabel': 'বার্তা',
   'chat.composerHint': 'Enter চাপলে পাঠানো হবে, Shift+Enter দিলে নতুন লাইন।',
   'chat.composerPlaceholder': 'বার্তা লিখুন…',

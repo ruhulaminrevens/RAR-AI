@@ -26,6 +26,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { CONVERSATION_RENAMED } from '../history/historyApi';
+import { useChatScroll } from './useChatScroll';
 import {
   billingFrom,
   cancelTurn,
@@ -722,6 +723,14 @@ export function ChatPage() {
   // The waiting placeholder is cleared in the same update that adds the accepted turn.
   const shownTurns = waiting ? [...turns, waiting] : turns;
   const empty = !loading && shownTurns.length === 0 && !conversation;
+  // T127: restore / follow / jump to latest. "Ready" only once this route's conversation is loaded.
+  const scrollId = routeId ?? conversation?.id ?? null;
+  const scroll = useChatScroll({
+    id: scrollId,
+    ready: !loading && conversation !== null && conversation.id === scrollId,
+    turnCount: shownTurns.length,
+    lastOutputLength: shownTurns.at(-1)?.output.length ?? 0,
+  });
 
   return (
     <div className={`${styles.chat} ${empty ? styles.chatEmpty : ''}`}>
@@ -861,6 +870,14 @@ export function ChatPage() {
         disabledReason={disabledReason}
         blankReason={t('chat.disabled.blank')}
         attachSlot={<AttachButton onFiles={attach.add} imageDisabledReason={imageDisabledReason} />}
+        aboveSlot={
+          !scroll.atBottom && shownTurns.length > 0 ? (
+            <Button className={styles.jumpLatest} onClick={scroll.scrollToLatest}>
+              <Icon name="arrowDown" size={18} />
+              {t('chat.scrollLatest')}
+            </Button>
+          ) : null
+        }
         topSlot={
           <>
             {attach.limitHit ? (

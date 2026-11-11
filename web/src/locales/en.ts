@@ -56,6 +56,7 @@ export const en = {
 
   'chat.greeting': 'What can I help with?',
   'chat.title': 'Chat',
+  'chat.scrollLatest': 'Go to the latest message',
   'chat.composerLabel': 'Message',
   'chat.composerHint': 'Enter sends, Shift+Enter adds a new line.',
   'chat.composerPlaceholder': 'Write a message…',
