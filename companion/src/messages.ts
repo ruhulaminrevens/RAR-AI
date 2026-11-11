@@ -9,7 +9,7 @@ export type Lang = 'en' | 'bn';
 const en = {
   'usage.title': 'RAR-AI companion {version}',
   'usage.body':
-    'Commands: doctor, setup, folders, web, pair, run, stop, resume, status, unpair, uninstall, version.\nRun "doctor" first. Nothing here needs administrator rights or an open port.',
+    'Commands: doctor, setup, access-token, folders, web, pair, run, stop, resume, status, unpair, uninstall, version.\nRun "doctor" first. Nothing here needs administrator rights or an open port.',
   'usage.bad': 'Unknown or incomplete command. Run without arguments to see the list.',
   'version.line': 'RAR-AI companion {version} on Node {node}',
   'check.ok': 'OK',
@@ -66,7 +66,7 @@ const en = {
   'pair.fail.device_limit': 'The app already has the most computers allowed. Remove one in the app first.',
   'pair.fail.manifest_changed': 'The offer changed while pairing. Start again.',
   'pair.fail.blocked_by_edge':
-    'The app is not reachable for computers yet (the sign-in wall answered). The owner must finish the deployment step first.',
+    'Cloudflare Access or the app refused this computer. Check that the service token (access-token show) is current and allowed for this app, and that the owner finished the deployment step.',
   'pair.fail.unexpected_response': 'The app gave an unexpected answer. Start again later.',
   'pair.fail.store': 'The device key could not be stored safely, so pairing stopped. Run doctor.',
   'run.notPaired': 'This computer is not paired. Run pair first.',
@@ -95,15 +95,30 @@ const en = {
   'status.off': 'off',
   'status.noconfig': 'Not set up. Run setup.',
   'unpair.done':
-    'The device key was deleted from this computer. Setup and journal are kept. Also remove this computer in the app (Settings > Computers) so the app stops trusting it.',
+    'The device key and the Access service token were deleted from this computer. Setup and journal are kept. Also remove this computer in the app (Settings > Computers) so the app stops trusting it.',
   'uninstall.confirm':
-    'This removes the device key and the setup file. Add --yes to continue. The journal is kept unless you also add --delete-journal.',
-  'uninstall.done': 'Removed the device key and the setup file.',
+    'This removes the device key, the Access service token and the setup file. Add --yes to continue. The journal is kept unless you also add --delete-journal.',
+  'uninstall.done': 'Removed the device key, the Access service token and the setup file.',
   'uninstall.journalKept':
     'The journal was kept in {dir}. Delete that folder yourself when you no longer need the history.',
   'uninstall.journalDeleted': 'The journal was deleted too.',
   'uninstall.app':
     'Also remove this computer in the app (Settings > Computers), then delete the companion folder.',
+  'access.need': 'Use: access-token set | show | clear',
+  'access.noSetup': 'Run setup first, so the token is stored for the right app address.',
+  'access.askId': 'Service token Client ID (from Zero Trust > Access > Service credentials): ',
+  'access.askSecret': 'Service token Client Secret (typing is hidden): ',
+  'access.bad': 'That does not look like a service token Client ID and Secret. Nothing was saved.',
+  'access.saved':
+    'Service token saved in Windows Credential Manager (Client ID ending {tail}). The secret is never shown again.',
+  'access.present': 'Service token: present (Client ID ending {tail}).',
+  'access.absent': 'Service token: not set. Run access-token set.',
+  'access.cleared':
+    'The service token was deleted from this computer. Also delete it in Zero Trust if this computer should no longer connect.',
+  'access.missing':
+    'No service token is stored for this app. Run access-token set first (docs/COMPANION.md).',
+  'access.noInput': 'No input was given. Nothing was saved.',
+  'check.access': 'Access service token for {origin}',
   'error.config': 'The setup file is unreadable. Run setup again.',
   'error.unexpected': 'Something unexpected stopped the command. Nothing was changed after this point.',
 } as const;
@@ -113,7 +128,7 @@ export type MessageId = keyof typeof en;
 const bn: Record<MessageId, string> = {
   'usage.title': 'RAR-AI companion {version}',
   'usage.body':
-    'Command: doctor, setup, folders, web, pair, run, stop, resume, status, unpair, uninstall, version।\nপ্রথমে "doctor" চালান। এখানে কিছুতেই administrator অনুমতি বা খোলা port লাগে না।',
+    'Command: doctor, setup, access-token, folders, web, pair, run, stop, resume, status, unpair, uninstall, version।\nপ্রথমে "doctor" চালান। এখানে কিছুতেই administrator অনুমতি বা খোলা port লাগে না।',
   'usage.bad': 'Command অচেনা বা অসম্পূর্ণ। তালিকা দেখতে কোনো argument ছাড়া চালান।',
   'version.line': 'RAR-AI companion {version}, Node {node}',
   'check.ok': 'ঠিক আছে',
@@ -170,7 +185,7 @@ const bn: Record<MessageId, string> = {
   'pair.fail.device_limit': 'App-এ অনুমোদিত সর্বোচ্চ কম্পিউটার আছে। আগে app-এ একটি সরান।',
   'pair.fail.manifest_changed': 'Pair করার সময় তালিকা বদলে গেছে। আবার শুরু করুন।',
   'pair.fail.blocked_by_edge':
-    'App এখনো কম্পিউটারের জন্য খোলা নয় (sign-in দেয়াল সাড়া দিয়েছে)। আগে owner-কে deploy-এর ধাপ শেষ করতে হবে।',
+    'Cloudflare Access বা app এই কম্পিউটারকে ফিরিয়ে দিয়েছে। Service token (access-token show) চালু আর এই app-এর জন্য অনুমোদিত কি না, আর owner deploy-এর ধাপ শেষ করেছেন কি না দেখুন।',
   'pair.fail.unexpected_response': 'App অপ্রত্যাশিত উত্তর দিয়েছে। পরে আবার শুরু করুন।',
   'pair.fail.store': 'Device key নিরাপদে রাখা যায়নি, তাই pairing থেমে গেছে। doctor চালান।',
   'run.notPaired': 'এই কম্পিউটার pair করা নেই। আগে pair চালান।',
@@ -198,13 +213,28 @@ const bn: Record<MessageId, string> = {
   'status.off': 'বন্ধ',
   'status.noconfig': 'Setup করা হয়নি। setup চালান।',
   'unpair.done':
-    'এই কম্পিউটার থেকে device key মুছে ফেলা হয়েছে। Setup আর journal রাখা আছে। App-এও (Settings > Computers) এই কম্পিউটার সরান, যাতে app একে আর বিশ্বাস না করে।',
+    'এই কম্পিউটার থেকে device key আর Access service token মুছে ফেলা হয়েছে। Setup আর journal রাখা আছে। App-এও (Settings > Computers) এই কম্পিউটার সরান, যাতে app একে আর বিশ্বাস না করে।',
   'uninstall.confirm':
-    'এতে device key আর setup ফাইল মুছে যাবে। চালিয়ে যেতে --yes যোগ করুন। --delete-journal না দিলে journal থাকবে।',
-  'uninstall.done': 'Device key আর setup ফাইল সরানো হয়েছে।',
+    'এতে device key, Access service token আর setup ফাইল মুছে যাবে। চালিয়ে যেতে --yes যোগ করুন। --delete-journal না দিলে journal থাকবে।',
+  'uninstall.done': 'Device key, Access service token আর setup ফাইল সরানো হয়েছে।',
   'uninstall.journalKept': 'Journal {dir}-এ রাখা হয়েছে। ইতিহাস আর না লাগলে ওই folder নিজে মুছুন।',
   'uninstall.journalDeleted': 'Journal-ও মুছে ফেলা হয়েছে।',
   'uninstall.app': 'App-এও (Settings > Computers) এই কম্পিউটার সরান, তারপর companion folder মুছুন।',
+  'access.need': 'ব্যবহার: access-token set | show | clear',
+  'access.noSetup': 'আগে setup চালান, যাতে token সঠিক app address-এর জন্য রাখা হয়।',
+  'access.askId': 'Service token-এর Client ID (Zero Trust > Access > Service credentials থেকে): ',
+  'access.askSecret': 'Service token-এর Client Secret (লেখা দেখা যাবে না): ',
+  'access.bad': 'এটা service token-এর Client ID আর Secret মনে হচ্ছে না। কিছু সংরক্ষণ করা হয়নি।',
+  'access.saved':
+    'Service token Windows Credential Manager-এ রাখা হয়েছে (Client ID-এর শেষে {tail})। Secret আর কখনো দেখানো হবে না।',
+  'access.present': 'Service token: আছে (Client ID-এর শেষে {tail})।',
+  'access.absent': 'Service token: নেই। access-token set চালান।',
+  'access.cleared':
+    'এই কম্পিউটার থেকে service token মুছে ফেলা হয়েছে। এই কম্পিউটার আর যুক্ত না হওয়ার কথা হলে Zero Trust থেকেও token-টা মুছুন।',
+  'access.missing':
+    'এই app-এর জন্য কোনো service token রাখা নেই। আগে access-token set চালান (docs/COMPANION.md)।',
+  'access.noInput': 'কিছু লেখা হয়নি। কিছু সংরক্ষণ করা হয়নি।',
+  'check.access': '{origin}-এর জন্য Access service token',
   'error.config': 'Setup ফাইল পড়া যাচ্ছে না। আবার setup চালান।',
   'error.unexpected': 'অপ্রত্যাশিত কিছুতে command থেমেছে। এর পরে কিছু বদলানো হয়নি।',
 };

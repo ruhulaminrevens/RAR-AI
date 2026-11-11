@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-78%20of%20146%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-79%20of%20147%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -152,7 +152,7 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 > - ✅ **১০ নভেম্বর staging-এ deploy হয়েছে:** backup drill-এ data মিলেছে, migration 0021 ও 0022 চলেছে, Worker version 17de1ec1, smoke OK, foreign key check পরিষ্কার।
 > - ✅ **Revision 9-এর architecture অনুমোদিত** (১২টা সিদ্ধান্ত)। ছয়টা document হালনাগাদ হয়েছে। Code, migration বা deploy-এর জন্য আলাদা অনুমোদন লাগবে।
 > - ✅ **১১ নভেম্বর আপনার চূড়ান্ত সিদ্ধান্ত** ([APPROVAL_REGISTER](docs/APPROVAL_REGISTER.md)):
->   - Agent-এর জন্য Service Token দিয়ে Service Auth গ্রহণ করা হয়েছে। এখন T44a-এর code আর test চলছে। Dashboard বদল আর deploy এখনো অনুমোদিত নয়।
+>   - Agent-এর জন্য Service Token দিয়ে Service Auth গ্রহণ করা হয়েছে। **T44a-এর code আর automated test সম্পন্ন।** Dashboard বদল আর deploy এখনো অনুমোদিত নয়।
 >   - Projects/folders (৮টা) আর Chat-এ গোপন তথ্যের সুরক্ষা (৭টা, বন্ধ করার কোনো switch নেই)-এর সব সুপারিশ অনুমোদিত।
 >   - কাজের ক্রম: T44a → mobile-এর ছোট কাজ (T125–T127) → গোপন তথ্যের সুরক্ষা (T128a–c) → Projects (T124a–d) → Revision 9 (T112–T123)। প্রতিটা শুরুর আগে আলাদা অনুমোদন লাগবে।
 > - Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
@@ -215,7 +215,7 @@ RAR-AI/
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
-| 6 | [06_Plan.md](docs/06_Plan.md) | ১৪৬টি task-এর roadmap ও progress tracker |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ১৪৭টি task-এর roadmap ও progress tracker |
 | — | [APPROVAL_REGISTER.md](docs/APPROVAL_REGISTER.md) | আপনার সব অনুমোদন ও না-অনুমোদন, তারিখসহ |
 | — | [REVISION9_PROPOSAL.md](docs/REVISION9_PROPOSAL.md) | Revision 9 প্রস্তাব (অনুমোদিত সিদ্ধান্ত 01_PRD.md-তে) |
 | — | [PROJECTS_PROPOSAL.md](docs/PROJECTS_PROPOSAL.md) | ব্যক্তিগত Projects/folder, chat সরানো, project নির্দেশনা (প্রস্তাব) |

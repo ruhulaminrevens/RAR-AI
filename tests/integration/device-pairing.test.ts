@@ -20,11 +20,11 @@ import { DEVICE_TOKEN_PREFIX, type DeviceManifest } from '../../shared/contracts
 import { sha256Hex } from '../../shared/crypto';
 import { AGENT_LIMITS } from '../../shared/limits';
 import { canonicalJson } from '../../shared/validation/devices';
-import { handleRequest, type HandlerDeps } from '../../worker/src/index';
+import { handleRequest as workerHandleRequest, type HandlerDeps } from '../../worker/src/index';
 import { admitTaskStatements } from '../../worker/src/repositories/agent/tasks';
 import { guardedBatch } from '../../worker/src/repositories/agent/guard';
 import { resetDb } from './helpers';
-import { makeSigner, OWNER_SUB, type TestSigner } from './jwt';
+import { makeSigner, OWNER_SUB, withEdge, type TestSigner } from './jwt';
 
 const OWNER = '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e';
 const MEMBER = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1';
@@ -40,6 +40,8 @@ const MANIFEST: DeviceManifest = {
 };
 
 let signer: TestSigner;
+// T44a: machine routes are reached through the simulated Access edge (Service Auth JWT).
+const handleRequest = withEdge(workerHandleRequest, () => signer);
 let clock: number;
 const logs: string[] = [];
 

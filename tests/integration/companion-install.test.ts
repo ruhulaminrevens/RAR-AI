@@ -2,7 +2,9 @@
  * T44 — the installed companion's whole life against the real Worker and local D1:
  * setup -> pair (owner confirms from the codes the screen shows) -> service heartbeat with
  * the local emergency stop -> changed offer waits for review -> the owner removes the
- * computer -> the service ends and the key is gone -> unpair/uninstall. The command line
+ * computer -> the service ends and the key is gone -> unpair/uninstall. T44a: the per-PC Access
+ * service token is stored with `access-token set` and every machine request passes a strict
+ * simulated Access edge (Service Auth), so the routes are proven unreachable without it. The command line
  * (companion/src/cli.ts) and the service wiring (wiring.ts, service.ts) run unchanged; only
  * the computer's effects (files, Credential Manager, clock) are in-memory. Synthetic data.
  */
@@ -15,9 +17,17 @@ import { runService, type ServiceEvent } from '../../companion/src/service';
 import { buildServiceDeps } from '../../companion/src/wiring';
 import type { FetchLike } from '../../companion/src/pairing';
 import type { RecoverySource } from '../../companion/src/recovery';
+import { encodeServiceToken, withServiceToken } from '../../companion/src/serviceToken';
 import { handleRequest, type HandlerDeps } from '../../worker/src/index';
 import { resetDb } from './helpers';
-import { makeSigner, OWNER_SUB, type TestSigner } from './jwt';
+import {
+  makeSigner,
+  OWNER_SUB,
+  SERVICE_TOKEN_ID,
+  SERVICE_TOKEN_SECRET,
+  withEdge,
+  type TestSigner,
+} from './jwt';
 
 const OWNER = '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e';
 const HOST = 'https://rar-ai.example.workers.dev';
@@ -25,7 +35,10 @@ const APP_ORIGIN = 'http://localhost:8787';
 
 let signer: TestSigner;
 const deps = (): HandlerDeps => ({ getKey: signer.getKey });
-const companionFetch: FetchLike = async (url, init) => handleRequest(new Request(url, init), env, deps());
+// Strict: a machine request without the service-token headers is refused at the "edge".
+const viaEdge = withEdge(handleRequest, () => signer, { strict: true });
+const companionFetch: FetchLike = async (url, init) => viaEdge(new Request(url, init), env, deps());
+const SERVICE_TOKEN = { id: SERVICE_TOKEN_ID, secret: SERVICE_TOKEN_SECRET };
 
 async function owner(method: string, path: string, body?: unknown) {
   const headers = new Headers({
@@ -51,7 +64,9 @@ async function owner(method: string, path: string, body?: unknown) {
 function computer() {
   const out: string[] = [];
   let token: string | null = null;
+  let accessToken: string | null = null;
   let config: CompanionConfig | null = null;
+  const answers: string[] = [];
   const flags = { stop: false };
   const store: CredentialStore = {
     read: async () => token,
@@ -72,6 +87,16 @@ function computer() {
     hasSqlite: async () => true,
     isElevated: async () => false,
     openStore: async () => store,
+    openAccessStore: async () => ({
+      read: async () => accessToken,
+      write: async (v) => {
+        accessToken = v;
+      },
+      remove: async () => {
+        accessToken = null;
+      },
+    }),
+    ask: async () => answers.shift() ?? null,
     storeLoadable: async () => true,
     loadConfig: () => config,
     saveConfig: (c) => {
@@ -120,6 +145,12 @@ function computer() {
     get token() {
       return token;
     },
+    get accessToken() {
+      return accessToken;
+    },
+    typeServiceToken: (id = SERVICE_TOKEN_ID, secret = SERVICE_TOKEN_SECRET) => {
+      answers.push(id, secret);
+    },
     resetConfirm: () => {
       confirmed = false;
     },
@@ -139,7 +170,7 @@ function service(
   return buildServiceDeps({
     config: pc.config as CompanionConfig,
     store: pc.store,
-    fetch: companionFetch,
+    fetch: withServiceToken(companionFetch, HOST, SERVICE_TOKEN), // as `run` wires it
     executor: {
       run: async () => {
         throw new Error('no step expected');
@@ -180,6 +211,9 @@ async function install() {
       pc.cli,
     ),
   ).toBe(EXIT.ok);
+  pc.typeServiceToken();
+  expect(await runCli(['access-token', 'set'], pc.cli)).toBe(EXIT.ok);
+  expect(pc.accessToken).toBe(encodeServiceToken(SERVICE_TOKEN));
   expect(await runCli(['pair'], pc.cli)).toBe(EXIT.ok);
   return pc;
 }
@@ -254,7 +288,10 @@ describe('installed companion against the Worker', () => {
     expect(await runCli(['run'], pc.cli)).toBe(EXIT.fail);
     // The old device is revoked in the app; a fresh pairing makes a new device.
     await runCli(['unpair'], pc.cli);
+    expect(pc.accessToken).toBeNull(); // unpair deletes the service token too
     pc.resetConfirm();
+    pc.typeServiceToken();
+    expect(await runCli(['access-token', 'set'], pc.cli)).toBe(EXIT.ok);
     expect(await runCli(['pair'], pc.cli)).toBe(EXIT.ok);
     expect(pc.config?.deviceId).not.toBe(id);
     expect(pc.token).not.toBeNull();
@@ -267,10 +304,62 @@ describe('installed companion against the Worker', () => {
     const rows = await env.DB.prepare("SELECT status FROM devices WHERE status = 'active'").all();
     expect(rows.results.length).toBe(1); // the cloud cannot know; the message tells the owner so
     expect(pc.out.join('\n')).toContain('remove this computer in the app');
+    expect(pc.accessToken).toBeNull();
     pc.resetConfirm();
+    pc.typeServiceToken();
+    await runCli(['access-token', 'set'], pc.cli);
     await runCli(['pair'], pc.cli);
     expect(await runCli(['uninstall', '--yes'], pc.cli)).toBe(EXIT.ok);
     expect(pc.token).toBeNull();
+    expect(pc.accessToken).toBeNull();
     expect(pc.config).toBeNull();
+  });
+
+  it('T44a: a wrong or missing service token is refused at the edge and nothing reaches the app', async () => {
+    const pc = computer();
+    expect(await runCli(['setup', '--origin', HOST, '--name', 'অফিস PC'], pc.cli)).toBe(EXIT.ok);
+    expect(await runCli(['pair'], pc.cli)).toBe(EXIT.fail); // no token stored: no request at all
+    pc.typeServiceToken(SERVICE_TOKEN_ID, 'wrong-synthetic-secret-0123456789');
+    expect(await runCli(['access-token', 'set'], pc.cli)).toBe(EXIT.ok);
+    pc.out.length = 0;
+    expect(await runCli(['pair'], pc.cli)).toBe(EXIT.fail);
+    expect(pc.out.join('\n')).toContain('refused this computer');
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM pairing_requests').first<{ n: number }>();
+    expect(n?.n).toBe(0);
+  });
+
+  it('T44a: a service token removed from the allowlist stops a paired computer at the Worker', async () => {
+    const pc = await install();
+    const closed = { ...env, MACHINE_SERVICE_TOKEN_IDS: 'another-token.access' };
+    const events: ServiceEvent[] = [];
+    const deps2 = buildServiceDeps({
+      ...{
+        config: pc.config as CompanionConfig,
+        store: pc.store,
+        executor: { run: async () => ({ kind: 'failed' }) as never },
+        recoverySource: { pending: () => [], reconcile: () => null, acknowledge: () => undefined },
+        isStopped: () => false,
+        isQuit: () => true,
+        now: () => Date.now(),
+        newId: () => crypto.randomUUID(),
+        sleep: async () => undefined,
+        log: (e: ServiceEvent) => events.push(e),
+      },
+      fetch: withServiceToken(
+        async (url, init) =>
+          withEdge(handleRequest, () => signer, { strict: true })(new Request(url, init), closed, deps()),
+        HOST,
+        SERVICE_TOKEN,
+      ),
+    });
+    const seen = () =>
+      env.DB.prepare('SELECT last_seen_at FROM devices').first<{ last_seen_at: number | null }>();
+    const before = (await seen())?.last_seen_at ?? null;
+    await runService(deps2, { once: true });
+    // The heartbeat was refused (401 AUTH_REQUIRED at the Worker), so the app's last-seen time did
+    // not move, and the device key was NOT deleted (only the owner's revocation deletes it).
+    expect((await seen())?.last_seen_at ?? null).toBe(before);
+    expect(events.some((e) => e.kind === 'revoked')).toBe(false);
+    expect(pc.token).not.toBeNull();
   });
 });

@@ -63,7 +63,7 @@ async function storeLoadable(): Promise<boolean> {
 async function serve(
   config: CompanionConfig,
   store: CredentialStore,
-  opts: { once: boolean },
+  opts: { once: boolean; fetch: (url: string, init: RequestInit) => Promise<Response> },
 ): Promise<number> {
   const t = (id: Parameters<typeof message>[1], p: Record<string, string | number> = {}) =>
     message(lang, id, p);
@@ -91,7 +91,7 @@ async function serve(
       buildServiceDeps({
         config,
         store,
-        fetch: globalFetch,
+        fetch: opts.fetch, // T44a: adds the service-token headers for the app origin only
         executor: nodeStepExecutor({
           journal,
           workspaces: config.folders,
@@ -116,6 +116,33 @@ async function serve(
 
 const globalFetch = (url: string, init: RequestInit) => fetch(url, init);
 
+/**
+ * One line from the console. With `hidden`, typed characters are not echoed (the service-token
+ * secret); the line is returned to the caller only and never printed or logged.
+ */
+async function ask(prompt: string, opts: { hidden: boolean }): Promise<string | null> {
+  const { createInterface } = await import('node:readline');
+  const stdin = process.stdin;
+  if (!stdin.isTTY && opts.hidden) return null; // never read a secret from a pipe or file
+  const rl = createInterface({ input: stdin, output: process.stdout, terminal: Boolean(stdin.isTTY) });
+  if (opts.hidden) {
+    const r = rl as unknown as { _writeToOutput: (s: string) => void };
+    r._writeToOutput = (s: string) => {
+      if (s.startsWith(prompt) || s === '\r\n' || s === '\n')
+        process.stdout.write(s.startsWith(prompt) ? prompt : s);
+    };
+  }
+  try {
+    const answer = await new Promise<string | null>((resolve) => {
+      rl.question(prompt, (a) => resolve(a));
+      rl.once('close', () => resolve(null));
+    });
+    return answer;
+  } finally {
+    rl.close();
+  }
+}
+
 async function journalSummary(): Promise<{ open: number; unknown: number } | null> {
   if (!files.journalExists()) return null;
   const { Journal } = await import('./journal');
@@ -138,6 +165,8 @@ const env: CliEnv = {
   hasSqlite,
   isElevated,
   openStore: (origin) => openWindowsCredentialStore(origin),
+  openAccessStore: (origin) => openWindowsCredentialStore(origin, { kind: 'access' }),
+  ask,
   storeLoadable,
   loadConfig: files.loadConfig,
   saveConfig: files.saveConfig,

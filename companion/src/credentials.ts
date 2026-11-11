@@ -37,10 +37,14 @@ const defaultLoader = async (): Promise<KeyringModule> => {
   return (await import(specifier)) as KeyringModule;
 };
 
-/** One credential per app origin, so a staging and a production pairing never mix. */
+/**
+ * One credential per app origin, so a staging and a production pairing never mix. `kind` picks
+ * the entry: the device key (T30) or the per-PC Access service token (T44a, JSON from
+ * serviceToken.ts). Both live only in Windows Credential Manager.
+ */
 export async function openWindowsCredentialStore(
   origin: string,
-  options: { platform?: string; load?: () => Promise<KeyringModule> } = {},
+  options: { platform?: string; load?: () => Promise<KeyringModule>; kind?: 'device' | 'access' } = {},
 ): Promise<CredentialStore> {
   if ((options.platform ?? process.platform) !== 'win32') throw new CredentialStoreUnavailable();
   let mod: KeyringModule;
@@ -49,7 +53,7 @@ export async function openWindowsCredentialStore(
   } catch {
     throw new CredentialStoreUnavailable();
   }
-  const entry = new mod.Entry(CREDENTIAL_SERVICE, `device:${origin}`);
+  const entry = new mod.Entry(CREDENTIAL_SERVICE, `${options.kind ?? 'device'}:${origin}`);
   return {
     async read() {
       try {

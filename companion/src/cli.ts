@@ -1,7 +1,7 @@
 /**
  * Companion command line (T44; docs/04_TRD.md "T44 implementation"). Ordinary-user setup:
- * doctor, setup, folders, web, pair, run, stop/resume (local emergency stop), status,
- * unpair and uninstall. Nothing needs administrator rights or an inbound port. Every effect
+ * doctor, setup, access-token (T44a: per-PC Access service token), folders, web, pair, run,
+ * stop/resume (local emergency stop), status, unpair and uninstall. Nothing needs administrator rights or an inbound port. Every effect
  * on this computer goes through CliEnv, so the commands are tested without Windows; the real
  * wiring (files, Credential Manager, node:sqlite, process signals) is main.ts.
  * No secret is ever printed: only the pairing handle and comparison code (meant to be shown).
@@ -21,6 +21,14 @@ import { CredentialStoreUnavailable } from './credentials';
 import { COMPANION_VERSION } from './manifest';
 import { manifestFor } from './wiring';
 import { message, type Lang, type MessageId } from './messages';
+import {
+  decodeServiceToken,
+  encodeServiceToken,
+  idTail,
+  parseServiceToken,
+  withServiceToken,
+  type ServiceToken,
+} from './serviceToken';
 import {
   completePairing,
   PairingError,
@@ -42,6 +50,10 @@ export interface CliEnv {
   isElevated(): Promise<boolean>;
   /** Fails with CredentialStoreUnavailable when the binding is missing or not on Windows. */
   openStore(origin: string): Promise<CredentialStore>;
+  /** T44a: the per-PC Access service token entry for this origin (same binding, separate entry). */
+  openAccessStore(origin: string): Promise<CredentialStore>;
+  /** Reads one line from the person at this computer; `hidden` does not echo. Null if no input. */
+  ask(prompt: string, opts: { hidden: boolean }): Promise<string | null>;
   /** The binding can be loaded (used by doctor without an origin). */
   storeLoadable(): Promise<boolean>;
   loadConfig(): CompanionConfig | null; // throws ConfigError('invalid_file') for a bad file
@@ -52,7 +64,11 @@ export interface CliEnv {
   /** Deletes only the companion's own files: config, stop flag and (when asked) the journal. */
   removeOwnFiles(opts: { journal: boolean }): void;
   /** `run`: the loop is wired by main.ts. */
-  serve(config: CompanionConfig, store: CredentialStore, opts: { once: boolean }): Promise<number>;
+  serve(
+    config: CompanionConfig,
+    store: CredentialStore,
+    opts: { once: boolean; fetch: FetchLike },
+  ): Promise<number>;
   /** Pairing wait hooks (tests inject instant ones). */
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -134,6 +150,23 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
 
   const major = () => Number.parseInt(env.nodeVersion.replace(/^v/, ''), 10);
 
+  /** T44a: the stored service token for this origin, or null (missing, unreadable or no binding). */
+  const readServiceToken = async (origin: string): Promise<ServiceToken | null> => {
+    try {
+      return decodeServiceToken(await (await env.openAccessStore(origin)).read());
+    } catch (err) {
+      if (err instanceof CredentialStoreUnavailable) return null;
+      throw err;
+    }
+  };
+  const removeServiceToken = async (origin: string) => {
+    try {
+      await (await env.openAccessStore(origin)).remove();
+    } catch (err) {
+      if (!(err instanceof CredentialStoreUnavailable)) throw err;
+    }
+  };
+
   switch (args.command) {
     case '':
     case 'help':
@@ -167,6 +200,8 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
         cs === 'ok' ? undefined : t(cs === 'none' ? 'check.config.none' : 'check.config.bad'),
       );
       if (config) {
+        const st = await readServiceToken(config.origin);
+        line(st !== null, 'check.access', { origin: config.origin }, st ? idTail(st.id) : t('access.absent'));
         try {
           const res = await env.fetch(`${parseOrigin(config.origin)}/api/v1/me`, {
             method: 'GET',
@@ -210,6 +245,55 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
         }
         throw err;
       }
+    }
+
+    case 'access-token': {
+      const sub = args.rest[0];
+      if (sub !== 'set' && sub !== 'show' && sub !== 'clear') {
+        say('access.need');
+        return EXIT.usage;
+      }
+      if (!config) {
+        say('access.noSetup');
+        return EXIT.fail;
+      }
+      if (sub === 'show') {
+        const st = await readServiceToken(config.origin);
+        say(st ? 'access.present' : 'access.absent', st ? { tail: idTail(st.id) } : {});
+        return EXIT.ok;
+      }
+      if (sub === 'clear') {
+        await removeServiceToken(config.origin);
+        say('access.cleared');
+        return EXIT.ok;
+      }
+      if (env.platform !== 'win32') {
+        say('pair.unsupported');
+        return EXIT.fail;
+      }
+      // The secret is read only from a hidden prompt, never from the command line (shell history).
+      const id = await env.ask(t('access.askId'), { hidden: false });
+      const secret = id === null ? null : await env.ask(t('access.askSecret'), { hidden: true });
+      if (id === null || secret === null || id.trim() === '' || secret.trim() === '') {
+        say('access.noInput');
+        return EXIT.fail;
+      }
+      const token = parseServiceToken(id, secret);
+      if (!token) {
+        say('access.bad');
+        return EXIT.fail;
+      }
+      let store: CredentialStore;
+      try {
+        store = await env.openAccessStore(config.origin);
+        await store.write(encodeServiceToken(token));
+      } catch (err) {
+        if (!(err instanceof CredentialStoreUnavailable)) throw err;
+        say('pair.unsupported');
+        return EXIT.fail;
+      }
+      say('access.saved', { tail: idTail(token.id) });
+      return EXIT.ok;
     }
 
     case 'folders': {
@@ -323,13 +407,19 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
         say('pair.already');
         return EXIT.fail;
       }
+      const serviceToken = await readServiceToken(config.origin);
+      if (!serviceToken) {
+        say('access.missing');
+        return EXIT.fail;
+      }
+      const machineFetch = withServiceToken(env.fetch, config.origin, serviceToken);
       try {
-        const started = await startPairing(env.fetch, config.origin, {
+        const started = await startPairing(machineFetch, config.origin, {
           deviceName: config.deviceName,
           manifest: manifestFor(config),
         });
         say('pair.show', { handle: started.displayHandle, code: started.displayFingerprint });
-        const done = await completePairing(env.fetch, config.origin, started, store, {
+        const done = await completePairing(machineFetch, config.origin, started, store, {
           localPolicyRevision: config.localPolicyRevision,
           ...(env.sleep ? { sleep: env.sleep } : {}),
           ...(env.now ? { now: env.now } : {}),
@@ -375,7 +465,15 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
         say('run.notPaired');
         return EXIT.fail;
       }
-      return env.serve(config, store, { once: args.flags.has('once') });
+      const runToken = await readServiceToken(config.origin);
+      if (!runToken) {
+        say('access.missing');
+        return EXIT.fail;
+      }
+      return env.serve(config, store, {
+        once: args.flags.has('once'),
+        fetch: withServiceToken(env.fetch, config.origin, runToken),
+      });
     }
 
     case 'stop':
@@ -418,6 +516,7 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
         } catch (err) {
           if (!(err instanceof CredentialStoreUnavailable)) throw err;
         }
+        await removeServiceToken(config.origin);
         env.saveConfig(withDevice(config, null));
       }
       say('unpair.done');
@@ -435,6 +534,7 @@ export async function runCli(argv: string[], env: CliEnv): Promise<number> {
         } catch (err) {
           if (!(err instanceof CredentialStoreUnavailable)) throw err;
         }
+        await removeServiceToken(config.origin);
       }
       const journal = args.flags.has('delete-journal');
       env.removeOwnFiles({ journal });

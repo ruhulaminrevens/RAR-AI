@@ -36,6 +36,11 @@
     "ACCESS_AUD": "<Application Audience (AUD) tag of the Access application>",
     // Filled after the first Access login (see docs/06_Plan.md T05).
     "OWNER_SUB": "<owner Access sub>",
+    // T44a (Agent only, after the owner approves the dashboard step): AUD tag of the separate Access
+    // application "rar-ai machine paths" (Service Auth policy) and the Client IDs of the per-PC
+    // service tokens. Leave both empty until then: the companion routes stay closed (fail closed).
+    "ACCESS_MACHINE_AUD": "",
+    "MACHINE_SERVICE_TOKEN_IDS": "",
     "APP_ORIGIN": "https://rar-ai.<workers-subdomain>.workers.dev",
     "FREE_MODEL_ALLOWLIST": "openrouter/free",
     "DAILY_ATTEMPT_LIMIT": "45",

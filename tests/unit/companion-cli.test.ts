@@ -18,6 +18,7 @@ import {
 import { CredentialStoreUnavailable, type CredentialStore } from '../../companion/src/credentials';
 import { localFiles } from '../../companion/src/localfiles';
 import { MESSAGES } from '../../companion/src/messages';
+import { encodeServiceToken } from '../../companion/src/serviceToken';
 
 // T44 unit checks: the companion's setup file rules, every command of the command line with
 // an in-memory computer, the local files module on a real temporary folder, and message
@@ -27,6 +28,9 @@ const ORIGIN = 'https://rar-ai.example.workers.dev';
 const HANDLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0, 26).replace(/[01]/g, 'A'); // 26 base32 letters
 const SECRET = `rarp_${'a'.repeat(43)}`;
 const TOKEN = `rard_${'b'.repeat(43)}`;
+// T44a: synthetic per-PC Access service token (never a real credential).
+const ST_ID = '0123456789abcdef0123456789abcdef.access';
+const ST_SECRET = 'synthetic-service-token-secret-0123456789abcdef';
 
 function memoryStore(failWrite = false) {
   let token: string | null = null;
@@ -50,6 +54,8 @@ interface Harness {
   env: CliEnv;
   out: string[];
   store: ReturnType<typeof memoryStore>;
+  access: ReturnType<typeof memoryStore>;
+  answers: string[];
   saved: { config: CompanionConfig | null };
   flags: { stop: boolean };
   served: { once: boolean }[];
@@ -62,10 +68,16 @@ function harness(
   opts: {
     fetch?: (url: string, init: RequestInit) => Response | Promise<Response>;
     failWrite?: boolean;
+    /** T44a: start without a stored service token. */
+    noServiceToken?: boolean;
+    answers?: string[];
   } = {},
 ): Harness {
   const out: string[] = [];
   const store = memoryStore(opts.failWrite);
+  const access = memoryStore();
+  if (!opts.noServiceToken) void access.write(encodeServiceToken({ id: ST_ID, secret: ST_SECRET }));
+  const answers = [...(opts.answers ?? [])];
   const saved: Harness['saved'] = { config: null };
   const flags = { stop: false };
   const served: { once: boolean }[] = [];
@@ -84,6 +96,8 @@ function harness(
     hasSqlite: async () => true,
     isElevated: async () => false,
     openStore: async () => store,
+    openAccessStore: async () => access,
+    ask: async () => answers.shift() ?? null,
     storeLoadable: async () => true,
     loadConfig: () => saved.config,
     saveConfig: (c) => {
@@ -105,13 +119,13 @@ function harness(
       saved.config = null;
     },
     serve: async (_c, _s, o) => {
-      served.push(o);
+      served.push({ once: o.once });
       return 0;
     },
     sleep: async () => undefined,
     ...over,
   };
-  return { env, out, store, saved, flags, served, removed, calls };
+  return { env, out, store, access, answers, saved, flags, served, removed, calls };
 }
 
 const json = (status: number, body: unknown) =>
@@ -393,7 +407,7 @@ describe('command line', () => {
     await ready(edge);
     edge.out.length = 0;
     expect(await runCli(['pair'], edge.env)).toBe(EXIT.fail);
-    expect(edge.out.join('\n')).toContain('sign-in wall');
+    expect(edge.out.join('\n')).toContain('refused this computer');
 
     const full = harness(
       {},
@@ -457,18 +471,20 @@ describe('command line', () => {
     expect(h.flags.stop).toBe(false);
   });
 
-  it('unpair deletes only the key; uninstall asks first and keeps the journal by default', async () => {
+  it('unpair deletes the key and the service token; uninstall asks first and keeps the journal by default', async () => {
     const h = harness({}, { fetch: pairingFetch(0) });
     await ready(h);
     await runCli(['pair'], h.env);
     expect(h.store.current()).toBe(TOKEN);
     expect(await runCli(['unpair'], h.env)).toBe(EXIT.ok);
     expect(h.store.current()).toBeNull();
+    expect(h.access.current()).toBeNull(); // T44a: the service token goes too
     expect(h.saved.config?.deviceId).toBeNull();
     expect(h.saved.config?.folders.length).toBe(1); // setup kept
     expect(h.removed).toEqual([]);
     expect(h.out.join('\n')).toContain('remove this computer in the app');
 
+    await h.access.write(encodeServiceToken({ id: ST_ID, secret: ST_SECRET }));
     await runCli(['pair'], h.env);
     expect(await runCli(['uninstall'], h.env)).toBe(EXIT.usage);
     expect(h.store.current()).toBe(TOKEN); // nothing removed without --yes
@@ -476,6 +492,7 @@ describe('command line', () => {
     h.out.length = 0;
     expect(await runCli(['uninstall', '--yes'], h.env)).toBe(EXIT.ok);
     expect(h.store.current()).toBeNull();
+    expect(h.access.current()).toBeNull();
     expect(h.removed).toEqual([{ journal: false }]);
     expect(h.out.join('\n')).toContain('journal was kept');
     expect(await runCli(['uninstall', '--yes', '--delete-journal'], h.env)).toBe(EXIT.ok);
@@ -591,5 +608,112 @@ describe('local files', () => {
     fs.rmSync(path.join(data, 'owner-notes.txt'));
     files.removeOwnFiles({ journal: true });
     expect(fs.existsSync(data)).toBe(false); // empty folder removed
+  });
+});
+
+describe('T44a — Access service token on the command line', () => {
+  it('access-token set reads the secret only from the hidden prompt, stores it, and never prints it', async () => {
+    const asked: { prompt: string; hidden: boolean }[] = [];
+    const h = harness({}, { noServiceToken: true, answers: [ST_ID, ST_SECRET] });
+    h.env.ask = async (prompt, o) => {
+      asked.push({ prompt, hidden: o.hidden });
+      return h.answers.shift() ?? null;
+    };
+    await ready(h);
+    expect(await runCli(['access-token', 'set'], h.env)).toBe(EXIT.ok);
+    expect(asked.map((a) => a.hidden)).toEqual([false, true]);
+    expect(h.access.current()).toBe(encodeServiceToken({ id: ST_ID, secret: ST_SECRET }));
+    const printed = h.out.join('\n');
+    expect(printed).not.toContain(ST_SECRET);
+    expect(printed).not.toContain(ST_ID); // only the last four characters
+    expect(printed).toContain('cdef');
+    h.out.length = 0;
+    expect(await runCli(['access-token', 'show'], h.env)).toBe(EXIT.ok);
+    expect(h.out.join('\n')).toMatch(/present \(Client ID ending cdef\)/);
+    expect(h.out.join('\n')).not.toContain(ST_SECRET);
+    expect(await runCli(['access-token', 'clear'], h.env)).toBe(EXIT.ok);
+    expect(h.access.current()).toBeNull();
+  });
+
+  it('refuses a malformed token, empty input, no setup and a non-Windows computer, saving nothing', async () => {
+    const bad = harness({}, { noServiceToken: true, answers: ['short', 'x'] });
+    await ready(bad);
+    expect(await runCli(['access-token', 'set'], bad.env)).toBe(EXIT.fail);
+    expect(bad.access.current()).toBeNull();
+    const none = harness({}, { noServiceToken: true, answers: [] });
+    await ready(none);
+    expect(await runCli(['access-token', 'set'], none.env)).toBe(EXIT.fail);
+    expect(none.access.current()).toBeNull();
+    const nosetup = harness({}, { noServiceToken: true, answers: [ST_ID, ST_SECRET] });
+    expect(await runCli(['access-token', 'set'], nosetup.env)).toBe(EXIT.fail);
+    const linux = harness({ platform: 'linux' }, { noServiceToken: true, answers: [ST_ID, ST_SECRET] });
+    await ready(linux);
+    expect(await runCli(['access-token', 'set'], linux.env)).toBe(EXIT.fail);
+    expect(linux.access.current()).toBeNull();
+    expect(await runCli(['access-token'], linux.env)).toBe(EXIT.usage);
+  });
+
+  it('pair and run need the service token and send it only to the app origin', async () => {
+    const missing = harness({}, { noServiceToken: true, fetch: pairingFetch(0) });
+    await ready(missing);
+    expect(await runCli(['pair'], missing.env)).toBe(EXIT.fail);
+    expect(missing.calls).toEqual([]); // nothing sent without the token
+    expect(missing.out.join('\n')).toContain('access-token set');
+
+    const seen: Headers[] = [];
+    const pf = pairingFetch(0);
+    const h = harness(
+      {},
+      {
+        fetch: (url, init) => {
+          seen.push(new Headers(init.headers));
+          return pf(url);
+        },
+      },
+    );
+    await ready(h);
+    expect(await runCli(['pair'], h.env)).toBe(EXIT.ok);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const hd of seen) {
+      expect(hd.get('cf-access-client-id')).toBe(ST_ID);
+      expect(hd.get('cf-access-client-secret')).toBe(ST_SECRET);
+    }
+    expect(h.out.join('\n')).not.toContain(ST_SECRET);
+
+    let runFetch: ((url: string, init: RequestInit) => Promise<Response>) | null = null;
+    h.env.serve = async (_c, _s, o) => {
+      runFetch = o.fetch;
+      return 0;
+    };
+    expect(await runCli(['run', '--once'], h.env)).toBe(EXIT.ok);
+    seen.length = 0;
+    await (runFetch as unknown as (u: string, i: RequestInit) => Promise<Response>)(
+      `${ORIGIN}/api/v1/device/heartbeat`,
+      { method: 'POST' },
+    );
+    await (runFetch as unknown as (u: string, i: RequestInit) => Promise<Response>)(
+      'https://example.org/page',
+      { method: 'GET' },
+    );
+    expect(seen[0]?.get('cf-access-client-secret')).toBe(ST_SECRET);
+    expect(seen[1]?.get('cf-access-client-secret')).toBeNull(); // another origin never gets it
+
+    const runMissing = harness({}, { fetch: pairingFetch(0) });
+    await ready(runMissing);
+    await runCli(['pair'], runMissing.env);
+    await runMissing.access.remove();
+    expect(await runCli(['run'], runMissing.env)).toBe(EXIT.fail);
+    expect(runMissing.served).toEqual([]);
+  });
+
+  it('doctor reports the service token (last four only) and counts a missing one as a problem', async () => {
+    const h = harness();
+    await ready(h);
+    await runCli(['doctor'], h.env);
+    expect(h.out.join('\n')).toMatch(/\[OK\] Access service token for .* — cdef/);
+    const m = harness({}, { noServiceToken: true });
+    await ready(m);
+    expect(await runCli(['doctor'], m.env)).toBe(EXIT.fail);
+    expect(m.out.join('\n')).toMatch(/\[PROBLEM\] Access service token/);
   });
 });

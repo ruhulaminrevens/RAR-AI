@@ -21,6 +21,7 @@ npm.cmd ci
 npm.cmd run companion:build
 npm.cmd run companion -- doctor
 npm.cmd run companion -- setup --origin https://rar-ai.sunmark.workers.dev --name "Office PC"
+npm.cmd run companion -- access-token set
 npm.cmd run companion -- folders add --id accounts --label "Accounts" --path "D:\Work\Accounts"
 npm.cmd run companion -- web allow https://example.org
 npm.cmd run companion -- pair
@@ -28,6 +29,14 @@ npm.cmd run companion -- pair
 
 - `doctor` lists every problem in plain words (wrong Windows/Node, missing binding, administrator,
   no setup file, app not reachable). Fix them first.
+- `access-token set` (T44a) asks for this PC's **Cloudflare Access service token**: first the
+  Client ID, then the Client Secret (typing is hidden). The owner creates one token per PC in
+  Zero Trust → Access → Service credentials → Service Tokens; that dashboard step needs the owner's
+  separate approval (docs/APPROVAL_REGISTER.md) and is not done yet. The token is stored only in
+  Windows Credential Manager (entry "RAR-AI", account `access:<app address>`), never on the
+  command line, in a file or in any output; `access-token show` prints only the last four
+  characters of the Client ID, `access-token clear` deletes it. `pair` and `run` refuse to start
+  without it, and the token is sent only to the app address, never to any other site.
 - `folders add` offers one folder. Add only what a task may ever need. Drive roots, `.ssh`,
   `.git`, `AppData`, `.env`, key files, links and junctions are refused. Paths stay on this PC
   and are never sent to the app (only the id and label are).
@@ -67,11 +76,11 @@ you accept; a new version never widens what you allowed.
 
 ## Unpair, remove, uninstall
 
-- `unpair` deletes the device key from this PC. Setup and journal stay. Also remove the computer in
+- `unpair` deletes the device key and the Access service token from this PC. Setup and journal stay. Also remove the computer in
   the app (Settings → Computers): the cloud cannot see that the key was deleted, and removing it in the
   app is what ends its access and its unfinished tasks.
 - If you remove the computer in the app first, the next `run` deletes the key itself and says so.
-- `uninstall --yes` deletes the device key and the setup file. The journal (your history of what
+- `uninstall --yes` deletes the device key, the Access service token and the setup file. The journal (your history of what
   ran) is kept unless you add `--delete-journal`; then only the companion's own files are removed
   and the folder is removed if it is empty. It never deletes anything you added or any workspace
   folder. Then delete the repository folder if you no longer want the program.
@@ -83,7 +92,9 @@ you accept; a new version never widens what you allowed.
 | Setup (name, app address, folders, web sites) | `%LOCALAPPDATA%\RAR-AI\companion\config.json` |
 | Journal (steps, hashes, receipts; no tokens, no file content) | `%LOCALAPPDATA%\RAR-AI\companion\journal.sqlite` |
 | Emergency stop flag | `%LOCALAPPDATA%\RAR-AI\companion\stop.flag` |
-| Device key | Windows Credential Manager, entry `RAR-AI` |
+| Device key | Windows Credential Manager, entry `RAR-AI` (account `device:<app address>`) |
+| Access service token (T44a) | Windows Credential Manager, entry `RAR-AI` (account `access:<app address>`) |
+| Lost or stolen PC | Delete that PC's service token in Zero Trust (stops it at the edge) **and** remove the computer in the app |
 
 The folder inherits Windows' default permissions for `%LOCALAPPDATA%` (your account, SYSTEM and
 administrators); the companion does not change them. `--lang bn` prints Bangla.
@@ -91,8 +102,10 @@ administrators); the companion does not change them. `--lang bn` prints Bangla.
 ## T44 drill (to be run by the owner)
 
 T44's own verification is a manual clean-Windows drill. It has two parts because the app side of
-pairing needs the Agent deployment gates (docs/04_TRD.md "Deployment gates": staging migrations
-0012–0015 and the Access bypass for the three machine paths). Part B waits for them.
+pairing needs the Agent deployment gates: staging migrations 0012–0020 and, since the owner's
+decision of 2026-11-10/11, the **Service Auth** application for the three machine paths with one
+service token per PC (no Bypass; docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md). Part B waits for them
+and for the owner's separate approval of the dashboard step and the deployment.
 
 Part A — local only (can be done now, no app needed). Expected result in brackets.
 1. `doctor` (all OK except "Setup file" and, if the app is not deployed, none of the others fail; the
@@ -105,6 +118,9 @@ Part A — local only (can be done now, no app needed). Expected result in brack
 6. `uninstall` (asks for --yes, nothing changed), `uninstall --yes` (setup removed, journal note shown).
 
 Part B — after the Agent deployment gates (needs the owner's separate deployment authorization).
+6b. `access-token set` with this PC's service token; `access-token show` shows only the last four
+    characters; `doctor` lists the token as OK. A wrong secret makes `pair` stop with the "refused"
+    message (live check G-A2/G-A3 of the Service Auth report).
 7. `pair`, confirm in the app; `status` says paired; Credential Manager shows entry `RAR-AI`.
 8. `run`; the app shows the computer online within 60 seconds. `stop` → the app shows the local stop.
 9. Close the window during a task, `run` again: the journal settles the step, no repeated side effect.

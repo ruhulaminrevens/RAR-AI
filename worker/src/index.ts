@@ -25,9 +25,9 @@ const isolateRegistry = new ModelRegistry(globalFetch);
 /**
  * Same-origin Worker. Every /api request is authenticated before routing, so
  * unauthenticated callers cannot enumerate routes and asset routing or the SPA
- * fallback can never serve /api. Machine routes (T30) are matched first: pairing
- * start/exchange are the only unauthenticated exceptions (capped and secret-protected) and
- * /api/v1/device/* requires a device token; neither accepts an Access JWT as identity.
+ * fallback can never serve /api. Machine routes (T30) are matched first and, since T44a, all
+ * need the machine identity (Access Service Auth JWT of an allowlisted service token, never a
+ * person's JWT); /api/v1/device/* additionally requires a device token.
  */
 export async function handleRequest(request: Request, env: Env, deps: HandlerDeps): Promise<Response> {
   const requestId = crypto.randomUUID();
@@ -42,6 +42,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
       { registry: deps.registry ?? isolateRegistry, upstream: deps.upstream ?? globalFetch },
       requestId,
       Date.now,
+      deps,
     );
     if (machine) {
       logEvent({
@@ -52,6 +53,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
         status: machine.response.status,
         role: machine.role,
         ...(machine.code ? { code: machine.code } : {}),
+        ...(machine.token ? { token: machine.token } : {}),
         ms: Date.now() - started,
       });
       return withSecurityHeaders(machine.response, requestId, true);

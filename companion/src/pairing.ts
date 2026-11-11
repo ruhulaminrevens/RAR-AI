@@ -113,6 +113,8 @@ export async function startPairing(
     workspace_manifest_hash: await sha256Hex(canonicalJson(manifest.value)),
   });
   if (res.status === 409) throw new PairingError('busy');
+  // T44a: Access refused the service token (403) or the Worker refused the machine identity (401).
+  if (res.status === 401 || res.status === 403) throw new PairingError('blocked_by_edge');
   if (res.status !== 201) throw new PairingError('unexpected_response');
   const data = ((await res.json()) as { data?: PairingStartResult }).data;
   const handle = normalizePairingHandle(data?.pairing_id);
