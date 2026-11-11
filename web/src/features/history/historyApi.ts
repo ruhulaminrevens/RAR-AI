@@ -25,3 +25,10 @@ export const CONVERSATIONS_CHANGED = 'rar:conversations-changed';
 export function notifyConversationsChanged(): void {
   window.dispatchEvent(new Event(CONVERSATIONS_CHANGED));
 }
+
+/** T125: a rename made outside the chat page (sidebar menu); the open chat page updates its title. */
+export const CONVERSATION_RENAMED = 'rar:conversation-renamed';
+
+export function notifyConversationRenamed(summary: ConversationSummary): void {
+  window.dispatchEvent(new CustomEvent<ConversationSummary>(CONVERSATION_RENAMED, { detail: summary }));
+}

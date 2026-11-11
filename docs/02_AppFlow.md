@@ -250,3 +250,8 @@ Routes (planned; owner and assigned business roles only; personal routes unchang
 - F35 Revoke and denied access: Assets → Revoke → confirm → calls stop at once, key deleted, audit event. A person without a role who opens a workspace URL sees "Not found" (no hint that it exists); a known workspace without permission in the owner's own tenant shows "No permission".
 
 Unchanged: Chat Send, Agent, pairing, members, paid flows. Business flows never read personal chats, files or memory.
+
+## Revision 9.1 — sidebar conversation actions (T125, 2026-11-11)
+
+Sidebar row: tap → opens the chat. Press-and-hold / right-click / context-menu key / ⋯ → action panel → Rename (dialog, CAS revision; conflict keeps the typed title and offers Reload) or Delete (confirmation, Cancel focused; refused while an answer is generated — existing server rule). After rename the list and an open chat title update; after deleting the open chat the app goes to /chat. Escape or a tap outside closes the panel with focus back on ⋯.
+

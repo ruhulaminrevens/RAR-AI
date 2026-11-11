@@ -1,0 +1,47 @@
+/* T125 overflow panel: same tokens as the chat title menu (chat.module.css .menuPanel). */
+.root {
+  position: relative;
+  flex: none;
+}
+
+.trigger {
+  flex: none;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+.panel.up {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+
+.panel .item {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-weight: var(--weight-body);
+  text-align: left;
+}
+
+.panel .item:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  box-shadow: none;
+  text-decoration: none;
+}

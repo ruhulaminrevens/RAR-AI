@@ -64,7 +64,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
   test('renames from the keyboard; empty title is an inline error; Escape cancels', async ({ page }) => {
     server.add('খসড়া');
     await page.goto('/history');
-    await page.getByRole('button', { name: '“খসড়া”-এর আরও অপশন' }).focus();
+    await page.getByRole('main').getByRole('button', { name: '“খসড়া”-এর আরও অপশন' }).focus();
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'নাম বদলান' }).click();
     const dialog = page.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
@@ -75,7 +75,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await expect(dialog.getByText('একটি শিরোনাম লিখুন।')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await page.getByRole('button', { name: '“খসড়া”-এর আরও অপশন' }).click();
+    await page.getByRole('main').getByRole('button', { name: '“খসড়া”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'নাম বদলান' }).click();
     await field.fill('চূড়ান্ত রিপোর্ট');
     await field.press('Enter');
@@ -89,7 +89,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
   }) => {
     const conv = server.add('মূল নাম');
     await page.goto('/history');
-    await page.getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
+    await page.getByRole('main').getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'নাম বদলান' }).click();
     const dialog = page.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
     // Wait for the current title to be filled in before typing (a race made CI flaky once).
@@ -101,7 +101,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await server.install(other);
     const otherPage = await other.newPage();
     await otherPage.goto(`/chat/${conv.id}`);
-    await otherPage.getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
+    await otherPage.getByRole('main').getByRole('button', { name: '“মূল নাম”-এর আরও অপশন' }).click();
     await otherPage.getByRole('button', { name: 'নাম বদলান' }).click();
     const otherDialog = otherPage.getByRole('dialog', { name: 'কথোপকথনের নাম বদলান' });
     await expect(otherDialog.getByRole('textbox', { name: 'শিরোনাম' })).toHaveValue('মূল নাম');
@@ -126,7 +126,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     busy.busy = true;
     server.add('মুছে ফেলার যোগ্য');
     await page.goto('/history');
-    await page.getByRole('button', { name: '“মুছে ফেলার যোগ্য”-এর আরও অপশন' }).click();
+    await page.getByRole('main').getByRole('button', { name: '“মুছে ফেলার যোগ্য”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'মুছুন' }).click();
     const dialog = page.getByRole('dialog', { name: 'কথোপকথন মুছবেন?' });
     await expect(dialog).toContainText('“মুছে ফেলার যোগ্য” ও এর সব বার্তা স্থায়ীভাবে মুছে যাবে।');
@@ -135,7 +135,7 @@ test.describe('history, search and multi-device reconciliation (T18)', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByText('মুছে ফেলার যোগ্য')).toHaveCount(0);
 
-    await page.getByRole('button', { name: '“চলমান উত্তর”-এর আরও অপশন' }).click();
+    await page.getByRole('main').getByRole('button', { name: '“চলমান উত্তর”-এর আরও অপশন' }).click();
     await page.getByRole('button', { name: 'মুছুন' }).click();
     await dialog.getByRole('button', { name: 'মুছুন' }).click();
     await expect(dialog.getByText('আরেকটি উত্তর এখনো লেখা হচ্ছে।', { exact: false })).toBeVisible();

@@ -124,7 +124,7 @@ test.describe('redesign accessibility and responsive Bengali rendering (T22)', (
   test('chat title overflow menu offers Rename and Delete from the keyboard', async ({ page }) => {
     await populated(page, 'light');
     await page.goto(`/chat/${CONV_ID}`);
-    const more = page.getByRole('button', { name: `“${TITLE}”-এর আরও অপশন` });
+    const more = page.getByRole('main').getByRole('button', { name: `“${TITLE}”-এর আরও অপশন` });
     await more.focus();
     await page.keyboard.press('Enter');
     await expect(more).toHaveAttribute('aria-expanded', 'true');
