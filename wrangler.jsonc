@@ -36,6 +36,10 @@
     "ACCESS_TEAM_DOMAIN": "https://example-team.cloudflareaccess.com",
     "ACCESS_AUD": "local-development-audience",
     "OWNER_SUB": "local-development-subject",
+    // T44a: Access application for the three machine paths (Service Auth) and the allowed per-PC
+    // service-token Client IDs. Local placeholders only; empty values close the machine routes.
+    "ACCESS_MACHINE_AUD": "local-development-machine-audience",
+    "MACHINE_SERVICE_TOKEN_IDS": "local-test-token.access",
     "APP_ORIGIN": "http://localhost:8787",
     "FREE_MODEL_ALLOWLIST": "openrouter/free",
     "DAILY_ATTEMPT_LIMIT": "45",

@@ -89,6 +89,8 @@ export async function authenticateUser(request: Request, env: Env, deps: AuthDep
     });
     sub = payload.sub;
     emailClaim = payload.email;
+    // T44a: a service-token JWT (common_name) never acts as a person, even with a non-empty sub.
+    if ('common_name' in payload) return { ok: false, code: 'FORBIDDEN' };
   } catch {
     // Forged, expired, wrong issuer/audience/algorithm, or JWKS unavailable: deny.
     return { ok: false, code: 'AUTH_REQUIRED' };

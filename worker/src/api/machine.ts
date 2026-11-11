@@ -1,4 +1,6 @@
 import type { ErrorCode } from '../../../shared/contracts/errors';
+import type { AuthDeps } from '../auth/access';
+import { authenticateMachine, tokenIdTail } from '../auth/machine';
 import { authenticateDevice } from '../device-auth';
 import { ApiError, errorResponse } from '../errors';
 import type { Env } from '../env';
@@ -11,9 +13,11 @@ import { postClaim, postRenew } from './tasks';
 import { postHeartbeat, postPairingExchange, postPairingStart, type MachineContext } from './pairing';
 
 /**
- * Companion-facing routes (T30). Matched before Access JWT handling:
- *   POST /api/v1/pairing/start            anonymous, capped (3 pending overall)
- *   POST /api/v1/pairing/:handle/exchange anonymous, pairing secret required
+ * Companion-facing routes (T30). Matched before the human Access check. Since T44a every one of
+ * them first needs the machine identity (Access Service Auth JWT for an allowlisted per-PC
+ * service token, auth/machine.ts); no route here is anonymous any more:
+ *   POST /api/v1/pairing/start            service token; capped (3 pending overall)
+ *   POST /api/v1/pairing/:handle/exchange service token + pairing secret
  *   POST /api/v1/device/*                 device bearer token required (heartbeat, claim, model, plan,
  *                                         step permits and results,
  *                                         finalize)
@@ -24,6 +28,8 @@ export interface MachineResult {
   response: Response;
   role: 'device' | 'anonymous';
   code?: ErrorCode;
+  /** Last four characters of the verified service token's Client ID (never the secret). */
+  token?: string;
 }
 
 export async function routeMachineRequest(
@@ -32,8 +38,8 @@ export async function routeMachineRequest(
   services: { registry: ModelRegistry; upstream: Fetcher },
   requestId: string,
   now: () => number,
+  authDeps: AuthDeps,
 ): Promise<MachineResult | null> {
-  const db = env.DB;
   const segments = new URL(request.url).pathname.split('/').slice(1);
   // ['api', 'v1', ...]
   if (segments[0] !== 'api' || segments[1] !== 'v1') return null;
@@ -44,6 +50,30 @@ export async function routeMachineRequest(
   if (!isStart && !isExchange && !isDevice) return null;
 
   const role = isDevice ? 'device' : 'anonymous';
+  // T44a: machine identity first, before any body is read or any row is touched (default deny).
+  const machine = await authenticateMachine(request, env, authDeps);
+  if (!machine.ok)
+    return { response: errorResponse('AUTH_REQUIRED', requestId), role, code: 'AUTH_REQUIRED' };
+  const token = tokenIdTail(machine.tokenId);
+  const result = await routeVerified(request, env, services, requestId, now, {
+    rest,
+    isStart,
+    isExchange,
+    role,
+  });
+  return { ...result, token };
+}
+
+async function routeVerified(
+  request: Request,
+  env: Env,
+  services: { registry: ModelRegistry; upstream: Fetcher },
+  requestId: string,
+  now: () => number,
+  m: { rest: string[]; isStart: boolean; isExchange: boolean; role: 'device' | 'anonymous' },
+): Promise<MachineResult> {
+  const db = env.DB;
+  const { rest, isStart, isExchange, role } = m;
   try {
     if (request.method !== 'POST') throw new ApiError('NOT_FOUND');
     if (request.headers.has('origin') || request.headers.get('sec-fetch-site'))

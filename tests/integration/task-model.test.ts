@@ -11,12 +11,12 @@ import { randomBase64url, sha256Hex } from '../../shared/crypto';
 import { AGENT_LIMITS, LIMITS } from '../../shared/limits';
 import { canonicalJson } from '../../shared/validation/devices';
 import { mintDeviceToken } from '../../worker/src/device-auth';
-import { handleRequest, type HandlerDeps } from '../../worker/src/index';
+import { handleRequest as workerHandleRequest, type HandlerDeps } from '../../worker/src/index';
 import { insertDevicePolicy } from '../../worker/src/repositories/agent/devices';
 import { markCallDispatching, reserveModelCall } from '../../worker/src/repositories/agent/modelCalls';
 import { ModelRegistry } from '../../worker/src/services/providers/openrouter';
 import { resetDb } from './helpers';
-import { makeSigner, OWNER_SUB, type TestSigner } from './jwt';
+import { makeSigner, OWNER_SUB, withEdge, type TestSigner } from './jwt';
 
 const OWNER = '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e';
 const HOST = 'https://rar-ai.example.workers.dev';
@@ -67,6 +67,8 @@ const testEnv = {
 };
 
 let signer: TestSigner;
+// T44a: machine routes are reached through the simulated Access edge (Service Auth JWT).
+const handleRequest = withEdge(workerHandleRequest, () => signer);
 let clock: number;
 let answer: () => Response;
 let upstreamBodies: Record<string, unknown>[];

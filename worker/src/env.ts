@@ -7,6 +7,10 @@ export interface Env {
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
   OWNER_SUB: string;
+  /** T44a: AUD tag of the Access application that guards the three machine paths (Service Auth). Must differ from ACCESS_AUD; missing = machine routes closed. */
+  ACCESS_MACHINE_AUD?: string;
+  /** T44a: comma-separated Client IDs of the per-PC service tokens allowed on machine routes; empty = machine routes closed. */
+  MACHINE_SERVICE_TOKEN_IDS?: string;
   APP_ORIGIN: string;
   FREE_MODEL_ALLOWLIST: string;
   DAILY_ATTEMPT_LIMIT: string;

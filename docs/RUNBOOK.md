@@ -168,15 +168,25 @@ works without them. Do the steps in order, at a quiet time, in `E:\GitHub\RAR-AI
 3. `npm.cmd run deploy:staging`. It prints the Time Travel bookmark (the rollback point — copy
    it somewhere safe), asks you to type `deploy`, applies 0012–0020, deploys and runs the smoke
    check. If anything fails, stop and roll back with section 3/4.
-4. **NOT APPROVED (owner decision 2026-11-10): do not create this Bypass application.** The replacement under review is Service Auth with per-PC service tokens (docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md, task T44a); this step will be rewritten when it is approved. Old text, kept for history: Cloudflare Access bypass for the machine paths only (docs/04_TRD.md "Deployment gates").
-   Zero Trust → Access → Applications → Add an application → Self-hosted. Name
-   `rar-ai machine paths`; add three public hostnames on `rar-ai.sunmark.workers.dev` with paths
-   `api/v1/pairing/start`, `api/v1/pairing/*/exchange` and `api/v1/device/*`; one policy with
-   action **Bypass**, include **Everyone**. Do not add any other path: every owner route keeps
-   the Access login and the Worker's own JWT check. A more specific path rule takes precedence
-   over the main application (https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths).
-   These paths are protected by the pairing secret or the device key inside the Worker, refuse
-   browser origins, and the pairing start is capped at 3 pending requests.
+4. **Service Auth for the machine paths — dashboard step NOT YET APPROVED** (owner decisions
+   2026-11-10 and 2026-11-11: Bypass → Everyone is not approved; Option B adopted; T44a code done;
+   the dashboard change, live configuration and deployment each need the owner's separate approval —
+   docs/APPROVAL_REGISTER.md). Prepared steps, for when it is approved:
+   a. Zero Trust → Access → Service credentials → Service Tokens → Create: one token per PC
+      (e.g. `rar-ai-pc-office`), duration 1 year, expiry alert on. Copy the Client ID and Secret
+      **only into `npm.cmd run companion -- access-token set`** on that PC, never into chat.
+   b. Access → Applications → Add → Self-hosted, name `rar-ai machine paths`, hostname
+      `rar-ai.sunmark.workers.dev`, paths `api/v1/pairing/start`, `api/v1/pairing/*/exchange` and
+      `api/v1/device/*` only. One policy: action **Service Auth**, include **Service Token** = the
+      PC tokens. No Bypass, no Everyone, no email rule. Copy the application's AUD tag.
+   c. In the private `wrangler.staging.jsonc` "vars": `"ACCESS_MACHINE_AUD": "<that AUD tag>"`,
+      `"MACHINE_SERVICE_TOKEN_IDS": "<Client ID 1>,<Client ID 2>"` (IDs are not secret; the secrets
+      never go into any file). Empty values keep the machine routes closed. Deploy with
+      `npm.cmd run deploy:staging`.
+   d. Live checks G-A2–G-A6 (docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md section 5). If any fails, stop
+      and remove the application; nothing else depends on it.
+   Rotation: Refresh yearly (same ID and secret). Rotate → `access-token set` on that PC. Lost PC:
+   delete its token **and** remove the computer in the app.
 5. Check: in a private browser window `https://rar-ai.sunmark.workers.dev/api/v1/me` must still
    ask for login; `npm.cmd run companion -- doctor` must show the app as reachable.
 6. Part B of the T44 drill (docs/COMPANION.md steps 7, 8, 10, 11, 12): setup, add one test
@@ -186,8 +196,9 @@ works without them. Do the steps in order, at a quiet time, in `E:\GitHub\RAR-AI
    Step 9 (crash during a task) needs a task and therefore the Agent model policy; it moves to
    T46 with the real phone-to-Windows run.
 
-Not part of this step: the per-IP pairing rate rule at the edge (not verified on the Free plan;
-the Worker's 3-pending cap remains), setting the Agent model policy, and any production
+Not part of this step: an edge rate rule (workers.dev has none; with Service Auth anonymous
+requests never reach the Worker, and its 3-pending cap remains; a per-token limit needs a migration,
+task T44a2), setting the Agent model policy, and any production
 deployment (separate authorization).
 
 ## 7. Paid provider caps and Cloudflare Workers AI (migrations 0021–0022, T87b and T96b)
