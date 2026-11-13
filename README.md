@@ -7,7 +7,7 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-79%20of%20147%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-80%20of%20155%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
@@ -218,7 +218,8 @@ RAR-AI/
 | 3 | [03_UI_Spec.md](docs/03_UI_Spec.md) | UI ও design system |
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
-| 6 | [06_Plan.md](docs/06_Plan.md) | ১৪৭টি task-এর roadmap ও progress tracker |
+| 6 | [06_Plan.md](docs/06_Plan.md) | ১৫৫টি task-এর roadmap ও progress tracker |
+| — | [AUDIT_2026-11-13.md](docs/AUDIT_2026-11-13.md) | ১৩ নভেম্বরের deep audit ও production roadmap (finding → task তালিকা 06_Plan.md-তে) |
 | — | [APPROVAL_REGISTER.md](docs/APPROVAL_REGISTER.md) | আপনার সব অনুমোদন ও না-অনুমোদন, তারিখসহ |
 | — | [REVISION9_PROPOSAL.md](docs/REVISION9_PROPOSAL.md) | Revision 9 প্রস্তাব (অনুমোদিত সিদ্ধান্ত 01_PRD.md-তে) |
 | — | [PROJECTS_PROPOSAL.md](docs/PROJECTS_PROPOSAL.md) | ব্যক্তিগত Projects/folder, chat সরানো, project নির্দেশনা (প্রস্তাব) |
