@@ -25,6 +25,7 @@
     "migrate:staging": "wrangler d1 migrations apply DB --remote --config wrangler.staging.jsonc",
     "deploy:staging": "node scripts/safe-deploy.mjs --config wrangler.staging.jsonc",
     "deploy:staging:check": "node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --dry-run",
+    "smoke:staging": "node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --smoke-only",
     "backup:drill": "node scripts/restore-drill.mjs --config wrangler.staging.jsonc",
     "backup:crypt": "node scripts/backup-crypt.mjs",
     "backup:to-d1": "node scripts/to-d1-import.mjs",

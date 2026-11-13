@@ -238,3 +238,25 @@ order, at a quiet time, in `E:\GitHub\RAR-AI`, PowerShell. Nothing here costs mo
 Rollback: code with section 3; data with Time Travel to the step-4 bookmark (section 4 A).
 Turning Workers AI off needs no rollback: empty `WORKERS_AI_FREE_MODELS` and deploy.
 
+## 8. Deploy smoke gate (T129, 2026-11-13)
+
+`npm.cmd run deploy:staging` ends with a smoke check that **fails closed**. It asks
+`<APP_ORIGIN>/api/v1/me` without a session and passes only when the answer is a redirect to the
+Access team domain from the config (`ACCESS_TEAM_DOMAIN`). The script then prints `smoke OK` and
+exits 0.
+
+Everything else ends with exit code 1:
+
+| Printed | Meaning | What to do |
+| --- | --- | --- |
+| `smoke FAILED [API_OPEN]` | API data came back without a login | Emergency: fix the Access application now (section 5) |
+| `smoke FAILED [UNEXPECTED_200]` or `[NO_ACCESS_REDIRECT]` | A page, or the Worker's own 401/403, answered instead of the Access login | Check that the Access application still covers the whole hostname |
+| `smoke FAILED [REDIRECT_ELSEWHERE]` | Redirect to a host that is not the team domain | Check `ACCESS_TEAM_DOMAIN` in the config and the Access application |
+| `smoke FAILED [SERVER_ERROR]` or `[UNEXPECTED_STATUS]` | 5xx, 404 or another status (a 5xx is retried three times first) | Open the app; if it is broken, roll back (section 3) |
+| `smoke UNVERIFIED` | No answer after three attempts (timeout, DNS, no internet) | Check the internet connection, then run the smoke check again |
+
+After a failed or unverified smoke the new version **is** deployed but not confirmed. Re-check at
+any time, without building or deploying anything: `npm.cmd run smoke:staging`. Not covered yet
+(separate tasks): a signed-in canary request and an automatic check that GitHub CI passed for the
+deployed commit (T130).
+

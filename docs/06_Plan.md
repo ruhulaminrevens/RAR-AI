@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **79 of 147 DONE as of 2026-11-11 (T44a DONE for its approved scope; T44a2 split off; T124 and T128 DONE by owner decision; T124a–T124d and T128a–T128c added 2026-11-11); Revision 9 (architecture approved 2026-11-10) adds T44a, T112–T128 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **80 of 155 DONE as of 2026-11-13 (audit tasks T129–T136 added 2026-11-13, T129 DONE; T44a DONE for its approved scope; T44a2 split off; T124 and T128 DONE by owner decision; T124a–T124d and T128a–T128c added 2026-11-11); Revision 9 (architecture approved 2026-11-10) adds T44a, T112–T128 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1684,6 +1684,98 @@ Order set by the owner on 2026-11-11: Priority 1 T44a; 2 T125–T127; 3 T128a–
 Status at a glance (2026-11-11): Verified — staging at migration 0022 with Worker 17de1ec1 (2026-11-10), T25 drill data checks MATCH; Assumption — every WooCommerce API detail and the Cloudflare behaviours listed in the Service Auth report; Blocked — T44 Part B (Access security decision), T105 (live run); Pending approval — implementation of T44a and T112–T127 (T124 and T128 documents may be written now).
 
 
+## Milestone A-release — audit findings of 2026-11-13 (docs/AUDIT_2026-11-13.md)
+
+The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and asked to complete the project along it. The audit's own constraint stays in force: its order is technical sequencing, not blanket permission — database migrations, Cloudflare dashboard changes, deployments, paid activation and real-device acceptance each still need the owner (docs/APPROVAL_REGISTER.md). Mapping of findings to tasks:
+
+| Finding | Task(s) | State |
+|---|---|---|
+| RAR-P0-01 Chat secret egress | T128a–T128c | TODO (T128a needs a migration approval for `secret_override`) |
+| RAR-P0-02 Agent/Router dispatch without the P3 gate | T133 | TODO |
+| RAR-P0-03 Service Auth live validation | T44a live gates G-A1–G-A6, RUNBOOK §6 step 4 | BLOCKED on the owner's dashboard step |
+| RAR-P0-04 Windows ↔ Android acceptance | T44 Part B, T45–T47 | BLOCKED on RAR-P0-03 and the Agent staging deployment |
+| RAR-P1-01 smoke not fail-closed | T129 | DONE |
+| RAR-P1-02 no CI proof for the deployed commit | T130 | TODO |
+| RAR-P1-03 rollback table stale (0011 vs 0022) | T131 | TODO |
+| RAR-P1-04 Android acceptance of T125–T127 | T125–T127 | BLOCKED on the owner's checks (drawer, keyboard and latest-button confirmed by screenshots 2026-11-11; long-press, no-jump and restore still open; "Loading free models…" seen for an unknown time — open question) |
+| RAR-P1-05 no dependency/SAST/SBOM checks in CI | T132 | TODO |
+| RAR-P2-01 large files | T134 | TODO (after Release A) |
+| RAR-P2-02 no real-user performance samples | T135 | TODO (after Release A) |
+| RAR-P2-03 README counts, version 0.0.0, no release notes | T136 | TODO (with the Release A checklist) |
+
+#### T129 — Deploy smoke check fails closed
+
+- Phase / priority / status: A-rel / P1 / DONE
+- Dependencies: —
+- PRD: N05 release safety; audit RAR-P1-01
+- Expected outcome: The post-deploy smoke passes only on a redirect to the configured Access team domain; any other status, content, redirect target, timeout or DNS failure exits 1 as FAILED or UNVERIFIED; `--smoke-only` re-checks without deploying.
+- Verification: Unit status matrix, fake-fetch retries, the real script as a process; mutation checks.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: 2026-11-13 DONE. Before: scripts/safe-deploy.mjs failed only on HTTP 200 containing "data"; 404/500/503/401 printed "smoke OK" and a network error only warned and exited 0. Now: scripts/lib/deploy-smoke.mjs (`classifySmoke`, `runSmoke`: 10 s timeout, 3 attempts for network errors and 5xx, a received leak is never retried into a pass), safe-deploy.mjs step 5 exits 1 with FAILED/UNVERIFIED and says the version is deployed but unconfirmed; new `--smoke-only` and `npm run smoke:staging`; RUNBOOK §8. Tests: tests/unit/deploy-smoke.test.ts 8 passed (302/303/307 to the team domain pass; 200 data, 200 HTML, 200 empty, 401, 403, 404, 429, 500, 503, redirect to another host, look-alike host, other team, http, missing or relative Location, bad config all fail; timeout and DNS → UNVERIFIED after 3 attempts; error then correct answer passes; leak not retried; persistent 503 fails; the real script with an unreachable host exits 1 with "smoke UNVERIFIED"; config without the team domain exits 1). Mutation checks (each reverted): 401 accepted, any redirect accepted, network error treated as OK, script exiting 0 on failure — all 4 caught. `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 418 passed; `npm run secret-scan` clean. Not verified: the real staging answer (expected: 302 to the team domain, as seen on 2026-11-10); the owner can run `npm.cmd run smoke:staging` — it changes nothing.
+#### T130 — Deploy only a commit whose GitHub CI passed
+
+- Phase / priority / status: A-rel / P1 / TODO
+- Dependencies: T129
+- PRD: audit RAR-P1-02
+- Expected outcome: safe-deploy reads the check runs of HEAD from the public GitHub API and refuses when they are missing, pending or failed.
+- Verification: Unit with fake responses; process test.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Next eligible audit task; no cloud change.
+#### T131 — Rebuild the rollback compatibility table for migrations 0012–0022
+
+- Phase / priority / status: A-rel / P1 / TODO
+- Dependencies: —
+- PRD: audit RAR-P1-03
+- Expected outcome: RUNBOOK §3 lists, per live schema level, which commits can run on it, from the migration files and Plan deploy records.
+- Verification: Documentation check against migrations/ and the Plan.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Documentation task.
+#### T132 — CI security checks: dependency audit, dependency review, CodeQL, SBOM, history secret scan
+
+- Phase / priority / status: A-rel / P1 / TODO
+- Dependencies: —
+- PRD: audit RAR-P1-05
+- Expected outcome: CI jobs added; findings triaged in the Plan.
+- Verification: CI run links.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Changes .github/workflows; no cost expected on a public repository (to be confirmed in the task).
+#### T133 — P3/egress guard on the Agent broker and approved Router dispatch
+
+- Phase / priority / status: A-rel / P0 / TODO — needs a scoped design approval
+- Dependencies: T128a
+- PRD: audit RAR-P0-02; CLAUDE.md rule 27
+- Expected outcome: Agent model calls and Router dispatch refuse P3 content (including untrusted tool output) before the network.
+- Verification: Integration with fixture secrets in prompt and tool text: no provider call, task state consistent.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: Separate from the Chat design; scope to be shown to the owner first.
+#### T134 — Incremental extraction from ChatPage.tsx and repositories/turns.ts
+
+- Phase / priority / status: Post-A / P2 / TODO
+- Dependencies: Release A
+- PRD: audit RAR-P2-01
+- Expected outcome: Hooks and modules extracted without API change.
+- Verification: Existing suites green.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: After Release A.
+#### T135 — Privacy-safe performance indicators
+
+- Phase / priority / status: Post-A / P2 / TODO
+- Dependencies: Release A
+- PRD: audit RAR-P2-02
+- Expected outcome: Baseline and thresholds for first token, API p95, error rates.
+- Verification: Measured report.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: After Release A.
+#### T136 — Release notes, version and CI-derived test totals
+
+- Phase / priority / status: A-rel / P2 / TODO
+- Dependencies: Release A acceptance
+- PRD: audit RAR-P2-03
+- Expected outcome: Version, changelog and README numbers from CI artifacts.
+- Verification: Release checklist.
+- Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
+- Evidence / blockers: With the Release A sign-off.
+
 ## Revision4 documentation quality record
 
 27requirements,75atomic implementation tasks,14specialist responsibilities. Source report's18phase consolidation does not delete existing19phase detailed coverage. Static file/link/ID/dependency checks are documentation checks only. All implementation tasks TODO;no source code,package installation,SQL migrations,real research/model calls,paired device setup or deployment executed. Official Perplexity retrieval attempts returned tool errors;its current API prices/entitlement/endpoint are expressly unverified and integration disabled. Core public-web research depends on existing egress/isolation gates and needs no Perplexity account.
@@ -1859,3 +1951,5 @@ Status at a glance (2026-11-11): Verified — staging at migration 0022 with Wor
 2026-11-11 (T127): smart chat scrolling implemented (restore, follow only at the latest, jump on send, latest button); automated checks green; owner Android acceptance pending (BLOCKED, not DONE). T125–T127 all wait for one owner-attended Android check after a separately approved staging deployment.
 
 2026-11-11 22:20 (owner's Android screenshots): T125 regression — long recent list overlapping the account row in the drawer — fixed with a failing-then-passing e2e test; T125–T127 remain BLOCKED pending the owner's Android check.
+
+2026-11-13 (owner: "project ti complete korun" with docs/AUDIT_2026-11-13.md): audit findings mapped to tasks T129–T136; T129 (fail-closed deploy smoke, RAR-P1-01) DONE. Also recorded from the owner's 2026-11-11 23:23–23:26 screenshots: drawer overlap fix confirmed on Android; composer, typed text and Send visible above the keyboard in the installed app (T126); latest-message button shown (T127); long-press, no-jump while reading and scroll restore not yet confirmed; model list showed "Loading free models…" for an unknown time (open question to the owner). Next eligible without owner action: T130, T131, T132; T128a needs migration approval; live gates need the owner.
