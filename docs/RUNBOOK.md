@@ -72,7 +72,9 @@ Steps:
 1. `npx.cmd wrangler deployments list --config wrangler.staging.jsonc` — note the previous version ID.
 2. `npx.cmd wrangler rollback <version-id> --config wrangler.staging.jsonc -m "reason"`.
 3. Open the app, sign in, send one short message; check Settings → usage.
-4. Fix forward on `main`, let CI pass, then `npm run deploy:staging`.
+4. Fix forward on `main`, let CI pass, then `npm run deploy:staging` (since T130 it refuses a
+   commit whose GitHub CI is missing, pending or red; `node scripts/safe-deploy.mjs --config
+   wrangler.staging.jsonc --ci-only` checks only that).
 
 Evidence (T25): the previous live version's code (commit 436faa7, T92) passed its full
 integration suite (418 tests) against the current migrations, which are byte-identical.
