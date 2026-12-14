@@ -749,6 +749,7 @@ Design: docs/CHAT_SECRET_PROTECTION_DESIGN.md (owner decisions 2026-11-11; imple
 - Context assembly skips any history turn whose input, output or attachment text has a Block-tier secret; the `completed` SSE event then carries `secret_history_omitted: n`.
 - Logs: refused requests add `secrets: "kind:count,…"` to the api line; an accepted override logs event `secret_override` with code `SECRET_OVERRIDE_ACCEPTED`; generation lines add `secret_history_omitted`. Never text, spans, masked text or hashes.
 - `maskSecrets` (shared/router/dataClass.ts) returns NFKC text with each secret replaced by a label (labelled passwords masked whole, account numbers digits only) for the composer (T128b). Not in this task: composer panel, conversation title from masked text, export marker (T128b); memory and project instructions (T128c); Agent/Router dispatch (T133).
+- T128b (composer, 2026-12-14): web/src/features/chat/secretWarning.ts runs `detectAll` on the outgoing text and attachment texts before a conversation is created, builds the override with the same `secretTextHash` as the server, and keys the panel to the exact text and files; `ApiFailure.secret` carries only validated `{kinds, counts}` from a 422. The client never logs findings. The export marker and the paste-time check are not part of T128b (follow-up).
 
 ## Revision9 architecture (approved 2026-11-10 for documentation; implementation not approved)
 

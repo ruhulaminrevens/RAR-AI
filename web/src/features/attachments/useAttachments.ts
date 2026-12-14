@@ -129,7 +129,34 @@ export function useAttachments() {
     setDrafts(list);
   }, []);
 
-  return { drafts, add, remove, clear, restore, limitHit, dismissLimit: () => setLimitHit(false) };
+  /**
+   * T128b: rewrites the extracted text of every ready text attachment (e.g. masking secrets).
+   * Returns how many replacements `fn` reported; the file itself is never kept or changed.
+   */
+  const rewriteTexts = useCallback((fn: (text: string) => { text: string; masked: number }) => {
+    let total = 0;
+    const next = draftsRef.current.map((d) => {
+      if (d.kind !== 'text' || d.status !== 'ready' || d.text === undefined) return d;
+      const r = fn(d.text);
+      if (r.masked === 0) return d;
+      total += r.masked;
+      return { ...d, text: r.text, fullChars: Array.from(r.text).length };
+    });
+    draftsRef.current = next;
+    setDrafts(next);
+    return total;
+  }, []);
+
+  return {
+    drafts,
+    add,
+    remove,
+    clear,
+    restore,
+    rewriteTexts,
+    limitHit,
+    dismissLimit: () => setLimitHit(false),
+  };
 }
 
 /** How each ready draft fits the budget for the current prompt length. */

@@ -475,6 +475,22 @@
   display: none;
 }
 
+/* T128b secret warning panel: the alert component inside the composer card; tokens only. */
+.secretWarning {
+  padding: var(--space-3);
+  max-height: calc((100dvh - var(--keyboard-inset, 0px)) * 0.55);
+  overflow-y: auto;
+}
+
+.secretText {
+  margin: 0;
+}
+
+.secretList {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-6);
+}
+
 @media print {
   :global(body.rar-print-chat) * {
     visibility: hidden;

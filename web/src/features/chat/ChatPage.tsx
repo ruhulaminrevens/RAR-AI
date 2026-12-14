@@ -52,6 +52,15 @@ import { PrintableChat } from './PrintableChat';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
 import { RememberDialog } from '../memory/RememberDialog';
 import { ModelPicker } from './ModelPicker';
+import { SecretWarning } from './SecretWarning';
+import {
+  buildOverride,
+  checkOutgoing,
+  fromServer,
+  outgoingKey,
+  type SecretWarningState,
+} from './secretWarning';
+import { maskSecrets } from '../../../../shared/router/dataClass';
 import styles from './chat.module.css';
 
 /** Provider-data notice is acknowledged once per page session, in memory only. */
@@ -89,6 +98,19 @@ interface Pending {
   attachments: AttachmentInput[];
   /** Ask-mode paid confirmation token, set only after the owner confirmed the paid answer (R32). */
   paidConfirmation?: string;
+  /** T128b: "not a secret — send" for this exact text and attachments; never reused for another send. */
+  secretOverride?: { kinds: string[]; text_sha256: string };
+}
+
+function withoutOverride(p: Pending): Pending {
+  const rest = { ...p };
+  delete rest.secretOverride;
+  return rest;
+}
+
+/** Focus the composer's text area (after Mask, Edit or Cancel on the secret panel). */
+function focusComposer() {
+  requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-composer-input]')?.focus());
 }
 
 /** /chat and /chat/:id — F02/F03 generation flow (docs/02_AppFlow.md). */
@@ -126,6 +148,13 @@ export function ChatPage() {
   } | null>(null);
   /** Ask mode: the server needs the owner's confirmation before a paid answer (F23). */
   const [paidAsk, setPaidAsk] = useState<{ pending: Pending; details: PaidConfirmationDetails } | null>(null);
+  /** T128b: the secret warning panel and the send it was opened for (nothing was sent). */
+  const [secretWarn, setSecretWarn] = useState<{
+    state: SecretWarningState;
+    pending: Pending;
+    key: string;
+  } | null>(null);
+  const [secretBusy, setSecretBusy] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -380,7 +409,11 @@ export function ChatPage() {
     try {
       if (!conv) {
         const id = crypto.randomUUID();
-        conv = await createConversation(id, titleFromPrompt(pending.text));
+        // A confirmed "not a secret" message still never names the conversation (design §5).
+        conv = await createConversation(
+          id,
+          titleFromPrompt(pending.secretOverride ? maskSecrets(pending.text).text : pending.text),
+        );
         createdHere.current = conv.id;
         setConversation(conv);
         navigate(`/chat/${conv.id}`, { replace: true });
@@ -397,6 +430,7 @@ export function ChatPage() {
         ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
         ...(pending.attachments.length > 0 ? { attachments: pending.attachments } : {}),
         ...(pending.paidConfirmation ? { paid_confirmation: pending.paidConfirmation } : {}),
+        ...(pending.secretOverride ? { secret_override: pending.secretOverride } : {}),
       };
       let terminal = false;
       let keepLocal = false;
@@ -495,6 +529,20 @@ export function ChatPage() {
         setPaidAsk({ pending, details: err.details });
         return;
       }
+      if (
+        (code === 'SECRET_BLOCKED' || code === 'SECRET_CONFIRM_REQUIRED') &&
+        err instanceof ApiFailure &&
+        err.secret
+      ) {
+        // T128a refused it before storing anything: the draft and files stay; show the panel.
+        pendingRef.current = null;
+        setSecretWarn({
+          state: fromServer(code, err.secret),
+          pending: withoutOverride({ ...pending, requestId: crypto.randomUUID() }),
+          key: outgoingKey(pending.text, pending.attachments),
+        });
+        return;
+      }
       if (liveTurnId.current) {
         await reconcile(liveTurnId.current);
       } else if (code === 'NETWORK') {
@@ -575,12 +623,74 @@ export function ChatPage() {
   };
 
   const startSend = (pending: Pending) => {
+    // T128b: advisory check on this device before anything is created or sent; the server decides.
+    if (!pending.secretOverride) {
+      const found = checkOutgoing(pending.text, pending.attachments);
+      if (found) {
+        setSecretWarn({ state: found, pending, key: outgoingKey(pending.text, pending.attachments) });
+        return;
+      }
+    }
     if (!providerNoticeAcknowledged) {
       pendingRef.current = pending;
       setNoticeOpen(true);
       return;
     }
     void run(pending);
+  };
+
+  // Any change to the message or its files closes the panel: a confirmation is never carried over.
+  const currentKey = outgoingKey(draft, buildPayload(promptChars, attach.drafts));
+  useEffect(() => {
+    if (secretWarn && !secretWarn.pending.retryOf && !secretBusy && secretWarn.key !== currentKey)
+      setSecretWarn(null);
+  }, [currentKey, secretWarn, secretBusy]);
+
+  const onSecretMask = () => {
+    if (!secretWarn) return;
+    const label = t('secret.maskLabel');
+    const source = secretWarn.pending.retryOf ? secretWarn.pending.text : draft;
+    const text = maskSecrets(source, label);
+    const files = secretWarn.pending.retryOf ? 0 : attach.rewriteTexts((x) => maskSecrets(x, label));
+    const count = text.masked + files;
+    if (text.masked > 0 || secretWarn.pending.retryOf) setDraft(text.text);
+    setSecretWarn(null);
+    // Masking never sends: the person reviews the result and presses Send again.
+    const note = count > 0 ? t('secret.masked', { count: formatNumber(count) }) : t('secret.maskedNothing');
+    setAnnouncement(note);
+    setToast(note);
+    focusComposer();
+  };
+
+  const onSecretEdit = () => {
+    if (!secretWarn) return;
+    if (secretWarn.pending.retryOf) setDraft(secretWarn.pending.text);
+    setSecretWarn(null);
+    focusComposer();
+  };
+
+  const onSecretCancel = () => {
+    setSecretWarn(null);
+    focusComposer();
+  };
+
+  const onSecretConfirm = async () => {
+    const warn = secretWarn;
+    if (!warn) return;
+    // Bound to exactly what the panel was opened for; a changed draft needs a new check.
+    if (!warn.pending.retryOf && warn.key !== currentKey) {
+      setSecretWarn(null);
+      return;
+    }
+    setSecretBusy(true);
+    try {
+      const override = await buildOverride(warn.state, warn.pending.text, warn.pending.attachments);
+      if (!override) return;
+      setSecretWarn(null);
+      startSend({ ...warn.pending, requestId: crypto.randomUUID(), secretOverride: override });
+    } finally {
+      setSecretBusy(false);
+    }
   };
 
   const onSend = () =>
@@ -880,6 +990,16 @@ export function ChatPage() {
         }
         topSlot={
           <>
+            {secretWarn ? (
+              <SecretWarning
+                state={secretWarn.state}
+                busy={secretBusy}
+                onMask={onSecretMask}
+                onEdit={onSecretEdit}
+                onCancel={onSecretCancel}
+                onConfirm={() => void onSecretConfirm()}
+              />
+            ) : null}
             {attach.limitHit ? (
               <InlineAlert tone="warning" heading={t('attach.limitCount')} onDismiss={attach.dismissLimit} />
             ) : null}

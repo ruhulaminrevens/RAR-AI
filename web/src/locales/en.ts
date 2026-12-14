@@ -316,6 +316,26 @@ export const en = {
   'error.MODEL_UNAVAILABLE': 'The selected model is not available. Choose another free model.',
   'error.STORAGE_UNAVAILABLE': 'Storage is temporarily unavailable. Try again shortly.',
   'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
+  'secret.blockHeading': 'Key or token found — not sent',
+  'secret.blockBody':
+    'API keys, login tokens and private keys can never be sent to an AI. Mask or remove them, then send again.',
+  'secret.confirmHeading': 'Possible private information — check before sending',
+  'secret.confirmBody':
+    'This looks like a card, password or account number. Mask it, edit it, or send it if it is not a secret.',
+  'secret.foundLabel': 'Found',
+  'secret.finding': '{kind}: {count}',
+  'secret.kind.api_key': 'API key',
+  'secret.kind.private_key': 'Private key',
+  'secret.kind.bearer_token': 'Login token',
+  'secret.kind.card_number': 'Card number',
+  'secret.kind.password': 'Password or PIN',
+  'secret.kind.account_number': 'Account number',
+  'secret.mask': 'Mask',
+  'secret.edit': 'Edit',
+  'secret.notSecret': 'Not a secret — send',
+  'secret.maskLabel': '[removed]',
+  'secret.masked': 'Masked {count}. Review the message, then send.',
+  'secret.maskedNothing': 'Nothing could be masked automatically. Edit the message or remove the file.',
   'error.SECRET_BLOCKED':
     'This message contains a key or token. Remove it before sending; it was not sent or saved.',
   'error.SECRET_CONFIRM_REQUIRED':

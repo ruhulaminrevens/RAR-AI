@@ -6,7 +6,11 @@
  * - Anything that is not the JSON envelope is never rendered or trusted.
  * - No tokens are stored in the browser; Access owns its cookie.
  */
-import type { ErrorCode, PaidConfirmationDetails } from '../../../shared/contracts/errors';
+import type {
+  ErrorCode,
+  PaidConfirmationDetails,
+  SecretFindingDetails,
+} from '../../../shared/contracts/errors';
 
 export type ClientErrorCode = ErrorCode | 'NETWORK' | 'UNKNOWN';
 
@@ -18,6 +22,8 @@ export class ApiFailure extends Error {
     readonly retryable: boolean,
     /** Only for PAID_CONFIRMATION_REQUIRED (model, estimate, budget left, one-time token). */
     readonly details: PaidConfirmationDetails | null = null,
+    /** Only for SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED (T128a/T128b): kinds and counts, never text. */
+    readonly secret: SecretFindingDetails | null = null,
   ) {
     super(code);
   }
@@ -41,6 +47,29 @@ export function confirmationDetails(value: unknown): PaidConfirmationDetails | n
       }
     : null;
 }
+
+const SECRET_KINDS: readonly SecretFindingDetails['kinds'][number][] = [
+  'api_key',
+  'private_key',
+  'bearer_token',
+  'card_number',
+  'password',
+  'account_number',
+];
+
+/** Accepts SECRET_* details only as known kinds with positive whole counts, one per kind. */
+export function secretFindingDetails(value: unknown): SecretFindingDetails | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { kinds, counts } = value as Record<string, unknown>;
+  if (!Array.isArray(kinds) || !Array.isArray(counts) || kinds.length === 0) return null;
+  if (kinds.length !== counts.length || kinds.length > SECRET_KINDS.length) return null;
+  if (new Set(kinds).size !== kinds.length) return null;
+  if (!kinds.every((k) => SECRET_KINDS.includes(k as never))) return null;
+  if (!counts.every((n) => Number.isInteger(n) && (n as number) > 0 && (n as number) < 10_000)) return null;
+  return { kinds: kinds as SecretFindingDetails['kinds'], counts: counts as number[] };
+}
+
+const isSecretCode = (code: string) => code === 'SECRET_BLOCKED' || code === 'SECRET_CONFIRM_REQUIRED';
 
 interface Envelope<T> {
   data?: T;
@@ -94,6 +123,7 @@ async function readEnvelope<T>(res: Response): Promise<T> {
       body.error?.request_id ?? requestId,
       body.error?.retryable ?? false,
       code === 'PAID_CONFIRMATION_REQUIRED' ? confirmationDetails(body.error?.details) : null,
+      isSecretCode(code) ? secretFindingDetails(body.error?.details) : null,
     );
   }
   return body.data as T;

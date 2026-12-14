@@ -6,7 +6,14 @@ import type {
 } from '../../../../shared/contracts/conversations';
 import type { ModelList } from '../../../../shared/contracts/models';
 import type { TurnStatusDto } from '../../../../shared/contracts/turns';
-import { ApiFailure, apiFetch, apiJson, apiSend, confirmationDetails } from '../../lib/api';
+import {
+  ApiFailure,
+  apiFetch,
+  apiJson,
+  apiSend,
+  confirmationDetails,
+  secretFindingDetails,
+} from '../../lib/api';
 import { readSse } from '../../lib/sse';
 
 export const listModels = () => apiJson<ModelList>('/api/v1/models');
@@ -28,6 +35,8 @@ export interface TurnBody {
   attachments?: AttachmentInput[];
   /** Ask-mode paid confirmation token from a PAID_CONFIRMATION_REQUIRED answer (R32). */
   paid_confirmation?: string;
+  /** T128b: "not a secret — send", bound to the exact text and attachment texts (T128a). */
+  secret_override?: { kinds: string[]; text_sha256: string };
 }
 
 /** Paid answer cost as the server reports it (micro-USD estimates, not invoices). */
@@ -83,6 +92,9 @@ export async function* sendTurn(
         parsed.error?.request_id ?? res.headers.get('x-request-id'),
         parsed.error?.retryable ?? false,
         code === 'PAID_CONFIRMATION_REQUIRED' ? confirmationDetails(parsed.error?.details) : null,
+        code === 'SECRET_BLOCKED' || code === 'SECRET_CONFIRM_REQUIRED'
+          ? secretFindingDetails(parsed.error?.details)
+          : null,
       );
     }
     yield { type: 'replay', turn: parsed.data.turn, revision: parsed.data.conversation_revision };

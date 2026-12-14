@@ -220,6 +220,16 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 - Fallback for browsers that ignore the hint: `--keyboard-inset` is a runtime value (not a design token) set on `<html>` by web/src/lib/keyboardInset.ts from `visualViewport` (covered height, ignored below 80 px so address-bar changes do nothing), plus `data-keyboard="open"`. The composer uses it as its sticky `bottom`; with the keyboard open the safe-area bottom padding drops to `--space-2` (no blank band). With resizes-content the inset is always 0.
 - Composer text box: at most `min(240px, 30% of the visible height)`; longer text scrolls inside the box, so Send, Stop, the model chip and attachments never leave a 320 px screen. Desktop keeps the 240 px ceiling. No new colour, spacing or component tokens.
 
+## Secret warning panel (T128b, owner request 2026-12-14; design: CHAT_SECRET_PROTECTION_DESIGN.md §4 and §8)
+
+- Where: first item of the composer `topSlot`, above the text box, inside the composer card. It is the existing alert component (`alert-danger` for Block: API key, private key, login token; `alert-warning` for Confirm: card, password or PIN, account number) with `--space-3` padding and a list indented by `--space-6`. No new colour, spacing or component tokens.
+- When: on Send (and on a resend), the same shared detector as the server runs on the message and on every extracted attachment text before anything is created or sent; it also opens on a server `SECRET_BLOCKED` / `SECRET_CONFIRM_REQUIRED` answer (details are validated: known kinds, unique, positive counts; anything else falls back to the error alert). The server check stays authoritative.
+- Content: a heading, one sentence and one line per kind with its count ("API key: 1"). Never the value, a fragment of it or the masked text.
+- Actions, in order: **Mask** (primary, focused when the panel opens), **Edit**, **Not a secret — send** (only when every finding is Confirm tier and the server did not say Block), **Cancel**. Escape = Cancel. Edit and Cancel keep the draft and files and return focus to the text box.
+- Mask replaces each finding in the draft and in attached text files with `[removed]` / `[সরানো হয়েছে]` on the device, announces "Masked N. Review the message, then send." and never sends; the person presses Send again.
+- Not a secret — send adds `secret_override {kinds, text_sha256}` for exactly that text and those files; any change to the text or a file closes the panel, so a confirmation is never carried over. The conversation title of such a message is built from the masked text.
+- Layout: at most 55 % of the visible height (`(100dvh − --keyboard-inset) × 0.55`), scrolling inside; with the keyboard closed, all actions are visible at 360 × 780 and the text box stays below the panel. Buttons keep the 44 px target. Bangla and English, light and dark.
+
 ## Revision 9.1 — smart chat scrolling (T127, owner-approved 2026-11-11)
 
 - The page (window) is the scroller, as before. Opening a chat: back to the saved reading position if the person was reading older messages and no new turn arrived; otherwise the latest message, which ends just above the docked composer.
