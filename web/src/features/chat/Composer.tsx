@@ -17,6 +17,7 @@ import {
 import styles from './chat.module.css';
 
 interface Props {
+  showStarters?: boolean;
   value: string;
   onChange: (text: string) => void;
   onSend: () => void;
@@ -44,6 +45,7 @@ const COUNTER_FROM = Math.floor(LIMITS.promptMaxChars * 0.8);
  * Enter sends outside IME composition; Shift+Enter adds a line.
  */
 export function Composer({
+  showStarters,
   value,
   onChange,
   onSend,
@@ -221,7 +223,7 @@ export function Composer({
                   aria-describedby={statusId}
                   disabled={blocked}
                 >
-                  <Icon name="send" />
+                  <Icon name="up" />
                 </Button>
               )}
             </div>
@@ -250,6 +252,23 @@ export function Composer({
           </p>
         ) : null}
       </form>
+      {showStarters && !listening && !generating ? (
+        <div className={styles.starters} hidden={value !== ''} role="group" aria-label={t('starter.title')}>
+          {(['excel', 'data', 'email', 'summary'] as const).map((key) => (
+            <button
+              type="button"
+              key={key}
+              onClick={() => {
+                onChange(t(`starter.${key}Text`));
+                inputRef.current?.focus();
+              }}
+            >
+              <Icon name={key} size={18} />
+              {t(`starter.${key}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <ConfirmDialog
         open={noticeOpen}
         heading={t('dictation.noticeTitle')}

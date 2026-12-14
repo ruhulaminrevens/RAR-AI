@@ -934,9 +934,31 @@ export function ChatPage() {
       {loading ? (
         <Skeleton lines={4} />
       ) : empty ? (
-        <div className={styles.hero}>
+        <div className={styles.hero} data-welcome="">
+          <svg viewBox="0 0 128 104" className={styles.orbit} aria-hidden="true">
+            <defs>
+              <linearGradient id="orbit" x2="1" y2="1">
+                <stop stopColor="var(--color-primary)" />
+                <stop offset="1" stopColor="var(--color-brand)" />
+              </linearGradient>
+            </defs>
+            <g transform="translate(64 52)" stroke="url(#orbit)" fill="none" strokeWidth="1.6">
+              {Array.from({ length: 18 }, (_, i) => (
+                <ellipse
+                  key={i}
+                  rx={48 - i * 0.72}
+                  ry={23 + i * 0.31}
+                  transform={'rotate(' + (i * 10 - 43) + ')'}
+                />
+              ))}
+            </g>
+            <path
+              fill="url(#orbit)"
+              d="M64 33Q66 50 83 52Q66 54 64 71Q62 54 45 52Q62 50 64 33ZM109 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM14 67l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"
+            />
+          </svg>
           <h1>{t('chat.greeting')}</h1>
-          <p className={styles.muted}>{t('chat.empty')}</p>
+          <p className={styles.muted}>{t('chat.welcome')}</p>
         </div>
       ) : shownTurns.length === 0 ? (
         <p className={styles.muted}>{t('chat.empty')}</p>
@@ -972,6 +994,7 @@ export function ChatPage() {
         {announcement}
       </div>
       <Composer
+        showStarters={empty && !attach.drafts.length}
         value={draft}
         onChange={setDraft}
         onSend={onSend}

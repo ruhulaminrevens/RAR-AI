@@ -6,25 +6,28 @@ Reference [PRD](01_PRD.md) and [Flows](02_AppFlow.md). Direction: quiet personal
 
 | Token | Light | Dark |
 |---|---|---|
-| color.bg | #F3F5F2 | #0E1420 |
-| color.surface | #FFFFFF | #172030 |
-| color.surfaceMuted | #E8ECE5 | #1B2638 |
-| color.text | #14213D | #E8ECF1 |
-| color.textMuted | #4A5468 | #A9B4C4 |
-| color.border | #6B7568 | #7D8BA3 |
-| color.borderSubtle | #C9D0C6 | #2C3A52 |
-| color.primary | #1F3A93 | #9DB4F5 |
-| color.onPrimary | #FFFFFF | #0E1420 |
+| color.bg | #F9FAFF | #0C1020 |
+| color.surface | #FFFFFF | #161D32 |
+| color.surfaceMuted | #EEF2FB | #11182C |
+| color.text | #16203D | #F0F3FF |
+| color.textMuted | #525E79 | #B4C0DC |
+| color.border | #808BA7 | #8493B7 |
+| color.borderSubtle | #D9E0F0 | #2B3654 |
+| color.primary | #4146D8 | #ADBBFF |
+| color.onPrimary | #FFFFFF | #0C1020 |
 | color.secondary | #33415C | #D3DAE5 |
 | color.success | #2D6A4F | #74C69D |
 | color.warning | #8A4B08 | #F2C14E |
 | color.danger | #B42318 | #F4A3A3 |
-| color.focus | #1F3A93 | #F2C14E |
-| color.overlay | #14213DCC | #05080FCC |
-| color.userBubble | #E1E7F3 | #1E2B45 |
-| color.brand | #A4161A | #F08A8C |
+| color.focus | #4146D8 | #F2C14E |
+| color.overlay | #16203DCC | #05080FCC |
+| color.userBubble | #E5EAFF | #232E53 |
+| color.brand | #8651ED | #D19CFF |
 
-Direction "হালখাতা" (approved 2026-10-31): paper ground, ink-navy text, ink-blue primary. color.border is for control boundaries (inputs, chips) and must keep 3:1; color.borderSubtle is only for decorative separators (sidebar edge, header rule, code block outline) and never the sole boundary of a control. color.userBubble is the owner-message background. color.brand (khata red) is reserved for the small brand mark next to the RAR-AI name; it is never used for text, errors or the margin of the thread. Semantic status text uses surface background plus icon and text, not color alone. Verify actual combinations with automated contrast checks: normal text >=4.5:1, large text and UI boundaries >=3:1. Status colors never become decorative low-contrast text. Tokens are a specification, not a claim that rendered WCAG checks have passed.
+UI01 (2026-12-14) updates the earlier visual decisions below. Use ink text, cool neutral surfaces and indigo actions. The violet brand accent is decorative. Keep 3:1 control boundaries, 4.5:1 normal text and visible keyboard focus. Use semantic status icons with text. The new chat greeting scales from 24 to 36px with a static orbit emblem. Use a 24px composer radius and a soft primary-tinted shadow. The sidebar has a filled New chat button, Quick find and highlighted current routes. Settings groups related cards responsively. Retain the mobile drawer, safe areas and keyboard-aware composer.
+
+- Quick find uses the signed-in sidebar's recent titles and permitted pages. Ctrl/Cmd+K opens it, arrows move, Enter follows a result and Escape returns focus. Search stays in memory and clears on close.
+- On an empty new chat, four localized shortcuts insert an editable starter. Hide them for drafts, files, active conversations or a small keyboard viewport. Only the user sends a message.
 
 ## Typography and geometry
 

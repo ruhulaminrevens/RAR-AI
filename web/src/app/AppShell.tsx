@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import type { ConversationSummary } from '../../../shared/contracts/conversations';
 import { Button } from '../components/Button';
@@ -18,8 +18,10 @@ import { ModeSwitch } from './ModeSwitch';
 import { useSession } from './session';
 import styles from './AppShell.module.css';
 
+const QuickFind = lazy(() => import('./QuickFind'));
+
 const AGENT_NAV = [
-  { to: '/agent', key: 'nav.agent', icon: 'send' },
+  { to: '/agent', key: 'nav.agent', icon: 'agent' },
   { to: '/devices', key: 'nav.devices', icon: 'computer' },
 ] as const;
 
@@ -54,7 +56,7 @@ function AccountMenu() {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         event.stopPropagation();
         setOpen(false);
         buttonRef.current?.focus();
@@ -129,19 +131,28 @@ function Brand() {
   const { t } = useI18n();
   return (
     <span className={styles.brand}>
-      <span className={styles.brandMark} aria-hidden="true" />
+      <svg className={styles.brandMark} viewBox="0 0 32 32" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M6 7h12a7 7 0 0 1 2 13.7L26 27h-6l-9-10h7a3 3 0 0 0 0-6H6zM6 15h4v12H6z"
+        />
+        <path fill="currentColor" d="m25 1 1.4 4.6L31 7l-4.6 1.4L25 13l-1.4-4.6L19 7l4.6-1.4z" />
+      </svg>
       {t('app.name')}
     </span>
   );
 }
 
 /** First page of the signed-in person's conversations, refreshed on navigation and focus. */
-function RecentConversations() {
-  const { t } = useI18n();
+function useRecentConversations(enabled: boolean) {
   const location = useLocation();
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setItems(null);
+      return;
+    }
     let alive = true;
     const load = () => {
       if (document.visibilityState !== 'visible') return;
@@ -158,8 +169,13 @@ function RecentConversations() {
       window.removeEventListener('focus', load);
       window.removeEventListener(CONVERSATIONS_CHANGED, load);
     };
-  }, [location.pathname]);
+  }, [location.pathname, enabled]);
+  return { items, setItems };
+}
 
+function RecentConversations({ items, setItems }: ReturnType<typeof useRecentConversations>) {
+  const { t } = useI18n();
+  const location = useLocation();
   const navigate = useNavigate();
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
@@ -321,18 +337,40 @@ export function ShellFrame({
   const agent = privateNav && session.state.kind === 'ready' && session.state.role === 'owner';
   const links = agent ? [...TOP_NAV, ...AGENT_NAV] : TOP_NAV;
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const recent = useRecentConversations(privateNav);
+  const [finding, setFinding] = useState(false);
+  useEffect(() => {
+    if (!privateNav) return;
+    const onShortcut = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== 'k' ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      event.preventDefault();
+      setFinding(true);
+    };
+    document.addEventListener('keydown', onShortcut);
+    return () => document.removeEventListener('keydown', onShortcut);
+  }, [privateNav]);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const [updateReady, setUpdateReady] = useState(false);
   useEffect(() => onUpdateAvailable((worker) => setUpdateReady(worker !== null)), []);
 
-  // Close the drawer after navigation.
+  // Dismiss transient navigation on route changes.
   useEffect(() => {
     setDrawerOpen(false);
-  }, [location.pathname]);
+    setFinding(false);
+  }, [location.pathname, privateNav]);
 
   useEffect(() => {
-    if (!drawerOpen) return undefined;
+    if (!drawerOpen || finding) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setDrawerOpen(false);
@@ -341,7 +379,7 @@ export function ShellFrame({
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [drawerOpen]);
+  }, [drawerOpen, finding]);
 
   return (
     <div className={styles.shell}>
@@ -383,9 +421,23 @@ export function ShellFrame({
         </div>
         {privateNav ? (
           <Link to="/chat" className={styles.newChat}>
-            <Icon name="edit" size={18} />
+            <Icon name="plus" size={20} />
             {t('action.newChat')}
           </Link>
+        ) : null}
+        {privateNav ? (
+          <button
+            type="button"
+            className={styles.findButton}
+            aria-label={t('find.open')}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={() => setFinding(true)}
+          >
+            <Icon name="search" size={18} />
+            {t('find.open')}
+            <kbd aria-hidden="true">Ctrl K</kbd>
+          </button>
         ) : null}
         {privateNav ? (
           <ul className={styles.topLinks}>
@@ -399,7 +451,7 @@ export function ShellFrame({
             ))}
           </ul>
         ) : null}
-        {privateNav ? <RecentConversations /> : <div className={styles.spacer} />}
+        {privateNav ? <RecentConversations {...recent} /> : <div className={styles.spacer} />}
         {privateNav ? (
           <AccountMenu />
         ) : (
@@ -415,6 +467,20 @@ export function ShellFrame({
           </ul>
         )}
       </nav>
+      {privateNav && finding ? (
+        <Suspense fallback={null}>
+          <QuickFind
+            pages={[
+              ...NAV,
+              { to: '/settings/memory', key: 'nav.memory', icon: 'bookmark' },
+              ...(agent ? AGENT_NAV : []),
+            ]}
+            recent={recent.items}
+            dismiss={() => setFinding(false)}
+            onSelect={() => setDrawerOpen(false)}
+          />
+        </Suspense>
+      ) : null}
       {drawerOpen ? (
         <div className={styles.scrim} aria-hidden="true" onClick={() => setDrawerOpen(false)} />
       ) : null}
@@ -468,7 +534,11 @@ export function PrivateLayout() {
 
   let body: React.ReactNode;
   if (session.state.kind === 'ready') {
-    body = <Outlet />;
+    body = (
+      <Suspense fallback={<Skeleton lines={4} />}>
+        <Outlet />
+      </Suspense>
+    );
   } else if (session.state.kind === 'auth_required') {
     body = (
       <>

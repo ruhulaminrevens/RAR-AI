@@ -72,7 +72,10 @@ export function ProviderStatusPanel({
 
   return (
     <section className={styles.card} aria-labelledby="provider-status-heading">
-      <h2 id="provider-status-heading">{t('settings.providerStatus.heading')}</h2>
+      <h2 id="provider-status-heading">
+        <Icon name="agent" />
+        {t('settings.providerStatus.heading')}
+      </h2>
       <p className={styles.muted}>{t('settings.providerStatus.intro')}</p>
       {failed ? (
         <p className={styles.muted}>{t('settings.providerStatus.failed')}</p>
