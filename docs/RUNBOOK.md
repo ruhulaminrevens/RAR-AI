@@ -64,8 +64,23 @@ Code rollback is safe only when the previous version was built from a commit wit
 
 | Live schema (last migration) | Versions that can run on it |
 | --- | --- |
-| `0011_account_quota.sql` (since T90, 2026-11-05) | Every version built from commit 3aa2b39 (T90) or later |
-| Older | Not applicable any more — do not roll back across 0010/0011; fix forward |
+| `0022_cloudflare_provider.sql` (live since 2026-11-10 23:3x, Worker 17de1ec1; 06_Plan.md change log) | **Tested:** every version built from commit 31971e7 (T96b) or later; `main` has added no migration since. **Analysis only, not tested:** versions from d1e9b9f (T87b, 0021) up to 31971e7 use the same columns, and 0022 only widens the `provider_id` CHECK on rebuilt tables, so they should run; prefer a tested version |
+| `0021_paid_provider_caps.sql` (never live alone: 0021 and 0022 were applied in one deploy) | Not a rollback target |
+| `0011_account_quota.sql` … `0020_model_evaluations.sql` | Historical. Rolling the code back to a version from before d1e9b9f is not supported: it predates `paid_policy.provider_caps_json` and the rebuilt tables. Fix forward, or restore the database together with the code (section 4A, bookmark printed before 0021/0022) |
+
+Migrations after 0011, the commit that added each, and what it does (from `migrations/` and `git log`):
+
+| Migration | Added in | Change |
+| --- | --- | --- |
+| 0012–0016 agent devices, tasks, steps, events, pending manifest | 9b93b8f | new tables and indexes; one added column on `devices` |
+| 0017 task owner input | b5ca03e | two added columns on `tasks` |
+| 0018 model catalog | f8cf73a | new table |
+| 0019 egress records | 36b029b | new table |
+| 0020 model evaluations | 3e9fcd9 | new table |
+| 0021 paid provider caps | d1e9b9f | added column on `paid_policy`, new table |
+| 0022 Cloudflare provider | 31971e7 | rebuilds `turns`, `turn_attachments`, `usage_buckets`, `account_usage_buckets` with the same columns and `cloudflare` added to the provider CHECK |
+
+Before a deploy that adds migration 0023 or later, add its row here in the same PR.
 
 Steps:
 

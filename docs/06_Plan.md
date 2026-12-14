@@ -1695,8 +1695,8 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 | RAR-P0-03 Service Auth live validation | T44a live gates G-A1–G-A6, RUNBOOK §6 step 4 | BLOCKED on the owner's dashboard step |
 | RAR-P0-04 Windows ↔ Android acceptance | T44 Part B, T45–T47 | BLOCKED on RAR-P0-03 and the Agent staging deployment |
 | RAR-P1-01 smoke not fail-closed | T129 | DONE |
-| RAR-P1-02 no CI proof for the deployed commit | T130 | TODO |
-| RAR-P1-03 rollback table stale (0011 vs 0022) | T131 | TODO |
+| RAR-P1-02 no CI proof for the deployed commit | T130 | DONE (2026-12-14) |
+| RAR-P1-03 rollback table stale (0011 vs 0022) | T131 | DONE (2026-12-14) |
 | RAR-P1-04 Android acceptance of T125–T127 | T125–T127 | BLOCKED on the owner's checks (drawer, keyboard and latest-button confirmed by screenshots 2026-11-11; long-press, no-jump and restore still open; "Loading free models…" seen for an unknown time — open question) |
 | RAR-P1-05 no dependency/SAST/SBOM checks in CI | T132 | TODO |
 | RAR-P2-01 large files | T134 | TODO (after Release A) |
@@ -1723,13 +1723,13 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Evidence / blockers: 2026-12-14 DONE (no cloud change, nothing deployed). Owner said "ধাপ 2 শুরু করো" in the AAB plan thread (T130–T132 were already approved on 2026-11-13). Before: safe-deploy only printed "Make sure GitHub CI for it is green." Now: scripts/lib/ci-gate.mjs (`classifyChecks`, `checkCi`, `repoFromRemote`) reads `GET /repos/{owner}/{repo}/commits/{sha}/check-runs` for HEAD without a token; it passes only when at least one run exists, all runs are completed, none ended other than success/skipped/neutral and the required job `verify` succeeded; no runs, pending, failure/cancelled/timed_out/action_required, a partial list, 403/429/5xx, 404, unreadable JSON, timeout or DNS error refuse (exit 1, "STOPPED — CI gate <code>"). safe-deploy step 1 runs it after the origin/main check (also in --dry-run); new `--ci-only`; `--allow-dirty` skips it and says so. Test hook RAR_CI_GATE_TEST_API accepts only http://127.0.0.1:<port>. Checks: `npx vitest run tests/unit/ci-gate.test.ts tests/unit/deploy-smoke.test.ts` 15/15; mutation checks (pending check removed, required-job check removed) each made the suite fail; `npm run lint` OK; `npm run typecheck` OK; `npm run test:unit` 44 files / 425 tests passed. Rollback: revert the commit; deploys then fall back to the printed reminder.
 #### T131 — Rebuild the rollback compatibility table for migrations 0012–0022
 
-- Phase / priority / status: A-rel / P1 / TODO
+- Phase / priority / status: A-rel / P1 / DONE
 - Dependencies: —
 - PRD: audit RAR-P1-03
 - Expected outcome: RUNBOOK §3 lists, per live schema level, which commits can run on it, from the migration files and Plan deploy records.
 - Verification: Documentation check against migrations/ and the Plan.
 - Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Documentation task.
+- Evidence / blockers: 2026-12-14 DONE (documentation only). docs/RUNBOOK.md §3 now lists live schema 0022 (live since 2026-11-10, Worker 17de1ec1): versions from 31971e7 (T96b) or later are the tested rollback targets; d1e9b9f–31971e7 is marked analysis only (0022 keeps columns and widens the provider CHECK); older code is not supported without a database restore. Added a per-migration table (0012–0022 → adding commit and change), derived with `git log --diff-filter=A -- migrations/<file>` and a grep of each file's DDL; `git merge-base --is-ancestor 31971e7 HEAD` true and no migration after 0022 on main. Rollback: revert the RUNBOOK edit.
 #### T132 — CI security checks: dependency audit, dependency review, CodeQL, SBOM, history secret scan
 
 - Phase / priority / status: A-rel / P1 / TODO
