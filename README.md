@@ -20,6 +20,14 @@ Phone, laptop বা PC থেকে command দিন — AI কাজ কর�
 
 ---
 
+## নতুন Chat workspace
+
+**দ্রুত খুঁজুন** খুলতে sidebar-এর বাটন বা `Ctrl+K` / `⌘K` ব্যবহার করুন। সাম্প্রতিক ১২টি চ্যাট ও অনুমোদিত পেজ এখানে খোঁজা যায়। পুরোনো চ্যাটের জন্য **ইতিহাস** খুলুন।
+
+খালি চ্যাটে Excel ফর্মুলা, ডেটা বিশ্লেষণ, ইমেইল বা সারাংশ বাছলে একটি খসড়া আসবে। প্রয়োজনীয় তথ্য যোগ করে নিজে Send চাপুন।
+
+[Desktop preview](docs/ui01/chat-bn.png) · [Mobile](docs/ui01/phone-bn.png) · [Dark mode](docs/ui01/chat-dark.png) · [UI01 যাচাই](docs/UI01_PROJECT_STATE.md)
+
 ## ✨ RAR-AI কী?
 
 RAR-AI একজন owner ও তাঁর আমন্ত্রিত সদস্যদের জন্য একটি private AI workspace। এখানে তিনটি আলাদা mode আছে:
