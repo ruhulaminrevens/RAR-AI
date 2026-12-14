@@ -134,7 +134,7 @@ test.describe('pairing and computers (T42)', () => {
     await page.goto('/devices');
     const code = page.getByRole('textbox', { name: 'কম্পিউটারে দেখানো pairing code' });
     await code.fill('not a code');
-    await page.getByRole('button', { name: 'খুঁজুন' }).click();
+    await page.getByRole('button', { name: 'খুঁজুন', exact: true }).click();
     await expect(page.getByText('এটা pairing code নয়। কম্পিউটারে আবার দেখুন।')).toBeVisible();
     expect(ctx.api.calls.filter((c) => c.includes('/pairing/'))).toEqual([]);
 
@@ -143,7 +143,7 @@ test.describe('pairing and computers (T42)', () => {
         .match(/.{1,5}/g)
         ?.join('-') ?? '',
     );
-    await page.getByRole('button', { name: 'খুঁজুন' }).click();
+    await page.getByRole('button', { name: 'খুঁজুন', exact: true }).click();
     const compare = page.getByRole('region', { name: 'নিশ্চিত করার আগে মিলিয়ে দেখুন' });
     await expect(compare).toContainText('নতুন ল্যাপটপ');
     await expect(compare).toContainText('K7QX-2M3P');
@@ -162,7 +162,7 @@ test.describe('pairing and computers (T42)', () => {
     const code = page.getByRole('textbox', { name: 'কম্পিউটারে দেখানো pairing code' });
     ctx.api.handlers.set(`GET /api/v1/pairing/${HANDLE}`, (route) => fail(route, 404, 'NOT_FOUND'));
     await code.fill(HANDLE);
-    await page.getByRole('button', { name: 'খুঁজুন' }).click();
+    await page.getByRole('button', { name: 'খুঁজুন', exact: true }).click();
     await expect(page.getByText(/হয়তো মেয়াদ \(৫ মিনিট\) শেষ/)).toBeVisible();
 
     ctx.api.handlers.set(`GET /api/v1/pairing/${HANDLE}`, (route) =>
@@ -173,7 +173,7 @@ test.describe('pairing and computers (T42)', () => {
         expires_at: Date.now() + 300_000,
       }),
     );
-    await page.getByRole('button', { name: 'খুঁজুন' }).click();
+    await page.getByRole('button', { name: 'খুঁজুন', exact: true }).click();
     await page.getByRole('button', { name: 'এটা আমার কম্পিউটার নয়' }).click();
     await expect(page.getByText(/Pairing বাতিল/)).toBeVisible();
     expect(ctx.bodies.find((b) => b.key.endsWith('/reject'))?.body).toEqual({});
@@ -182,7 +182,7 @@ test.describe('pairing and computers (T42)', () => {
       fail(route, 409, 'DEVICE_LIMIT'),
     );
     await code.fill(HANDLE);
-    await page.getByRole('button', { name: 'খুঁজুন' }).click();
+    await page.getByRole('button', { name: 'খুঁজুন', exact: true }).click();
     await page.getByRole('button', { name: 'এই কম্পিউটার নিশ্চিত করুন' }).click();
     await expect(page.getByText('সর্বোচ্চ ৩টি কম্পিউটার যুক্ত করা যায়। আগে একটা সরান।')).toBeVisible();
   });

@@ -80,12 +80,15 @@ test.describe('document attachments (T80)', () => {
     await expect(composer(page)).toBeVisible();
     await page.waitForLoadState('networkidle');
     const initial = scripts.filter((u) => u.includes('/assets/'));
-    // The app script plus the tiny shared build runtime; no document parser and no lazy page
-    // (Agent, Computers) is downloaded on /chat. The size limit itself is `npm run check:bundle`.
+    // The app entry may preload the shared runtime and localization module. Keep every
+    // parser, Quick find and the admin routes off the initial path. All preloads count
+    // toward the same limit in npm run check:bundle.
     const isIndex = (u: string) => /\/assets\/index-[\w-]+\.js$/.test(u);
     const isRuntime = (u: string) => /\/assets\/rolldown-runtime-[\w-]+\.js$/.test(u);
+    const isLocale = (u: string) => /\/assets\/i18n-[\w-]+\.js$/.test(u);
+    expect(initial.filter(isLocale).length).toBeLessThanOrEqual(1);
     expect(initial.filter(isIndex)).toHaveLength(1);
-    expect(initial.filter((u) => !isIndex(u) && !isRuntime(u))).toEqual([]);
+    expect(initial.filter((u) => !isIndex(u) && !isRuntime(u) && !isLocale(u))).toEqual([]);
   });
 
   test('the + menu opens from the keyboard, Escape closes it and returns focus', async ({ page }) => {
