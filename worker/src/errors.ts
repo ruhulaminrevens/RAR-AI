@@ -19,6 +19,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   REVISION_CONFLICT: 'This item changed on another device. Refresh and try again.',
   BUSY: 'Another request is in progress.',
   IDEMPOTENCY_CONFLICT: 'This request ID was already used with different content.',
+  P3_BLOCKED: 'Sensitive text blocked before the model request.',
   MEMORY_SECRET: 'Remove sensitive information before saving to memory.',
   MEMORY_LIMIT: 'Memory is full. Delete or shorten a note first.',
   PAID_CONFIRMATION_REQUIRED: 'Free models are used up. Confirm to answer with a paid model.',

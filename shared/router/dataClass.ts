@@ -41,10 +41,10 @@ const BEARER = /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/gi;
 const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g;
 // "password: x", "pwd=x", "পাসওয়ার্ড: x" — a label followed by a value on the same line.
 const PASSWORD =
-  /(?:\bpass(?:word|wd|code)\b|\bpwd\b|\bpin\b|পাসওয়ার্ড|পাসওয়ার্ড|গোপন\s*নম্বর|পিন)\s*[:=：]\s*\S{3,}/giu;
+  /(?:\bpass(?:word|wd|code)\b|\bpwd\b|\bpin\b|পাসওয়ার্ড|পাসওয়ার্ড|গোপন\s*নম্বর|পিন)["']?\s*[:=：]\s*(?:"(?:\\.|[^"\\\r\n])+"|'(?:\\.|[^'\\\r\n])+'|\S{3,})/giu;
 // "account no: 1234…" / "হিসাব নম্বর: …" with at least 8 digits after the label.
 const ACCOUNT =
-  /(?:\baccount\s*(?:no\.?|number|#)|\ba\/c\s*(?:no\.?)?|\biban\b|হিসাব\s*নম্বর|অ্যাকাউন্ট\s*নম্বর|একাউন্ট\s*নম্বর)\s*[:=：#-]?\s*[0-9০-৯][0-9০-৯ -]{6,}[0-9০-৯]/giu;
+  /(?:\baccount\s*(?:no\.?|number|#)|\ba\/c\s*(?:no\.?)?|\biban\b|হিসাব\s*নম্বর|অ্যাকাউন্ট\s*নম্বর|একাউন্ট\s*নম্বর)["']?\s*[:=：#-]?\s*["']?[0-9০-৯][0-9০-৯ -]{6,}[0-9০-৯]/giu;
 // 13–19 digits, optionally grouped by spaces or dashes (Bangla digits included).
 const CARD_CANDIDATE = /(?<![0-9০-৯])[0-9০-৯](?:[ -]?[0-9০-৯]){12,18}(?![0-9০-৯])/gu;
 

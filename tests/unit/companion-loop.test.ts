@@ -241,6 +241,19 @@ function deps(
 }
 
 describe('loop with the real Node tools', () => {
+  it('T133 stops a refused dispatch, with no retry, tool or model summary', async () => {
+    const server = fakeServer([]);
+    let attempts = 0;
+    server.api.model = async () => {
+      attempts++;
+      throw new DeviceApiError('P3_BLOCKED', 422);
+    };
+    const out = await runOneTask(deps(server));
+    expect(out).toMatchObject({ outcome: 'local_refused', code: 'P3_BLOCKED', toolAttempts: 0 });
+    expect(attempts).toBe(1);
+    expect(server.finalized).toEqual([null]);
+  });
+
   it('list, read, write and web read run through the journal; every real receipt passes the shared schema', async () => {
     const server = fakeServer([{ kind: 'plan', steps: [LIST, READ, WRITE, WEB] }, FINAL]);
     const out = await runOneTask(deps(server));

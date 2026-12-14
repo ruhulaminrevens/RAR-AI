@@ -316,6 +316,7 @@ export const en = {
   'error.MODEL_UNAVAILABLE': 'The selected model is not available. Choose another free model.',
   'error.STORAGE_UNAVAILABLE': 'Storage is temporarily unavailable. Try again shortly.',
   'memory.secretHeading': 'Memory was not saved',
+  'error.P3_BLOCKED': 'Sensitive text was blocked before contacting the model.',
   'error.MEMORY_SECRET': 'Remove or mask sensitive information before saving again.',
   'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
   'secret.blockHeading': 'Key or token found — not sent',

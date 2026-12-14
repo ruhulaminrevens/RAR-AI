@@ -32,6 +32,7 @@ import {
 } from '../repositories/agent/modelCalls';
 import { readPolicyBundle } from '../repositories/agent/policies';
 import type { TaskRow } from '../repositories/agent/tasks';
+import { classifyDispatch } from '../services/egressGate';
 import { agentSystemPrompt } from '../services/agentPrompt';
 import { agentCallGate, agentRegistry } from '../services/providers/agentRegistry';
 import { ADAPTERS, callProvider } from '../services/providers/adapter';
@@ -149,6 +150,14 @@ export async function postModelCall(ctx: MachineContext, auth: Auth): Promise<Re
   if (body.provider_id !== task.provider_id || body.model_id !== task.model_id)
     throw new ApiError('VALIDATION');
   const provider = task.provider_id;
+  // T133: after ownership, replay and fence checks, before any registry/network call or quota.
+  // The model receives precisely this server prompt and the companion's entire message sequence.
+  const call = {
+    modelId: task.model_id,
+    messages: [{ role: 'system' as const, content: agentSystemPrompt(scope.value) }, ...messages],
+    maxTokens: LIMITS.maxOutputTokens,
+  };
+  if (classifyDispatch(call).dataClass === 'P3') throw new ApiError('P3_BLOCKED');
 
   let snapshot = null;
   if (provider === 'openrouter') {
@@ -186,12 +195,11 @@ export async function postModelCall(ctx: MachineContext, auth: Auth): Promise<Re
   if (!reserved) throw new ApiError(await reservationBlocker(db, reserve));
   if (!(await markCallDispatching(db, auth.ownerId, callId, now()))) throw new ApiError('OUTCOME_UNKNOWN');
 
-  const full: ChatMessage[] = [{ role: 'system', content: agentSystemPrompt(scope.value) }, ...messages];
-  const outcome = await callProvider(
-    ADAPTERS[provider],
-    { modelId: task.model_id, messages: full, maxTokens: LIMITS.maxOutputTokens },
-    { fetcher: ctx.upstream, apiKey, maxOutputChars: PROPOSAL_MAX_CHARS },
-  );
+  const outcome = await callProvider(ADAPTERS[provider], call, {
+    fetcher: ctx.upstream,
+    apiKey,
+    maxOutputChars: PROPOSAL_MAX_CHARS,
+  });
 
   let state: 'completed' | 'failed' | 'unknown';
   let resultJson: string | null = null;

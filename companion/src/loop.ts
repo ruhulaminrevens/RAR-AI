@@ -123,6 +123,7 @@ const FROM_CODE: Record<string, LoopOutcomeKind> = {
   OUTCOME_UNKNOWN: 'outcome_unknown',
   POLICY_CHANGED: 'policy_changed',
   MODEL_PLAN_INVALID: 'plan_invalid',
+  P3_BLOCKED: 'local_refused',
   UNSUPPORTED_TOOL: 'local_refused',
 };
 
