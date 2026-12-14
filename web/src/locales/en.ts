@@ -316,6 +316,10 @@ export const en = {
   'error.MODEL_UNAVAILABLE': 'The selected model is not available. Choose another free model.',
   'error.STORAGE_UNAVAILABLE': 'Storage is temporarily unavailable. Try again shortly.',
   'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
+  'error.SECRET_BLOCKED':
+    'This message contains a key or token. Remove it before sending; it was not sent or saved.',
+  'error.SECRET_CONFIRM_REQUIRED':
+    'This message may contain a card, password or account number. Remove it, or confirm it is not a secret.',
   'error.STORAGE_LIMIT': 'Storage limit reached. Delete conversations to keep your history exportable.',
   'error.PROVIDER_TIMEOUT': 'The AI provider did not respond in time. You can retry.',
   'error.KEY_INVALID': 'The provider did not accept this key. Check that it was copied completely.',

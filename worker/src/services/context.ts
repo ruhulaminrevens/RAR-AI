@@ -6,6 +6,7 @@
  * attachments) are dropped, oldest first; the new input is never trimmed. The
  * character budget is a conservative proxy, not exact token counting.
  */
+import { blockedHistory } from '../../../shared/router/secretGuard';
 import { LIMITS } from '../../../shared/limits';
 import type { ChatMessage } from './providers/openrouter';
 import { codePointLength } from '../validation/text';
@@ -151,6 +152,8 @@ export interface AssembledContext {
   includedTurns: number;
   /** True when older successful turns exist that were not sent. */
   olderHistoryOmitted: boolean;
+  /** T128a: history turns never sent because they hold an API key, private key or token. */
+  secretHistoryOmitted: number;
 }
 
 /**
@@ -176,7 +179,15 @@ export function assembleContext(
   let used =
     codePointLength(system) + (memoryText ? codePointLength(memoryText) : 0) + codePointLength(newContent);
   const included: { user: string; assistant: string }[] = [];
+  let secretHistoryOmitted = 0;
   for (const turn of recentSuccessful.slice(0, LIMITS.contextMaxTurns)) {
+    // T128a: a turn stored before secret protection (or a model echo) with a Block-tier secret
+    // is skipped, not cut: later turns can still fit.
+    const docs = (turn.attachments ?? []).map((a) => a.text ?? '');
+    if (blockedHistory([turn.input_text, turn.output_text, ...docs])) {
+      secretHistoryOmitted += 1;
+      continue;
+    }
     const user = userContent(turn.input_text, turn.attachments ?? [], boundary);
     const cost = codePointLength(user) + codePointLength(turn.output_text);
     if (used + cost > maxChars) break;
@@ -192,6 +203,7 @@ export function assembleContext(
   return {
     messages,
     includedTurns: included.length,
-    olderHistoryOmitted: recentSuccessful.length > included.length,
+    olderHistoryOmitted: recentSuccessful.length > included.length + secretHistoryOmitted,
+    secretHistoryOmitted,
   };
 }

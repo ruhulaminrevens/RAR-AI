@@ -79,8 +79,9 @@ Migrations after 0011, the commit that added each, and what it does (from `migra
 | 0020 model evaluations | 3e9fcd9 | new table |
 | 0021 paid provider caps | d1e9b9f | added column on `paid_policy`, new table |
 | 0022 Cloudflare provider | 31971e7 | rebuilds `turns`, `turn_attachments`, `usage_buckets`, `account_usage_buckets` with the same columns and `cloudflare` added to the provider CHECK |
+| 0023 turn secret override (not applied on staging yet) | T128a commit on branch claude/project-thread-injs66 | adds nullable `turns.secret_override`; code from 31971e7 on ignores it, so after it is applied the 0022 row's rollback targets stay valid |
 
-Before a deploy that adds migration 0023 or later, add its row here in the same PR.
+Before a deploy that adds migration 0024 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 
 Steps:
 

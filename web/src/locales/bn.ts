@@ -310,6 +310,10 @@ export const bn: Record<MessageKey, string> = {
   'error.MODEL_UNAVAILABLE': 'নির্বাচিত model পাওয়া যাচ্ছে না। অন্য একটি free model বেছে নিন।',
   'error.STORAGE_UNAVAILABLE': 'Storage সাময়িকভাবে পাওয়া যাচ্ছে না। একটু পরে চেষ্টা করুন।',
   'error.MEMORY_LIMIT': 'স্মৃতি পূর্ণ (১০০টি নোট বা ৮,০০০ অক্ষর)। আগে কোনো নোট মুছুন বা ছোট করুন।',
+  'error.SECRET_BLOCKED':
+    'এই বার্তায় একটি key বা token আছে। পাঠানোর আগে সেটা সরিয়ে দিন; বার্তাটি পাঠানো বা সংরক্ষণ করা হয়নি।',
+  'error.SECRET_CONFIRM_REQUIRED':
+    'এই বার্তায় card, password বা account নম্বর থাকতে পারে। সেটা সরিয়ে দিন, অথবা নিশ্চিত করুন যে এটা গোপন কিছু না।',
   'error.STORAGE_LIMIT': 'Storage-এর সীমা পূর্ণ। ইতিহাস export-যোগ্য রাখতে কিছু কথোপকথন মুছুন।',
   'error.PROVIDER_TIMEOUT': 'AI provider সময়মতো সাড়া দেয়নি। আবার চেষ্টা করতে পারেন।',
   'error.KEY_INVALID': 'Provider এই key গ্রহণ করেনি। key ঠিকমতো copy হয়েছে কি না দেখুন।',

@@ -1,5 +1,7 @@
 import type { AttachmentInput } from '../../../shared/contracts/conversations';
 import { LIMITS } from '../../../shared/limits';
+import { CONFIRM_KINDS, type SecretOverride } from '../../../shared/router/secretGuard';
+import type { SecretKind } from '../../../shared/router/dataClass';
 import { CONFIRMATION_TOKEN_MAX_CHARS } from '../services/paid/confirmation';
 import { parseAttachments } from './attachments';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision, type Parsed } from './common';
@@ -19,6 +21,8 @@ export interface TurnRequest {
   paidConfirmation?: string | null;
   /** T87c: the owner chose an approved paid model; always confirmed, never for members or images. */
   paidOnRequest?: boolean;
+  /** T128a: "not a secret — send" for Confirm-tier kinds, bound to the exact text hash. */
+  secretOverride?: SecretOverride;
 }
 
 const KEYS = [
@@ -31,7 +35,19 @@ const KEYS = [
   'attachments',
   'paid_confirmation',
   'paid_on_request',
+  'secret_override',
 ] as const;
+
+/** {kinds: 1–3 distinct Confirm-tier kinds, text_sha256: 64 lowercase hex}; anything else is invalid. */
+function parseSecretOverride(value: unknown): SecretOverride | null | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isPlainObject(value) || !hasOnlyKeys(value, ['kinds', 'text_sha256'] as const)) return null;
+  const { kinds, text_sha256 } = value;
+  if (typeof text_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(text_sha256)) return null;
+  if (!Array.isArray(kinds) || kinds.length < 1 || kinds.length > CONFIRM_KINDS.length) return null;
+  if (!kinds.every((k) => isOneOf(k, CONFIRM_KINDS)) || new Set(kinds).size !== kinds.length) return null;
+  return { kinds: kinds as SecretKind[], textSha256: text_sha256 };
+}
 
 /**
  * POST /api/v1/conversations/:id/turns body. Text is stored as typed (not
@@ -50,7 +66,10 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
     attachments,
     paid_confirmation,
     paid_on_request,
+    secret_override,
   } = body;
+  const secretOverride = parseSecretOverride(secret_override);
+  if (secretOverride === null) return { ok: false };
   if (paid_on_request !== undefined && paid_on_request !== true) return { ok: false };
   if (paid_on_request === true && provider_id !== undefined && provider_id !== 'openrouter')
     return { ok: false };
@@ -87,6 +106,7 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
       attachments: parsedAttachments.value,
       ...(typeof paid_confirmation === 'string' ? { paidConfirmation: paid_confirmation } : {}),
       ...(paid_on_request === true ? { paidOnRequest: true } : {}),
+      ...(secretOverride ? { secretOverride } : {}),
     },
   };
 }

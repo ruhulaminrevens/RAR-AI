@@ -40,6 +40,10 @@ export const ERROR_STATUS = {
   EXPORT_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   ATTACHMENT_UNSUPPORTED: 422,
+  /** T128a: the message contains an API key, private key or login token; it is never sent. */
+  SECRET_BLOCKED: 422,
+  /** T128a: a possible card, password or account number; send again with a matching confirmation. */
+  SECRET_CONFIRM_REQUIRED: 422,
   /** T31: the tool is not in the registry or not offered by this computer. */
   UNSUPPORTED_TOOL: 422,
   /** T32/T34: the model's answer is not a valid final answer or plan; nothing runs. */
@@ -75,13 +79,24 @@ export interface PaidConfirmationDetails {
   expires_at: number;
 }
 
+/**
+ * SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED (T128a): what was found, never where or what it was.
+ * `kinds[i]` was found `counts[i]` times in the message and its attachment texts together.
+ */
+export interface SecretFindingDetails {
+  kinds: ('api_key' | 'private_key' | 'bearer_token' | 'card_number' | 'password' | 'account_number')[];
+  counts: number[];
+}
+
+export type ErrorDetails = PaidConfirmationDetails | SecretFindingDetails;
+
 export interface ErrorBody {
   error: {
     code: ErrorCode;
     message: string;
     request_id: string;
     retryable: boolean;
-    /** Only on PAID_CONFIRMATION_REQUIRED. */
-    details?: PaidConfirmationDetails;
+    /** PaidConfirmationDetails on PAID_CONFIRMATION_REQUIRED; SecretFindingDetails on SECRET_*. */
+    details?: ErrorDetails;
   };
 }

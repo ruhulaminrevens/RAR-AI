@@ -19,7 +19,7 @@ export function routeTemplate(pathname: string): string {
 }
 
 export interface LogFields {
-  event: 'api' | 'auth_denied' | 'generation' | 'paid_switch';
+  event: 'api' | 'auth_denied' | 'generation' | 'paid_switch' | 'secret_override';
   request_id: string;
   method?: string;
   route?: string;
@@ -37,6 +37,10 @@ export interface LogFields {
   upstream_reason?: string;
   /** generation only: free or paid (R32). Never a model price, key or amount. */
   billing?: 'free' | 'paid';
+  /** T128a: secret kinds and counts only, e.g. "card_number:1" (never text, spans or hashes). */
+  secrets?: string;
+  /** generation only (T128a): history turns left out because they hold a Block-tier secret. */
+  secret_history_omitted?: number;
 }
 
 export function logEvent(fields: LogFields): void {

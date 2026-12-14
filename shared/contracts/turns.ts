@@ -28,6 +28,8 @@ export interface SseCompleted {
   conversation_revision: number;
   status: 'completed';
   actual_model: string | null;
+  /** T128a: earlier turns left out of the context because they hold a key or token. */
+  secret_history_omitted?: number;
 }
 export interface SseError {
   turn_id: string;

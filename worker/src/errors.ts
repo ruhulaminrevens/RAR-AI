@@ -2,7 +2,7 @@ import {
   ERROR_STATUS,
   type ErrorBody,
   type ErrorCode,
-  type PaidConfirmationDetails,
+  type ErrorDetails,
 } from '../../shared/contracts/errors';
 import type { TurnErrorCode } from '../../shared/contracts/turns';
 
@@ -54,6 +54,9 @@ const MESSAGES: Record<ErrorCode, string> = {
   STORAGE_UNAVAILABLE: 'Storage is temporarily unavailable.',
   PROVIDER_TIMEOUT: 'The AI provider did not respond in time.',
   STORAGE_LIMIT: 'Storage limit reached. Delete conversations to keep your history exportable.',
+  SECRET_BLOCKED: 'This message contains a key or token. Remove it before sending; it was not sent or saved.',
+  SECRET_CONFIRM_REQUIRED:
+    'This message may contain a card, password or account number. Remove it, or confirm it is not a secret.',
 };
 
 const RETRYABLE = new Set<ErrorCode>([
@@ -67,29 +70,31 @@ const RETRYABLE = new Set<ErrorCode>([
   'PROVIDER_TIMEOUT',
 ]);
 
+const DETAIL_CODES = new Set<ErrorCode>([
+  'PAID_CONFIRMATION_REQUIRED',
+  'SECRET_BLOCKED',
+  'SECRET_CONFIRM_REQUIRED',
+]);
+
 export class ApiError extends Error {
   readonly code: ErrorCode;
-  /** Safe structured data for PAID_CONFIRMATION_REQUIRED only. */
-  readonly details: PaidConfirmationDetails | undefined;
-  constructor(code: ErrorCode, details?: PaidConfirmationDetails) {
+  /** Safe structured data for PAID_CONFIRMATION_REQUIRED and SECRET_* only. */
+  readonly details: ErrorDetails | undefined;
+  constructor(code: ErrorCode, details?: ErrorDetails) {
     super(code);
     this.code = code;
     this.details = details;
   }
 }
 
-export function errorResponse(
-  code: ErrorCode,
-  requestId: string,
-  details?: PaidConfirmationDetails,
-): Response {
+export function errorResponse(code: ErrorCode, requestId: string, details?: ErrorDetails): Response {
   const body: ErrorBody = {
     error: {
       code,
       message: MESSAGES[code],
       request_id: requestId,
       retryable: RETRYABLE.has(code),
-      ...(details && code === 'PAID_CONFIRMATION_REQUIRED' ? { details } : {}),
+      ...(details && DETAIL_CODES.has(code) ? { details } : {}),
     },
   };
   return new Response(JSON.stringify(body), {

@@ -71,6 +71,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
     }
     let response: Response;
     let code: ErrorCode | undefined;
+    let secretDetails: string | undefined;
     try {
       response = await routeOwnerRequest({
         request,
@@ -93,6 +94,11 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
       // Only catalogued codes leave the Worker; raw errors are never serialized or logged.
       code = err instanceof ApiError ? err.code : 'STORAGE_UNAVAILABLE';
       response = errorResponse(code, requestId, err instanceof ApiError ? err.details : undefined);
+      // T128a: kinds and counts of a refused secret, never the text.
+      if (err instanceof ApiError && err.details && 'kinds' in err.details) {
+        const d = err.details;
+        secretDetails = d.kinds.map((k, i) => `${k}:${d.counts[i] ?? 0}`).join(',');
+      }
     }
     logEvent({
       event: 'api',
@@ -102,6 +108,7 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
       status: response.status,
       role: auth.role,
       ...(code ? { code } : {}),
+      ...(secretDetails ? { secrets: secretDetails } : {}),
       ms: Date.now() - started,
     });
     return withSecurityHeaders(response, requestId, true);

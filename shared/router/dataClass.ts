@@ -155,3 +155,64 @@ export function redactionPreview(text: string, maxChars = 2000): { preview: stri
     .replace(/[0-9০-৯](?:[ ,.-]?[0-9০-৯]){5,}/gu, mask('number'));
   return { preview, masked };
 }
+
+/** Label that replaces a masked secret (T128a). The UI may show its own localized label. */
+export const MASK_LABEL = '[removed]';
+
+/**
+ * Replaces every detected secret with `label` (T128a; docs/CHAT_SECRET_PROTECTION_DESIGN.md §4).
+ * Works on the NFKC form the detector uses, so the returned text is NFKC-normalized. For labelled
+ * passwords the label is masked too. The result never
+ * contains a matched span, and nothing is logged; `masked` is the number of replaced spans.
+ * For account numbers only the digits are replaced and the label stays.
+ */
+export function maskSecrets(text: string, label: string = MASK_LABEL): { text: string; masked: number } {
+  const t = text.normalize('NFKC');
+  const spans: [number, number][] = [];
+  const collect = (re: RegExp, valueOnly = false) => {
+    re.lastIndex = 0;
+    for (const m of t.matchAll(re)) {
+      const start = m.index ?? 0;
+      let from = start;
+      if (valueOnly) {
+        const sep = /[:=：#-]\s*|\s+(?=[0-9০-৯])/u.exec(m[0]);
+        from = sep ? start + sep.index + sep[0].length : start;
+      }
+      spans.push([from, start + m[0].length]);
+    }
+  };
+  for (const re of KEY_PATTERNS) collect(re);
+  // A private key block is masked to its END line, or to the end of the text if it is cut off.
+  PRIVATE_KEY.lastIndex = 0;
+  for (const m of t.matchAll(PRIVATE_KEY)) {
+    const start = m.index ?? 0;
+    const end = /-----END (?:[A-Z]+ )?PRIVATE KEY-----/.exec(t.slice(start));
+    spans.push([start, end ? start + end.index + end[0].length : t.length]);
+  }
+  collect(BEARER);
+  collect(JWT);
+  // The whole "password: value" is masked: a kept label followed by the mask label would still
+  // look like a labelled password to the detector.
+  collect(PASSWORD);
+  collect(ACCOUNT, true);
+  CARD_CANDIDATE.lastIndex = 0;
+  for (const m of t.matchAll(CARD_CANDIDATE)) {
+    if (luhnValid(toAsciiDigits(m[0]).replace(/[ -]/g, '')))
+      spans.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  }
+  if (spans.length === 0) return { text: t, masked: 0 };
+  spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged: [number, number][] = [];
+  for (const s of spans) {
+    const last = merged[merged.length - 1];
+    if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]);
+    else merged.push([s[0], s[1]]);
+  }
+  let out = '';
+  let pos = 0;
+  for (const [a, b] of merged) {
+    out += t.slice(pos, a) + label;
+    pos = b;
+  }
+  return { text: out + t.slice(pos), masked: merged.length };
+}

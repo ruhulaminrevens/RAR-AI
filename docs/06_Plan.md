@@ -1462,7 +1462,7 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 - Phase / priority / status: T1 / P0 / TODO
 - Dependencies: T112
 - PRD: R44, R46
-- Expected outcome: Migrations 0023+ (additive) and backfill per 05_Schema.md Revision9; populated-database migration test.
+- Expected outcome: Migrations 0024+ (additive; 0023 is T128a) and backfill per 05_Schema.md Revision9; populated-database migration test.
 - Verification: Integration: row parity for every existing table, FK check empty, backfill counts; RUNBOOK drill before staging.
 - Definition of Done: Existing rows unchanged; new tables populated as specified.
 - Evidence / blockers: No migration runs before a separate approval (decision file Part C item 3). Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
@@ -1601,13 +1601,13 @@ Order set by the owner on 2026-11-11: Priority 1 T44a; 2 T125–T127; 3 T128a–
 
 #### T128a — Secret protection: shared tiers, mask function, server enforcement in turns, retry and history
 
-- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Phase / priority / status: S / P1 / DONE (code, migration file and automated checks; 0023 not applied on staging)
 - Dependencies: T128
 - PRD: D9-11; CHAT_SECRET_PROTECTION_DESIGN.md §3–§7
 - Expected outcome: Block/Confirm tiers, maskSecrets, check before insert (SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED), hash-bound override, Block-tier history excluded. The `secret_override` metadata column needs migration approval.
 - Verification: Unit (tiers, mask, corpus, fuzz), integration (no rows written, no quota attempt, captured request clean, logs clean, owner = member).
 - Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback. 2026-12-14 approved on a decision card ("হ্যাঁ, code আর migration file"; docs/APPROVAL_REGISTER.md). DONE: shared/router/secretGuard.ts (SECRET_TIERS, secretTier, detectAll, secretTextHash, evaluateSecrets, blockedHistory), maskSecrets in shared/router/dataClass.ts; worker/src/api/turns.ts checks text and attachment texts before replay, paid confirmation and reservation (422 SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED with kinds and counts only); worker/src/validation/turns.ts parses `secret_override`; migrations/0023_turn_secret_override.sql and reserveTurn store the confirmed kinds; worker/src/services/context.ts skips Block-tier history (`secret_history_omitted` on the completed event and in logs); error catalog, en/bn error strings, log fields; TRD "T128a implementation", Schema, RUNBOOK §3 and Revision 9/Projects migration numbers (now from 0024) synchronized. Checks (2026-12-14, Node 22): `npx vitest run tests/unit/secret-guard.test.ts tests/unit/data-class.test.ts` 23/23; `tests/integration/secret-protection.test.ts` 9/9 (Block: no turn, attachment, usage, account bucket, lease or revision written, no provider call, no echo in body or logs; Block not overridable; Confirm without/wrong hash/extra kind refused and exact hash accepted with `["card_number"]` stored; malformed override 400; attachment hits; retry re-checked; history with a key skipped and absent from the captured provider request; member identical; 0023 CHECK); mutation checks (server check disabled → 6 of 9 fail; history skip disabled → 1 fails); `npm run lint` OK; `npm run typecheck` OK; `npm run test:unit` 45 files / 439 passed; `npm run test:integration` 46 files / 590 passed. e2e left to CI (only locale strings changed in web). Rollback: revert the commit; 0023 is additive and harmless to older code (RUNBOOK §3). Staging apply of 0023 needs the owner's backup and deploy (RUNBOOK §7). Next: T128b (composer panel), T128c, then T133.
 #### T128b — Secret protection: composer warning panel, Mask, Not a secret, e2e and axe
 
 - Phase / priority / status: S / P1 / TODO — PENDING per-task approval
@@ -1690,7 +1690,7 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 | Finding | Task(s) | State |
 |---|---|---|
-| RAR-P0-01 Chat secret egress | T128a–T128c | TODO (T128a needs a migration approval for `secret_override`) |
+| RAR-P0-01 Chat secret egress | T128a–T128c | T128a DONE 2026-12-14 (server enforcement; not deployed); T128b–T128c TODO |
 | RAR-P0-02 Agent/Router dispatch without the P3 gate | T133 | TODO |
 | RAR-P0-03 Service Auth live validation | T44a live gates G-A1–G-A6, RUNBOOK §6 step 4 | BLOCKED on the owner's dashboard step |
 | RAR-P0-04 Windows ↔ Android acceptance | T44 Part B, T45–T47 | BLOCKED on RAR-P0-03 and the Agent staging deployment |
