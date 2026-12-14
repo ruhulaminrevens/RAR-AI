@@ -1738,7 +1738,7 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Expected outcome: CI jobs added; findings triaged in the Plan.
 - Verification: CI run links.
 - Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Changes .github/workflows; no cost expected on a public repository (to be confirmed in the task).
+- Evidence / blockers: Changes .github/workflows; no cost expected on a public repository (to be confirmed in the task). 2026-12-14 partial triage (status stays TODO; no CI job added): `npm audit` on main ba01781 found 14 dev-only advisories (1 critical cross-spawn, 4 high wrangler/miniflare/ws/@cloudflare/vitest-plugin, 9 moderate eslint/typescript-eslint); `npm audit --omit=dev` 0. With owner approval the pins were raised to wrangler 4.173.1, @cloudflare/vitest-plugin 1.11.3, eslint 10.17.0, typescript-eslint 8.75.0 (cross-spawn 7.1.2 via lockfile) and TRD versions synchronized; `npm audit` then 0. Local checks after the upgrade: secret-scan, lint, typecheck pass; test:unit 418 passed; test:integration 581 passed; build and check:bundle OK; test:e2e 410 passed, 6 project-skipped. GitHub Actions did not start on this date (account billing block), so CI evidence is pending.
 #### T133 — P3/egress guard on the Agent broker and approved Router dispatch
 
 - Phase / priority / status: A-rel / P0 / TODO — needs a scoped design approval
