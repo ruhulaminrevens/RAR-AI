@@ -1,6 +1,6 @@
 # 06 — Atomic implementation roadmap and execution tracker
 
-Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **80 of 155 DONE as of 2026-11-13 (audit tasks T129–T136 added 2026-11-13, T129 DONE; T44a DONE for its approved scope; T44a2 split off; T124 and T128 DONE by owner decision; T124a–T124d and T128a–T128c added 2026-11-11); Revision 9 (architecture approved 2026-11-10) adds T44a, T112–T128 (revision8 added T97–T110 and revision8.1 added T111 on 2026-11-06) (T18b added 2026-11-01 as a child of T18; T17b added 2026-11-05 as a child of T17; T41b added 2026-11-07 as a child of T41 by owner decision; T22b added 2026-11-08 as a child of T22 by owner decision; T95b added 2026-11-09 as a child of T95 by owner order; T19b, T82b, T87b, T87c and T96b added 2026-11-10 by owner decision): T00–T26, T28–T43, T41b, T18b, T17b, T22b, T97, T98, T103, T95b, T82b, T19b, T87b, T96b, T87c, T00b, T76–T92, T95, T96 (staging deployed under the owner's staging-only authorization); T44 BLOCKED on the owner's Windows drill; T105 BLOCKED on the owner-approved live run; all other tasks TODO.** Handover for a new session: Project doc `claude/rar-ai-handover-2026-11-01.md`. Production deployment still requires separate authorization. Evidence lines record the commands actually executed.
+Status: implementation authorized by the owner on 2026-10-30. Revision8 (2026-11-06) adds the multi-AI Router as T97–T110 (Milestone R); revision8.1 adds the provider ladder and subscription handoff as T111. Revision5 (2026-10-31) adds Chat inputs and memory as T76–T82, revision6 adds opt-in paid fallback for Chat as T83–T87 and revision7 adds invited family members as T88–T92 (member Agent T94 in Milestone B), all Chat items before T23. **87 of 155 DONE on 2026-12-14.** 63 TODO and 5 BLOCKED (T44, T105 and T125–T127). The task rows and [approval register](APPROVAL_REGISTER.md) govern scope. Staging is last verified at schema 0022. [Migration 0023](RUNBOOK.md#9-staging-migration-0023), live acceptance and production deployment remain separate.
 
 References: [PRD](01_PRD.md), [Flows](02_AppFlow.md), [UI](03_UI_Spec.md), [TRD](04_TRD.md), [Schema](05_Schema.md).
 
@@ -1619,13 +1619,15 @@ Order set by the owner on 2026-11-11: Priority 1 T44a; 2 T125–T127; 3 T128a–
 - Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback. 2026-12-14 the owner asked for T128b in this thread (docs/APPROVAL_REGISTER.md). DONE: web/src/features/chat/secretWarning.ts (checkOutgoing, fromServer, canConfirm, buildOverride, outgoingKey) and SecretWarning.tsx (alert component, Mask/Edit/Not a secret/Cancel, Escape, focus on Mask); ChatPage.tsx checks before the provider notice and before a conversation is created, masks text and attachment texts on the device without sending, binds "Not a secret" to the exact text and files, closes the panel on any change, opens it on a server SECRET_* answer and keeps the draft; web/src/lib/api.ts validates SECRET_* details (kinds and counts only); useAttachments.rewriteTexts; en/bn strings; chat.module.css (tokens only); UI spec "Secret warning panel"; TRD T128b note. Checks (2026-12-14, Node 22, local Chromium via E2E_CHROMIUM_PATH): `npx vitest run tests/unit/ui/secret-warning.test.ts` 7/7 (Block never confirmable even when forged or server-mixed; override hash equals the server's and is accepted only for the exact message; key changes on any text/file change; malformed details refused); `npx playwright test tests/e2e/secret-warning.spec.ts` 20/20 (desktop and mobile projects: key → Block panel, no confirm, no request, Mask then Send sends masked text without override; card → confirm sends `secret_override` with a 64-hex hash and a masked title; typing, attaching, Edit, Cancel, Escape; key in an attached file masked in the file text; server 422 Block keeps the draft; malformed details open no panel; 360 px bn/en × light/dark: axe wcag2a–22aa no serious/critical, no horizontal overflow, 44 px buttons fully visible, composer below the panel; desktop English); `npm run lint` OK; `npm run typecheck` OK; `npm run test:unit` 46 files / 446 passed; `npm run test:integration` 46 files / 590 passed; `npm run check:bundle` OK; full `npx playwright test` 430 passed, 6 skipped. Screenshots: project files t128b/. T128a CI: `verify` passed on 7b8b85b (https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49272562747). Rollback: revert the commit (web only; the server check from T128a still refuses secrets). Not in T128b: paste-time check, export marker for turns sent after a warning, a meta line for `secret_history_omitted` (follow-ups). Next: T128c.
 #### T128c — Secret protection: memory and project instructions
 
-- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Phase / priority / status: S / P1 / DONE for current Memory scope (2026-12-14), project instructions follow T124b
 - Dependencies: T128a
 - PRD: D9-11
 - Expected outcome: Memory profile/notes and (after T124b) project instructions refuse Block and Confirm kinds.
 - Verification: Integration and e2e.
 - Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+- Evidence / blockers: Owner approved code and tests. Profile, create, edit, Chat save, legacy context and atomic backup import covered. Local workerd + D1 integration 596 passed across the suite. Playwright memory and composer specs 36 passed using Chromium 158 and both viewports. [CI](https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49349446678) and [Security](https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49349447392) on the code revision of [#62](https://github.com/ruhulaminrevens/RAR-AI/pull/62). No remote changes.
+- Earlier record: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+
 #### T124a — Projects: schema (projects, project_conversations), API, move route, list filter
 
 - Phase / priority / status: S / P1 / TODO — PENDING per-task approval
@@ -1640,7 +1642,7 @@ Order set by the owner on 2026-11-11: Priority 1 T44a; 2 T125–T127; 3 T128a–
 - Phase / priority / status: S / P1 / TODO — PENDING per-task approval
 - Dependencies: T124a
 - PRD: R54
-- Expected outcome: Labelled block within contextMaxChars.
+- Expected outcome: Labelled block within contextMaxChars. Apply T128c to project instructions before saving and before including legacy instructions in context. Test both tiers, import and absence of any override.
 - Verification: Unit placement/budget; e2e captured request.
 - Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
 - Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
@@ -1690,15 +1692,15 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 | Finding | Task(s) | State |
 |---|---|---|
-| RAR-P0-01 Chat secret egress | T128a–T128c | T128a DONE 2026-12-14 (server enforcement; not deployed); T128b DONE 2026-12-14 (composer panel; not deployed); T128c TODO |
-| RAR-P0-02 Agent/Router dispatch without the P3 gate | T133 | TODO |
+| RAR-P0-01 Chat secret egress | T128a–T128c | T128a DONE 2026-12-14 (server enforcement; not deployed); T128b DONE 2026-12-14 (composer panel; not deployed); T128c DONE for Memory, project integration follows T124b |
+| RAR-P0-02 Agent/Router dispatch without the P3 gate | T133 | DONE (text dispatch checks) |
 | RAR-P0-03 Service Auth live validation | T44a live gates G-A1–G-A6, RUNBOOK §6 step 4 | BLOCKED on the owner's dashboard step |
 | RAR-P0-04 Windows ↔ Android acceptance | T44 Part B, T45–T47 | BLOCKED on RAR-P0-03 and the Agent staging deployment |
 | RAR-P1-01 smoke not fail-closed | T129 | DONE |
 | RAR-P1-02 no CI proof for the deployed commit | T130 | DONE (2026-12-14) |
 | RAR-P1-03 rollback table stale (0011 vs 0022) | T131 | DONE (2026-12-14) |
 | RAR-P1-04 Android acceptance of T125–T127 | T125–T127 | BLOCKED on the owner's checks (drawer, keyboard and latest-button confirmed by screenshots 2026-11-11; long-press, no-jump and restore still open; "Loading free models…" seen for an unknown time — open question) |
-| RAR-P1-05 no dependency/SAST/SBOM checks in CI | T132 | TODO |
+| RAR-P1-05 no dependency/SAST/SBOM checks in CI | T132 | DONE (CI and security jobs) |
 | RAR-P2-01 large files | T134 | TODO (after Release A) |
 | RAR-P2-02 no real-user performance samples | T135 | TODO (after Release A) |
 | RAR-P2-03 README counts, version 0.0.0, no release notes | T136 | TODO (with the Release A checklist) |
@@ -1732,22 +1734,26 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Evidence / blockers: 2026-12-14 DONE (documentation only). docs/RUNBOOK.md §3 now lists live schema 0022 (live since 2026-11-10, Worker 17de1ec1): versions from 31971e7 (T96b) or later are the tested rollback targets; d1e9b9f–31971e7 is marked analysis only (0022 keeps columns and widens the provider CHECK); older code is not supported without a database restore. Added a per-migration table (0012–0022 → adding commit and change), derived with `git log --diff-filter=A -- migrations/<file>` and a grep of each file's DDL; `git merge-base --is-ancestor 31971e7 HEAD` true and no migration after 0022 on main. Rollback: revert the RUNBOOK edit. GitHub CI `verify` green on e4ac9ca (PR #59): https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49270096914
 #### T132 — CI security checks: dependency audit, dependency review, CodeQL, SBOM, history secret scan
 
-- Phase / priority / status: A-rel / P1 / TODO
+- Phase / priority / status: A-rel / P1 / DONE 2026-12-14
 - Dependencies: —
 - PRD: audit RAR-P1-05
 - Expected outcome: CI jobs added; findings triaged in the Plan.
 - Verification: CI run links.
 - Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Changes .github/workflows; no cost expected on a public repository (to be confirmed in the task). 2026-12-14 partial triage (status stays TODO; no CI job added): `npm audit` on main ba01781 found 14 dev-only advisories (1 critical cross-spawn, 4 high wrangler/miniflare/ws/@cloudflare/vitest-plugin, 9 moderate eslint/typescript-eslint); `npm audit --omit=dev` 0. With owner approval the pins were raised to wrangler 4.173.1, @cloudflare/vitest-plugin 1.11.3, eslint 10.17.0, typescript-eslint 8.75.0 (cross-spawn 7.1.2 via lockfile) and TRD versions synchronized; `npm audit` then 0. Local checks after the upgrade: secret-scan, lint, typecheck pass; test:unit 418 passed; test:integration 581 passed; build and check:bundle OK; test:e2e 410 passed, 6 project-skipped. GitHub Actions did not start on this date (account billing block), so CI evidence is pending.
+- Evidence / blockers: [#61](https://github.com/ruhulaminrevens/RAR-AI/pull/61) [CI](https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49348167966) and [Security](https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49348168223) passed. Standard ubuntu-latest runners on the public repository. Runtime and full npm audits found zero advisories locally. GitHub dependency graph API returned 403, so the PR job reviews changed lock entries, registry and SHA-512 integrity against the base commit. CodeQL analyzes JS/TS. The CycloneDX inventory is retained for 7 days. History scan found one synthetic fixture (old crypto-gate.test.ts, replaced in 766f653). Only line 17 in that exact historical blob is exempt. No credentials printed.
+- Earlier record: Changes .github/workflows; no cost expected on a public repository (to be confirmed in the task). 2026-12-14 partial triage (status stays TODO; no CI job added): `npm audit` on main ba01781 found 14 dev-only advisories (1 critical cross-spawn, 4 high wrangler/miniflare/ws/@cloudflare/vitest-plugin, 9 moderate eslint/typescript-eslint); `npm audit --omit=dev` 0. With owner approval the pins were raised to wrangler 4.173.1, @cloudflare/vitest-plugin 1.11.3, eslint 10.17.0, typescript-eslint 8.75.0 (cross-spawn 7.1.2 via lockfile) and TRD versions synchronized; `npm audit` then 0. Local checks after the upgrade: secret-scan, lint, typecheck pass; test:unit 418 passed; test:integration 581 passed; build and check:bundle OK; test:e2e 410 passed, 6 project-skipped. GitHub Actions did not start on this date (account billing block), so CI evidence is pending.
+
 #### T133 — P3/egress guard on the Agent broker and approved Router dispatch
 
-- Phase / priority / status: A-rel / P0 / TODO — needs a scoped design approval
+- Phase / priority / status: A-rel / P0 / DONE 2026-12-14 (code and tests)
 - Dependencies: T128a
 - PRD: audit RAR-P0-02; CLAUDE.md rule 27
 - Expected outcome: Agent model calls and Router dispatch refuse P3 content (including untrusted tool output) before the network.
 - Verification: Integration with fixture secrets in prompt and tool text: no provider call, task state consistent.
 - Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Separate from the Chat design; scope to be shown to the owner first.
+- Evidence / blockers: Owner approved strict P3 text protection before Agent and Router requests. [CI](https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49349446678) and [Security](https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49349447392) on the code revision of [#62](https://github.com/ruhulaminrevens/RAR-AI/pull/62). The broker refuses before registry access, reservation or model lease. The Companion stops without retry. 17 targeted integration tests passed across task-model and egress-gate, including untrusted file text, prior replies, quoted fields, zero attempts, unchanged fence and matching P2 approval. No new provider, migration or live execution.
+- Earlier record: Separate from the Chat design; scope to be shown to the owner first.
+
 #### T134 — Incremental extraction from ChatPage.tsx and repositories/turns.ts
 
 - Phase / priority / status: Post-A / P2 / TODO
@@ -1953,3 +1959,5 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 2026-11-11 22:20 (owner's Android screenshots): T125 regression — long recent list overlapping the account row in the drawer — fixed with a failing-then-passing e2e test; T125–T127 remain BLOCKED pending the owner's Android check.
 
 2026-11-13 (owner: "project ti complete korun" with docs/AUDIT_2026-11-13.md): audit findings mapped to tasks T129–T136; T129 (fail-closed deploy smoke, RAR-P1-01) DONE. Also recorded from the owner's 2026-11-11 23:23–23:26 screenshots: drawer overlap fix confirmed on Android; composer, typed text and Send visible above the keyboard in the installed app (T126); latest-message button shown (T127); long-press, no-jump while reading and scroll restore not yet confirmed; model list showed "Loading free models…" for an unknown time (open question to the owner). Next eligible without owner action: T130, T131, T132; T128a needs migration approval; live gates need the owner.
+
+2026-12-14 (staging preparation, synthetic local data only). Rehearsed the pending 0023 migration with Wrangler local D1. Applied 0001–0022, seeded ten turns and ran `scripts/restore-drill.mjs --source-local` with a separate local D1 target. The encrypted backup decrypted correctly. SQLite and the second D1 matched the source across 28 tables, 36 rows and 21 Bengali cells. After 0023, the ten turns remained, with no non-null overrides, one new column and no foreign key violations. SQLite integrity check passed separately. Local workerd rejected the optional integrity pragma, so the runbook uses the supported foreign-key and column checks. This is not a live backup or deployment record.

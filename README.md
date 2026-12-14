@@ -7,23 +7,22 @@
 Phone, laptop বা PC থেকে command দিন — AI কাজ করবে, progress জানাবে, শেষে প্রমাণসহ report দেবে।
 
 ![Status](https://img.shields.io/badge/status-implementation%20in%20progress-1f6feb)
-![Progress](https://img.shields.io/badge/tasks-80%20of%20155%20done-2ea043)
+![Progress](https://img.shields.io/badge/tasks-87%20of%20155%20done-2ea043)
 ![Policy](https://img.shields.io/badge/AI%20models-free%20first-8250df)
 ![Deploy](https://img.shields.io/badge/deploy-staging%20only-f59e0b)
 
 </div>
 
 > [!IMPORTANT]
-> **বর্তমান অবস্থা (৩১ অক্টোবর ২০২৬):** **T00–T22 ও T00b সম্পন্ন**। Staging-এ Chat চলছে, Windows ও Android-এ app install করা যায়।
-> **নতুন ChatGPT-ধাঁচের UI** (৩১ অক্টোবর ২০২৬): রং আগের মতোই আছে। শিরোনাম এখন sans font-এ। Sidebar-এ icon-সহ সারি আছে। নতুন chat-এর মাঝখানে "আজ কী নিয়ে সাহায্য করতে পারি?" লেখা থাকে। Composer গোল কোণের, তাতে model বাছাই, mic আর Send আছে। উত্তরের নিচে copy আর স্মৃতির icon থাকে। Light/dark দুটো theme-এই accessibility test চালানো হয়েছে।
-> সামনে আসছে: কথা বলে লেখা, PDF/Word/Excel/ছবি, স্মৃতি, opt-in paid fallback আর পরিবারের সদস্যদের Gmail login।
-> App এখনো **production-ready নয়**; production deploy-এর জন্য আলাদা অনুমতি লাগবে।
+> **১৪ ডিসেম্বর ২০২৬** · [Roadmap](docs/06_Plan.md) অনুযায়ী ১৫৫টি কাজের মধ্যে ৮৭টি শেষ, ৬৩টি বাকি এবং ৫টি আটকে আছে।
+> Chat, স্মৃতি, file input এবং Windows Companion-এর code আছে। Chat ও Memory-তে গোপন তথ্য শনাক্তকরণ এবং Agent/Router-এর model request যাচাইয়ের কাজ [#59](https://github.com/ruhulaminrevens/RAR-AI/pull/59) ও [#62](https://github.com/ruhulaminrevens/RAR-AI/pull/62)-এ আছে।
+> সর্বশেষ যাচাই করা staging schema **0022**। [Migration 0023 ও deploy](docs/RUNBOOK.md#9-staging-migration-0023) আলাদা অনুমোদন ও যাচাইয়ের অপেক্ষায়। Production release হয়নি।
 
 ---
 
 ## ✨ RAR-AI কী?
 
-RAR-AI একজন মাত্র owner-এর জন্য একটি private AI workspace। এখানে তিনটি আলাদা mode আছে:
+RAR-AI একজন owner ও তাঁর আমন্ত্রিত সদস্যদের জন্য একটি private AI workspace। এখানে তিনটি আলাদা mode আছে:
 
 | Mode | কী করবে |
 |---|---|
@@ -131,9 +130,11 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 | **T87b** | 🧮 Claude আর GPT-এর আলাদা মাসিক সীমা — প্রতিটায় default $৫, মোট মাসিক budget-এর ভেতরে; Settings → AI provider ও খরচ-এ বদলানো যায়, ০ দিলে বন্ধ; একসাথে অনেক request এলেও কোনো সীমা পার হয় না; সীমা শেষ হলে অন্য provider-এ নিজে থেকে যায় না | ✅ ১০ নভেম্বর (code) · ৪টি integration ও ১টি browser test · staging-এ database বদল আপনার পরের deploy-এ |
 | **T96b** | ☁️ Cloudflare Workers AI — চতুর্থ free AI provider (প্রতিদিন ১০,০০০ neuron free); app নিজের হিসাবে দিনে এমন সংখ্যক উত্তরই দেয় যাতে সবচেয়ে বেশি খরচের ক্ষেত্রেও free সীমা পার না হয়; ফাইল ছাড়া শুধু লেখা; database-এর ৪টি table নতুন করে বানানো, প্রতিটি সারি হুবহু রেখে | ✅ ১০ নভেম্বর (code) · ৬টি unit ও ৬টি integration test · staging-এ আপনার deploy ও token বাকি ([RUNBOOK](docs/RUNBOOK.md) ৭) |
 | **T87c** | 🎯 নিজে বেছে Claude/GPT — paid চালু থাকলে model তালিকায় free-এর পরে "Paid" অংশ; বাছলে প্রতিবার খরচ দেখিয়ে আপনার "হ্যাঁ" নেয় (auto mode-এও); মোট budget, দৈনিক সীমা ও Claude/GPT-এর আলাদা সীমা মেনে; নতুন chat আবার free দিয়ে শুরু; সদস্যরা দেখতেই পান না; ছবি দিলে paid নয় | ✅ ১০ নভেম্বর (code) · ৪টি integration ও ২টি browser test · আসল paid উত্তর আপনার credit ও সিদ্ধান্তে |
+| **T128a–c** | Chat ও Memory-তে sensitive text শনাক্ত করা, Mask ও Edit। Memory-তে override নেই। | [Code ও tests](https://github.com/ruhulaminrevens/RAR-AI/pull/62) |
+| **T129–T132** | Deploy-এর আগে CI, পরে Access smoke check, rollback তালিকা, dependency review, CodeQL, SBOM ও history scan | [Security checks](https://github.com/ruhulaminrevens/RAR-AI/pull/61) |
+| **T133** | Agent ও Router-এ model request পাঠানোর আগে prompt, history ও tool output পরীক্ষা | [Tests](https://github.com/ruhulaminrevens/RAR-AI/pull/62) |
 
-**মোট test:** unit ৩৯৫টি · integration ৫৭০টি · browser (Playwright, desktop ও mobile, production CSP-সহ) ৩৫১টি — সব পাস। AI provider সব test-এ mock করা, কোনো আসল quota খরচ হয়নি।
-বিস্তারিত command, তারিখ ও commit: [docs/06_Plan.md](docs/06_Plan.md)।
+সর্বশেষ পরীক্ষার ফল [GitHub Actions](https://github.com/ruhulaminrevens/RAR-AI/actions)-এ এবং কাজভিত্তিক প্রমাণ [tracker](docs/06_Plan.md)-এ আছে।
 
 ### 🔍 Research থেকে গুরুত্বপূর্ণ সিদ্ধান্ত
 
@@ -148,25 +149,9 @@ RAR-AI একজন মাত্র owner-এর জন্য একটি priva
 
 ## ⏳ পরের ধাপ
 
-> [!NOTE]
-> - ✅ **১০ নভেম্বর staging-এ deploy হয়েছে:** backup drill-এ data মিলেছে, migration 0021 ও 0022 চলেছে, Worker version 17de1ec1, smoke OK, foreign key check পরিষ্কার।
-> - ✅ **Revision 9-এর architecture অনুমোদিত** (১২টা সিদ্ধান্ত)। ছয়টা document হালনাগাদ হয়েছে। Code, migration বা deploy-এর জন্য আলাদা অনুমোদন লাগবে।
-> - ✅ **১১ নভেম্বর আপনার চূড়ান্ত সিদ্ধান্ত** ([APPROVAL_REGISTER](docs/APPROVAL_REGISTER.md)):
->   - Agent-এর জন্য Service Token দিয়ে Service Auth গ্রহণ করা হয়েছে। **T44a-এর code আর automated test সম্পন্ন।** Dashboard বদল আর deploy এখনো অনুমোদিত নয়।
->   - Projects/folders (৮টা) আর Chat-এ গোপন তথ্যের সুরক্ষা (৭টা, বন্ধ করার কোনো switch নেই)-এর সব সুপারিশ অনুমোদিত।
->   - ✅ T125 (sidebar-এর ⋯ / চেপে ধরে রাখার menu: নাম বদল, মুছা) code-এ সম্পন্ন — আপনার Android-এ যাচাইয়ের অপেক্ষায়।
->   - ✅ T126 (keyboard খুললে composer আর Send দেখা যাবে) code-এ সম্পন্ন — আপনার Android-এ যাচাইয়ের অপেক্ষায়।
->   - ✅ T127 (পুরনো বার্তা পড়ার সময় page নড়বে না, ফিরে এলে আগের জায়গা, "সর্বশেষ বার্তায় যান" বোতাম) code-এ সম্পন্ন — আপনার Android-এ যাচাইয়ের অপেক্ষায়।
->   - কাজের ক্রম: T44a → mobile-এর ছোট কাজ (T125–T127) → গোপন তথ্যের সুরক্ষা (T128a–c) → Projects (T124a–d) → Revision 9 (T112–T123)। প্রতিটা শুরুর আগে আলাদা অনুমোদন লাগবে।
-> - Claude/GPT সত্যি ব্যবহার করতে চাইলে OpenRouter credit কেনা আপনার সিদ্ধান্ত ([PAID_API_FEASIBILITY](docs/PAID_API_FEASIBILITY.md))।
-
-| ধাপ | কাজ | Task |
-|---|---|---|
-| 4b | 🎤 কথা বলে লেখা · 📄 txt/csv/PDF/Word/Excel · 📷 ছবি/camera (যাচাইয়ের পরে) · 🧠 স্মৃতি | T76–T82 |
-| 4c | 💸 Opt-in paid fallback — আগে free, তারপর owner-এর দেওয়া key ও খরচ-সীমার মধ্যে (শুধু Chat) | T83–T87 |
-| 4d | 👨‍👩‍👧 পরিবারের সদস্য — Gmail login, প্রত্যেকের chat গোপন, দৈনিক সীমা | T88–T92 |
-| 4e | 🆕 আরও free model — Google Gemini (free tier) ও Groq; Grok-এর free tier নেই, তাই শুধু পরে paid হিসেবে | T95–T96 |
-| 4–5 | Performance, production config, backup restore, final acceptance, release (আলাদা অনুমতিতে) | T23–T27 |
+1. অনুমোদনের পর [staging backup ও migration 0023](docs/RUNBOOK.md#9-staging-migration-0023) যাচাই করুন। Live data বা credential GitHub-এ দেবেন না।
+2. [Service Auth](docs/RUNBOOK.md) এবং [Windows Companion](docs/COMPANION.md) দিয়ে বাস্তব PC ও Android-এ pairing, task, stop এবং revoke যাচাই করতে হবে। Android-এ long-press, পড়ার সময় scroll আর আগের অবস্থানে ফেরাও যাচাই বাকি।
+3. Projects-এর instructions চালু হলে T128c-এর নিয়ম প্রয়োগ করতে হবে। Team Workflow এবং পুরো Multi-AI Router-এর কাজ বাকি। [Offline AI](docs/aab/AAB-005_OFFLINE_AI_POC_SPEC.md) আপাতত পরীক্ষার পরিকল্পনা।
 
 ---
 
@@ -201,7 +186,7 @@ RAR-AI/
 ├── web/            # React PWA (হালখাতা design, বাংলা/English, chat, history, settings)
 ├── worker/src/     # Cloudflare Worker: auth, errors, repositories
 ├── shared/         # web ও worker-এর common contract ও limit
-├── migrations/     # D1 SQL 0001–0005
+├── migrations/     # D1 SQL 0001–0023
 ├── tests/          # unit, integration (workerd + local D1), e2e (Playwright + axe)
 ├── scripts/        # secret scan, owner provisioning
 └── docs/           # ছয়টি architecture document
@@ -223,7 +208,7 @@ RAR-AI/
 | — | [APPROVAL_REGISTER.md](docs/APPROVAL_REGISTER.md) | আপনার সব অনুমোদন ও না-অনুমোদন, তারিখসহ |
 | — | [REVISION9_PROPOSAL.md](docs/REVISION9_PROPOSAL.md) | Revision 9 প্রস্তাব (অনুমোদিত সিদ্ধান্ত 01_PRD.md-তে) |
 | — | [PROJECTS_PROPOSAL.md](docs/PROJECTS_PROPOSAL.md) | ব্যক্তিগত Projects/folder, chat সরানো, project নির্দেশনা (প্রস্তাব) |
-| — | [CHAT_SECRET_PROTECTION_DESIGN.md](docs/CHAT_SECRET_PROTECTION_DESIGN.md) | Chat-এ password/card/key সুরক্ষার design (প্রস্তাব) |
+| — | [CHAT_SECRET_PROTECTION_DESIGN.md](docs/CHAT_SECRET_PROTECTION_DESIGN.md) | Chat ও Memory-তে গোপন তথ্য সুরক্ষার নিয়ম |
 | — | [ACCESS_SERVICE_AUTH_FEASIBILITY.md](docs/ACCESS_SERVICE_AUTH_FEASIBILITY.md) | Agent machine route-এর নিরাপদ login (Bypass-এর বিকল্প) |
 | — | [RUNBOOK.md](docs/RUNBOOK.md) | Backup, restore, rollback ও incident-এর ধাপ (owner-এর জন্য) |
 
@@ -233,6 +218,6 @@ Coding agent-এর নিয়ম: [CLAUDE.md](CLAUDE.md) · [.cursorrules](.c
 
 <div align="center">
 
-**RAR-AI** — Ruhul Amin Revens · Private project · Not production-ready
+**RAR-AI** — Ruhul Amin Revens · Private workspace · Public source repository · Staging only
 
 </div>

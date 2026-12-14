@@ -27,7 +27,7 @@ Rule for this track: existing task IDs (Txxx) stay the source of truth for anyth
 |---|---|---|---|---|
 | AAB-001 | Baseline and open-task audit | this PR | owner review | — |
 | AAB-002 | Blueprint/task mapping | this PR | owner review | D-AAB-01 |
-| AAB-003 | Existing P0 closure | T133, T128a–c, then T130–T132, T131 | start T130–T132 (already approved); design note for T133 | T133 scoped design; T128a migration |
+| AAB-003 | Existing P0 closure | T128a–c, T130–T133 | Code and automated checks in #59, #61 and #62. Verify live schema and deployment separately. | T128a staging migration and deployment |
 | AAB-004 | Windows Companion live acceptance | T44a G-A1–G-A6, T44 Part B, T45–T47 | owner dashboard step (RUNBOOK §6) | owner-attended live configuration |
 | AAB-005 | Offline AI proof of concept | new (after D-AAB-02); spec: [AAB-005_OFFLINE_AI_POC_SPEC.md](AAB-005_OFFLINE_AI_POC_SPEC.md) | harness code and run on the owner's PC after Release A P0s | harness approval, the owner's own Ollama install |
 | AAB-006 | Local runtime integration | new | — | D-AAB-02 |
@@ -58,7 +58,7 @@ Rule for this track: existing task IDs (Txxx) stay the source of truth for anyth
 
 ## 4. Recommended order
 
-1. AAB-003: T130–T132 now (approved); T133 design note and T128a migration for approval.
+1. AAB-003: use the [0023 runbook](../RUNBOOK.md#9-staging-migration-0023) after explicit authorization. Keep the live status unverified until evidence is recorded.
 2. AAB-004: owner-attended Service Auth and Windows ↔ Android acceptance.
 3. AAB-005: offline proof of concept on the owner's PC, if D-AAB-02 is approved.
 4. First business pilot: Revision 9 (AAB-012, WooCommerce test store) or Inbox integration (AAB-011), chosen after steps 1–3.

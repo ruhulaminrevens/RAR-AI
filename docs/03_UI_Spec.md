@@ -230,6 +230,10 @@ Revision8.1 (R42), existing tokens and components only. LadderLine: a neutral pi
 - Not a secret — send adds `secret_override {kinds, text_sha256}` for exactly that text and those files; any change to the text or a file closes the panel, so a confirmation is never carried over. The conversation title of such a message is built from the masked text.
 - Layout: at most 55 % of the visible height (`(100dvh − --keyboard-inset) × 0.55`), scrolling inside; with the keyboard closed, all actions are visible at 360 × 780 and the text box stays below the panel. Buttons keep the 44 px target. Bangla and English, light and dark.
 
+### Memory save (T128c)
+
+Profile, new note, edit note and Save to memory use the same warning panel on save. Any detected kind blocks saving. The panel offers Mask, Edit and Cancel. It never offers a confirmation override. Mask edits the draft locally and returns focus to the field. Saving requires a second explicit action. A server refusal keeps the text editable and uses the localized MEMORY_SECRET message.
+
 ## Revision 9.1 — smart chat scrolling (T127, owner-approved 2026-11-11)
 
 - The page (window) is the scroller, as before. Opening a chat: back to the saved reading position if the person was reading older messages and no new turn arrived; otherwise the latest message, which ends just above the docked composer.
