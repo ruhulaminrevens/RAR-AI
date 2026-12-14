@@ -29,7 +29,7 @@ Rule for this track: existing task IDs (Txxx) stay the source of truth for anyth
 | AAB-002 | Blueprint/task mapping | this PR | owner review | D-AAB-01 |
 | AAB-003 | Existing P0 closure | T133, T128a–c, then T130–T132, T131 | start T130–T132 (already approved); design note for T133 | T133 scoped design; T128a migration |
 | AAB-004 | Windows Companion live acceptance | T44a G-A1–G-A6, T44 Part B, T45–T47 | owner dashboard step (RUNBOOK §6) | owner-attended live configuration |
-| AAB-005 | Offline AI proof of concept | new (after D-AAB-02) | hardware check on the owner's PC | D-AAB-02, install approval |
+| AAB-005 | Offline AI proof of concept | new (after D-AAB-02); spec: [AAB-005_OFFLINE_AI_POC_SPEC.md](AAB-005_OFFLINE_AI_POC_SPEC.md) | harness code and run on the owner's PC after Release A P0s | harness approval, the owner's own Ollama install |
 | AAB-006 | Local runtime integration | new | — | D-AAB-02 |
 | AAB-007 | Hybrid router | T99–T111 + local engine extension | continue Milestone R after Release A | D-AAB-02 for the local part |
 | AAB-008 | Local memory and secure sync | new | — | D-AAB-03 |
@@ -47,7 +47,7 @@ Rule for this track: existing task IDs (Txxx) stay the source of truth for anyth
 | ID | Decision | Why it needs approval | Recommendation |
 |---|---|---|---|
 | D-AAB-01 | Adopt the blueprint as an umbrella track in `docs/aab/` over existing tasks | changes planning order | Approve; no new repository (blueprint §02) |
-| D-AAB-02 | Add an offline local AI runtime (Ollama on the owner's PC) and local engines in the Router | changes ADR01/ADR02/ADR04 and PRD N05 ("app is not offline") | Approve a proof of concept only (AAB-005) after Release A P0s; integration after its results |
+| D-AAB-02 | Add an offline local AI runtime (Ollama on the owner's PC) and local engines in the Router | changes ADR01/ADR02/ADR04 and PRD N05 ("app is not offline") | Approve a proof of concept only (AAB-005) after Release A P0s; integration after its results. 2026-12-14: ADR, design and PoC spec approved and written ([D-AAB-02_LOCAL_AI_RUNTIME_ADR.md](D-AAB-02_LOCAL_AI_RUNTIME_ADR.md)); runtime not approved |
 | D-AAB-03 | Local document knowledge (RAG) and local/cloud sync | PRD non-goal "RAG/vector search over document collections" | Defer until AAB-005 shows usable local quality |
 | D-AAB-04 | Always-on scheduler for Ambient AI | TRD assumes no always-on cloud process; needs a host that stays on | Defer to after the first business pilot |
 | D-AAB-05 | Connectors beyond WooCommerce read-only (Excel, Tally, GitHub, Gmail) | Revision 9 non-goals; PRD non-goal "unreviewed MCP servers" | One connector at a time, read-only first |
