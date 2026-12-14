@@ -309,6 +309,8 @@ export const bn: Record<MessageKey, string> = {
   'error.PROVIDER_EMPTY': 'AI provider ফাঁকা উত্তর দিয়েছে। আবার চেষ্টা করতে পারেন।',
   'error.MODEL_UNAVAILABLE': 'নির্বাচিত model পাওয়া যাচ্ছে না। অন্য একটি free model বেছে নিন।',
   'error.STORAGE_UNAVAILABLE': 'Storage সাময়িকভাবে পাওয়া যাচ্ছে না। একটু পরে চেষ্টা করুন।',
+  'memory.secretHeading': 'স্মৃতিতে রাখা যায়নি',
+  'error.MEMORY_SECRET': 'গোপন তথ্য সরিয়ে বা Mask করে আবার সংরক্ষণ করুন।',
   'error.MEMORY_LIMIT': 'স্মৃতি পূর্ণ (১০০টি নোট বা ৮,০০০ অক্ষর)। আগে কোনো নোট মুছুন বা ছোট করুন।',
   'secret.blockHeading': 'Key বা token পাওয়া গেছে — পাঠানো হয়নি',
   'secret.blockBody':

@@ -15,7 +15,7 @@ interface Props {
   /** Close and keep the draft exactly as it is. */
   onCancel: () => void;
   /** Only offered for Confirm-tier findings ("this is not a secret — send"). */
-  onConfirm: () => void;
+  onConfirm?: () => void;
   /** True while the confirmed send is being prepared. */
   busy?: boolean;
 }
@@ -30,8 +30,8 @@ export function SecretWarning({ state, onMask, onEdit, onCancel, onConfirm, busy
   const headingId = useId();
   const bodyId = useId();
   const maskRef = useRef<HTMLButtonElement>(null);
-  const block = state.tier === 'block';
-  const confirmable = canConfirm(state);
+  const block = !onConfirm || state.tier === 'block';
+  const confirmable = onConfirm && canConfirm(state);
 
   useEffect(() => {
     maskRef.current?.focus();
@@ -56,10 +56,12 @@ export function SecretWarning({ state, onMask, onEdit, onCancel, onConfirm, busy
       </span>
       <div className={controls.alertBody}>
         <p id={headingId} className={controls.alertHeading}>
-          {t(block ? 'secret.blockHeading' : 'secret.confirmHeading')}
+          {t(!onConfirm ? 'memory.secretHeading' : block ? 'secret.blockHeading' : 'secret.confirmHeading')}
         </p>
         <div id={bodyId}>
-          <p className={styles.secretText}>{t(block ? 'secret.blockBody' : 'secret.confirmBody')}</p>
+          <p className={styles.secretText}>
+            {t(!onConfirm ? 'error.MEMORY_SECRET' : block ? 'secret.blockBody' : 'secret.confirmBody')}
+          </p>
           <ul className={styles.secretList} aria-label={t('secret.foundLabel')}>
             {state.findings.map((f) => (
               <li key={f.kind}>

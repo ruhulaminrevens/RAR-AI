@@ -3,6 +3,7 @@
  * (always re-enforced server-side). Pure functions, no I/O. Unknown fields are
  * rejected at every level; nothing is silently dropped or coerced.
  */
+import { detectSecrets } from '../router/dataClass';
 import { nfc } from './normalize';
 import {
   BACKUP_SCHEMA_VERSIONS,
@@ -183,7 +184,7 @@ function memoryText(v: unknown, max: number): string | null {
     )
       return null;
   }
-  return text;
+  return detectSecrets(text).length ? null : text;
 }
 
 /** undefined = invalid; null = valid but empty. */
