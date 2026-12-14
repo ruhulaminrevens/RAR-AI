@@ -64,7 +64,7 @@ Code rollback is safe only when the previous version was built from a commit wit
 
 | Live schema (last migration) | Versions that can run on it |
 | --- | --- |
-| `0022_cloudflare_provider.sql` (live since 2026-11-10 23:3x, Worker 17de1ec1; 06_Plan.md change log) | **Tested:** every version built from commit 31971e7 (T96b) or later; `main` has added no migration since. **Analysis only, not tested:** versions from d1e9b9f (T87b, 0021) up to 31971e7 use the same columns, and 0022 only widens the `provider_id` CHECK on rebuilt tables, so they should run; prefer a tested version |
+| `0022_cloudflare_provider.sql` (last verified 2026-11-10, Worker 17de1ec1) | Use a verified 0022 build. The last pre-0023 main revision was 8a6c948. From 466adfd (#59) the Worker writes `turns.secret_override` during reservation, so it requires 0023 even for ordinary Chat messages. |
 | `0021_paid_provider_caps.sql` (never live alone: 0021 and 0022 were applied in one deploy) | Not a rollback target |
 | `0011_account_quota.sql` … `0020_model_evaluations.sql` | Historical. Rolling the code back to a version from before d1e9b9f is not supported: it predates `paid_policy.provider_caps_json` and the rebuilt tables. Fix forward, or restore the database together with the code (section 4A, bookmark printed before 0021/0022) |
 
@@ -79,7 +79,7 @@ Migrations after 0011, the commit that added each, and what it does (from `migra
 | 0020 model evaluations | 3e9fcd9 | new table |
 | 0021 paid provider caps | d1e9b9f | added column on `paid_policy`, new table |
 | 0022 Cloudflare provider | 31971e7 | rebuilds `turns`, `turn_attachments`, `usage_buckets`, `account_usage_buckets` with the same columns and `cloudflare` added to the provider CHECK |
-| 0023 turn secret override (not applied on staging yet) | T128a commit on branch claude/project-thread-injs66 | adds nullable `turns.secret_override`; code from 31971e7 on ignores it, so after it is applied the 0022 row's rollback targets stay valid |
+| 0023 turn secret override (live status unverified) | 7b8b85b, merged in 466adfd (#59) | Adds nullable `turns.secret_override`. Old code can ignore the column but loses newer secret checks. Prefer a verified 0023 build and suspend affected paths until protection is restored. |
 
 Before a deploy that adds migration 0024 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 
@@ -278,3 +278,31 @@ any time, without building or deploying anything: `npm.cmd run smoke:staging`. N
 (separate tasks): a signed-in canary request and an automatic check that GitHub CI passed for the
 deployed commit (T130).
 
+
+## 9. Staging migration 0023
+
+The last verified staging schema is 0022. The local rehearsal does not establish the live schema. The staging Worker also serves family accounts. Run this section on the operator PC only after separate approval for the backup, migration and deployment. Do not share the backup, passphrase, token, configuration or Time Travel bookmark.
+
+1. From the clean main checkout, verify the current branch, sync and inspect pending changes.
+
+   ```powershell
+   if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) { throw 'Expected a clean main checkout' }
+   git pull --ff-only origin main
+   if ($LASTEXITCODE) { throw 'Sync failed' }
+   npm.cmd ci
+   if ($LASTEXITCODE) { throw 'Install failed' }
+   npm.cmd run deploy:staging:check
+   ```
+
+   Stop if the checkout is dirty, the branch is wrong, CI is incomplete or the pending list differs from the single file `0023_turn_secret_override.sql`. If already applied, reconcile the live evidence first.
+2. At a quiet time, complete the encrypted backup and restore drill in §2. Record the successful comparison. Capture the §7 step 2 row counts before any change.
+3. Run `npm.cmd run deploy:staging`. Review the pending migration again and keep the Time Travel bookmark privately before confirming. The smoke check must report the expected Access sign-in redirect. An unknown or failed result is a stop.
+4. Compare the §7 counts again and investigate any variation before sign-off. Verify foreign keys and the new column.
+
+   ```powershell
+   npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --command "PRAGMA foreign_key_check"
+   npx.cmd wrangler d1 execute DB --remote --config wrangler.staging.jsonc --command "SELECT COUNT(*) AS override_columns FROM pragma_table_info('turns') WHERE name='secret_override'"
+   ```
+
+   Expect no foreign-key violations and one column. Verify authenticated login and history, then use synthetic text to check that a flagged note is refused, Mask permits review and a clean note can be saved and removed. Never use real credentials as test data.
+5. Record the commit, Worker version, time, migration list, backup comparison, aggregate before/after counts, integrity and smoke results in the private operator log. Add a sanitized status to the tracker. Follow §4 for any rollback decision. The new column is nullable and additive. Never drop it to roll back application code.

@@ -2,12 +2,18 @@ import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ChatPage } from '../features/chat/ChatPage';
 import { HistoryPage } from '../features/history/HistoryPage';
-import { MemoryPage } from '../features/memory/MemoryPage';
-import { MembersPage } from '../features/members/MembersPage';
-import { ProvidersPage } from '../features/providers/ProvidersPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
 import { OwnerOnly, PrivateLayout } from './AppShell';
-import { AgentPage, DevicesPage, PermissionsPage, TaskPage, TaskReportPage } from './lazyPages';
+import {
+  AgentPage,
+  SettingsPage,
+  MemoryPage,
+  ProvidersPage,
+  MembersPage,
+  DevicesPage,
+  PermissionsPage,
+  TaskPage,
+  TaskReportPage,
+} from './lazyPages';
 import { AccessDeniedPage, HelpPage, LandingPage, NotFoundPage } from './pages';
 import { SessionProvider } from './session';
 

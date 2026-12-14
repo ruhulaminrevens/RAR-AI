@@ -121,3 +121,8 @@
   box-shadow: none;
   text-decoration: none;
 }
+
+.item:focus-within,
+.item:hover {
+  border-color: var(--color-primary);
+}

@@ -39,12 +39,35 @@ const PATHS = {
   trash: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14Z',
 } as const;
 
-export type IconName = keyof typeof PATHS;
+const LINES = {
+  people: 'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21a8 6 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 5',
+  search: 'M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0ZM15 15l6 6',
+  excel: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 9h18M3 14h18M10 9v11',
+  data: 'M4 20V10M10 20V4M16 20v-7M22 20V7',
+  email: 'M5 5h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 7l9 6 9-6',
+  summary: 'M5 5h14M5 10h10M5 15h14M5 20h7',
+  up: 'M12 20V4m-7 7 7-7 7 7',
+  agent: 'M3 12q7-1 8-9 1 8 8 9-7 1-8 9-1-8-8-9ZM19 3v4m-2-2h4',
+  chat: 'M4 15a9 8 0 1 1 4 3L3 21Z',
+} as const;
+
+export type IconName = keyof typeof PATHS | keyof typeof LINES;
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d={PATHS[name]} fill="currentColor" />
+      {name in LINES ? (
+        <path
+          d={LINES[name as keyof typeof LINES]}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path d={PATHS[name as keyof typeof PATHS]} fill="currentColor" />
+      )}
     </svg>
   );
 }

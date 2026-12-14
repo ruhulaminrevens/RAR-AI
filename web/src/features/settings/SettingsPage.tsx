@@ -9,6 +9,7 @@ import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Select } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure, apiFetch, apiJson, apiSend } from '../../lib/api';
@@ -164,6 +165,7 @@ export function SettingsPage() {
 
       <section className={styles.card} aria-labelledby="pref-heading">
         <h2 id="pref-heading">
+          <Icon name="settings" />
           {t('settings.theme')} · {t('settings.language')}
         </h2>
         <div className={styles.grid}>
@@ -238,7 +240,10 @@ export function SettingsPage() {
       <ProviderStatusPanel usage={usage} showAgent={isOwner} onFailure={reportFailure} />
 
       <section className={styles.card} aria-labelledby="memory-card-heading">
-        <h2 id="memory-card-heading">{t('memory.cardTitle')}</h2>
+        <h2 id="memory-card-heading">
+          <Icon name="bookmark" />
+          {t('memory.cardTitle')}
+        </h2>
         <p className={styles.muted}>
           {t('memory.cardBody')}{' '}
           {settings.memory_enabled ? t('memory.indicatorOn') : t('memory.indicatorOff')}
@@ -252,7 +257,10 @@ export function SettingsPage() {
 
       {isOwner ? (
         <section className={styles.card} aria-labelledby="members-card-heading">
-          <h2 id="members-card-heading">{t('members.cardTitle')}</h2>
+          <h2 id="members-card-heading">
+            <Icon name="people" />
+            {t('members.cardTitle')}
+          </h2>
           <p className={styles.muted}>{t('members.cardBody')}</p>
           <div className={styles.row}>
             <Link to="/settings/members" className={styles.linkButton}>
@@ -264,7 +272,10 @@ export function SettingsPage() {
 
       {isOwner ? (
         <section className={styles.card} aria-labelledby="paid-card-heading">
-          <h2 id="paid-card-heading">{t('paid.cardTitle')}</h2>
+          <h2 id="paid-card-heading">
+            <Icon name="data" />
+            {t('paid.cardTitle')}
+          </h2>
           <p className={styles.muted}>{t('paid.cardBody')}</p>
           <div className={styles.row}>
             <Link to="/settings/providers" className={styles.linkButton}>
@@ -275,7 +286,10 @@ export function SettingsPage() {
       ) : null}
 
       <section className={styles.card} aria-labelledby="backup-heading">
-        <h2 id="backup-heading">{t('backup.title')}</h2>
+        <h2 id="backup-heading">
+          <Icon name="file" />
+          {t('backup.title')}
+        </h2>
         <InlineAlert tone="warning" heading={t('backup.warning')} />
         <div className={styles.row}>
           <Button onClick={() => void exportBackup()} loading={exporting} disabled={exporting}>
@@ -303,7 +317,10 @@ export function SettingsPage() {
       </section>
 
       <section className={styles.card} aria-labelledby="account-heading">
-        <h2 id="account-heading">{t('settings.account')}</h2>
+        <h2 id="account-heading">
+          <Icon name="logout" />
+          {t('settings.account')}
+        </h2>
         <p className={styles.muted}>
           {t('account.signedInAs', {
             name: displayName || (isOwner ? 'Owner' : t('members.unnamed')),

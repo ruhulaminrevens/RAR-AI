@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 
 /**
- * Owner-only pages load on first visit, so the shell every person downloads stays small
+ * Administration and settings pages load on first visit, so the shell every person downloads stays small
  * (N03 budget, docs/01_PRD.md). One import() per feature keeps each to a single chunk.
  */
 export const AgentPage = lazy(() => import('../features/agent').then((m) => ({ default: m.AgentPage })));
@@ -14,4 +14,16 @@ export const DevicesPage = lazy(() =>
 );
 export const PermissionsPage = lazy(() =>
   import('../features/devices').then((m) => ({ default: m.PermissionsPage })),
+);
+export const MembersPage = lazy(() =>
+  import('../features/members/MembersPage').then((m) => ({ default: m.MembersPage })),
+);
+export const ProvidersPage = lazy(() =>
+  import('../features/providers/ProvidersPage').then((m) => ({ default: m.ProvidersPage })),
+);
+export const MemoryPage = lazy(() =>
+  import('../features/memory/MemoryPage').then((m) => ({ default: m.MemoryPage })),
+);
+export const SettingsPage = lazy(() =>
+  import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );

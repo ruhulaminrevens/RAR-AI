@@ -1,4 +1,11 @@
 /* App shell (docs/03_UI_Spec.md Revision5 layout, 2026-10-31 chat-style refresh). Tokens only. */
+.shell:has([data-welcome]) {
+  background: radial-gradient(
+    ellipse 52% 52% at 58% 34%,
+    color-mix(in srgb, var(--color-primary) 7%, transparent),
+    transparent
+  );
+}
 .shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -17,6 +24,7 @@
   height: var(--layout-header);
   padding: 0 var(--space-2);
   background: var(--color-bg);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
 }
 
 .headerNewChat {
@@ -45,10 +53,11 @@
 }
 
 .brandMark {
-  width: var(--space-1);
-  height: var(--space-4);
-  border-radius: var(--space-1);
-  background: var(--color-brand);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  color: var(--color-on-primary);
+  background: linear-gradient(135deg, var(--color-brand), var(--color-primary) 70%);
 }
 
 .nav {
@@ -62,7 +71,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-4) var(--space-3);
+  border-inline-end: var(--border-width) solid var(--color-border-subtle);
   overflow-y: auto;
   background: var(--color-surface-muted);
   visibility: hidden;
@@ -102,9 +112,39 @@
 
 .newChat {
   font-weight: var(--weight-label);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+.newChat:hover {
+  background: color-mix(in srgb, var(--color-primary) 90%, var(--color-text));
+}
+.findButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  min-height: var(--layout-touch-min);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  font: inherit;
+  font-size: var(--type-sm);
+  cursor: pointer;
+}
+.findButton:hover {
+  border-color: var(--color-primary);
+}
+.findButton kbd {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: var(--type-xs);
+  padding: 0 var(--space-1);
+  border-radius: var(--space-1);
+  background: var(--color-surface-muted);
 }
 
-.newChat:hover,
 .recentLink:hover,
 .navLinks a:hover,
 .topLinks a:hover,
@@ -129,8 +169,10 @@
 }
 
 .sectionLabel {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  letter-spacing: 0.04em;
   margin: 0;
-  padding: var(--space-2) var(--space-3) var(--space-1);
+  padding: var(--space-4) var(--space-3) var(--space-1);
   font-family: var(--font-sans);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
@@ -205,8 +247,11 @@
   }
 }
 
-.recentActive,
+.recentLink.recentActive,
+.topLinks a.active,
+.topLinks a.active svg,
 .active {
+  color: var(--color-primary);
   background: var(--color-surface);
   font-weight: var(--weight-label);
 }
@@ -322,8 +367,7 @@
 .navLinks svg,
 .topLinks svg,
 .accountMenu svg,
-.accountButton svg,
-.newChat svg {
+.accountButton svg {
   flex: none;
   color: var(--color-text-muted);
 }
@@ -417,4 +461,30 @@
 
 .modeSwitch + .headerNewChat {
   margin-left: var(--space-2);
+}
+
+@media (max-width: 399px) {
+  .brand {
+    font-size: var(--type-base);
+    gap: var(--space-1);
+    white-space: nowrap;
+  }
+  .brandMark {
+    width: 24px;
+    height: 24px;
+  }
+  .modeLink {
+    padding-inline: var(--space-2);
+  }
+  .modeSwitch + .headerNewChat {
+    margin-left: 0;
+  }
+  .header {
+    padding-inline: var(--space-1);
+  }
+}
+@media (max-width: 767px) {
+  .findButton kbd {
+    display: none;
+  }
 }

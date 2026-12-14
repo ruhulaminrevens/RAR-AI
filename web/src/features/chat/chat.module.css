@@ -27,15 +27,21 @@
   text-align: center;
 }
 
+.orbit {
+  width: clamp(84px, 14vh, 128px);
+  margin-bottom: var(--space-2);
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-brand) 22%, transparent));
+}
 .hero h1 {
-  font-size: var(--type-xl);
-  line-height: var(--type-xl-line);
+  font-size: clamp(var(--type-xl), 3vw, 36px);
+  line-height: 1.35;
+  text-wrap: balance;
   font-weight: var(--weight-heading);
 }
 
 .hero .muted {
   max-width: 480px;
-  font-size: var(--type-sm);
+  font-size: var(--type-base);
   line-height: var(--type-sm-line);
 }
 
@@ -119,7 +125,7 @@
   align-self: flex-end;
   max-width: 80%;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-composer);
+  border-radius: var(--radius-dialog) var(--radius-dialog) var(--space-1) var(--radius-dialog);
   background: var(--color-user-bubble);
   min-width: 0;
 }
@@ -258,10 +264,85 @@
 
   /* Optical centre: a little above the middle of the screen. */
   .chatEmpty {
-    padding-bottom: calc(var(--space-12) * 3);
+    padding-bottom: min(9vh, 88px);
   }
 }
 
+.chatEmpty .composer {
+  background: transparent;
+}
+.starters {
+  display: grid;
+  align-self: center;
+  gap: var(--space-2);
+  grid-template-columns: repeat(4, auto);
+  max-width: 100%;
+}
+.starters[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.starters button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--layout-touch-min);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+.starters svg {
+  flex: none;
+  color: var(--color-primary);
+}
+.starters button:first-child svg {
+  color: var(--color-success);
+}
+.starters button:nth-child(3) svg {
+  color: var(--color-brand);
+}
+.starters button:nth-child(4) svg {
+  color: var(--color-warning);
+}
+.starters button:hover {
+  background: var(--color-user-bubble);
+  border-color: var(--color-primary);
+}
+@media (min-width: 768px) and (max-width: 999px) {
+  .starters {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-height: 560px) {
+  .orbit,
+  .chatEmpty .starters {
+    display: none;
+  }
+  .hero {
+    padding-top: 0;
+  }
+}
+@media (min-width: 768px) {
+  .chat .composerCard {
+    padding: var(--space-3);
+  }
+  .chat .composerInput {
+    min-height: var(--layout-header);
+  }
+  .chat .modelSelect {
+    background: var(--color-surface-muted);
+  }
+}
 /* T127: "latest message" button, centred just above the docked composer. */
 .composerAbove {
   position: absolute;
@@ -286,7 +367,7 @@
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-composer);
   background: var(--color-surface);
-  box-shadow: var(--shadow-overlay);
+  box-shadow: 0 12px 42px color-mix(in srgb, var(--color-primary) 10%, transparent);
   transition: border-color var(--motion-fast);
 }
 
@@ -295,7 +376,7 @@
   border-color: var(--color-primary);
   box-shadow:
     0 0 0 var(--border-width) var(--color-primary),
-    var(--shadow-overlay);
+    0 10px 32px color-mix(in srgb, var(--color-primary) 13%, transparent);
 }
 
 .composerInvalid,
@@ -442,14 +523,40 @@
 
   .modelSelect {
     max-width: 140px;
+    padding-inline: var(--space-1);
+    font-size: var(--type-xs);
   }
 
+  .composerBar,
+  .composerLeft {
+    gap: 0;
+  }
   .user {
     max-width: 88%;
   }
 
-  .hero {
-    padding-bottom: var(--space-12);
+  .hero .muted {
+    font-size: var(--type-sm);
+  }
+  .chatEmpty .composer {
+    order: 1;
+  }
+  .chatEmpty .starters[hidden] {
+    display: none;
+  }
+  .chatEmpty .hero {
+    padding-bottom: var(--space-2);
+  }
+  .chatEmpty .starters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 380px);
+  }
+  .chatEmpty .starters button {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+  :global(html[data-keyboard='open']) .chatEmpty .starters {
+    display: none;
   }
 }
 
