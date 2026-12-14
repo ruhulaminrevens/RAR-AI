@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { maskSecrets } from '../../../../shared/router/dataClass';
 import { useI18n } from '../../lib/i18n';
-import { SecretWarning } from '../chat/SecretWarning';
+import { SecretWarning } from '../chat/SecretWarningPanel';
 import { checkOutgoing, type SecretWarningState } from '../chat/secretWarning';
 
 /** Check on Save, never while typing. A mask is an edit and needs a fresh Save. */

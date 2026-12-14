@@ -52,7 +52,7 @@ import { PrintableChat } from './PrintableChat';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
 import { RememberDialog } from '../memory/RememberDialog';
 import { ModelPicker } from './ModelPicker';
-import { SecretWarning } from './SecretWarning';
+import { SecretWarning } from './SecretWarningPanel';
 import {
   buildOverride,
   checkOutgoing,
