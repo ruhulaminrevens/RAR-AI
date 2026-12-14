@@ -7,6 +7,7 @@ import { InlineAlert } from '../../components/InlineAlert';
 import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
+import { useMemoryGuard } from './useMemoryGuard';
 import { createNote } from './memoryApi';
 
 /** Cuts by code point so a Bangla grapheme is never split into a lone surrogate. */
@@ -31,6 +32,11 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
   // One idempotency ID per dialog opening, so a retried Save cannot create two notes.
   const [noteId, setNoteId] = useState('');
 
+  const guard = useMemoryGuard(text, (value) => {
+    setText(value);
+    setNoteId(crypto.randomUUID());
+  });
+
   useEffect(() => {
     if (source === null) return;
     setText(clipNote(source));
@@ -39,7 +45,7 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
   }, [source]);
 
   const save = async () => {
-    if (Array.from(text.trim()).length === 0) return;
+    if (Array.from(text.trim()).length === 0 || !guard.allowed()) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -63,7 +69,10 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
       description={t('memory.rememberBody')}
       confirmLabel={t('action.save')}
       busy={busy}
-      onCancel={onClose}
+      onCancel={() => {
+        guard.clear();
+        onClose();
+      }}
       onConfirm={() => void save()}
     >
       <TextArea
@@ -72,12 +81,10 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
         value={text}
         maxLength={LIMITS.memoryNoteMaxChars}
         rows={4}
-        onChange={(e) => {
-          setText(e.target.value);
-          // A new text is a new note: never replay an ID with different content.
-          setNoteId(crypto.randomUUID());
-        }}
+        ref={guard.ref}
+        onChange={(e) => guard.update(e.target.value)}
       />
+      {guard.panel}
       {problem ? (
         <InlineAlert
           tone="danger"

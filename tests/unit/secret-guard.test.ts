@@ -72,6 +72,14 @@ describe('maskSecrets', () => {
     expect(maskSecrets(ACCOUNT).text).toBe('account no: [removed]');
   });
 
+  it('detects quoted fields from tool output and masks the entire quoted password', () => {
+    const text = '{"password": "example with spaces", "account no": "১২৩৪৫৬৭৮"}';
+    expect(kinds(text)).toEqual(['password', 'account_number']);
+    const clean = maskSecrets(text).text;
+    expect(clean).not.toMatch(/example|spaces|১২৩৪৫৬৭৮/);
+    expect(kinds(clean)).toEqual([]);
+  });
+
   it('masks a whole private key block and merges overlapping hits', () => {
     expect(maskSecrets(`before\n${PEM}\nafter`).text).toBe('before\n[removed]\nafter');
     const r = maskSecrets(`Bearer ${KEY}`);

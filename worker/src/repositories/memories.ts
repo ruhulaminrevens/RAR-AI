@@ -5,8 +5,14 @@
  * call ever writes here.
  */
 import type { MemoryListDto, MemoryNoteDto, MemoryProfileDto } from '../../../shared/contracts/memory';
+import { detectSecrets } from '../../../shared/router/dataClass';
 import { LIMITS } from '../../../shared/limits';
 import { ApiError } from '../errors';
+
+// Persistent context never accepts Chat overrides, including for Confirm-tier matches.
+function checkMemory(text: string | null) {
+  if (text && detectSecrets(text).length) throw new ApiError('MEMORY_SECRET');
+}
 
 interface Row {
   id: string;
@@ -93,11 +99,13 @@ export function memoryForContext(db: D1Database, ownerId: string): Promise<Memor
     const enabled = (settingsRes?.results[0] as { memory_enabled: number } | undefined)?.memory_enabled === 1;
     if (!enabled) return null;
     const rows = (rowsRes?.results ?? []) as { kind: string; text: string }[];
+    // Keep legacy data editable by its owner, but never include flagged rows in model context.
+    const safe = rows.filter((row) => !detectSecrets(row.text).length);
     // Enabled but empty is returned as such (T82b): the instruction then explains how to save notes.
     return {
       enabled,
-      profile: rows.find((r) => r.kind === 'profile')?.text ?? null,
-      notes: rows.filter((r) => r.kind === 'note').map((r) => r.text),
+      profile: safe.find((r) => r.kind === 'profile')?.text ?? null,
+      notes: safe.filter((r) => r.kind === 'note').map((r) => r.text),
     };
   });
 }
@@ -113,6 +121,7 @@ export function createNote(
   now: number,
 ): Promise<{ note: MemoryNoteDto; created: boolean }> {
   return guarded(async () => {
+    checkMemory(input.text);
     const inserted = await db
       .prepare(
         `INSERT INTO memories (id, owner_id, kind, text, revision, created_at, updated_at)
@@ -161,6 +170,7 @@ export function updateNote(
   now: number,
 ): Promise<MemoryNoteDto> {
   return guarded(async () => {
+    checkMemory(input.text);
     const row = await db
       .prepare(
         `UPDATE memories SET text = ?3, revision = revision + 1, updated_at = max(updated_at, ?4)
@@ -204,6 +214,7 @@ export function putProfile(
   now: number,
 ): Promise<MemoryProfileDto | null> {
   return guarded(async () => {
+    checkMemory(input.text);
     const current = await db
       .prepare(`SELECT ${COLUMNS} FROM memories WHERE owner_id = ?1 AND kind = 'profile'`)
       .bind(ownerId)

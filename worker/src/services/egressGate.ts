@@ -10,10 +10,8 @@
  *   5. write the egress record (class, provider, model, policy version, bytes, SHA-256 of the
  *      body — never content) and only then send that same body, once.
  *
- * If the record cannot be written, nothing is sent (fail closed). Plain Chat and the existing
- * Agent broker do not use this gate yet: they send P1 to verified free providers as before;
- * the Router (T104) is the first caller, and applying P3 blocking to Chat needs its own UI
- * decision (recorded as an open item in docs/06_Plan.md T103).
+ * A failed record stops Router dispatch. The free Agent broker shares the same P3
+ * classification before its own registry and lease checks. Chat has its own T128 policy.
  */
 import { classify, type Classification, type ClassifyInput } from '../../../shared/router/dataClass';
 import { sha256Hex } from '../../../shared/crypto';
@@ -79,9 +77,19 @@ export function policyStrength(entry: CatalogEntry | null | undefined): number {
   return r.classes_allowed.includes('P2') ? 2 : 1;
 }
 
+/** No caller may substitute a description of what will be sent for the actual messages.
+ * Include the model identifier because adapters put it in the URL or request body.
+ */
+export function classifyDispatch(
+  call: NormalizedCall,
+  input: EgressRequest['classInput'] = {},
+): Classification {
+  const texts = [call.modelId, ...call.messages.map((m) => m.content)];
+  return classify({ ...input, texts });
+}
+
 export function evaluateEgress(req: EgressRequest): EgressDecision {
-  const texts = req.call.messages.map((m) => m.content);
-  const classification = classify({ ...req.classInput, texts });
+  const classification = classifyDispatch(req.call, req.classInput);
   const refuse = (code: EgressRefusal): EgressDecision => ({ ok: false, code, classification });
   const cls = classification.dataClass;
   if (cls === 'P3') return refuse('P3_BLOCKED');

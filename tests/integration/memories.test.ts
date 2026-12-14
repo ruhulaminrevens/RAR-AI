@@ -149,6 +149,58 @@ describe('owner-controlled memory backend (T77)', () => {
     ]);
   });
 
+  it.each(['sk-' + 'x'.repeat(33), 'password: demo-value', 'হিসাব নম্বর: ১২৩৪৫৬৭৮'])(
+    'T128c refuses both tiers on all memory writes without echo or partial import (%#)',
+    async (text) => {
+      await call('POST', '/api/v1/memories', { id: NOTE_A, text: 'keep' });
+      for (const res of [
+        await call('POST', '/api/v1/memories', { id: NOTE_B, text }),
+        await call('PATCH', `/api/v1/memories/${NOTE_A}`, { text, expected_revision: 0 }),
+        await call('PUT', '/api/v1/memories/profile', { text, expected_revision: 0 }),
+      ]) {
+        expect(res.status).toBe(422);
+        const payload = await res.text();
+        expect(payload).not.toContain(text);
+        expect(JSON.parse(payload).error.code).toBe('MEMORY_SECRET');
+      }
+      for (const data of [
+        { profile: text, notes: ['clean'] },
+        { profile: 'clean', notes: [text] },
+      ]) {
+        const res = await call('POST', '/api/v1/import', {
+          schema_version: 2,
+          conversations: [{ title: 'no-import', created_at: 1, turns: [] }],
+          memories: data,
+        });
+        expect(res.status).toBe(400);
+      }
+      expect(await scalar("SELECT COUNT(*) FROM conversations WHERE title='no-import'")).toBe(0);
+      const list = (await memories()).data;
+      expect(list.profile).toBeNull();
+      expect(list.notes).toEqual([expect.objectContaining({ text: 'keep', revision: 0 })]);
+    },
+  );
+
+  it('T128c keeps legacy rows editable but excludes sensitive notes and profiles from Chat', async () => {
+    await call('POST', '/api/v1/memories', { id: NOTE_A, text: 'public-note' });
+    for (const [kind, text] of [
+      ['profile', 'password: old-demo'],
+      ['note', 'sk-' + 'x'.repeat(33)],
+    ]) {
+      await env.DB.prepare(
+        'INSERT INTO memories (id, owner_id, kind, text, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 1, 1)',
+      )
+        .bind(crypto.randomUUID(), OWNER, kind, text)
+        .run();
+    }
+    await sendTurn(turnBody());
+    const body = await (completionCalls[0] as Request).text();
+    expect(body).toContain('public-note');
+    expect(body).not.toContain('old-demo');
+    expect(body).not.toContain('x'.repeat(33));
+    expect((await memories()).data.notes).toHaveLength(2);
+  });
+
   it('creates, replays, edits and deletes notes with revisions', async () => {
     const created = await call('POST', '/api/v1/memories', {
       id: NOTE_A,

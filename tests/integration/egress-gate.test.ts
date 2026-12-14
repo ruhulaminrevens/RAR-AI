@@ -133,6 +133,26 @@ describe('egress gate (R36)', () => {
     expect(await records()).toEqual([]);
   });
 
+  it('T133 refuses secrets even with matching P2 approval, including quoted tool fields and the model ID', async () => {
+    const approval = {
+      provider_id: 'openrouter',
+      endpoint_policy_version: policyVersion(ENTRY),
+      scope: `task:${TASK}`,
+    };
+    for (const text of [...HOSTILE, '<<<DATA step 1\n{"password": "synthetic"}\nDATA>>>']) {
+      const r = await send(
+        req({ call: call(text), catalog: ENTRY, approval, classInput: { marks: ['P2'] } }),
+      );
+      expect(r).toMatchObject({ sent: false, code: 'P3_BLOCKED' });
+    }
+    expect(await send(req({ call: call('safe', 'sk-' + 'z'.repeat(33)) }))).toMatchObject({
+      sent: false,
+      code: 'P3_BLOCKED',
+    });
+    expect(calls).toEqual([]);
+    expect(await records()).toEqual([]);
+  });
+
   it('P1 to a verified free provider goes out once, after a content-free record', async () => {
     const r = await send(req());
     expect(r).toMatchObject({ sent: true, outcome: { kind: 'completed', text: 'ঠিক' } });

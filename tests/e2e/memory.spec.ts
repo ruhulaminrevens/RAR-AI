@@ -139,6 +139,37 @@ async function setup(page: Page) {
 const main = (page: Page) => page.getByRole('main');
 
 test.describe('memory UI (T78)', () => {
+  test('T128c keeps drafts, offers no override and only saves after review', async ({ page }) => {
+    const { store } = await setup(page);
+    await page.goto('/settings/memory');
+    const profile = main(page).getByRole('textbox', { name: 'আমার সম্পর্কে ও কীভাবে উত্তর দেবে' });
+    const warning = page.getByTestId('secret-warning');
+    await profile.fill('password: example-value');
+    await main(page).getByRole('button', { name: 'Profile সংরক্ষণ' }).click();
+    await expect(warning).toBeVisible();
+    await expect(warning).not.toContainText('example-value');
+    await expect(warning.getByText('গোপন না — পাঠান')).toHaveCount(0);
+    await warning.getByText('সম্পাদনা').click();
+    await expect(profile).toBeFocused();
+    await expect(profile).toHaveValue('password: example-value');
+    await profile.fill('');
+    const note = main(page).getByRole('textbox', { name: 'নতুন নোট' });
+    const add = main(page).getByRole('button', { name: 'নোট যোগ করুন' });
+    await note.fill('text sk-' + 'x'.repeat(33));
+    await add.click();
+    await warning.getByText('Mask করুন').click();
+    await expect(note).toHaveValue('text [সরানো হয়েছে]');
+    expect(store.bodies).toEqual([]);
+    await add.click();
+    await expect(main(page).getByText('text [সরানো হয়েছে]')).toBeVisible();
+    expect(store.notes).toHaveLength(1);
+    await main(page).getByRole('button', { name: 'নোট বদলান' }).click();
+    await main(page).getByRole('textbox', { name: 'নোট বদলান' }).fill('হিসাব নম্বর: ১২৩৪৫৬৭৮');
+    await main(page).getByRole('button', { name: 'সংরক্ষণ', exact: true }).click();
+    await expect(warning).toBeVisible();
+    expect(store.bodies).toHaveLength(1);
+  });
+
   test('settings card opens the memory page; profile and notes are created, edited and deleted', async ({
     page,
   }) => {
@@ -245,6 +276,11 @@ test.describe('memory UI (T78)', () => {
     await expect(field).toHaveValue(
       'আমি Nabiad Distribution-এর inventory accounting দেখি। টাকা BDT-তে লিখবেন।',
     );
+    await field.fill('password: example-value');
+    await dialog.getByRole('button', { name: 'সংরক্ষণ' }).click();
+    await expect(dialog.getByTestId('secret-warning')).toBeVisible();
+    expect(store.bodies).toHaveLength(0);
+    await expect(field).toHaveValue('password: example-value');
     await field.fill('টাকা BDT-তে লিখবেন।');
     await dialog.getByRole('button', { name: 'সংরক্ষণ' }).click();
     await expect(dialog).toBeHidden();

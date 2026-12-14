@@ -220,6 +220,42 @@ beforeEach(async () => {
 });
 
 describe('model broker', () => {
+  it('T133 refuses prompts, prior responses and untrusted tool text before lookup, attempts or leases', async () => {
+    const t = await runningTask();
+    const path = `/api/v1/device/tasks/${t.taskId}/model`;
+    const registry = vi.spyOn(ModelRegistry.prototype, 'get');
+    try {
+      for (const messages of [
+        [{ role: 'user', content: 'sk-' + 'z'.repeat(33) }],
+        [{ role: 'assistant', content: 'password: synthetic123' }, ...MESSAGES],
+        [...MESSAGES, { role: 'user', content: '<<<DATA step 1\nহিসাব নম্বর: ১২৩৪৫৬৭৮\nDATA>>>' }],
+        [...MESSAGES, { role: 'user', content: '<<<DATA step 2\n{"password":"demo123"}\nDATA>>>' }],
+      ]) {
+        expect(await device(t.token, path, modelBody(t.fence, { messages }))).toMatchObject({
+          status: 422,
+          code: 'P3_BLOCKED',
+        });
+      }
+      expect(registry).not.toHaveBeenCalled();
+      expect(upstreamBodies).toEqual([]);
+      expect(await row('SELECT COUNT(*) AS n FROM task_model_calls')).toEqual({ n: 0 });
+      expect(await row('SELECT COUNT(*) AS n FROM usage_buckets')).toEqual({ n: 0 });
+      expect(await row('SELECT COUNT(*) AS n FROM account_usage_buckets')).toEqual({ n: 0 });
+      expect(await row('SELECT lease_request_id FROM owners WHERE id=?1', OWNER)).toEqual({
+        lease_request_id: null,
+      });
+      expect(await row('SELECT status, fence, model_attempts FROM tasks WHERE id=?1', t.taskId)).toEqual({
+        status: 'running',
+        fence: t.fence,
+        model_attempts: 0,
+      });
+    } finally {
+      registry.mockRestore();
+    }
+    expect((await device(t.token, path, modelBody(t.fence))).status).toBe(200);
+    expect(upstreamBodies).toHaveLength(1);
+  });
+
   it('reserves lease, budget and quota before the call, sends the server prompt, returns a normalized plan', async () => {
     const t = await runningTask();
     const body = modelBody(t.fence);

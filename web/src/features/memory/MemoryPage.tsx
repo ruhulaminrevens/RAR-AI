@@ -13,6 +13,7 @@ import { ApiFailure, apiJson, apiSend } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
 import { createNote, deleteNote, getMemories, putProfile, updateNote } from './memoryApi';
+import { useMemoryGuard } from './useMemoryGuard';
 import styles from './memory.module.css';
 
 const chars = (s: string) => Array.from(s.trim()).length;
@@ -32,6 +33,12 @@ export function MemoryPage() {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [deleting, setDeleting] = useState<MemoryNoteDto | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const profileGuard = useMemoryGuard(profile, setProfile);
+  const noteGuard = useMemoryGuard(newNote, setNewNote);
+  const editGuard = useMemoryGuard(editing?.text ?? '', (value) => {
+    if (editing) setEditing({ ...editing, text: value });
+  });
 
   const load = useCallback(async () => {
     try {
@@ -148,13 +155,16 @@ export function MemoryPage() {
               value={profile}
               maxLength={LIMITS.memoryProfileMaxChars}
               rows={3}
-              onChange={(e) => setProfile(e.target.value)}
+              ref={profileGuard.ref}
+              onChange={(e) => profileGuard.update(e.target.value)}
             />
+            {profileGuard.panel}
             <div className={styles.actions}>
               <Button
                 variant="primary"
                 disabled={busy || profile.trim() === (data.profile?.text ?? '')}
                 onClick={() =>
+                  profileGuard.allowed() &&
                   void run(async () => {
                     await putProfile(profile, data.profile?.revision ?? 0);
                   }, t('memory.saved'))
@@ -171,7 +181,7 @@ export function MemoryPage() {
               className={styles.addForm}
               onSubmit={(e) => {
                 e.preventDefault();
-                if (chars(newNote) === 0) return;
+                if (chars(newNote) === 0 || !noteGuard.allowed()) return;
                 void run(async () => {
                   await createNote(crypto.randomUUID(), newNote);
                   setNewNote('');
@@ -184,8 +194,10 @@ export function MemoryPage() {
                 value={newNote}
                 maxLength={LIMITS.memoryNoteMaxChars}
                 rows={2}
-                onChange={(e) => setNewNote(e.target.value)}
+                ref={noteGuard.ref}
+                onChange={(e) => noteGuard.update(e.target.value)}
               />
+              {noteGuard.panel}
               <div className={styles.actions}>
                 <Button type="submit" variant="primary" disabled={busy || chars(newNote) === 0}>
                   {t('memory.add')}
@@ -203,6 +215,7 @@ export function MemoryPage() {
                         className={styles.editForm}
                         onSubmit={(e) => {
                           e.preventDefault();
+                          if (!editGuard.allowed()) return;
                           const text = editing.text;
                           void run(async () => {
                             await updateNote(note.id, text, note.revision);
@@ -215,10 +228,19 @@ export function MemoryPage() {
                           value={editing.text}
                           maxLength={LIMITS.memoryNoteMaxChars}
                           rows={2}
-                          onChange={(e) => setEditing({ id: note.id, text: e.target.value })}
+                          ref={editGuard.ref}
+                          onChange={(e) => editGuard.update(e.target.value)}
                         />
+                        {editGuard.panel}
                         <div className={styles.actions}>
-                          <Button onClick={() => setEditing(null)}>{t('action.cancel')}</Button>
+                          <Button
+                            onClick={() => {
+                              editGuard.clear();
+                              setEditing(null);
+                            }}
+                          >
+                            {t('action.cancel')}
+                          </Button>
                           <Button
                             type="submit"
                             variant="primary"
