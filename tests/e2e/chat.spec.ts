@@ -82,7 +82,10 @@ test.describe('chat composer and streamed messages (T17)', () => {
 
     await page.getByRole('button', { name: 'পাঠান' }).click();
     await acceptNotice(page);
-    await expect(page).toHaveURL(new RegExp(`/chat/${ctx.conversationId()}$`));
+    // The conversation id is only known once the mocked POST has run, so wait for the URL first
+    // and compare with the recorded id afterwards (reading it earlier raced the request).
+    await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+    expect(new URL(page.url()).pathname).toBe(`/chat/${ctx.conversationId()}`);
     await expect.poll(() => ctx.posts.length).toBe(2);
     const [conv, sent] = ctx.posts;
     expect(conv).toMatchObject({ kind: 'conversation', title: 'বাজেট সারাংশ দিন' });

@@ -7,8 +7,9 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "rar-ai",
   "main": "./worker/src/index.ts",
-  // Highest date supported by the pinned workerd 1.20261023.1 (wrangler 4.156.0);
-  // verified by local integration tests and CI, not chosen as "today".
+  // Highest date supported by workerd 1.20261023.1 (wrangler 4.156.0) when it was pinned; kept
+  // unchanged after the 2026-12-14 upgrade to wrangler 4.173.1 (workerd 1.20261208.1), which still
+  // supports it. Verified by local integration tests and CI, not chosen as "today".
   "compatibility_date": "2026-10-23",
   "workers_dev": true,
   "preview_urls": false,
