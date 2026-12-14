@@ -172,6 +172,7 @@ export function Composer({
           <textarea
             ref={inputRef}
             id={inputId}
+            data-composer-input=""
             className={styles.composerInput}
             value={value}
             rows={1}

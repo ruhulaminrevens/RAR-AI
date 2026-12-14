@@ -1462,7 +1462,7 @@ Owner decision 2026-11-10 (decision file Parts A–C): Revision 9 architecture a
 - Phase / priority / status: T1 / P0 / TODO
 - Dependencies: T112
 - PRD: R44, R46
-- Expected outcome: Migrations 0023+ (additive) and backfill per 05_Schema.md Revision9; populated-database migration test.
+- Expected outcome: Migrations 0024+ (additive; 0023 is T128a) and backfill per 05_Schema.md Revision9; populated-database migration test.
 - Verification: Integration: row parity for every existing table, FK check empty, backfill counts; RUNBOOK drill before staging.
 - Definition of Done: Existing rows unchanged; new tables populated as specified.
 - Evidence / blockers: No migration runs before a separate approval (decision file Part C item 3). Implementation PENDING APPROVAL (owner decision 2026-11-10: architecture approved; implementation, migration, Access change, deployment and paid activation each need a separate approval).
@@ -1601,22 +1601,22 @@ Order set by the owner on 2026-11-11: Priority 1 T44a; 2 T125–T127; 3 T128a–
 
 #### T128a — Secret protection: shared tiers, mask function, server enforcement in turns, retry and history
 
-- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Phase / priority / status: S / P1 / DONE (code, migration file and automated checks; 0023 not applied on staging)
 - Dependencies: T128
 - PRD: D9-11; CHAT_SECRET_PROTECTION_DESIGN.md §3–§7
 - Expected outcome: Block/Confirm tiers, maskSecrets, check before insert (SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED), hash-bound override, Block-tier history excluded. The `secret_override` metadata column needs migration approval.
 - Verification: Unit (tiers, mask, corpus, fuzz), integration (no rows written, no quota attempt, captured request clean, logs clean, owner = member).
 - Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback. 2026-12-14 approved on a decision card ("হ্যাঁ, code আর migration file"; docs/APPROVAL_REGISTER.md). DONE: shared/router/secretGuard.ts (SECRET_TIERS, secretTier, detectAll, secretTextHash, evaluateSecrets, blockedHistory), maskSecrets in shared/router/dataClass.ts; worker/src/api/turns.ts checks text and attachment texts before replay, paid confirmation and reservation (422 SECRET_BLOCKED / SECRET_CONFIRM_REQUIRED with kinds and counts only); worker/src/validation/turns.ts parses `secret_override`; migrations/0023_turn_secret_override.sql and reserveTurn store the confirmed kinds; worker/src/services/context.ts skips Block-tier history (`secret_history_omitted` on the completed event and in logs); error catalog, en/bn error strings, log fields; TRD "T128a implementation", Schema, RUNBOOK §3 and Revision 9/Projects migration numbers (now from 0024) synchronized. Checks (2026-12-14, Node 22): `npx vitest run tests/unit/secret-guard.test.ts tests/unit/data-class.test.ts` 23/23; `tests/integration/secret-protection.test.ts` 9/9 (Block: no turn, attachment, usage, account bucket, lease or revision written, no provider call, no echo in body or logs; Block not overridable; Confirm without/wrong hash/extra kind refused and exact hash accepted with `["card_number"]` stored; malformed override 400; attachment hits; retry re-checked; history with a key skipped and absent from the captured provider request; member identical; 0023 CHECK); mutation checks (server check disabled → 6 of 9 fail; history skip disabled → 1 fails); `npm run lint` OK; `npm run typecheck` OK; `npm run test:unit` 45 files / 439 passed; `npm run test:integration` 46 files / 590 passed. e2e left to CI (only locale strings changed in web). Rollback: revert the commit; 0023 is additive and harmless to older code (RUNBOOK §3). Staging apply of 0023 needs the owner's backup and deploy (RUNBOOK §7). Next: T128b (composer panel), T128c, then T133.
 #### T128b — Secret protection: composer warning panel, Mask, Not a secret, e2e and axe
 
-- Phase / priority / status: S / P1 / TODO — PENDING per-task approval
+- Phase / priority / status: S / P1 / DONE 2026-12-14 (code and tests on PR #59; not deployed)
 - Dependencies: T128a
 - PRD: D9-11
 - Expected outcome: Inline panel with role=alert, Mask/Edit/confirm, draft kept on error.
 - Verification: e2e desktop and 360 px, axe light/dark, Bangla/English.
 - Definition of Done: Verification green, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback.
+- Evidence / blockers: Owner 2026-11-11: implementation needs its own approval showing scope, dependencies, risk, tests and rollback. 2026-12-14 the owner asked for T128b in this thread (docs/APPROVAL_REGISTER.md). DONE: web/src/features/chat/secretWarning.ts (checkOutgoing, fromServer, canConfirm, buildOverride, outgoingKey) and SecretWarning.tsx (alert component, Mask/Edit/Not a secret/Cancel, Escape, focus on Mask); ChatPage.tsx checks before the provider notice and before a conversation is created, masks text and attachment texts on the device without sending, binds "Not a secret" to the exact text and files, closes the panel on any change, opens it on a server SECRET_* answer and keeps the draft; web/src/lib/api.ts validates SECRET_* details (kinds and counts only); useAttachments.rewriteTexts; en/bn strings; chat.module.css (tokens only); UI spec "Secret warning panel"; TRD T128b note. Checks (2026-12-14, Node 22, local Chromium via E2E_CHROMIUM_PATH): `npx vitest run tests/unit/ui/secret-warning.test.ts` 7/7 (Block never confirmable even when forged or server-mixed; override hash equals the server's and is accepted only for the exact message; key changes on any text/file change; malformed details refused); `npx playwright test tests/e2e/secret-warning.spec.ts` 20/20 (desktop and mobile projects: key → Block panel, no confirm, no request, Mask then Send sends masked text without override; card → confirm sends `secret_override` with a 64-hex hash and a masked title; typing, attaching, Edit, Cancel, Escape; key in an attached file masked in the file text; server 422 Block keeps the draft; malformed details open no panel; 360 px bn/en × light/dark: axe wcag2a–22aa no serious/critical, no horizontal overflow, 44 px buttons fully visible, composer below the panel; desktop English); `npm run lint` OK; `npm run typecheck` OK; `npm run test:unit` 46 files / 446 passed; `npm run test:integration` 46 files / 590 passed; `npm run check:bundle` OK; full `npx playwright test` 430 passed, 6 skipped. Screenshots: project files t128b/. T128a CI: `verify` passed on 7b8b85b (https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49272562747). Rollback: revert the commit (web only; the server check from T128a still refuses secrets). Not in T128b: paste-time check, export marker for turns sent after a warning, a meta line for `secret_history_omitted` (follow-ups). Next: T128c.
 #### T128c — Secret protection: memory and project instructions
 
 - Phase / priority / status: S / P1 / TODO — PENDING per-task approval
@@ -1690,13 +1690,13 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 | Finding | Task(s) | State |
 |---|---|---|
-| RAR-P0-01 Chat secret egress | T128a–T128c | TODO (T128a needs a migration approval for `secret_override`) |
+| RAR-P0-01 Chat secret egress | T128a–T128c | T128a DONE 2026-12-14 (server enforcement; not deployed); T128b DONE 2026-12-14 (composer panel; not deployed); T128c TODO |
 | RAR-P0-02 Agent/Router dispatch without the P3 gate | T133 | TODO |
 | RAR-P0-03 Service Auth live validation | T44a live gates G-A1–G-A6, RUNBOOK §6 step 4 | BLOCKED on the owner's dashboard step |
 | RAR-P0-04 Windows ↔ Android acceptance | T44 Part B, T45–T47 | BLOCKED on RAR-P0-03 and the Agent staging deployment |
 | RAR-P1-01 smoke not fail-closed | T129 | DONE |
-| RAR-P1-02 no CI proof for the deployed commit | T130 | TODO |
-| RAR-P1-03 rollback table stale (0011 vs 0022) | T131 | TODO |
+| RAR-P1-02 no CI proof for the deployed commit | T130 | DONE (2026-12-14) |
+| RAR-P1-03 rollback table stale (0011 vs 0022) | T131 | DONE (2026-12-14) |
 | RAR-P1-04 Android acceptance of T125–T127 | T125–T127 | BLOCKED on the owner's checks (drawer, keyboard and latest-button confirmed by screenshots 2026-11-11; long-press, no-jump and restore still open; "Loading free models…" seen for an unknown time — open question) |
 | RAR-P1-05 no dependency/SAST/SBOM checks in CI | T132 | TODO |
 | RAR-P2-01 large files | T134 | TODO (after Release A) |
@@ -1714,22 +1714,22 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Evidence / blockers: 2026-11-13 DONE. Before: scripts/safe-deploy.mjs failed only on HTTP 200 containing "data"; 404/500/503/401 printed "smoke OK" and a network error only warned and exited 0. Now: scripts/lib/deploy-smoke.mjs (`classifySmoke`, `runSmoke`: 10 s timeout, 3 attempts for network errors and 5xx, a received leak is never retried into a pass), safe-deploy.mjs step 5 exits 1 with FAILED/UNVERIFIED and says the version is deployed but unconfirmed; new `--smoke-only` and `npm run smoke:staging`; RUNBOOK §8. Tests: tests/unit/deploy-smoke.test.ts 8 passed (302/303/307 to the team domain pass; 200 data, 200 HTML, 200 empty, 401, 403, 404, 429, 500, 503, redirect to another host, look-alike host, other team, http, missing or relative Location, bad config all fail; timeout and DNS → UNVERIFIED after 3 attempts; error then correct answer passes; leak not retried; persistent 503 fails; the real script with an unreachable host exits 1 with "smoke UNVERIFIED"; config without the team domain exits 1). Mutation checks (each reverted): 401 accepted, any redirect accepted, network error treated as OK, script exiting 0 on failure — all 4 caught. `npm run lint` clean; `npm run typecheck` clean; `npm run test:unit` 418 passed; `npm run secret-scan` clean. Not verified: the real staging answer (expected: 302 to the team domain, as seen on 2026-11-10); the owner can run `npm.cmd run smoke:staging` — it changes nothing.
 #### T130 — Deploy only a commit whose GitHub CI passed
 
-- Phase / priority / status: A-rel / P1 / TODO
+- Phase / priority / status: A-rel / P1 / DONE (code and automated checks; branch claude/project-thread-injs66, CI on the PR)
 - Dependencies: T129
 - PRD: audit RAR-P1-02
 - Expected outcome: safe-deploy reads the check runs of HEAD from the public GitHub API and refuses when they are missing, pending or failed.
 - Verification: Unit with fake responses; process test.
 - Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Next eligible audit task; no cloud change.
+- Evidence / blockers: 2026-12-14 DONE (no cloud change, nothing deployed). Owner said "ধাপ 2 শুরু করো" in the AAB plan thread (T130–T132 were already approved on 2026-11-13). Before: safe-deploy only printed "Make sure GitHub CI for it is green." Now: scripts/lib/ci-gate.mjs (`classifyChecks`, `checkCi`, `repoFromRemote`) reads `GET /repos/{owner}/{repo}/commits/{sha}/check-runs` for HEAD without a token; it passes only when at least one run exists, all runs are completed, none ended other than success/skipped/neutral and the required job `verify` succeeded; no runs, pending, failure/cancelled/timed_out/action_required, a partial list, 403/429/5xx, 404, unreadable JSON, timeout or DNS error refuse (exit 1, "STOPPED — CI gate <code>"). safe-deploy step 1 runs it after the origin/main check (also in --dry-run); new `--ci-only`; `--allow-dirty` skips it and says so. Test hook RAR_CI_GATE_TEST_API accepts only http://127.0.0.1:<port>. Checks: `npx vitest run tests/unit/ci-gate.test.ts tests/unit/deploy-smoke.test.ts` 15/15; mutation checks (pending check removed, required-job check removed) each made the suite fail; `npm run lint` OK; `npm run typecheck` OK; `npm run test:unit` 44 files / 425 tests passed. Rollback: revert the commit; deploys then fall back to the printed reminder. GitHub CI `verify` green on e4ac9ca (PR #59): https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49270096914
 #### T131 — Rebuild the rollback compatibility table for migrations 0012–0022
 
-- Phase / priority / status: A-rel / P1 / TODO
+- Phase / priority / status: A-rel / P1 / DONE
 - Dependencies: —
 - PRD: audit RAR-P1-03
 - Expected outcome: RUNBOOK §3 lists, per live schema level, which commits can run on it, from the migration files and Plan deploy records.
 - Verification: Documentation check against migrations/ and the Plan.
 - Definition of Done: Verification green on CI, evidence recorded here, rollback note in the PR.
-- Evidence / blockers: Documentation task.
+- Evidence / blockers: 2026-12-14 DONE (documentation only). docs/RUNBOOK.md §3 now lists live schema 0022 (live since 2026-11-10, Worker 17de1ec1): versions from 31971e7 (T96b) or later are the tested rollback targets; d1e9b9f–31971e7 is marked analysis only (0022 keeps columns and widens the provider CHECK); older code is not supported without a database restore. Added a per-migration table (0012–0022 → adding commit and change), derived with `git log --diff-filter=A -- migrations/<file>` and a grep of each file's DDL; `git merge-base --is-ancestor 31971e7 HEAD` true and no migration after 0022 on main. Rollback: revert the RUNBOOK edit. GitHub CI `verify` green on e4ac9ca (PR #59): https://github.com/ruhulaminrevens/RAR-AI/actions/runs/49270096914
 #### T132 — CI security checks: dependency audit, dependency review, CodeQL, SBOM, history secret scan
 
 - Phase / priority / status: A-rel / P1 / TODO

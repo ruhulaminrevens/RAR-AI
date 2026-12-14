@@ -115,6 +115,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
     });
 
     let outcome: StreamOutcome;
+    let secretHistoryOmitted = 0;
     const dispatched = await markDispatching(db, ownerId, turnId, request.requestId, input.now());
     if (!dispatched) {
       // Cancelled or recovered between acceptance and dispatch: never call the provider.
@@ -137,6 +138,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         // T96b: a smaller whole-context cap keeps one Workers AI call within its neuron estimate.
         request.providerId === 'cloudflare' ? WORKERS_AI_CONTEXT_MAX_CHARS : LIMITS.contextMaxChars,
       );
+      secretHistoryOmitted = context.secretHistoryOmitted;
       const onDelta = (text: string) => {
         send('delta', { turn_id: turnId, text });
       };
@@ -240,6 +242,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
       provider: paid ? 'openrouter' : request.providerId,
       billing: paid ? 'paid' : 'free',
       ...(final.turn.error_code ? { code: final.turn.error_code } : {}),
+      ...(secretHistoryOmitted > 0 ? { secret_history_omitted: secretHistoryOmitted } : {}),
       ...(outcome.kind === 'failed' && outcome.upstream?.status !== undefined
         ? { upstream_status: outcome.upstream.status }
         : {}),
@@ -254,6 +257,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         status: 'completed',
         actual_model: final.turn.actual_model,
         ...(final.turn.billing ? { billing: final.turn.billing } : {}),
+        ...(secretHistoryOmitted > 0 ? { secret_history_omitted: secretHistoryOmitted } : {}),
       });
     } else {
       // Either our own failure, or the winning state written by cancel/recovery.

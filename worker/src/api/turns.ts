@@ -40,6 +40,8 @@ import { isCloudflareModelAllowed } from '../services/providers/cloudflare';
 import { isOneOf, isPlainObject } from '../validation/common';
 import { isUuid } from '../validation/text';
 import { parseTurnRequest, type TurnRequest } from '../validation/turns';
+import { evaluateSecrets } from '../../../shared/router/secretGuard';
+import { logEvent } from '../log';
 import { readJsonBody, readJsonBodySized } from './guards';
 import type { RouteContext, RouteHandler } from './router';
 
@@ -234,6 +236,29 @@ export const postTurn: RouteHandler = async (ctx) => {
     throw new ApiError('CONTEXT_LIMIT');
   }
 
+  // T128a: secrets are checked before anything is read for replay, reserved, stored or sent.
+  // The error carries kinds and counts only; the person's draft stays in their composer.
+  const secrets = await evaluateSecrets(
+    turnReq.text,
+    turnReq.attachments.map((a) => (a.kind === 'text' ? a.text : '')),
+    turnReq.secretOverride ?? null,
+  );
+  if (secrets.action === 'block' || secrets.action === 'confirm') {
+    throw new ApiError(secrets.action === 'block' ? 'SECRET_BLOCKED' : 'SECRET_CONFIRM_REQUIRED', {
+      kinds: secrets.findings.map((f) => f.kind),
+      counts: secrets.findings.map((f) => f.count),
+    });
+  }
+  const secretOverride = secrets.action === 'allow_override' ? secrets.kinds : null;
+  if (secrets.action === 'allow_override') {
+    logEvent({
+      event: 'secret_override',
+      request_id: ctx.requestId,
+      code: 'SECRET_OVERRIDE_ACCEPTED',
+      secrets: secrets.findings.map((f) => `${f.kind}:${f.count}`).join(','),
+    });
+  }
+
   const replay = await lookupReplay(env.DB, ownerId, conversationId, turnReq);
   if (replay) return json({ turn: replay.turn, conversation_revision: replay.conversationRevision });
 
@@ -294,6 +319,7 @@ export const postTurn: RouteHandler = async (ctx) => {
       providerCap: providerDailyLimit(env, turnReq.providerId),
       poolCap: dailyLimit(env.DAILY_ATTEMPT_LIMIT),
     },
+    secretOverride,
     ...(paid
       ? { paid: { modelId: paid.modelId, estimate: paid.estimate, periods: paid.periods, tokenHash } }
       : {}),

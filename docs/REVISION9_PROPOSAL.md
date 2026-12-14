@@ -108,7 +108,7 @@ To be verified on official WooCommerce documentation in the gate task (not assum
 
 ## 11. Schema and migration impact
 
-Additive tables only (numbers from 0023; exact DDL is written in the implementation tasks):
+Additive tables only (numbers from 0024, since 0023 is used by T128a; exact DDL is written in the implementation tasks):
 
 | Table | Key columns | Notes |
 |---|---|---|
@@ -123,7 +123,7 @@ Additive tables only (numbers from 0023; exact DDL is written in the implementat
 
 Backfill (one migration, after the tables): one personal tenant + owner membership per existing person; one own-business tenant with the owner as tenant_owner. **No existing table is rebuilt, no existing row changes.** Rollback: the new tables can be ignored by older code; Time Travel bookmark + encrypted backup before applying (RUNBOOK process). Backup/export: the personal JSON export is unchanged; the operator backup includes the new tables; a schema version is added to the operator backup report.
 
-Migration steps: backup drill → row counts → apply 0023+ on local, then staging → row counts equal for all existing tables, new table counts as expected → `PRAGMA foreign_key_check` empty → shadow authorization (new policy decisions logged, not enforced) on the new routes → enforce.
+Migration steps: backup drill → row counts → apply 0024+ on local, then staging → row counts equal for all existing tables, new table counts as expected → `PRAGMA foreign_key_check` empty → shadow authorization (new policy decisions logged, not enforced) on the new routes → enforce.
 
 ## 12. Proposed edits to the six documents (made only after approval)
 
@@ -142,7 +142,7 @@ Each task: own branch and PR, acceptance criteria, unit/integration/e2e evidence
 |---|---|---|---|---|
 | T112 | Baseline lock (G00): SHA, CI, test counts, staging migration level, backup drill result recorded | owner deploy of 0021–0022 | Plan entry with evidence | — |
 | T113 | WooCommerce gate: official docs read and dated; decision record | T112 | TRD gate register | — |
-| T114 | Schema: tenants, memberships, workspaces + backfill (0023–0024) | T112 | Row parity, FK check, populated-DB migration test | ignore tables; Time Travel |
+| T114 | Schema: tenants, memberships, workspaces + backfill (0024–0025) | T112 | Row parity, FK check, populated-DB migration test | ignore tables; Time Travel |
 | T115 | Tenant request context + authorization helper (shadow then enforce) | T114 | Cross-tenant matrix: every new route × foreign IDs → 404, no writes | feature flag off |
 | T116 | Audit events | T114 | Append-only; denied attempts logged; no content | ignore table |
 | T117 | Workspace UI + admin (create/rename/archive workspace; memberships owner-only) | T115 | e2e desktop/mobile, axe | hide behind flag |

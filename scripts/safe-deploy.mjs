@@ -5,7 +5,8 @@
 // credential lives in CI or git) and stops before anything irreversible unless the
 // operator confirms:
 //
-//   1. the working tree is clean, on main, and equal to origin/main (the CI-tested commit);
+//   1. the working tree is clean, on main, and equal to origin/main, and GitHub CI passed on
+//      exactly that commit (T130, fail closed: missing, pending, failed or unreadable checks stop);
 //   2. the web build is rebuilt and the N03 bundle budget passes;
 //   3. pending D1 migrations are listed; if there are any, the current Time Travel
 //      bookmark is printed (rollback point) and the operator must type "deploy";
@@ -18,6 +19,9 @@
 //   node scripts/safe-deploy.mjs --config wrangler.staging.jsonc              (npm run deploy:staging)
 //   node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --dry-run    (steps 1-2 and listing only)
 //   node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --smoke-only (step 5 only; changes nothing)
+//   node scripts/safe-deploy.mjs --config wrangler.staging.jsonc --ci-only    (CI gate for HEAD only; changes nothing)
+//
+// --allow-dirty (emergency only) skips the git checks and the CI gate and says so loudly.
 //
 // Exit codes: 0 deployed and smoke passed (or dry run OK), 1 refused, failed or unverified.
 // Nothing secret is printed.
@@ -25,6 +29,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
+import { checkCi, repoFromRemote } from './lib/ci-gate.mjs';
 import { runSmoke } from './lib/deploy-smoke.mjs';
 
 const args = process.argv.slice(2);
@@ -32,6 +37,7 @@ const configIndex = args.indexOf('--config');
 const config = configIndex >= 0 ? args[configIndex + 1] : undefined;
 const dryRun = args.includes('--dry-run');
 const smokeOnly = args.includes('--smoke-only');
+const ciOnly = args.includes('--ci-only');
 const skipGit = args.includes('--allow-dirty'); // emergency only; printed loudly
 
 if (!config || !/^[\w./-]+\.jsonc?$/.test(config)) {
@@ -98,6 +104,21 @@ async function smoke(afterDeploy) {
   process.exit(1);
 }
 
+/** Step 1b (T130). Returns only when GitHub CI passed on `sha`; otherwise exits with code 1. */
+async function ciGate(sha) {
+  const repo = repoFromRemote(run('git', ['remote', 'get-url', 'origin']));
+  if (!repo) fail('origin is not a GitHub repository; cannot check CI.');
+  const result = await checkCi({ repo, sha });
+  if (!result.ok) fail(`CI gate ${result.code} for ${sha.slice(0, 7)}: ${result.message}`);
+  console.log(`safe-deploy: CI passed for ${sha.slice(0, 7)} — ${result.message}`);
+}
+
+if (ciOnly) {
+  console.log(`safe-deploy: config ${config} (CI gate only; nothing is built, migrated or deployed)`);
+  await ciGate(run('git', ['rev-parse', 'HEAD']).trim());
+  process.exit(0);
+}
+
 if (smokeOnly) {
   console.log(`safe-deploy: config ${config} (smoke only; nothing is built, migrated or deployed)`);
   await smoke(false);
@@ -108,7 +129,7 @@ console.log(`safe-deploy: config ${config}${dryRun ? ' (dry run)' : ''}`);
 
 // 1. Exactly the reviewed, CI-tested commit.
 if (skipGit) {
-  console.warn('safe-deploy: WARNING --allow-dirty: git checks skipped (emergency only).');
+  console.warn('safe-deploy: WARNING --allow-dirty: git checks and the CI gate skipped (emergency only).');
 } else {
   if (run('git', ['status', '--porcelain']).trim() !== '')
     fail('uncommitted changes. Commit or stash them first.');
@@ -118,7 +139,8 @@ if (skipGit) {
   const head = run('git', ['rev-parse', 'HEAD']).trim();
   const remote = run('git', ['rev-parse', 'origin/main']).trim();
   if (head !== remote) fail('this commit is not origin/main. Run git pull (and npm ci) first.');
-  console.log(`safe-deploy: commit ${head.slice(0, 7)} = origin/main. Make sure GitHub CI for it is green.`);
+  console.log(`safe-deploy: commit ${head.slice(0, 7)} = origin/main.`);
+  await ciGate(head);
 }
 
 // 2. Fresh build and bundle budget.

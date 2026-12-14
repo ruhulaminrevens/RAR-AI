@@ -64,15 +64,33 @@ Code rollback is safe only when the previous version was built from a commit wit
 
 | Live schema (last migration) | Versions that can run on it |
 | --- | --- |
-| `0011_account_quota.sql` (since T90, 2026-11-05) | Every version built from commit 3aa2b39 (T90) or later |
-| Older | Not applicable any more — do not roll back across 0010/0011; fix forward |
+| `0022_cloudflare_provider.sql` (live since 2026-11-10 23:3x, Worker 17de1ec1; 06_Plan.md change log) | **Tested:** every version built from commit 31971e7 (T96b) or later; `main` has added no migration since. **Analysis only, not tested:** versions from d1e9b9f (T87b, 0021) up to 31971e7 use the same columns, and 0022 only widens the `provider_id` CHECK on rebuilt tables, so they should run; prefer a tested version |
+| `0021_paid_provider_caps.sql` (never live alone: 0021 and 0022 were applied in one deploy) | Not a rollback target |
+| `0011_account_quota.sql` … `0020_model_evaluations.sql` | Historical. Rolling the code back to a version from before d1e9b9f is not supported: it predates `paid_policy.provider_caps_json` and the rebuilt tables. Fix forward, or restore the database together with the code (section 4A, bookmark printed before 0021/0022) |
+
+Migrations after 0011, the commit that added each, and what it does (from `migrations/` and `git log`):
+
+| Migration | Added in | Change |
+| --- | --- | --- |
+| 0012–0016 agent devices, tasks, steps, events, pending manifest | 9b93b8f | new tables and indexes; one added column on `devices` |
+| 0017 task owner input | b5ca03e | two added columns on `tasks` |
+| 0018 model catalog | f8cf73a | new table |
+| 0019 egress records | 36b029b | new table |
+| 0020 model evaluations | 3e9fcd9 | new table |
+| 0021 paid provider caps | d1e9b9f | added column on `paid_policy`, new table |
+| 0022 Cloudflare provider | 31971e7 | rebuilds `turns`, `turn_attachments`, `usage_buckets`, `account_usage_buckets` with the same columns and `cloudflare` added to the provider CHECK |
+| 0023 turn secret override (not applied on staging yet) | T128a commit on branch claude/project-thread-injs66 | adds nullable `turns.secret_override`; code from 31971e7 on ignores it, so after it is applied the 0022 row's rollback targets stay valid |
+
+Before a deploy that adds migration 0024 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 
 Steps:
 
 1. `npx.cmd wrangler deployments list --config wrangler.staging.jsonc` — note the previous version ID.
 2. `npx.cmd wrangler rollback <version-id> --config wrangler.staging.jsonc -m "reason"`.
 3. Open the app, sign in, send one short message; check Settings → usage.
-4. Fix forward on `main`, let CI pass, then `npm run deploy:staging`.
+4. Fix forward on `main`, let CI pass, then `npm run deploy:staging` (since T130 it refuses a
+   commit whose GitHub CI is missing, pending or red; `node scripts/safe-deploy.mjs --config
+   wrangler.staging.jsonc --ci-only` checks only that).
 
 Evidence (T25): the previous live version's code (commit 436faa7, T92) passed its full
 integration suite (418 tests) against the current migrations, which are byte-identical.

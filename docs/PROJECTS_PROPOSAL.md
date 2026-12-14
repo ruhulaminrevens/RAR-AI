@@ -50,7 +50,7 @@ To avoid rebuilding `conversations` (the T89 rebuild showed how risky a parent r
 - Deleting a chat removes its link (cascade). Deleting a project removes only the links, so its chats return to "no project", unless the owner explicitly chooses "delete the chats too" (section 4).
 - A move bumps the conversation's `revision` and `updated_at`, so other devices see the change on refresh (existing sync rule).
 - Storage admission counts project names and instructions in the existing per-person estimate.
-- Migration: one file (next free number at implementation time, e.g. 0023 if Revision 9 has not used it). Steps follow RUNBOOK: backup drill → row counts → apply locally, then on staging → existing counts unchanged, new tables empty → `PRAGMA foreign_key_check` empty. Rollback: older code ignores the new tables; Time Travel bookmark plus the encrypted backup.
+- Migration: one file (next free number at implementation time, 0023 is taken by T128a, so e.g. 0024 if Revision 9 has not used it). Steps follow RUNBOOK: backup drill → row counts → apply locally, then on staging → existing counts unchanged, new tables empty → `PRAGMA foreign_key_check` empty. Rollback: older code ignores the new tables; Time Travel bookmark plus the encrypted backup.
 
 ## 4. API (all under the existing Access check; owner and members alike, each only for their own rows)
 

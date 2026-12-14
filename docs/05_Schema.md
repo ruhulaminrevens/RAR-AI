@@ -602,9 +602,13 @@ paid_provider_caps: owner_id FK owners CASCADE; family TEXT CHECK lower-case [a-
 
 turns.provider_id, usage_buckets.provider_id and account_usage_buckets.provider_id now CHECK IN('openrouter','gemini','groq','cloudflare'). SQLite cannot alter a CHECK, so 0022 rebuilds these three tables plus turn_attachments (its ON DELETE CASCADE to turns would otherwise empty it during DROP) with the T89 method: new copies with explicit column lists, old tables dropped children first, renames, indexes idx_turns_owner_status_created, ux_turns_one_active_per_owner and idx_turn_attachments_owner recreated. Columns, defaults, other CHECKs and keys are unchanged. Agent tables (tasks, task_model_calls) keep CHECK IN('openrouter','gemini','groq'). tests/integration/migration-0022.test.ts proves identical rows, valid foreign keys, restored indexes and the cascade on a populated pre-0022 database.
 
+## Chat secret override metadata (implemented 2026-12-14, T128a, migration 0023)
+
+turns.secret_override TEXT DEFAULT NULL, CHECK NULL or a JSON array of 1–3 items, at most 80 characters. It holds only the Confirm-tier kinds (`card_number`, `password`, `account_number`) the person confirmed as "not a secret" before the turn was accepted, e.g. `["card_number"]`; never text, spans, hashes or counts. Additive `ALTER TABLE … ADD COLUMN`, no rebuild; older code ignores it. Not exported or imported yet (export/import unchanged; T128b decides the "sent after a secret warning" marker). Block-tier secrets are never stored: those turns are refused before the acceptance batch (04_TRD.md "T128a implementation").
+
 ## Revision9 extension (R44–R51) — proposed, not migrated
 
-Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0023; exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
+Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0024 (0023 is used by T128a); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
 
 | Table | Key columns and constraints | Notes |
 |---|---|---|

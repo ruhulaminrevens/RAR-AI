@@ -294,7 +294,14 @@ export function reserveTurn(
   ownerId: string,
   conversationId: string,
   req: TurnRequest,
-  opts: { now: number; limits: FreeLimits; turnId?: string; paid?: PaidReservation },
+  opts: {
+    now: number;
+    limits: FreeLimits;
+    turnId?: string;
+    paid?: PaidReservation;
+    /** T128a: Confirm-tier kinds the person confirmed (verified by the caller); stored as metadata only. */
+    secretOverride?: readonly string[] | null;
+  },
 ): Promise<Acceptance> {
   return guarded(async () => {
     const existing = await findByRequestId(db, req.requestId);
@@ -363,10 +370,10 @@ export function reserveTurn(
           .prepare(
             `INSERT INTO turns (id, request_id, owner_id, conversation_id, ordinal, input_text,
                                 requested_model, provider_id, retry_of, created_at,
-                                billing_mode, estimate_micro_usd, actual_model)
+                                billing_mode, estimate_micro_usd, actual_model, secret_override)
              SELECT ?3, ?2, ?1, ?4,
                     COALESCE((SELECT MAX(ordinal) FROM turns WHERE conversation_id = ?4), 0) + 1,
-                    ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
+                    ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
               WHERE ${held}`,
           )
           .bind(
@@ -382,6 +389,9 @@ export function reserveTurn(
             paid ? 'paid' : 'free',
             paid ? paid.estimate : null,
             paid ? paid.modelId : null,
+            opts.secretOverride && opts.secretOverride.length > 0
+              ? JSON.stringify(opts.secretOverride)
+              : null,
           ),
         ...req.attachments.map((attachment, ordinal) =>
           insertAttachmentStatement(db, { ownerId, requestId: req.requestId, turnId, ordinal, attachment }),
