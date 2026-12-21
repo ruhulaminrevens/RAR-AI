@@ -57,6 +57,7 @@
   margin: 0;
   padding: var(--space-2);
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .panel li {
   cursor: pointer;

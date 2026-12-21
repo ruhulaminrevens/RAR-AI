@@ -77,9 +77,10 @@
   background: var(--color-surface-muted);
   visibility: hidden;
   transform: translateX(-100%);
+  overscroll-behavior: contain;
   transition:
-    transform var(--motion-normal),
-    visibility var(--motion-normal);
+    transform var(--motion-emphasized),
+    visibility var(--motion-emphasized);
 }
 
 .navOpen {
@@ -377,6 +378,7 @@
   inset: var(--layout-header) 0 0 0;
   z-index: calc(var(--z-drawer) - 1);
   background: var(--color-overlay);
+  animation: fade-in var(--motion-normal);
 }
 
 .main {
@@ -486,5 +488,12 @@
 @media (max-width: 767px) {
   .findButton kbd {
     display: none;
+  }
+}
+
+/* UI02: local copy of the base fade (CSS modules scope keyframe names). */
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }

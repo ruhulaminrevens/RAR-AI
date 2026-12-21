@@ -14,7 +14,12 @@
   cursor: pointer;
   transition:
     background-color var(--motion-fast),
-    color var(--motion-fast);
+    color var(--motion-fast),
+    transform var(--motion-fast);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .primary {
