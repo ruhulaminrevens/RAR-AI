@@ -199,7 +199,28 @@ export const bn: Record<MessageKey, string> = {
   'dialog.close': 'বন্ধ করুন',
 
   'help.title': 'সহায়তা',
-  'help.install': 'Install করতে: Chrome বা Edge-এর মেনু খুলে “Install app” বা “Add to Home screen” বেছে নিন।',
+  'install.title': 'App install করুন',
+  'install.lead':
+    'Phone, laptop বা desktop-এ RAR-AI install করলে নিজের icon থেকে আলাদা window-তে খুলবে। এটা একই signed-in app; বাড়তি কিছু download বা share হয় না।',
+  'install.button': 'App install করুন',
+  'install.installed': 'এই device-এ RAR-AI app হিসেবে install করা আছে এবং খোলা আছে।',
+  'install.dismissed': 'Install হয়নি। নিচের ধাপগুলো দিয়ে যেকোনো সময় install করতে পারবেন।',
+  'install.thisDevice': 'এই device',
+  'install.android': 'Android phone বা tablet (Chrome, Edge বা Samsung Internet)',
+  'install.android.1': 'Browser-এর menu (⋮) খুলুন।',
+  'install.android.2': '“Install app” বা “Add to Home screen” বেছে নিয়ে confirm করুন।',
+  'install.desktop': 'Windows, Mac বা Linux laptop ও desktop (Chrome বা Edge)',
+  'install.desktop.1':
+    'Address bar-এর ডান পাশের install icon-এ click করুন, অথবা browser menu (⋮ বা …) খুলুন।',
+  'install.desktop.2':
+    '“Install RAR-AI” বেছে নিন (Chrome: Cast, save and share → Install page as app; Edge: Apps → Install this site as an app)।',
+  'install.desktop.3': 'Mac-এ Safari 17 বা নতুন হলে File → Add to Dock বেছে নিন।',
+  'install.ios': 'iPhone বা iPad (Safari)',
+  'install.ios.1': 'এই page Safari-তে খুলে Share (তীর-সহ চারকোনা) চাপুন।',
+  'install.ios.2': '“Add to Home Screen” বেছে নিন।',
+  'install.ios.3': '“Open as Web App” দেখালে চালু রেখে Add চাপুন।',
+  'install.notes':
+    'Firefox-এ web app install হয় না; Chrome, Edge বা Safari ব্যবহার করুন। Install-এর পর app window-তে একবার sign in করুন। নতুন version এলে “এখনই হালনাগাদ করুন” notice দেখাবে।',
 
   'auth.required': 'আপনার session শেষ হয়েছে। চালিয়ে যেতে আবার sign in করুন।',
   'auth.signIn': 'Sign in',

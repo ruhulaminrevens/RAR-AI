@@ -244,3 +244,10 @@ Profile, new note, edit note and Save to memory use the same warning panel on sa
 - "সর্বশেষ বার্তায় যান" / "Go to the latest message": a secondary pill button with the new `arrowDown` icon, centred just above the composer (`aboveSlot`), shown only when not at the latest; smooth scroll unless reduced motion. No new colour or spacing token.
 - Positions are kept per conversation in memory and sessionStorage (this tab only, last 50 chats; ignored if storage is blocked).
 
+
+## InstallHelp — install on phone, laptop and desktop (T139, owner request 2026-12-22)
+
+- Component `InstallHelp` (web/src/components/InstallHelp.tsx, styles InstallHelp.module.css with existing tokens only) replaces the one-line install text on public `/help` (F06, R07). No personal API call.
+- States: `installed` (running standalone, or `appinstalled` fired) shows a success status line and no button; `available` (Chromium fired `beforeinstallprompt`, captured once at startup by web/src/lib/installPrompt.ts) shows a primary **Install app / App install করুন** Button that opens the browser's own dialog once; `manual` shows steps only. A dismissed dialog shows a muted status line and keeps the steps.
+- Manual steps are always visible for three platforms, the detected one first with an **This device / এই device** pill: Android (Chrome, Edge, Samsung Internet), Windows/Mac/Linux (Chrome or Edge; Safari 17+ File → Add to Dock), iPhone/iPad (Safari Share → Add to Home Screen). Platform detection only orders the list. Footer note: Firefox cannot install; sign in once in the app window; updates use the existing update notice.
+- Accessibility: section labelled by its h2, h3 per platform, ordered lists, status lines use role=status; no serious axe violations in light and dark at 360 px and no sideways scroll.
