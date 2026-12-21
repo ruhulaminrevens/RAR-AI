@@ -251,11 +251,11 @@ Profile, new note, edit note and Save to memory use the same warning panel on sa
 
 The owner asked for Apple-like smooth scrolling, premium polish and smooth screen transitions. Tokens: `motion.emphasized`, `motion.ease`, `shadow.raised` (table above). Implementation: web/src/lib/motion.ts, styles/base.css and the module CSS named below. Everything here is off under `prefers-reduced-motion: reduce`.
 
-- **Screen change**: on a push or back/forward navigation to another path, `main` fades in from opacity 0 and rises 6 px with `motion.emphasized` (Web Animations, no remount, so drafts, focus and T127 positions are untouched). The first render and replace navigations (for example `/chat` → `/chat/:id` after the first send) do not animate.
+- **Screen change**: on a push or back/forward navigation to another path, `main` fades in from opacity 0 and settles from 98.5 % scale, anchored at its top so it never adds scrollable height or fires a scroll event, with `motion.emphasized` (Web Animations, no remount, so drafts, focus and T127 positions are untouched). The first render and replace navigations (for example `/chat` → `/chat/:id` after the first send) do not animate.
 - **Wheel glide**: on the page (window) scroller only, one mouse-wheel notch (pixel delta ≥ 50 and whole, or a line delta) becomes an exponential glide (time constant 90 ms). Trackpads, touch, keyboard, scrollbar drag, Ctrl/⌘ zoom, horizontal wheels, inner scrollers (code blocks, composer text box, drawer, dialogs) and any open dialog keep native scrolling. Any scroll the glide did not make, a key, pointer or touch press, or a hidden tab stops it at once, so T127 follow and "Go to the latest message" always win.
 - **Dialogs**: the panel scales from 0.97 and fades in with `motion.emphasized`; the backdrop fades in with `motion.normal`. Closing is immediate.
 - **Drawer**: slides with `motion.emphasized`; the scrim fades in with `motion.normal`.
 - **Press and hover**: buttons scale to 0.98 while pressed (`motion.fast`). On hover-capable pointers, Agent task cards and History rows lift 1 px with `shadow.raised`.
 - **Messages**: a turn fades in (opacity only, `motion.emphasized`) when it first renders; streaming text does not re-animate.
 - **Scrolling containers**: the drawer, dialogs and Quick find use `overscroll-behavior: contain`, so reaching their end never scrolls the page behind.
-- No new colour or spacing token. Positions never depend on an animation: tests may read layout immediately after a transform ends (≤ 280 ms).
+- No new colour or spacing token. No animation may grow the page's scroll area (only fades, top-anchored shrink-to-fit scale and upward lifts), so T127 never sees a scroll it did not cause.

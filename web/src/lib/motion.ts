@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * UI02 — Apple-style motion (owner request 2026-12-21, docs/03_UI_Spec.md "UI02").
- * - Screen change: the main landmark fades in and rises 6px with motion.emphasized.
+ * - Screen change: the main landmark fades in and settles from 98.5 % scale (top-anchored, so it
+ *   never adds scrollable height or fires a scroll) with motion.emphasized.
  * - Mouse-wheel glide: one wheel notch on the page scroller becomes an eased glide.
  *   Trackpads, touch, keyboard, inner scrollers, zoom and open dialogs keep native scrolling.
  * Both are off under prefers-reduced-motion. Nothing here moves layout or changes scroll targets
@@ -13,8 +14,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 export const MOTION_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** Same duration as --motion-emphasized in tokens.css (spec token motion.emphasized). */
 export const MOTION_EMPHASIZED_MS = 280;
-/** Screen-change rise, kept small so positions settle almost at once. */
-export const SCREEN_RISE_PX = 6;
+/** Screen-change start scale. A shrink anchored at the top never grows the page's scroll area. */
+export const SCREEN_START_SCALE = 0.985;
 
 /** Time constant of the wheel glide: about 95 % of a notch is covered in 3 × TAU. */
 export const GLIDE_TAU_MS = 90;
@@ -152,8 +153,8 @@ export function useScreenTransition(ref: RefObject<HTMLElement | null>, screenKe
     if (!el || replace || prefersReducedMotion() || typeof el.animate !== 'function') return;
     el.animate(
       [
-        { opacity: 0, transform: `translateY(${SCREEN_RISE_PX}px)` },
-        { opacity: 1, transform: 'none' },
+        { opacity: 0, transform: `scale(${SCREEN_START_SCALE})`, transformOrigin: '50% 0' },
+        { opacity: 1, transform: 'none', transformOrigin: '50% 0' },
       ],
       { duration: MOTION_EMPHASIZED_MS, easing: MOTION_EASE },
     );
