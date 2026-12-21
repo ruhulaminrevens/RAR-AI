@@ -122,6 +122,11 @@ export function ChatPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const routeId = params.id ?? null;
+  // The fragment chooses static copy only. It grants no permission or data access.
+  const source =
+    !routeId && sessionState.kind === 'ready' && sessionState.role === 'owner'
+      ? (['finance', 'smartdocs', 'wordpress'] as const).find((key) => location.hash === '#' + key)
+      : undefined;
 
   const [models, setModels] = useState<ModelEntry[] | null>(null);
   /** T87c: owner-approved paid models (owner only, empty when paid is not set up). */
@@ -958,7 +963,9 @@ export function ChatPage() {
             />
           </svg>
           <h1>{t('chat.greeting')}</h1>
-          <p className={styles.muted}>{t('chat.welcome')}</p>
+          <p className={styles.muted}>
+            {source ? t('launch.notice', { app: t(`launch.${source}`) }) : t('chat.welcome')}
+          </p>
         </div>
       ) : shownTurns.length === 0 ? (
         <p className={styles.muted}>{t('chat.empty')}</p>
@@ -994,6 +1001,7 @@ export function ChatPage() {
         {announcement}
       </div>
       <Composer
+        starterDraft={source ? t(`launch.${source}Draft`) : null}
         showStarters={empty && !attach.drafts.length}
         value={draft}
         onChange={setDraft}
