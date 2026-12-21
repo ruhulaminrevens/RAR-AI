@@ -76,7 +76,7 @@ class MemoryStore {
         revision: 0,
       };
       this.notes.push(note);
-      return ok(route, note);
+      return route.fulfill({ status: 201, json: { data: note } });
     });
     api.handlers.set('PUT /api/v1/memories/profile', (route) => {
       const body = route.request().postDataJSON() as { text: string; expected_revision: number };
@@ -351,4 +351,79 @@ test.describe('memory UI (T78)', () => {
       ).toEqual([]);
     });
   }
+});
+
+async function saveFromTurn(page: Page) {
+  await page.goto(`/chat/${CONV_ID}`);
+  await main(page).getByRole('button', { name: 'স্মৃতিতে রাখুন' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'সংরক্ষণ' }).click();
+  await expect(main(page).getByRole('link', { name: 'স্মৃতি দেখুন' })).toBeVisible();
+}
+
+test('Undo is explicit and deletes only the new note, keeping the chat', async ({ page }) => {
+  const { store } = await setup(page);
+  await saveFromTurn(page);
+  const undo = main(page).getByRole('button', { name: 'সেভ ফিরিয়ে নিন' });
+  await undo.click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(store.notes).toHaveLength(1);
+  await undo.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'মুছুন' }).click();
+  await expect(main(page).getByText('নোট মুছে ফেলা হয়েছে')).toBeVisible();
+  expect(store.notes).toHaveLength(0);
+  await expect(main(page).getByText('ঠিক আছে।')).toBeVisible();
+});
+test('Undo cannot overwrite a newer revision from a second device', async ({ page }) => {
+  const { store } = await setup(page);
+  await saveFromTurn(page);
+  Object.assign(store.notes[0] ?? {}, { revision: 1, text: 'Updated elsewhere' });
+  await main(page).getByRole('button', { name: 'সেভ ফিরিয়ে নিন' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'মুছুন' }).click();
+  await expect(main(page).getByText(/অন্য ডিভাইসে নোটটি/)).toBeVisible();
+  await main(page).getByRole('link', { name: 'স্মৃতি দেখুন' }).click();
+  await expect(main(page).getByText('Updated elsewhere')).toBeVisible();
+});
+test('an idempotent replay has review but no undo', async ({ page }) => {
+  const { api } = await setup(page);
+  api.handlers.set('POST /api/v1/memories', (route) =>
+    ok(route, { ...(route.request().postDataJSON() as Note), revision: 0 }),
+  );
+  await saveFromTurn(page);
+  await expect(main(page).getByRole('button', { name: 'সেভ ফিরিয়ে নিন' })).toHaveCount(0);
+});
+test('reconnect refreshes searchable memory without replacing an unsaved profile', async ({ page }) => {
+  const { store } = await setup(page);
+  await page.goto('/settings/memory');
+  await expect(main(page).getByText('এখনো কোনো নোট নেই।')).toBeVisible();
+  const profile = main(page).getByRole('textbox', { name: 'আমার সম্পর্কে ও কীভাবে উত্তর দেবে' });
+  await profile.fill('Draft');
+  store.notes.push({ id: CONV_ID, text: 'Niramoy হিসাব', created_at: 1, updated_at: 1, revision: 0 });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(profile).toHaveValue('Draft');
+  await main(page).getByRole('button', { name: 'বাতিল' }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const search = main(page).getByRole('searchbox');
+  await search.fill('missing');
+  await expect(main(page).getByText('মিল আছে এমন নোট পাওয়া যায়নি।')).toBeVisible();
+  await search.fill('niramoy');
+  await expect(main(page).getByText('Niramoy হিসাব')).toBeVisible();
+});
+test('memory refresh updates the switch and ignores changes while a note is being edited', async ({
+  page,
+}) => {
+  const { store } = await setup(page);
+  store.notes.push({ id: CONV_ID, text: 'Blue', created_at: 1, updated_at: 1, revision: 0 });
+  await page.goto('/settings/memory');
+  await main(page).getByRole('button', { name: 'নোট বদলান' }).click();
+  const edit = main(page).getByRole('textbox', { name: 'নোট বদলান' });
+  await edit.fill('Local draft');
+  Object.assign(store.notes[0] ?? {}, { text: 'Amber', revision: 1 });
+  Object.assign(store.settings, { memory_enabled: false, revision: 1 });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(edit).toHaveValue('Local draft');
+  await main(page).getByRole('button', { name: 'বাতিল' }).click();
+  await main(page).getByRole('button', { name: 'স্মৃতি রিফ্রেশ করুন' }).click();
+  await expect(main(page).getByText('Amber')).toBeVisible();
+  await expect(main(page).getByRole('checkbox')).not.toBeChecked();
 });

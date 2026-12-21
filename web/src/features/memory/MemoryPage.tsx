@@ -5,7 +5,7 @@ import { LIMITS } from '../../../../shared/limits';
 import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { TextArea } from '../../components/Field';
+import { TextArea, TextInput } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
@@ -28,7 +28,12 @@ export function MemoryPage() {
   const [data, setData] = useState<MemoryListDto | null>(null);
   const [problem, setProblem] = useState<{ key: MessageKey; requestId: string | null } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [profile, setProfile] = useState('');
+  const [draft, setProfile] = useState<string | null>(null);
+  const profile = draft ?? data?.profile?.text ?? '';
+  const [query, setQuery] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const refreshing = refresh > 0;
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [deleting, setDeleting] = useState<MemoryNoteDto | null>(null);
@@ -44,7 +49,7 @@ export function MemoryPage() {
     try {
       const list = await getMemories();
       setData(list);
-      setProfile(list.profile?.text ?? '');
+      setRefreshFailed(false);
     } catch (err) {
       reportFailure(err);
       setProblem({
@@ -58,6 +63,46 @@ export function MemoryPage() {
     void load();
   }, [load]);
 
+  // A focus/reconnect fetch must not replace an in-progress edit, or race a write.
+  const loaded = data !== null;
+  const paused = busy || !!editing || !!deleting || draft !== null;
+  useEffect(() => {
+    if (paused) return;
+    let current = true;
+    const reload = () => {
+      if (loaded) setRefresh((n) => n + 1);
+    };
+    window.addEventListener('online', reload);
+    window.addEventListener('focus', reload);
+    if (refresh > 0) {
+      Promise.all([getMemories(), apiJson<SettingsDto>('/api/v1/settings')])
+        .then(
+          ([list, nextSettings]) => {
+            if (!current) return;
+            if (settings && nextSettings.revision > settings.revision) setSettings(nextSettings);
+            setProblem(null);
+            setData(list);
+            setRefreshFailed(false);
+          },
+          (err: unknown) => {
+            if (!current) return;
+            reportFailure(err);
+            setRefreshFailed(true);
+          },
+        )
+        .finally(() => {
+          if (current) {
+            setRefresh(0);
+          }
+        });
+    }
+    return () => {
+      current = false;
+      window.removeEventListener('online', reload);
+      window.removeEventListener('focus', reload);
+    };
+  }, [loaded, paused, refresh, reportFailure, settings, setSettings]);
+
   /** Runs a write; a revision conflict reloads the list so the owner sees the current state. */
   const run = async (work: () => Promise<void>, success: string) => {
     setBusy(true);
@@ -70,7 +115,7 @@ export function MemoryPage() {
       reportFailure(err);
       const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
       setProblem({
-        key: code === 'REVISION_CONFLICT' ? 'history.changedElsewhere' : errorKey(code),
+        key: code === 'REVISION_CONFLICT' ? 'memory.changed' : errorKey(code),
         requestId: err instanceof ApiFailure ? err.requestId : null,
       });
       if (code === 'REVISION_CONFLICT') await load();
@@ -90,6 +135,7 @@ export function MemoryPage() {
           expected_revision: settings.revision,
         });
         setSettings(saved);
+        setData((current) => (current ? { ...current, enabled: saved.memory_enabled } : current));
       } catch (err) {
         if (err instanceof ApiFailure && err.code === 'REVISION_CONFLICT') {
           apiJson<SettingsDto>('/api/v1/settings').then(setSettings, reportFailure);
@@ -100,11 +146,27 @@ export function MemoryPage() {
   };
 
   if (!settings) return null;
-  const enabled = settings.memory_enabled;
+  const enabled = data?.enabled ?? settings.memory_enabled;
+  const needle = query.trim().normalize().toLowerCase();
+  const matches =
+    data?.notes.filter(
+      (note) => note.id === editing?.id || note.text.normalize().toLowerCase().includes(needle),
+    ) ?? [];
 
   return (
     <div className={styles.page}>
       <h1>{t('memory.title')}</h1>
+      <div className={styles.noteActions}>
+        <Button
+          disabled={paused || refreshing || (!data && !problem)}
+          loading={refreshing && !paused}
+          onClick={() => setRefresh((n) => n + 1)}
+        >
+          {t('memory.refresh')}
+        </Button>
+        {paused && !busy && <span className={styles.muted}>{t('memory.draft')}</span>}
+      </div>
+      {refreshFailed && <p role="alert">{t('memory.refreshFailed')}</p>}
       <p className={styles.intro}>{t('memory.intro')}</p>
       <InlineAlert tone="info" heading={t('memory.notice')} />
       {problem ? (
@@ -156,9 +218,21 @@ export function MemoryPage() {
               maxLength={LIMITS.memoryProfileMaxChars}
               rows={3}
               ref={profileGuard.ref}
+              readOnly={busy}
               onChange={(e) => profileGuard.update(e.target.value)}
             />
             {profileGuard.panel}
+            {draft !== null && (
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  profileGuard.clear();
+                  setProfile(null);
+                }}
+              >
+                {t('action.cancel')}
+              </Button>
+            )}
             <div className={styles.actions}>
               <Button
                 variant="primary"
@@ -167,6 +241,7 @@ export function MemoryPage() {
                   profileGuard.allowed() &&
                   void run(async () => {
                     await putProfile(profile, data.profile?.revision ?? 0);
+                    setProfile(null);
                   }, t('memory.saved'))
                 }
               >
@@ -185,6 +260,7 @@ export function MemoryPage() {
                 void run(async () => {
                   await createNote(crypto.randomUUID(), newNote);
                   setNewNote('');
+                  setQuery('');
                 }, t('memory.saved'));
               }}
             >
@@ -204,11 +280,19 @@ export function MemoryPage() {
                 </Button>
               </div>
             </form>
-            {data.notes.length === 0 ? (
-              <p className={styles.muted}>{t('memory.empty')}</p>
+            {(data.notes.length > 0 || query) && (
+              <TextInput
+                type="search"
+                label={t('memory.find')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            )}
+            {matches.length === 0 ? (
+              <p className={styles.muted}>{t(needle ? 'memory.noMatch' : 'memory.empty')}</p>
             ) : (
               <ul className={styles.notes}>
-                {data.notes.map((note) => (
+                {matches.map((note) => (
                   <li key={note.id} className={styles.note}>
                     {editing?.id === note.id ? (
                       <form
