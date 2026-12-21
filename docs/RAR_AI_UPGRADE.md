@@ -56,3 +56,33 @@ The source API calculates the aggregate. Display its value directly with busines
 ## Release evidence
 
 For each slice record owner, task reference, base and head SHA, changed paths, checks, blocked tests, approval scope, rollback path and result in the PR. Require lint, type checks, affected unit and integration suites, security checks, bundle budget and mobile and desktop flows for UI. Track latency and bundle change against baseline without storing content. Verify staging with a signed-in test account before production. Roll back code using a schema-compatible build per runbook. Never automatically undo a database migration or replay an external action.
+
+## Jarvis reference review · 21 December 2026
+
+These are design proposals for the tracks above. No external runtime, plugin, account or code is required. Review pinned source and license terms again before any reuse. Evidence below comes from reading source and documentation, not running those products.
+
+| Reference | What to use in RAR-AI | What to leave out |
+|---|---|---|
+| OpenJarvis · [morning digest](https://github.com/open-jarvis/OpenJarvis/blob/6b870bf26089bb4d10f1151cd9c0a593bf2550ca/src/openjarvis/agents/morning_digest.py) and [test](https://github.com/open-jarvis/OpenJarvis/blob/6b870bf26089bb4d10f1151cd9c0a593bf2550ca/tests/agents/test_morning_digest.py) · [Apache-2.0](https://github.com/open-jarvis/OpenJarvis/blob/6b870bf26089bb4d10f1151cd9c0a593bf2550ca/LICENSE) | Give each brief a configured set of sources. Build a dated text report first and offer speech separately. | Never silently omit an unavailable finance source. Mark the section incomplete and suppress dependent totals. |
+| GauravSingh9356 · [voice commands](https://github.com/GauravSingh9356/J.A.R.V.I.S/blob/a1227a79bc8d27bf9a8369830c977f493418b9b5/jarvis.py) · [MIT](https://github.com/GauravSingh9356/J.A.R.V.I.S/blob/a1227a79bc8d27bf9a8369830c977f493418b9b5/LICENSE) | Short Bangla and English shortcuts for Help, Read aloud and Stop. Show the recognized text and allow correction. | A phrase match must never authorize email, shutdown or desktop control. |
+| PersonalJarvis · [memory layers](https://github.com/martiroca06/PersonalJarvis/blob/34dc91e699ee80ce6bf3b59ceff309ca5c97098f/docs/product/knowledge-and-sharing/wiki-and-memory.md) and [runtime tests](https://github.com/martiroca06/PersonalJarvis/blob/34dc91e699ee80ce6bf3b59ceff309ca5c97098f/tests/unit/agent_runtimes/test_runtime_gateway.py) · [Apache-2.0 at reviewed revision](https://github.com/martiroca06/PersonalJarvis/blob/34dc91e699ee80ce6bf3b59ceff309ca5c97098f/LICENSE) | Keep temporary conversation, user-approved preferences and source-backed knowledge distinct. Show why a note was retrieved and let its owner correct or forget it. | No passive screen history, automatic wiki writes, shared agent secrets or mixing company data with personal notes. |
+| RustamovAkrom · [voice interruption](https://github.com/RustamovAkrom/JARVIS/blob/539fd36b373c12da3dfe6ca63daf4600788f45ed/main.py) and [background tool policy](https://github.com/RustamovAkrom/JARVIS/blob/539fd36b373c12da3dfe6ca63daf4600788f45ed/core/tasks/security.py) · [MIT](https://github.com/RustamovAkrom/JARVIS/blob/539fd36b373c12da3dfe6ca63daf4600788f45ed/LICENSE) | Stop playback immediately and discard queued audio. Recheck the permitted operation on every scheduled run. | Do not inherit external tool lists. Background tasks cannot write files, drive the desktop or grant themselves access. |
+| [The Blockchain Coders project](https://www.theblockchaincoders.com/sourceCode/build-your-own-jarvis-ai-connect-150+-apps-voice-control-and-automate-everything) and [video](https://www.youtube.com/watch?v=YCkVtEoWYU8) | Use a searchable Connections screen with purpose, permission, last successful refresh, test and disconnect. | The advertised 150+ integrations are not a verified inventory. Source, terms, operating cost and Bengali support are unverified. No dependency or purchase. |
+
+### First demonstration after the baseline checks
+
+1. **Remember a preference.** In a synthetic account say “আমার রিপোর্ট বাংলায় চাই”. Preview the preference and wait for Save. On a second device refresh and verify recall. Keep the existing manual save available if suggestions are off.
+2. **Ask a scoped question.** “আজ নিরাময়ের কাস্টমার কালেকশন কত? ক্যাশ অ্যান্ড ব্যাংক ট্রান্সফার বাদ দিন।” Show the transcript. A request can propose only the approved read operation. The server checks current membership, company and action before calling the source. Never use a launcher fragment or voice as identity.
+3. **Show the answer before speaking.** For the fixture above, render “গ্রাহক আদায় ২,০০০ টাকা। ২টি রসিদ। অভ্যন্তরীণ ট্রান্সফার বাদ দেওয়া হয়েছে।” Add the selected date, refresh time and **Demo** label. Speak only on request. Stop, change account or start recording and verify that old audio cannot resume.
+4. **Prove the failure path.** Revoke access between preview and execution. No downstream call, cached answer or spoken amount may follow. A source outage after authorization must show “হিসাব অসম্পূর্ণ” and a retry option. An aggregate can be zero only when the source confirms complete coverage.
+5. **Repeat safely.** An optional 09:00 Asia/Dhaka brief covers the previous completed business day. On retry reuse the workspace, recipient, schedule and business date as the deduplication key. A private in-app draft is the only output. Test a duplicate trigger and a disabled schedule.
+
+### Connection order and release boundaries
+
+| Pilot | Minimum data returned to the assistant | Check before enablement |
+|---|---|---|
+| Niramoy | Approved aggregate, currency, count, coverage, exclusions, date and refresh time | Match the daily ledger in minor units. Test a cash-paying customer, reversal, duplicate receipt, internal transfer and day boundary. |
+| SmartDocs | Count of accessible expiring documents and date window | Exclude restricted documents even from counts. Recheck permission after a workspace switch. |
+| WooCommerce | Pending order count and low-stock count with store threshold and timestamp | Reconcile on a test store. Redact names, order contents and contact details. Never update stock. |
+
+Start with fixtures. A connection stays disabled until the relevant owner approves its read scope and the host enforces it. Show connection state independently of whether its launcher is installed. No generic connector marketplace, MCP server or new paid provider is needed for these three pilots.
