@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import type { ConversationSummary } from '../../../shared/contracts/conversations';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
@@ -13,6 +13,7 @@ import {
   notifyConversationRenamed,
 } from '../features/history/historyApi';
 import { useI18n } from '../lib/i18n';
+import { installWheelGlide, useScreenTransition } from '../lib/motion';
 import { applyUpdate, onUpdateAvailable } from '../lib/swUpdate';
 import { ModeSwitch } from './ModeSwitch';
 import { useSession } from './session';
@@ -360,6 +361,11 @@ export function ShellFrame({
   }, [privateNav]);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const mainRef = useRef<HTMLElement>(null);
+  // UI02: screen change fades in and rises; one wheel notch glides (both off under reduced motion).
+  useScreenTransition(mainRef, location.pathname, navigationType === 'REPLACE');
+  useEffect(() => installWheelGlide(), []);
   const [updateReady, setUpdateReady] = useState(false);
   useEffect(() => onUpdateAvailable((worker) => setUpdateReady(worker !== null)), []);
 
@@ -484,7 +490,7 @@ export function ShellFrame({
       {drawerOpen ? (
         <div className={styles.scrim} aria-hidden="true" onClick={() => setDrawerOpen(false)} />
       ) : null}
-      <main id="content" className={styles.main} tabIndex={-1}>
+      <main id="content" className={styles.main} tabIndex={-1} ref={mainRef}>
         {updateReady ? (
           <InlineAlert
             tone="info"

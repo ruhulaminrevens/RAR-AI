@@ -51,6 +51,9 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 | breakpoint.md / lg | 768 / 1200px |
 | z.header / drawer / modal / toast | 10 / 20 / 30 / 40 |
 | motion.fast / normal | 120 / 180ms ease-out |
+| motion.emphasized | 280ms cubic-bezier(0.22, 1, 0.36, 1) (UI02) |
+| motion.ease | cubic-bezier(0.22, 1, 0.36, 1) (UI02) |
+| shadow.raised | 0 6px 18px #16203d1f (UI02) |
 
 360–767px: full-width single column, 16px gutter, drawer history, sticky composer respecting safe-area and visual viewport keyboard. >=768px: sidebar 264px, chat max 880px with 24px gutter. >=1200px remains constrained; do not stretch text lines. No horizontal page overflow; code blocks scroll internally. Composer (revision5 layout): a surface card with radius.dialog and color.border boundary; the text area starts at one line (44px) and grows with content to 240px before internal scroll; the bottom row holds the model chip (max 200px, 140px below 768px, ellipsised, full name in its title), a status/hint line and the 44×44 Send/Stop icon button. The chat thread is centred at layout.threadMax; owner messages align right on color.userBubble with radius 16/16/4/16, assistant answers have no box and end with a small meta line (model, Copy, Retry when allowed). Opening a conversation or starting a new turn scrolls the latest turn into view above the docked composer (scroll margin 3 × space.12). Desktop: sidebar with brand, New chat, recent conversations (first page, up to 12) and links to History/Settings/Help; no global header row. Mobile: a 56px header with menu toggle, brand and the same sidebar content in the drawer. Application uses dynamic viewport height with fallback.
 
@@ -77,7 +80,7 @@ WCAG 2.2 AA target. H1 per screen, landmarks, skip-to-content link, logical head
 
 Locale strings live in bn/en dictionaries with identical keys. Dates display locale-aware Asia/Dhaka formatting by default; persisted timestamps are UTC milliseconds. Don't translate model identifiers or code. Bengali text has no fixed-height clipping. Errors should say what happened and next action; never expose JWT, SQL, key, stack trace or internal prompt.
 
-Reduced-motion disables smooth scrolling, spinner rotation and nonessential transition. Default transitions only opacity/color, no layout bounce. System theme applies on initial load; explicit saved preference wins after authenticated fetch.
+Reduced-motion disables smooth scrolling, the wheel glide, screen and dialog entrances, spinner rotation and nonessential transition. Default transitions only opacity/color; UI02 adds small transform-only movement (rise, scale, lift) and never layout bounce or animated width/height. System theme applies on initial load; explicit saved preference wins after authenticated fetch.
 
 ## Implementation policy
 
@@ -244,3 +247,15 @@ Profile, new note, edit note and Save to memory use the same warning panel on sa
 - "সর্বশেষ বার্তায় যান" / "Go to the latest message": a secondary pill button with the new `arrowDown` icon, centred just above the composer (`aboveSlot`), shown only when not at the latest; smooth scroll unless reduced motion. No new colour or spacing token.
 - Positions are kept per conversation in memory and sessionStorage (this tab only, last 50 chats; ignored if storage is blocked).
 
+## UI02 — Apple-style motion polish (owner request 2026-12-21)
+
+The owner asked for Apple-like smooth scrolling, premium polish and smooth screen transitions. Tokens: `motion.emphasized`, `motion.ease`, `shadow.raised` (table above). Implementation: web/src/lib/motion.ts, styles/base.css and the module CSS named below. Everything here is off under `prefers-reduced-motion: reduce`.
+
+- **Screen change**: on a push or back/forward navigation to another path, `main` fades in from opacity 0 and rises 6 px with `motion.emphasized` (Web Animations, no remount, so drafts, focus and T127 positions are untouched). The first render and replace navigations (for example `/chat` → `/chat/:id` after the first send) do not animate.
+- **Wheel glide**: on the page (window) scroller only, one mouse-wheel notch (pixel delta ≥ 50 and whole, or a line delta) becomes an exponential glide (time constant 90 ms). Trackpads, touch, keyboard, scrollbar drag, Ctrl/⌘ zoom, horizontal wheels, inner scrollers (code blocks, composer text box, drawer, dialogs) and any open dialog keep native scrolling. Any scroll the glide did not make, a key, pointer or touch press, or a hidden tab stops it at once, so T127 follow and "Go to the latest message" always win.
+- **Dialogs**: the panel scales from 0.97 and fades in with `motion.emphasized`; the backdrop fades in with `motion.normal`. Closing is immediate.
+- **Drawer**: slides with `motion.emphasized`; the scrim fades in with `motion.normal`.
+- **Press and hover**: buttons scale to 0.98 while pressed (`motion.fast`). On hover-capable pointers, Agent task cards and History rows lift 1 px with `shadow.raised`.
+- **Messages**: a turn fades in (opacity only, `motion.emphasized`) when it first renders; streaming text does not re-animate.
+- **Scrolling containers**: the drawer, dialogs and Quick find use `overscroll-behavior: contain`, so reaching their end never scrolls the page behind.
+- No new colour or spacing token. Positions never depend on an animation: tests may read layout immediately after a transform ends (≤ 280 ms).
