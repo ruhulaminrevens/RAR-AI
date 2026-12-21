@@ -1968,3 +1968,8 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 - Phase / priority / status: upgrade / P1 / DONE for web code and synthetic checks only (2026-12-22). See [upgrade plan](RAR_AI_UPGRADE.md). Extends T77–78 and T128c. No migration or provider change.
 - Verification on f0fc815 plus this change: changed TS/TSX ESLint, web tsc, Vite build and bundle budget (191.5 KiB gzip). Playwright memory.spec and launchers.spec passed 34 desktop/mobile cases with a synthetic API, including stale Undo, replay, reconnect and draft preservation. Signed-in two-device acceptance remains open. Revert the UI change to roll back.
+
+#### T138 — On-demand local read-aloud for completed answers
+
+- Phase / priority / status: upgrade / P1 / DONE for web implementation and simulated voice tests (2026-12-22). Extends R28 dictation. No paid voice provider or remote speech fallback.
+- Verification: web tsc and changed TypeScript ESLint, Vite build (192.4 KiB startup gzip), Playwright read-aloud.spec passed eight desktop/mobile cases with stub voices. Confirm local Bengali voice availability, speech quality, interruption and keyboard behavior on target devices before release. Revert this feature PR to roll back.

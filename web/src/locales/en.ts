@@ -252,6 +252,10 @@ export const en = {
   'memory.draft': 'Finish or cancel your edit before refreshing.',
   'memory.refresh': 'Refresh memory',
   'memory.refreshFailed': 'Refresh failed. Saved notes may be out of date.',
+  'voice.read': 'Read answer aloud',
+  'voice.stop': 'Stop reading',
+  'voice.unavailable':
+    'No working local voice for this answer. Install a matching device voice and try again.',
   'memory.saved': 'Saved to memory',
   'memory.deleted': 'Note deleted',
   'memory.editLabel': 'Edit note',

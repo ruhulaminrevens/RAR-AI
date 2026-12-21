@@ -17,6 +17,8 @@ import {
 import styles from './chat.module.css';
 
 interface Props {
+  listening: boolean;
+  onListeningChange: (listening: boolean) => void;
   starterDraft?: string | null;
   showStarters?: boolean;
   value: string;
@@ -46,6 +48,8 @@ const COUNTER_FROM = Math.floor(LIMITS.promptMaxChars * 0.8);
  * Enter sends outside IME composition; Shift+Enter adds a line.
  */
 export function Composer({
+  listening,
+  onListeningChange,
   starterDraft,
   showStarters,
   value,
@@ -67,7 +71,6 @@ export function Composer({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Feature-detected once: browsers without speech recognition get no mic control at all (R28).
   const [Recognition] = useState(() => getRecognitionCtor(typeof window === 'undefined' ? {} : window));
-  const [listening, setListening] = useState(false);
   const [dictationError, setDictationError] = useState<DictationError | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const session = useRef<DictationSession | null>(null);
@@ -94,7 +97,7 @@ export function Composer({
     const after = draft.slice(end);
     let committed = '';
     let unmounted = false;
-    setListening(true);
+    onListeningChange(true);
     const handle = startDictation(Recognition, dictationLang(locale), {
       onText: (finalText, interim) => {
         committed = finalText;
@@ -109,7 +112,7 @@ export function Composer({
         // Only recognised (final) text stays; an unfinished guess is dropped. Never sent automatically.
         const { text, caret } = spliceDictation(before, committed, after);
         onChangeRef.current(text);
-        setListening(false);
+        onListeningChange(false);
         requestAnimationFrame(() => {
           const input = inputRef.current;
           if (!input) return;

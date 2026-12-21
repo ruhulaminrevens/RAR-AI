@@ -250,6 +250,10 @@ export const bn: Record<MessageKey, string> = {
   'memory.draft': 'রিফ্রেশ করার আগে সম্পাদনা শেষ করুন অথবা বাতিল করুন।',
   'memory.refresh': 'স্মৃতি রিফ্রেশ করুন',
   'memory.refreshFailed': 'রিফ্রেশ হয়নি। নোটগুলো পুরোনো হতে পারে।',
+  'voice.read': 'উত্তর পড়ে শোনান',
+  'voice.stop': 'পড়া বন্ধ করুন',
+  'voice.unavailable':
+    'এই উত্তরের ভাষায় ডিভাইসের কণ্ঠ ব্যবহার করা যায়নি। ওই ভাষার ভয়েস ইনস্টল করে আবার চেষ্টা করুন।',
   'memory.saved': 'স্মৃতিতে সংরক্ষিত হয়েছে',
   'memory.deleted': 'নোট মুছে ফেলা হয়েছে',
   'memory.editLabel': 'নোট বদলান',
