@@ -212,6 +212,7 @@ RAR-AI/
 | 4 | [04_TRD.md](docs/04_TRD.md) | Technical architecture, API ও T00 gate register |
 | 5 | [05_Schema.md](docs/05_Schema.md) | Database schema ও authorization |
 | 6 | [06_Plan.md](docs/06_Plan.md) | ১৫৫টি task-এর roadmap ও progress tracker |
+| — | [RAR-AI Upgrade Plan](docs/RAR_AI_UPGRADE.md) | Memory Sync, বাংলা Voice, Knowledge Base ও NABIAD integration-এর প্রস্তাবিত কাজ ও যাচাই |
 | — | [AUDIT_2026-11-13.md](docs/AUDIT_2026-11-13.md) | ১৩ নভেম্বরের deep audit ও production roadmap (finding → task তালিকা 06_Plan.md-তে) |
 | — | [APPROVAL_REGISTER.md](docs/APPROVAL_REGISTER.md) | আপনার সব অনুমোদন ও না-অনুমোদন, তারিখসহ |
 | — | [REVISION9_PROPOSAL.md](docs/REVISION9_PROPOSAL.md) | Revision 9 প্রস্তাব (অনুমোদিত সিদ্ধান্ত 01_PRD.md-তে) |
