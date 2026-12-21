@@ -256,6 +256,6 @@ The owner asked for Apple-like smooth scrolling, premium polish and smooth scree
 - **Dialogs**: the panel scales from 0.97 and fades in with `motion.emphasized`; the backdrop fades in with `motion.normal`. Closing is immediate.
 - **Drawer**: slides with `motion.emphasized`; the scrim fades in with `motion.normal`.
 - **Press and hover**: buttons scale to 0.98 while pressed (`motion.fast`). On hover-capable pointers, Agent task cards and History rows lift 1 px with `shadow.raised`.
-- **Messages**: a turn fades in (opacity only, `motion.emphasized`) when it first renders; streaming text does not re-animate.
+- **Messages**: no entrance animation. A fade on every turn when a chat opens would lower text contrast while it runs, and the chat already scrolls the new turn into view.
 - **Scrolling containers**: the drawer, dialogs and Quick find use `overscroll-behavior: contain`, so reaching their end never scrolls the page behind.
 - No new colour or spacing token. No animation may grow the page's scroll area (only fades, top-anchored shrink-to-fit scale and upward lifts), so T127 never sees a scroll it did not cause.

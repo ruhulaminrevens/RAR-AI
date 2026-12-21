@@ -119,8 +119,6 @@
   gap: var(--space-4);
   /* Keeps the scrolled-to turn clear of the docked composer. */
   scroll-margin-bottom: calc(var(--space-12) * 3);
-  /* UI02: opacity only, so T127 positions never depend on the animation. */
-  animation: fade-in var(--motion-emphasized);
 }
 
 .user {
@@ -641,12 +639,5 @@
   .printText {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-  }
-}
-
-/* UI02: local copy of the base fade (CSS modules scope keyframe names). */
-@keyframes fade-in {
-  from {
-    opacity: 0;
   }
 }
