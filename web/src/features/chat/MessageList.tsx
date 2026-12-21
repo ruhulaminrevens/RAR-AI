@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { RememberDialog } from '../memory/RememberDialog';
+import { MemoryReceipt } from '../memory/MemoryReceipt';
+import type { SaveReceipt } from '../memory/memoryApi';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Markdown } from '../../components/Markdown';
@@ -82,100 +86,113 @@ interface Props {
   onCopied: (ok: boolean) => void;
   onRetry: (turn: DisplayTurn) => void;
   retryDisabledReason: string | null;
-  /** Opens the editable "Save to memory" dialog with the owner's prompt. */
-  onRemember?: (text: string) => void;
 }
 
 /** User prompts as plain text; assistant output through safe Markdown only. */
-export function MessageList({ turns, onCopied, onRetry, retryDisabledReason, onRemember }: Props) {
+export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: Props) {
+  const [remembering, setRemembering] = useState<DisplayTurn | null>(null);
+  const [saved, setSaved] = useState<{ turnId: string; receipt: SaveReceipt } | null>(null);
   const { t, locale } = useI18n();
   const lastRetryable = turns.at(-1);
   // T127: scrolling (latest, restore, follow) is handled by useChatScroll in ChatPage.
   return (
-    <ol className={styles.messages} aria-label={t('chat.messages')}>
-      {turns.map((turn) => {
-        const streaming =
-          turn.status === 'streaming' || turn.status === 'accepted' || turn.status === 'dispatching';
-        const failed = turn.status === 'failed' || turn.status === 'interrupted';
-        return (
-          <li key={turn.id} className={styles.turn}>
-            <article className={styles.user}>
-              <h2 className="visually-hidden">{t('chat.you')}</h2>
-              <p className={styles.userText}>{turn.input}</p>
-              {turn.attachments && turn.attachments.length > 0 ? (
-                <SentAttachments list={turn.attachments} />
-              ) : null}
-            </article>
-            <article className={styles.assistant} aria-busy={streaming || undefined}>
-              <h2 className="visually-hidden">{t('chat.assistant')}</h2>
-              {turn.output ? <Markdown text={turn.output} /> : null}
-              {turn.notice && streaming ? (
-                <p className={styles.turnStatus}>
-                  <Icon name="info" /> {turn.notice}
-                </p>
-              ) : null}
-              {streaming && !turn.output ? (
-                <p className={styles.thinking}>
-                  <span className={styles.pulse} aria-hidden="true" />
-                  {t('chat.generating')}
-                </p>
-              ) : null}
-              {failed ? (
-                <p className={styles.turnStatus}>
-                  <Icon name="warning" /> {t('chat.notCompleted')}: {t(errorKey(turn.errorCode))}
-                </p>
-              ) : null}
-              {turn.unsaved ? (
-                <p className={styles.turnStatus}>
-                  <Icon name="warning" /> {t('chat.unsaved')}
-                </p>
-              ) : null}
-              {failed && turn === lastRetryable ? (
-                <div className={styles.retryRow}>
-                  <Button
-                    className={styles.retryButton}
-                    onClick={() => onRetry(turn)}
-                    disabled={Boolean(retryDisabledReason)}
-                    {...(retryDisabledReason ? { disabledReason: retryDisabledReason } : {})}
-                  >
-                    <Icon name="refresh" size={18} />
-                    {t('action.retry')}
-                  </Button>
-                  <span className={styles.muted}>{t('chat.retryHint')}</span>
-                </div>
-              ) : null}
-              {turn.model || turn.output ? (
-                <div className={styles.meta}>
-                  {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
-                  {onRemember && turn.status === 'completed' ? (
+    <>
+      <ol className={styles.messages} aria-label={t('chat.messages')}>
+        {turns.map((turn) => {
+          const streaming =
+            turn.status === 'streaming' || turn.status === 'accepted' || turn.status === 'dispatching';
+          const failed = turn.status === 'failed' || turn.status === 'interrupted';
+          return (
+            <li key={turn.id} className={styles.turn}>
+              <article className={styles.user}>
+                <h2 className="visually-hidden">{t('chat.you')}</h2>
+                <p className={styles.userText}>{turn.input}</p>
+                {turn.attachments && turn.attachments.length > 0 ? (
+                  <SentAttachments list={turn.attachments} />
+                ) : null}
+              </article>
+              <article className={styles.assistant} aria-busy={streaming || undefined}>
+                <h2 className="visually-hidden">{t('chat.assistant')}</h2>
+                {turn.output ? <Markdown text={turn.output} /> : null}
+                {turn.notice && streaming ? (
+                  <p className={styles.turnStatus}>
+                    <Icon name="info" /> {turn.notice}
+                  </p>
+                ) : null}
+                {streaming && !turn.output ? (
+                  <p className={styles.thinking}>
+                    <span className={styles.pulse} aria-hidden="true" />
+                    {t('chat.generating')}
+                  </p>
+                ) : null}
+                {failed ? (
+                  <p className={styles.turnStatus}>
+                    <Icon name="warning" /> {t('chat.notCompleted')}: {t(errorKey(turn.errorCode))}
+                  </p>
+                ) : null}
+                {turn.unsaved ? (
+                  <p className={styles.turnStatus}>
+                    <Icon name="warning" /> {t('chat.unsaved')}
+                  </p>
+                ) : null}
+                {failed && turn === lastRetryable ? (
+                  <div className={styles.retryRow}>
                     <Button
-                      iconOnly
-                      className={styles.metaButton}
-                      aria-label={t('memory.remember')}
-                      onClick={() => onRemember(turn.input)}
+                      className={styles.retryButton}
+                      onClick={() => onRetry(turn)}
+                      disabled={Boolean(retryDisabledReason)}
+                      {...(retryDisabledReason ? { disabledReason: retryDisabledReason } : {})}
                     >
-                      <Icon name="bookmark" size={18} />
+                      <Icon name="refresh" size={18} />
+                      {t('action.retry')}
                     </Button>
-                  ) : null}
-                  {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
-                  {turn.status === 'completed' && turn.billing !== undefined ? (
-                    <span className={turn.billing ? styles.paidLabel : styles.modelName}>
-                      {turn.billing
-                        ? t('paid.label', {
-                            cost: formatUsdApprox(
-                              locale,
-                              turn.billing.actualMicroUsd ?? turn.billing.estimateMicroUsd,
-                            ),
-                          })
-                        : t('paid.labelFree')}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </article>
-          </li>
-        );
-      })}
-    </ol>
+                    <span className={styles.muted}>{t('chat.retryHint')}</span>
+                  </div>
+                ) : null}
+                {turn.model || turn.output ? (
+                  <div className={styles.meta}>
+                    {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
+                    {turn.status === 'completed' ? (
+                      <Button
+                        iconOnly
+                        className={styles.metaButton}
+                        aria-label={t('memory.remember')}
+                        onClick={() => setRemembering(turn)}
+                      >
+                        <Icon name="bookmark" size={18} />
+                      </Button>
+                    ) : null}
+                    {turn.model ? <span className={styles.modelName}>{turn.model}</span> : null}
+                    {turn.status === 'completed' && turn.billing !== undefined ? (
+                      <span className={turn.billing ? styles.paidLabel : styles.modelName}>
+                        {turn.billing
+                          ? t('paid.label', {
+                              cost: formatUsdApprox(
+                                locale,
+                                turn.billing.actualMicroUsd ?? turn.billing.estimateMicroUsd,
+                              ),
+                            })
+                          : t('paid.labelFree')}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+                {saved?.turnId === turn.id && (
+                  <MemoryReceipt key={saved.receipt.id} receipt={saved.receipt} />
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ol>
+      <RememberDialog
+        source={remembering?.input ?? null}
+        onClose={() => setRemembering(null)}
+        onSaved={(receipt) => {
+          if (remembering) setSaved({ turnId: remembering.id, receipt });
+          setRemembering(null);
+        }}
+      />
+    </>
   );
 }

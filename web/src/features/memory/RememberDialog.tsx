@@ -8,7 +8,7 @@ import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
 import { useMemoryGuard } from './useMemoryGuard';
-import { createNote } from './memoryApi';
+import { createNote, type SaveReceipt } from './memoryApi';
 
 /** Cuts by code point so a Bangla grapheme is never split into a lone surrogate. */
 export function clipNote(text: string): string {
@@ -19,7 +19,7 @@ interface Props {
   /** Prefill text; null keeps the dialog closed. */
   source: string | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (receipt: SaveReceipt) => void;
 }
 
 /** "Save to memory": always an explicit, editable owner action (ADR09) — the model never writes memory. */
@@ -49,8 +49,8 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
     setBusy(true);
     setProblem(null);
     try {
-      await createNote(noteId, text.trim());
-      onSaved();
+      const receipt = await createNote(noteId, text.trim());
+      onSaved(receipt);
     } catch (err) {
       reportFailure(err);
       setProblem({
@@ -67,7 +67,7 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
       open={source !== null}
       heading={t('memory.rememberTitle')}
       description={t('memory.rememberBody')}
-      confirmLabel={t('action.save')}
+      confirmLabel={busy ? t('status.saving') : t('action.save')}
       busy={busy}
       onCancel={() => {
         guard.clear();
@@ -81,6 +81,7 @@ export function RememberDialog({ source, onClose, onSaved }: Props) {
         value={text}
         maxLength={LIMITS.memoryNoteMaxChars}
         rows={4}
+        readOnly={busy}
         ref={guard.ref}
         onChange={(e) => guard.update(e.target.value)}
       />

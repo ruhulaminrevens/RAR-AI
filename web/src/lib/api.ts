@@ -102,7 +102,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   return res;
 }
 
-async function readEnvelope<T>(res: Response): Promise<T> {
+export async function readEnvelope<T>(res: Response): Promise<T> {
   const contentType = res.headers.get('content-type') ?? '';
   const requestId = res.headers.get('x-request-id');
   if (!contentType.includes('application/json')) {

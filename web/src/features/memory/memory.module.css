@@ -85,3 +85,23 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.receipt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+  padding: var(--space-3);
+  border-inline-start: 3px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  overflow-wrap: anywhere;
+}
+.receipt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+}

@@ -50,7 +50,6 @@ import {
 } from './exportChat';
 import { PrintableChat } from './PrintableChat';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
-import { RememberDialog } from '../memory/RememberDialog';
 import { ModelPicker } from './ModelPicker';
 import { SecretWarning } from './SecretWarningPanel';
 import {
@@ -169,7 +168,6 @@ export function ChatPage() {
   const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
   const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [remembering, setRemembering] = useState<string | null>(null);
   const attach = useAttachments();
   /** Payloads sent from this tab, so Retry can resend the same files (never kept across reloads). */
   const sentAttachments = useRef(new Map<string, AttachmentInput[]>());
@@ -971,6 +969,7 @@ export function ChatPage() {
         <p className={styles.muted}>{t('chat.empty')}</p>
       ) : (
         <MessageList
+          key={routeId ?? 'new'}
           turns={shownTurns}
           onCopied={(ok) =>
             ok ? setToast(t('action.copied')) : setAlert({ key: 'action.copyFailed', requestId: null })
@@ -983,7 +982,6 @@ export function ChatPage() {
               attachments: sentAttachments.current.get(turn.id) ?? [],
             })
           }
-          onRemember={setRemembering}
           retryDisabledReason={
             retryNeedsFiles
               ? t('attach.retryNeedsFiles')
@@ -1114,14 +1112,6 @@ export function ChatPage() {
           const next = { ...paidAsk.pending, paidConfirmation: paidAsk.details.confirmation_token };
           setPaidAsk(null);
           void run(next);
-        }}
-      />
-      <RememberDialog
-        source={remembering}
-        onClose={() => setRemembering(null)}
-        onSaved={() => {
-          setRemembering(null);
-          setToast(t('memory.saved'));
         }}
       />
       <StatusToast message={toast} onDone={() => setToast(null)} />
