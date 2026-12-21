@@ -68,6 +68,16 @@ export const en = {
   'starter.summary': 'Summarize',
   'starter.summaryText': 'Summarize the following text in bullet points and list any action items.\n\n',
   'chat.welcome': 'Ask a question, attach a file or use a prompt.',
+  'launch.finance': 'NABIAD Smart Finance Suite',
+  'launch.smartdocs': 'RAR SmartDocs',
+  'launch.wordpress': 'nabiad.com',
+  'launch.notice': '{app} · No data connected. Keep private information out of chat.',
+  'launch.prepare': 'Use template',
+  'launch.financeDraft':
+    'Create a blank daily customer collection report for Niramoy Traders. Exclude Cash & Bank transfers. Do not invent amounts.',
+  'launch.smartdocsDraft': 'Make a document expiry and renewal checklist without personal details.',
+  'launch.wordpressDraft':
+    'Prepare a checklist for reviewing outstanding WordPress store orders without customer details.',
   'chat.greeting': 'What can I help with?',
   'chat.title': 'Chat',
   'chat.scrollLatest': 'Go to the latest message',

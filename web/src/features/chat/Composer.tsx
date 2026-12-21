@@ -17,6 +17,7 @@ import {
 import styles from './chat.module.css';
 
 interface Props {
+  starterDraft?: string | null;
   showStarters?: boolean;
   value: string;
   onChange: (text: string) => void;
@@ -45,6 +46,7 @@ const COUNTER_FROM = Math.floor(LIMITS.promptMaxChars * 0.8);
  * Enter sends outside IME composition; Shift+Enter adds a line.
  */
 export function Composer({
+  starterDraft,
   showStarters,
   value,
   onChange,
@@ -259,12 +261,12 @@ export function Composer({
               type="button"
               key={key}
               onClick={() => {
-                onChange(t(`starter.${key}Text`));
+                onChange(key === 'excel' && starterDraft ? starterDraft : t(`starter.${key}Text`));
                 inputRef.current?.focus();
               }}
             >
-              <Icon name={key} size={18} />
-              {t(`starter.${key}`)}
+              <Icon name={key === 'excel' && starterDraft ? 'edit' : key} size={18} />
+              {key === 'excel' && starterDraft ? t('launch.prepare') : t(`starter.${key}`)}
             </button>
           ))}
         </div>

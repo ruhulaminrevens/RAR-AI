@@ -68,6 +68,17 @@ export const bn: Record<MessageKey, string> = {
   'starter.summary': 'সারাংশ তৈরি',
   'starter.summaryText': 'এই লেখার মূল বিষয়গুলো পয়েন্ট আকারে সাজান এবং করণীয়গুলো আলাদা করে দিন।\n\n',
   'chat.welcome': 'প্রশ্ন করুন, ফাইল দিন অথবা একটি প্রম্পট বেছে নিন।',
+  'launch.finance': 'NABIAD Smart Finance Suite',
+  'launch.smartdocs': 'RAR SmartDocs',
+  'launch.wordpress': 'nabiad.com',
+  'launch.notice': '{app} · কোনো ডেটা সংযুক্ত নেই। গোপন তথ্য দেবেন না।',
+  'launch.prepare': 'খসড়া নিন',
+  'launch.financeDraft':
+    'Niramoy Traders-এর দৈনিক কাস্টমার কালেকশন রিপোর্টের একটি খালি ছক বানান। Cash & Bank ট্রান্সফার বাদ রাখুন। কোনো অঙ্ক অনুমান করবেন না।',
+  'launch.smartdocsDraft':
+    'নথির মেয়াদ ও নবায়নের তারিখ যাচাই করার একটি চেকলিস্ট তৈরি করুন। ব্যক্তিগত তথ্য ব্যবহার করবেন না।',
+  'launch.wordpressDraft':
+    'WordPress স্টোরের অসম্পূর্ণ অর্ডার পর্যালোচনার একটি চেকলিস্ট বানান। গ্রাহকের তথ্য ব্যবহার করবেন না।',
   'chat.greeting': 'আজ কী নিয়ে সাহায্য করতে পারি?',
   'chat.title': 'চ্যাট',
   'chat.scrollLatest': 'সর্বশেষ বার্তায় যান',
