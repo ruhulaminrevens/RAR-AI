@@ -81,6 +81,29 @@ code {
   font-family: var(--font-mono);
 }
 
+/* UI02 motion (docs/03_UI_Spec.md "UI02"): entrances only; closing is immediate. */
+@keyframes rar-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rar-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+dialog[open] {
+  animation: rar-dialog-in var(--motion-emphasized);
+  overscroll-behavior: contain;
+}
+
+dialog[open]::backdrop {
+  animation: rar-fade-in var(--motion-normal);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -88,5 +111,10 @@ code {
     scroll-behavior: auto !important;
     animation: none !important;
     transition: none !important;
+  }
+
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: none !important;
   }
 }

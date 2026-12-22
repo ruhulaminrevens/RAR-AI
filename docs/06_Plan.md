@@ -651,6 +651,8 @@ Local documentation checks performed for this baseline: file presence, nonempty 
 
 ## Change log
 
+2026-12-21 · UI02 Apple-style motion polish ([03_UI_Spec.md](03_UI_Spec.md#ui02--apple-style-motion-polish-owner-request-2026-12-21)) is an owner-requested enhancement outside the numbered roadmap: screen-change fade, mouse-wheel glide on the page scroller, dialog, drawer, press and hover motion, all off under reduced motion. Adds tokens motion.emphasized, motion.ease and shadow.raised. No API, schema, provider or route change. Verification recorded in the PR; this leaves the 155-task baseline unchanged.
+
 2026-12-14 · [UI01 workspace](UI01_PROJECT_STATE.md) is an owner-requested enhancement outside the numbered roadmap. The bilingual shell, chat starters, local navigation, responsive settings and route splitting are implemented on `ai/UI01-workspace`. See the checkpoint for test evidence and remaining acceptance. This leaves the 155-task baseline unchanged.
 
 2026-10-30: Proposed planning baseline; assumptions A1–A4 recorded; implementation statuses TODO. Future entries must name changed decisions, affected specs and executed verification.
