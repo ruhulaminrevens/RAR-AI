@@ -1,3 +1,4 @@
+import type { useReadAloud } from './useReadAloud';
 import { useState } from 'react';
 import { RememberDialog } from '../memory/RememberDialog';
 import { MemoryReceipt } from '../memory/MemoryReceipt';
@@ -82,6 +83,8 @@ function CopyButton({ text, onResult }: { text: string; onResult: (ok: boolean) 
 }
 
 interface Props {
+  playback: ReturnType<typeof useReadAloud>;
+  listening: boolean;
   turns: DisplayTurn[];
   onCopied: (ok: boolean) => void;
   onRetry: (turn: DisplayTurn) => void;
@@ -89,7 +92,7 @@ interface Props {
 }
 
 /** User prompts as plain text; assistant output through safe Markdown only. */
-export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: Props) {
+export function MessageList({ playback, listening, turns, onCopied, onRetry, retryDisabledReason }: Props) {
   const [remembering, setRemembering] = useState<DisplayTurn | null>(null);
   const [saved, setSaved] = useState<{ turnId: string; receipt: SaveReceipt } | null>(null);
   const { t, locale } = useI18n();
@@ -99,6 +102,7 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
     <>
       <ol className={styles.messages} aria-label={t('chat.messages')}>
         {turns.map((turn) => {
+          const reading = playback.speaking === turn.id;
           const streaming =
             turn.status === 'streaming' || turn.status === 'accepted' || turn.status === 'dispatching';
           const failed = turn.status === 'failed' || turn.status === 'interrupted';
@@ -113,7 +117,11 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
               </article>
               <article className={styles.assistant} aria-busy={streaming || undefined}>
                 <h2 className="visually-hidden">{t('chat.assistant')}</h2>
-                {turn.output ? <Markdown text={turn.output} /> : null}
+                {turn.output ? (
+                  <div data-answer>
+                    <Markdown text={turn.output} />
+                  </div>
+                ) : null}
                 {turn.notice && streaming ? (
                   <p className={styles.turnStatus}>
                     <Icon name="info" /> {turn.notice}
@@ -152,6 +160,23 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
                 {turn.model || turn.output ? (
                   <div className={styles.meta}>
                     {turn.output ? <CopyButton text={turn.output} onResult={onCopied} /> : null}
+                    {turn.status === 'completed' && turn.output && !listening ? (
+                      <Button
+                        iconOnly
+                        className={styles.metaButton}
+                        aria-label={t(reading ? 'voice.stop' : 'voice.read')}
+                        aria-pressed={reading}
+                        onClick={(e) =>
+                          playback.toggle(
+                            turn.id,
+                            e.currentTarget.closest('article')?.querySelector<HTMLElement>('[data-answer]')
+                              ?.innerText ?? '',
+                          )
+                        }
+                      >
+                        <Icon name={reading ? 'stop' : 'speaker'} size={18} />
+                      </Button>
+                    ) : null}
                     {turn.status === 'completed' ? (
                       <Button
                         iconOnly
@@ -177,6 +202,11 @@ export function MessageList({ turns, onCopied, onRetry, retryDisabledReason }: P
                     ) : null}
                   </div>
                 ) : null}
+                {playback.unavailable === turn.id && (
+                  <p className={styles.turnStatus} role="status">
+                    {t('voice.unavailable')}
+                  </p>
+                )}
                 {saved?.turnId === turn.id && (
                   <MemoryReceipt key={saved.receipt.id} receipt={saved.receipt} />
                 )}

@@ -26,6 +26,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { CONVERSATION_RENAMED } from '../history/historyApi';
+import { useReadAloud } from './useReadAloud';
 import { useChatScroll } from './useChatScroll';
 import {
   billingFrom,
@@ -121,6 +122,8 @@ export function ChatPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const routeId = params.id ?? null;
+  const playback = useReadAloud(routeId);
+  const [listening, setListening] = useState(false);
   // The fragment chooses static copy only. It grants no permission or data access.
   const source =
     !routeId && sessionState.kind === 'ready' && sessionState.role === 'owner'
@@ -970,6 +973,8 @@ export function ChatPage() {
       ) : (
         <MessageList
           key={routeId ?? 'new'}
+          playback={playback}
+          listening={listening}
           turns={shownTurns}
           onCopied={(ok) =>
             ok ? setToast(t('action.copied')) : setAlert({ key: 'action.copyFailed', requestId: null })
@@ -999,6 +1004,11 @@ export function ChatPage() {
         {announcement}
       </div>
       <Composer
+        listening={listening}
+        onListeningChange={(value) => {
+          if (value) playback.stop();
+          setListening(value);
+        }}
         starterDraft={source ? t(`launch.${source}Draft`) : null}
         showStarters={empty && !attach.drafts.length}
         value={draft}
@@ -1011,9 +1021,14 @@ export function ChatPage() {
         attachSlot={<AttachButton onFiles={attach.add} imageDisabledReason={imageDisabledReason} />}
         aboveSlot={
           !scroll.atBottom && shownTurns.length > 0 ? (
-            <Button className={styles.jumpLatest} onClick={scroll.scrollToLatest}>
+            <Button
+              className={styles.jumpLatest}
+              aria-label={t('chat.scrollLatest')}
+              title={t('chat.scrollLatest')}
+              onClick={scroll.scrollToLatest}
+            >
               <Icon name="arrowDown" size={18} />
-              {t('chat.scrollLatest')}
+              <span>{t('chat.scrollLatest')}</span>
             </Button>
           ) : null
         }

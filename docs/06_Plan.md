@@ -1984,3 +1984,8 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Files: web/src/lib/installPrompt.ts, web/src/components/InstallHelp.tsx and .module.css (new); web/src/app/pages.tsx, web/src/main.tsx, web/src/locales/en.ts and bn.ts (help.install replaced by install.*); tests/e2e/install.spec.ts (new).
 - Verification (2026-12-22, this container, Chromium at /opt/pw-browsers): Playwright install, pwa, auth-navigation, workspace and csp specs on desktop and mobile → 66 passed, 2 skipped (existing Chromium-only service worker skips); install.spec covers platform ordering, simulated prompt accepted and dismissed, standalone state, iPhone user agent, axe light/dark and 360 px reflow. Lint, typecheck, unit and bundle budget recorded in the PR.
 - Remaining manual check on staging after a separately authorized deployment: real install from Android Chrome, Windows Chrome/Edge and iPhone Safari behind Access, then sign-in inside the installed window.
+
+#### T140 — On-demand local read-aloud for completed answers
+
+- Phase / priority / status: upgrade / P1 / DONE for web implementation and simulated voice tests (2026-12-22). Extends R28 dictation. No paid voice provider or remote speech fallback.
+- Verification: web and E2E TypeScript, changed TypeScript ESLint and Vite. Playwright read-aloud.spec exercises cancellation, local voice availability and text fallback. The original mobile axe check found the latest-message button obscuring a save control. On narrow screens the accessible arrow now sits on the right. Confirm actual Bengali voice availability, speech quality and interruption on target devices before release. Revert this feature PR to roll back.
