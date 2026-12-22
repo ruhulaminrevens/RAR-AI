@@ -73,11 +73,9 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-3);
   border-inline-end: var(--border-width) solid var(--color-border-subtle);
-  overflow-y: auto;
   background: var(--color-surface-muted);
   visibility: hidden;
   transform: translateX(-100%);
-  overscroll-behavior: contain;
   transition:
     transform var(--motion-emphasized),
     visibility var(--motion-emphasized);
@@ -86,6 +84,24 @@
 .navOpen {
   visibility: visible;
   transform: none;
+}
+
+/* The account row stays outside this scroller, fixed at the bottom of the sidebar. The negative
+   margins and matching padding keep focus rings and shadows from being clipped. */
+.navScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.navScroll > * {
+  flex: none;
 }
 
 .navBrand {
@@ -156,17 +172,9 @@
 }
 
 .recent {
-  /* Grows to push the account row to the bottom when the list is short, but never shrinks below
-     its content: a long list (taller rows since T125's ⋯ button) makes the whole drawer scroll
-     instead of overflowing on top of the account row (owner's Android report, 2026-11-11). */
-  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-}
-
-.spacer {
-  flex: 1 1 auto;
 }
 
 .sectionLabel {

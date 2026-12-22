@@ -56,8 +56,19 @@ export function OverflowMenu({
     const panel = panelRef.current;
     const trigger = ownButton.current;
     if (!panel || !trigger) return;
-    const below = window.innerHeight - trigger.getBoundingClientRect().bottom;
-    setUp(below < panel.offsetHeight + 8 && trigger.getBoundingClientRect().top > panel.offsetHeight + 8);
+    // Room is measured inside the nearest scroll container, which clips the panel.
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (let el = trigger.parentElement; el; el = el.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+      const box = el.getBoundingClientRect();
+      top = Math.max(top, box.top);
+      bottom = Math.min(bottom, box.bottom);
+      break;
+    }
+    const button = trigger.getBoundingClientRect();
+    const needed = panel.offsetHeight + 8;
+    setUp(bottom - button.bottom < needed && button.top - top > needed);
   }, [open]);
 
   const setButton = (el: HTMLButtonElement | null) => {

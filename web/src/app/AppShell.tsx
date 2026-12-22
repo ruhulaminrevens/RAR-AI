@@ -425,39 +425,42 @@ export function ShellFrame({
         <div className={styles.navBrand}>
           <Brand />
         </div>
-        {privateNav ? (
-          <Link to="/chat" className={styles.newChat}>
-            <Icon name="plus" size={20} />
-            {t('action.newChat')}
-          </Link>
-        ) : null}
-        {privateNav ? (
-          <button
-            type="button"
-            className={styles.findButton}
-            aria-label={t('find.open')}
-            aria-haspopup="dialog"
-            aria-keyshortcuts="Control+k Meta+k"
-            onClick={() => setFinding(true)}
-          >
-            <Icon name="search" size={18} />
-            {t('find.open')}
-            <kbd aria-hidden="true">Ctrl K</kbd>
-          </button>
-        ) : null}
-        {privateNav ? (
-          <ul className={styles.topLinks}>
-            {links.map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
-                  <Icon name={item.icon} size={18} />
-                  {t(item.key)}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {privateNav ? <RecentConversations {...recent} /> : <div className={styles.spacer} />}
+        {/* Only this part scrolls: the account row below stays fixed at the bottom. */}
+        <div className={styles.navScroll}>
+          {privateNav ? (
+            <Link to="/chat" className={styles.newChat}>
+              <Icon name="plus" size={20} />
+              {t('action.newChat')}
+            </Link>
+          ) : null}
+          {privateNav ? (
+            <button
+              type="button"
+              className={styles.findButton}
+              aria-label={t('find.open')}
+              aria-haspopup="dialog"
+              aria-keyshortcuts="Control+k Meta+k"
+              onClick={() => setFinding(true)}
+            >
+              <Icon name="search" size={18} />
+              {t('find.open')}
+              <kbd aria-hidden="true">Ctrl K</kbd>
+            </button>
+          ) : null}
+          {privateNav ? (
+            <ul className={styles.topLinks}>
+              {links.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : '')}>
+                    <Icon name={item.icon} size={18} />
+                    {t(item.key)}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {privateNav ? <RecentConversations {...recent} /> : null}
+        </div>
         {privateNav ? (
           <AccountMenu />
         ) : (

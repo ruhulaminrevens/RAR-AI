@@ -305,7 +305,10 @@ export const en = {
 
   'dictation.start': 'Dictate',
   'dictation.stop': 'Stop dictation',
-  'dictation.listening': 'Listening… press the mic button again when done.',
+  'dictation.listening.bn': 'Listening in Bangla… press the mic button again when done.',
+  'dictation.listening.en': 'Listening in English… press the mic button again when done.',
+  'dictation.switch.bn': 'Speak Bangla instead',
+  'dictation.switch.en': 'Speak English instead',
   'dictation.sendBlocked': 'Stop dictation before sending.',
   'dictation.noticeTitle': 'Voice dictation',
   'dictation.noticeBody':
@@ -317,7 +320,7 @@ export const en = {
   'dictation.error.network': 'Could not reach the speech service. Check the connection and try again.',
   'dictation.error.noMic': 'No microphone was found.',
   'dictation.error.language':
-    'This browser cannot recognise speech in the selected language. Try changing the language in Settings.',
+    'This browser cannot recognise speech in the selected language. Try the other language with the button below.',
   'dictation.error.failed': 'Could not start dictation. Try again.',
 
   'attach.button': 'Add a file',

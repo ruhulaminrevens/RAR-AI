@@ -66,11 +66,11 @@ const NO_SPEECH = () => {
 /** Uncaught page errors (e.g. a browser API called with the wrong `this`) fail the test. */
 let pageErrors: string[] = [];
 
-async function setup(page: Page, script: () => void = FAKE_SPEECH) {
+async function setup(page: Page, script: () => void = FAKE_SPEECH, locale = 'bn') {
   pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
   await page.addInitScript(script);
-  const api = await mockApi(page);
+  const api = await mockApi(page, { theme: 'system', locale, memory_enabled: true, revision: 0 });
   api.handlers.set('GET /api/v1/models', (route) => ok(route, MODELS));
   api.handlers.set('GET /api/v1/conversations', (route) => ok(route, { items: [], next_cursor: null }));
   await page.goto('/chat');
@@ -166,6 +166,38 @@ test.describe('voice dictation (T79)', () => {
     expect(api.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
   });
 
+  test('an English app still listens in Bangla; one tap switches, drops the wrong words and is remembered', async ({
+    page,
+  }) => {
+    // Owner report 2026-12-22: English UI turned Bangla speech into unrelated English words.
+    await setup(page, FAKE_SPEECH, 'en');
+    const langs = () =>
+      page.evaluate(
+        () => (window as unknown as { __speech: { state: { langs: string[] } } }).__speech.state.langs,
+      );
+    const box = page.getByRole('textbox', { name: 'Message' });
+    await box.fill('Note:');
+    await page.getByRole('button', { name: 'Dictate', exact: true }).click();
+    await page.getByRole('button', { name: 'Got it, start' }).click();
+    await expect(page.getByText('Listening in Bangla', { exact: false })).toBeVisible();
+    expect(await langs()).toEqual(['bn-BD']);
+
+    await emit(page, [['গুড মর্নিং', true]]);
+    await expect(box).toHaveValue('Note: গুড মর্নিং');
+    await page.getByRole('button', { name: 'Speak English instead' }).click();
+    await expect(page.getByText('Listening in English', { exact: false })).toBeVisible();
+    await expect(box).toHaveValue('Note:');
+    await expect.poll(langs).toEqual(['bn-BD', 'en-US']);
+    await emit(page, [['good morning', true]]);
+    await page.getByRole('button', { name: 'Stop dictation' }).click();
+    await expect(box).toHaveValue('Note: good morning');
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Dictate', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Speak Bangla instead' })).toBeVisible();
+    expect(await langs()).toEqual(['en-US']);
+  });
+
   for (const [code, message] of [
     ['not-allowed', 'Microphone-এর অনুমতি নেই'],
     ['no-speech', 'কোনো কথা শোনা যায়নি'],
@@ -210,7 +242,7 @@ test.describe('voice dictation (T79)', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    for (const name of ['শোনা বন্ধ করুন', 'পাঠান']) {
+    for (const name of ['শোনা বন্ধ করুন', 'পাঠান', 'English-এ বলব']) {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

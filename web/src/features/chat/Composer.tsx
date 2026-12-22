@@ -9,9 +9,12 @@ import {
   dictationLang,
   getRecognitionCtor,
   noticeAcknowledged,
+  saveDictationLocale,
+  savedDictationLocale,
   spliceDictation,
   startDictation,
   type DictationError,
+  type DictationLocale,
   type DictationSession,
 } from './dictation';
 import styles from './chat.module.css';
@@ -64,7 +67,7 @@ export function Composer({
   topSlot,
   aboveSlot,
 }: Props) {
-  const { t, formatNumber, locale } = useI18n();
+  const { t, formatNumber } = useI18n();
   const inputId = useId();
   const statusId = useId();
   const dictationErrorId = useId();
@@ -72,6 +75,10 @@ export function Composer({
   // Feature-detected once: browsers without speech recognition get no mic control at all (R28).
   const [Recognition] = useState(() => getRecognitionCtor(typeof window === 'undefined' ? {} : window));
   const [dictationError, setDictationError] = useState<DictationError | null>(null);
+  const [spoken, setSpoken] = useState<DictationLocale>(savedDictationLocale);
+  const otherSpoken: DictationLocale = spoken === 'bn' ? 'en' : 'bn';
+  // Set while a session is being replaced by one in the other language.
+  const switchTo = useRef<DictationLocale | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const session = useRef<DictationSession | null>(null);
   const valueRef = useRef(value);
@@ -86,20 +93,26 @@ export function Composer({
   const tooLong = length > LIMITS.promptMaxChars;
   const blocked = Boolean(disabledReason) || tooLong || listening;
 
-  const beginDictation = () => {
+  const beginDictation = (language: DictationLocale = spoken) => {
     if (!Recognition) return;
-    setDictationError(null);
     const draft = valueRef.current;
     const el = inputRef.current;
     const start = el?.selectionStart ?? draft.length;
     const end = el?.selectionEnd ?? draft.length;
     const before = draft.slice(0, start);
     const after = draft.slice(end);
+    listen(language, before, after);
+  };
+
+  const listen = (language: DictationLocale, before: string, after: string) => {
+    if (!Recognition) return;
+    setDictationError(null);
     let committed = '';
     let unmounted = false;
     onListeningChange(true);
-    const handle = startDictation(Recognition, dictationLang(locale), {
+    const handle = startDictation(Recognition, dictationLang(language), {
       onText: (finalText, interim) => {
+        if (switchTo.current) return;
         committed = finalText;
         onChangeRef.current(
           spliceDictation(before, [finalText, interim].filter(Boolean).join(' '), after).text,
@@ -108,7 +121,15 @@ export function Composer({
       onError: (error) => setDictationError(error),
       onEnd: () => {
         session.current = null;
+        const next = switchTo.current;
+        switchTo.current = null;
         if (unmounted) return;
+        if (next) {
+          // Words heard in the wrong language are dropped; listening restarts at the same place.
+          onChangeRef.current(before + after);
+          listen(next, before, after);
+          return;
+        }
         // Only recognised (final) text stays; an unfinished guess is dropped. Never sent automatically.
         const { text, caret } = spliceDictation(before, committed, after);
         onChangeRef.current(text);
@@ -123,6 +144,7 @@ export function Composer({
     });
     session.current = {
       stop: handle.stop,
+      cancel: handle.cancel,
       abort: () => {
         unmounted = true;
         handle.abort();
@@ -130,8 +152,18 @@ export function Composer({
     };
   };
 
+  const onSwitchLanguage = () => {
+    setSpoken(otherSpoken);
+    saveDictationLocale(otherSpoken);
+    if (listening && session.current) {
+      switchTo.current = otherSpoken;
+      session.current.cancel();
+    } else beginDictation(otherSpoken);
+  };
+
   const onMic = () => {
     if (listening) {
+      switchTo.current = null; // Stop wins over a language switch still in progress.
       session.current?.stop();
       return;
     }
@@ -235,7 +267,7 @@ export function Composer({
           </div>
         </div>
         <span id={statusId} className={styles.composerStatus} aria-live="polite">
-          {listening ? <span>{t('dictation.listening')}</span> : null}
+          {listening ? <span>{t(`dictation.listening.${spoken}`)}</span> : null}
           {tooLong ? (
             <span className={styles.composerError}>
               {t('chat.tooLong', { max: formatNumber(LIMITS.promptMaxChars) })}
@@ -255,6 +287,11 @@ export function Composer({
           <p id={dictationErrorId} className={styles.dictationError} role="alert">
             <Icon name="warning" size={16} /> {t(`dictation.error.${dictationError}`)}
           </p>
+        ) : null}
+        {listening || dictationError === 'language' ? (
+          <Button className={styles.dictationSwitch} onClick={onSwitchLanguage}>
+            {t(`dictation.switch.${otherSpoken}`)}
+          </Button>
         ) : null}
       </form>
       {showStarters && !listening && !generating ? (
