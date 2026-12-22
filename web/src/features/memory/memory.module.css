@@ -105,3 +105,21 @@
   color: inherit;
   text-decoration: underline;
 }
+
+.document {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  background: var(--color-surface-muted);
+  overflow-wrap: anywhere;
+}
+.document .noteActions {
+  align-items: center;
+  justify-content: space-between;
+}
+.document blockquote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-primary);
+}

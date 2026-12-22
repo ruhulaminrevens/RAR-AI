@@ -427,3 +427,119 @@ test('memory refresh updates the switch and ignores changes while a note is bein
   await expect(main(page).getByText('Amber')).toBeVisible();
   await expect(main(page).getByRole('checkbox')).not.toBeChecked();
 });
+
+test('personal documents stay local until a reviewed passage is saved', async ({ page }) => {
+  const { store } = await setup(page);
+  await page.goto('/settings/memory');
+  const select = page.waitForEvent('filechooser');
+  await main(page).getByRole('button', { name: 'ফাইল থেকে তথ্য খুঁজুন' }).click();
+  await (
+    await select
+  ).setFiles({
+    name: 'guide.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Unrelated '.repeat(55) + 'বাংলা DemoTerm'),
+  });
+  const search = main(page).getByRole('searchbox', { name: 'ফাইলের লেখায় খুঁজুন' });
+  await search.fill('DEMOTERM');
+  await expect(main(page).getByRole('blockquote')).toContainText('বাংলা DemoTerm');
+  await main(page).getByRole('button', { name: 'নোটের খসড়া দেখুন' }).click();
+  const draft = main(page).getByRole('textbox', { name: 'নতুন নোট' });
+  await expect(draft).toHaveValue(/^\[guide\.txt · #2\] .*DemoTerm$/);
+  await main(page).getByRole('button', { name: 'ফাইল বন্ধ করুন' }).click();
+  await expect(search).toHaveCount(0);
+  expect(store.bodies).toHaveLength(0);
+  await draft.fill('[guide.txt · #2] বাংলা DemoTerm');
+  await main(page).getByRole('button', { name: 'নোট যোগ করুন' }).click();
+  await expect(main(page).getByText('[guide.txt · #2] বাংলা DemoTerm', { exact: true })).toBeVisible();
+  expect(store.notes.map((n) => n.text)).toEqual(['[guide.txt · #2] বাংলা DemoTerm']);
+});
+test('file text is inert, does not overwrite drafts and cannot bypass the memory guard', async ({ page }) => {
+  const { store } = await setup(page);
+  await page.goto('/settings/memory');
+  const draft = main(page).getByRole('textbox', { name: 'নতুন নোট' });
+  await draft.fill('Keep this');
+  await main(page)
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'demo.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('password: example-value'),
+    });
+  await expect(main(page).getByRole('blockquote')).toContainText('password: example-value');
+  const review = main(page).getByRole('button', { name: 'নোটের খসড়া দেখুন' });
+  await expect(review).toHaveCount(0);
+  await expect(draft).toHaveValue('Keep this');
+  await draft.fill('');
+  await review.click();
+  await main(page).getByRole('button', { name: 'নোট যোগ করুন' }).click();
+  await expect(main(page).getByTestId('secret-warning')).toBeVisible();
+  expect(store.bodies).toHaveLength(0);
+});
+
+test('document review skips long blank spans and keeps a bounded Unicode draft', async ({ page }) => {
+  const { store } = await setup(page);
+  await page.goto('/settings/memory');
+  await main(page)
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: '📗'.repeat(115) + '.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Start' + ' '.repeat(900) + 'বাংলা'.repeat(62)),
+    });
+  await main(page).getByRole('searchbox', { name: 'ফাইলের লেখায় খুঁজুন' }).fill('বাংলা');
+  await main(page).getByRole('button', { name: 'নোটের খসড়া দেখুন' }).click();
+  const draft = await main(page).getByRole('textbox', { name: 'নতুন নোট' }).inputValue();
+  expect(draft).toMatch(/^\[📗+… · #2\] (বাংলা)+$/u);
+  expect(draft.length).toBeLessThanOrEqual(500);
+  expect(store.bodies).toHaveLength(0);
+});
+
+test('a reviewed CSV passage survives a lost response without a second insert', async ({ page }) => {
+  const { store, api } = await setup(page);
+  const post = api.handlers.get('POST /api/v1/memories');
+  let first = true;
+  api.handlers.set('POST /api/v1/memories', (route) => {
+    if (!first && post) return post(route);
+    first = false;
+    const body = route.request().postDataJSON() as { id: string; text: string };
+    store.notes.push({ ...body, created_at: 1, updated_at: 1, revision: 0 });
+    return route.abort();
+  });
+  await page.goto('/settings/memory');
+  await main(page)
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'demo.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('example,colour\nfield,blue'),
+    });
+  await main(page).getByRole('button', { name: 'নোটের খসড়া দেখুন' }).click();
+  const save = main(page).getByRole('button', { name: 'নোট যোগ করুন' });
+  await save.click();
+  await expect(main(page).getByRole('alert')).toBeVisible();
+  await save.click();
+  await expect(main(page).getByRole('textbox', { name: 'নতুন নোট' })).toHaveValue('');
+  expect(store.notes).toHaveLength(1);
+  expect(store.notes[0]?.text).toContain('field,blue');
+});
+
+test('invalid PDF cannot create a draft and allows a second file selection', async ({ page }) => {
+  const { store } = await setup(page);
+  await page.goto('/settings/memory');
+  const picker = main(page).locator('input[type=file]');
+  await picker.setInputFiles({
+    name: 'bad.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('not a PDF'),
+  });
+  await expect(main(page).getByRole('alert')).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'নোটের খসড়া দেখুন' })).toHaveCount(0);
+  await picker.setInputFiles({
+    name: 'guide.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('Demo note'),
+  });
+  await expect(main(page).getByRole('blockquote')).toContainText('Demo note');
+  expect(store.bodies).toHaveLength(0);
+});

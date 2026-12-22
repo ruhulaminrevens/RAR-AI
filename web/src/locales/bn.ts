@@ -275,6 +275,18 @@ export const bn: Record<MessageKey, string> = {
   'voice.stop': 'পড়া বন্ধ করুন',
   'voice.unavailable':
     'এই উত্তরের ভাষায় ডিভাইসের কণ্ঠ ব্যবহার করা যায়নি। ওই ভাষার ভয়েস ইনস্টল করে আবার চেষ্টা করুন।',
+  'knowledge.notice':
+    'নিজের PDF, DOCX, XLSX বা টেক্সট ফাইল এই ডিভাইসেই খুঁজুন। ফাইলের নাম ও লেখা দেখে নোট সেভ করলে তা পরের চ্যাটে ব্যবহার হতে পারে। গোপন তথ্য বা ফাইলের নির্দেশনা সেভ করবেন না।',
+  'knowledge.choose': 'ফাইল থেকে তথ্য খুঁজুন',
+  'knowledge.clear': 'ফাইল বন্ধ করুন',
+  'knowledge.partial': 'ফাইলের কিছু অংশ পড়া গেছে।',
+  'knowledge.find': 'ফাইলের লেখায় খুঁজুন',
+  'knowledge.none': 'মিল পাওয়া যায়নি।',
+  'knowledge.result': '{count}টি অংশের মধ্যে {at}',
+  'knowledge.previous': 'আগের অংশ',
+  'knowledge.next': 'পরের অংশ',
+  'knowledge.draft': 'নোটের খসড়া দেখুন',
+  'knowledge.finish': 'আরেকটি অংশ নেওয়ার আগে নিচের খসড়া সেভ করুন বা লেখা মুছুন।',
   'memory.saved': 'স্মৃতিতে সংরক্ষিত হয়েছে',
   'memory.deleted': 'নোট মুছে ফেলা হয়েছে',
   'memory.editLabel': 'নোট বদলান',

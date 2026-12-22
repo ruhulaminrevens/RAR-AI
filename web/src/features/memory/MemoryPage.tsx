@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MemoryListDto, MemoryNoteDto } from '../../../../shared/contracts/memory';
 import type { SettingsDto } from '../../../../shared/contracts/settings';
 import { LIMITS } from '../../../../shared/limits';
@@ -13,6 +13,7 @@ import { ApiFailure, apiJson, apiSend } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
 import { createNote, deleteNote, getMemories, putProfile, updateNote } from './memoryApi';
+import { DocumentNotes } from './DocumentNotes';
 import { useMemoryGuard } from './useMemoryGuard';
 import styles from './memory.module.css';
 
@@ -40,7 +41,12 @@ export function MemoryPage() {
   const [busy, setBusy] = useState(false);
 
   const profileGuard = useMemoryGuard(profile, setProfile);
-  const noteGuard = useMemoryGuard(newNote, setNewNote);
+  // Losing the response after a successful insert must not duplicate a passage on retry.
+  const pendingNoteId = useRef<string | null>(null);
+  const noteGuard = useMemoryGuard(newNote, (value) => {
+    pendingNoteId.current = null;
+    setNewNote(value);
+  });
   const editGuard = useMemoryGuard(editing?.text ?? '', (value) => {
     if (editing) setEditing({ ...editing, text: value });
   });
@@ -252,13 +258,22 @@ export function MemoryPage() {
 
           <section className={styles.card} aria-labelledby="memory-notes-heading">
             <h2 id="memory-notes-heading">{t('memory.notes')}</h2>
+            <DocumentNotes
+              canDraft={!busy && newNote.length === 0}
+              onDraft={(value) => {
+                noteGuard.update(value);
+                noteGuard.ref.current?.focus();
+              }}
+            />
             <form
               className={styles.addForm}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (chars(newNote) === 0 || !noteGuard.allowed()) return;
                 void run(async () => {
-                  await createNote(crypto.randomUUID(), newNote);
+                  pendingNoteId.current ??= crypto.randomUUID();
+                  await createNote(pendingNoteId.current, newNote);
+                  pendingNoteId.current = null;
                   setNewNote('');
                   setQuery('');
                 }, t('memory.saved'));
@@ -271,6 +286,7 @@ export function MemoryPage() {
                 maxLength={LIMITS.memoryNoteMaxChars}
                 rows={2}
                 ref={noteGuard.ref}
+                readOnly={busy}
                 onChange={(e) => noteGuard.update(e.target.value)}
               />
               {noteGuard.panel}
