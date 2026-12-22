@@ -259,3 +259,10 @@ The owner asked for Apple-like smooth scrolling, premium polish and smooth scree
 - **Messages**: no entrance animation. A fade on every turn when a chat opens would lower text contrast while it runs, and the chat already scrolls the new turn into view.
 - **Scrolling containers**: the drawer, dialogs and Quick find use `overscroll-behavior: contain`, so reaching their end never scrolls the page behind.
 - No new colour or spacing token. No animation may grow the page's scroll area (only fades, top-anchored shrink-to-fit scale and upward lifts), so T127 never sees a scroll it did not cause.
+
+## InstallHelp — install on phone, laptop and desktop (T139, owner request 2026-12-22)
+
+- Component `InstallHelp` (web/src/components/InstallHelp.tsx, styles InstallHelp.module.css with existing tokens only) replaces the one-line install text on public `/help` (F06, R07). No personal API call.
+- States: `installed` (running standalone, or `appinstalled` fired) shows a success status line and no button; `available` (Chromium fired `beforeinstallprompt`, captured once at startup by web/src/lib/installPrompt.ts) shows a primary **Install app / App install করুন** Button that opens the browser's own dialog once; `manual` shows steps only. A dismissed dialog shows a muted status line and keeps the steps.
+- Manual steps are always visible for three platforms, the detected one first with an **This device / এই device** pill: Android (Chrome, Edge, Samsung Internet), Windows/Mac/Linux (Chrome or Edge; Safari 17+ File → Add to Dock), iPhone/iPad (Safari Share → Add to Home Screen). Platform detection only orders the list. Footer note: Firefox cannot install; sign in once in the app window; updates use the existing update notice.
+- Accessibility: section labelled by its h2, h3 per platform, ordered lists, status lines use role=status; no serious axe violations in light and dark at 360 px and no sideways scroll.
