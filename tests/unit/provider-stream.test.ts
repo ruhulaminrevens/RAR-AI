@@ -333,6 +333,7 @@ describe('context assembly (T11)', () => {
       expect(s).toContain('there is no offline mode, no app-store app and no developer mode');
       expect(s).toContain('You cannot create downloadable files or links');
       expect(s).toContain('never invent features');
+      expect(s).toContain('if asked whether you can speak or listen, say yes');
     }
     expect(owner).toContain('The owner also has Agent and Devices');
     expect(member).not.toContain('Agent');

@@ -5,6 +5,8 @@ import {
   DICTATION_SILENCE_MS,
   dictationLang,
   getRecognitionCtor,
+  joinFinals,
+  savedDictationLocale,
   spliceDictation,
   startDictation,
   type RecognitionLike,
@@ -87,7 +89,8 @@ describe('voice dictation helpers (T79)', () => {
     );
   });
 
-  it('follows the app language', () => {
+  it('maps the spoken language and starts with Bangla whatever the app language is', () => {
+    expect(savedDictationLocale()).toBe('bn');
     expect(dictationLang('bn')).toBe('bn-BD');
     expect(dictationLang('en')).toBe('en-US');
   });
@@ -134,6 +137,27 @@ describe('voice dictation helpers (T79)', () => {
       ['আজকের বিক্রি', ''],
       ['আজকের বিক্রি', 'কত'],
     ]);
+  });
+
+  it('counts a repeated event once and collapses Android cumulative finals only there', () => {
+    const { log, h } = handlers();
+    startDictation(FakeRecognition, 'bn-BD', h);
+    rec().emit([['আমি ভাত', true]]);
+    rec().emit([['আমি ভাত', true]]);
+    expect(log.text.at(-1)).toEqual(['আমি ভাত', '']);
+
+    const cumulative = ['আমি', 'আমি ভাত', 'আমি ভাত খাই', 'আমিও'];
+    expect(joinFinals(cumulative, true)).toBe('আমি ভাত খাই আমিও');
+    expect(joinFinals(['না', 'না না'], false)).toBe('না না না');
+  });
+
+  it('cancel ends only when the browser has released the microphone', () => {
+    const { log, h } = handlers();
+    startDictation(FakeRecognition, 'en-US', h).cancel();
+    expect(rec().calls).toEqual(['start', 'abort']);
+    expect(log.ends).toBe(0);
+    rec().onend?.();
+    expect(log.ends).toBe(1);
   });
 
   it('stops after the silence window, which each result restarts', () => {

@@ -303,7 +303,10 @@ export const bn: Record<MessageKey, string> = {
 
   'dictation.start': 'কথা বলে লিখুন',
   'dictation.stop': 'শোনা বন্ধ করুন',
-  'dictation.listening': 'শুনছি… শেষ হলে mic বোতাম আবার চাপুন।',
+  'dictation.listening.bn': 'বাংলায় শুনছি… শেষ হলে mic বোতাম আবার চাপুন।',
+  'dictation.listening.en': 'English-এ শুনছি… শেষ হলে mic বোতাম আবার চাপুন।',
+  'dictation.switch.bn': 'বাংলায় বলব',
+  'dictation.switch.en': 'English-এ বলব',
   'dictation.sendBlocked': 'পাঠানোর আগে শোনা বন্ধ করুন।',
   'dictation.noticeTitle': 'কথা বলে লেখা',
   'dictation.noticeBody':
@@ -314,7 +317,8 @@ export const bn: Record<MessageKey, string> = {
   'dictation.error.noSpeech': 'কোনো কথা শোনা যায়নি। আবার চেষ্টা করুন।',
   'dictation.error.network': 'Speech service-এ পৌঁছানো যায়নি। Internet সংযোগ দেখে আবার চেষ্টা করুন।',
   'dictation.error.noMic': 'কোনো microphone পাওয়া যায়নি।',
-  'dictation.error.language': 'এই browser নির্বাচিত ভাষায় কথা চিনতে পারে না। Settings-এ ভাষা বদলে দেখুন।',
+  'dictation.error.language':
+    'এই browser নির্বাচিত ভাষায় কথা চিনতে পারে না। নিচের বোতামে অন্য ভাষা বেছে দেখুন।',
   'dictation.error.failed': 'কথা বলে লেখা শুরু করা যায়নি। আবার চেষ্টা করুন।',
 
   'attach.button': 'File যোগ করুন',

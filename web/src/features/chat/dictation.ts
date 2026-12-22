@@ -37,7 +37,46 @@ export function getRecognitionCtor(win: unknown = globalThis): RecognitionCtor |
   return typeof ctor === 'function' ? (ctor as RecognitionCtor) : null;
 }
 
-export const dictationLang = (locale: 'bn' | 'en') => (locale === 'bn' ? 'bn-BD' : 'en-US');
+export type DictationLocale = 'bn' | 'en';
+
+export const dictationLang = (locale: DictationLocale) => (locale === 'bn' ? 'bn-BD' : 'en-US');
+
+const LANGUAGE_KEY = 'rar-ai:dictation-language-v1';
+
+/**
+ * The spoken language, separate from the app language (an English UI does not mean English
+ * speech; recognition cannot detect it). Remembered per device; Bangla until changed.
+ */
+export function savedDictationLocale(): DictationLocale {
+  try {
+    return globalThis.localStorage?.getItem(LANGUAGE_KEY) === 'en' ? 'en' : 'bn';
+  } catch {
+    return 'bn';
+  }
+}
+
+export function saveDictationLocale(locale: DictationLocale): void {
+  try {
+    globalThis.localStorage?.setItem(LANGUAGE_KEY, locale);
+  } catch {
+    /* storage unavailable: the choice lasts until the page is closed */
+  }
+}
+
+/**
+ * Joins the final results. Chrome on Android can repeat the words so far in each new final
+ * result ("আমি", "আমি ভাত"); there such a result replaces the text instead of being added.
+ */
+export function joinFinals(finals: string[], cumulative: boolean): string {
+  let text = '';
+  for (const raw of finals) {
+    const next = raw.trim();
+    if (next === '') continue;
+    const repeats = cumulative && text !== '' && (next === text || next.startsWith(`${text} `));
+    text = text === '' || repeats ? next : `${text} ${next}`;
+  }
+  return text;
+}
 
 export const DICTATION_MAX_MS = 60_000;
 export const DICTATION_SILENCE_MS = 8_000;
@@ -92,6 +131,8 @@ export interface DictationHandlers {
 
 export interface DictationSession {
   stop: () => void;
+  /** Discards the audio; onEnd follows once the browser has released the microphone. */
+  cancel: () => void;
   abort: () => void;
 }
 
@@ -115,7 +156,8 @@ export function startDictation(
   rec.interimResults = true;
   rec.maxAlternatives = 1;
 
-  let finalText = '';
+  const cumulative = /android/i.test(globalThis.navigator?.userAgent ?? '');
+  let started = false;
   let ended = false;
   let silence: unknown;
 
@@ -133,15 +175,17 @@ export function startDictation(
   const maxTimer = timers.set(() => rec.stop(), DICTATION_MAX_MS);
 
   rec.onresult = (event) => {
+    // The list holds every result of this session, so rebuilding it never counts one twice.
+    const finals: string[] = [];
     let interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+    for (let i = 0; i < event.results.length; i += 1) {
       const result = event.results[i];
       if (!result) continue;
       const transcript = result[0].transcript;
-      if (result.isFinal) finalText = finalText ? `${finalText} ${transcript.trim()}` : transcript.trim();
+      if (result.isFinal) finals.push(transcript);
       else interim += transcript;
     }
-    handlers.onText(finalText, interim.trim());
+    handlers.onText(joinFinals(finals, cumulative), interim.trim());
     armSilence();
   };
   rec.onerror = (event) => {
@@ -155,6 +199,7 @@ export function startDictation(
     if (ended) return;
     try {
       rec.start();
+      started = true;
       armSilence();
     } catch {
       handlers.onError('failed');
@@ -175,6 +220,11 @@ export function startDictation(
   return {
     stop: () => {
       if (!ended) rec.stop();
+    },
+    cancel: () => {
+      if (ended) return;
+      if (started) rec.abort();
+      else finish();
     },
     abort: () => {
       if (ended) return;

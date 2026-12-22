@@ -28,6 +28,10 @@ export function useReadAloud(conversation: string | null) {
     setUnavailable(null);
   }, []);
   useEffect(() => {
+    // Chrome loads voices lazily: the first getVoices() is empty, so ask before the first tap.
+    window.speechSynthesis?.getVoices();
+  }, []);
+  useEffect(() => {
     const hide = () => {
       if (document.hidden) stop();
     };

@@ -225,7 +225,11 @@ for (const size of [
     const acc = await account.boundingBox();
     const rows = nav.getByRole('listitem').filter({ has: page.getByRole('link', { name: /T26 file test/ }) });
     await expect(rows).toHaveCount(12);
+    // Rows scroll in their own area, which clips them; that area must end above the account row.
+    const area = await nav.getByRole('region', { name: 'সাম্প্রতিক' }).locator('..').boundingBox();
+    expect((area?.y ?? 0) + (area?.height ?? Infinity)).toBeLessThanOrEqual(acc?.y ?? 0);
     for (let i = 0; i < 12; i += 1) {
+      await rows.nth(i).scrollIntoViewIfNeeded();
       const r = await rows.nth(i).boundingBox();
       const overlaps = r && acc && r.y < acc.y + acc.height && r.y + r.height > acc.y;
       expect(overlaps, `row ${i + 1} overlaps the account row`).toBeFalsy();
@@ -240,8 +244,21 @@ for (const size of [
       [(acc?.x ?? 0) + 20, (acc?.y ?? 0) + (acc?.height ?? 0) / 2],
     );
     expect(hit).toMatch(/Owner/);
-    // Every row can still be reached by scrolling the drawer.
+    // Every row can still be reached by scrolling, and the account row never moves (owner report
+    // 2026-12-22: it scrolled away with the list).
+    const newChat = nav.getByRole('link', { name: 'নতুন চ্যাট' });
+    for (const target of [rows.nth(11), newChat]) {
+      await target.scrollIntoViewIfNeeded();
+      await expect(target).toBeInViewport({ ratio: 1 });
+      expect(await account.boundingBox()).toEqual(acc);
+      await expect(account).toBeInViewport({ ratio: 1 });
+    }
     await rows.nth(11).scrollIntoViewIfNeeded();
-    await expect(rows.nth(11)).toBeInViewport();
+    // The last row's menu opens inside the visible list, not behind the account row.
+    await rows
+      .nth(11)
+      .getByRole('button', { name: /আরও অপশন/ })
+      .click();
+    await expect(nav.getByRole('button', { name: 'মুছুন' })).toBeInViewport({ ratio: 1 });
   });
 }

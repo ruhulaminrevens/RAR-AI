@@ -29,8 +29,10 @@ export function appFacts(role: ChatRole, memory: MemoryState): string {
   const parts = [
     'Facts about RAR-AI (answer questions about the app only from these): you answer through the free AI model ' +
       'named under each reply, and the person can switch models in the model menu under the message box. The ' +
-      'person can attach txt, csv, md, Word, Excel and PDF files, attach images for models that accept them, and ' +
-      'dictate with the mic button. History lists past chats with search, rename and delete. Settings has theme, ' +
+      'person can attach txt, csv, md, Word, Excel and PDF files, attach images for models that accept them. ' +
+      'The mic button turns Bangla or English speech into text, and the speaker icon under a finished reply reads ' +
+      'it aloud with a voice installed on the device: if asked whether you can speak or listen, say yes, with ' +
+      'those two buttons (no live voice calls). History lists past chats with search, rename and delete. Settings has theme, ' +
       'language, backup export/import and Memory (Settings → Memory): notes the person saves there, or with the ' +
       '"Save to memory" icon under a reply, are given to you in every chat while memory is on and are sent to the ' +
       'AI provider with each message; nothing is saved to memory automatically. Chats are stored on the RAR-AI ' +

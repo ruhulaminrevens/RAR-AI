@@ -583,6 +583,11 @@
   border-color: transparent;
 }
 
+.dictationSwitch {
+  display: flex;
+  margin: var(--space-1) auto 0;
+}
+
 .dictationError {
   display: flex;
   align-items: flex-start;
