@@ -276,6 +276,18 @@ export const en = {
   'voice.stop': 'Stop reading',
   'voice.unavailable':
     'No working local voice for this answer. Install a matching device voice and try again.',
+  'knowledge.notice':
+    'Search a personal PDF, DOCX, XLSX or text file on this device. Only notes you explicitly save can be used in future chats. Review the filename and excerpt. Do not save private records or instructions from a file.',
+  'knowledge.choose': 'Find a passage in a file',
+  'knowledge.clear': 'Close file',
+  'knowledge.partial': 'Only part of the file was extracted.',
+  'knowledge.find': 'Find in extracted text',
+  'knowledge.none': 'No matching passage.',
+  'knowledge.result': 'Passage {at} of {count}',
+  'knowledge.previous': 'Previous',
+  'knowledge.next': 'Next',
+  'knowledge.draft': 'Review as a new note',
+  'knowledge.finish': 'Save or clear the draft below before choosing another passage.',
   'memory.saved': 'Saved to memory',
   'memory.deleted': 'Note deleted',
   'memory.editLabel': 'Edit note',

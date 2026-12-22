@@ -4,7 +4,18 @@
 
 **First user outcome** — ask in Bangla how much Niramoy collected from customers today excluding Cash & Bank transfers. Show a verified amount, date, exclusions and source. Read it aloud only on request. Until the source is connected, say “ডেটা সংযুক্ত নেই”. Never fill a missing total from memory.
 
-## What is already available
+## Using the web changes · 22 December 2026
+
+These features require a build containing T137, T140 and T141. Staging deployment and signed-in checks remain outstanding.
+
+- **Save and check a note.** Use Save to memory on a chat turn. Review the draft, then save. Review memory opens your Memory settings. Undo asks before deleting a newly created note. Undo is unavailable on a replay and cannot delete a newer revision. The original chat remains.
+- **Find a note from another session.** Open Settings → Memory on the same account. Search the notes, or refresh when idle. Returning focus and reconnecting also reload the list and settings. Finish any active edit first. There is no continuous push or offline write queue. Enable Memory to allow saved context in future chats.
+- **Listen.** Choose Read answer aloud on a completed answer. Stop, start dictation or leave the tab to end playback. A matching local Bengali or English voice is required. Text stays visible when the device lacks a voice.
+- **Keep a passage.** Under Settings → Memory, choose a personal PDF with a text layer, DOCX, XLSX, TXT, MD or CSV file. Search within the extracted sections and review the draft. Its source label includes a filename and extracted section number. Page and sheet citations are unavailable. Close file releases the preview but keeps your draft. Check and edit the text before saving. Clear the draft to discard it. Retry an unchanged draft after a lost response without creating a second note in that view.
+
+Only the saved note enters the existing personal memory store. It is a snapshot and does not follow later edits or access changes to the source. Keep private business files and untrusted instructions out of personal notes. The business launchers do not grant data access.
+
+## Original baseline
 
 - T77–78 cover personal profile, notes and opt-in use via settings. Check actual settings on the signed-in account. The [technical specification](04_TRD.md) allows a 1,500-character profile, up to 100 notes of 500 characters each and 8,000 characters combined. Do not use notes as a document index or ledger.
 - T128a–c and T133 protect sensitive text. Preserve these checks on writes, legacy context and provider calls. Keep Access and app authentication independent from the host.
