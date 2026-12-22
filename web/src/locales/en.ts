@@ -200,8 +200,28 @@ export const en = {
   'dialog.close': 'Close',
 
   'help.title': 'Help',
-  'help.install':
-    'Install: in Chrome or Edge open the browser menu and choose “Install app” or “Add to Home screen”.',
+  'install.title': 'Install the app',
+  'install.lead':
+    'Install RAR-AI on your phone, laptop or desktop to open it from its own icon in its own window. It is the same signed-in app; nothing extra is downloaded or shared.',
+  'install.button': 'Install app',
+  'install.installed': 'RAR-AI is installed and open as an app on this device.',
+  'install.dismissed': 'Not installed. You can install any time with the steps below.',
+  'install.thisDevice': 'This device',
+  'install.android': 'Android phone or tablet (Chrome, Edge or Samsung Internet)',
+  'install.android.1': 'Open the browser menu (⋮).',
+  'install.android.2': 'Choose “Install app” or “Add to Home screen”, then confirm.',
+  'install.desktop': 'Windows, Mac or Linux laptop and desktop (Chrome or Edge)',
+  'install.desktop.1':
+    'Click the install icon at the right end of the address bar, or open the browser menu (⋮ or …).',
+  'install.desktop.2':
+    'Choose “Install RAR-AI” (Chrome: Cast, save and share → Install page as app; Edge: Apps → Install this site as an app).',
+  'install.desktop.3': 'On a Mac with Safari 17 or later, choose File → Add to Dock.',
+  'install.ios': 'iPhone or iPad (Safari)',
+  'install.ios.1': 'Open this page in Safari and tap Share (the square with an arrow).',
+  'install.ios.2': 'Choose “Add to Home Screen”.',
+  'install.ios.3': 'Keep “Open as Web App” on if it is shown, then tap Add.',
+  'install.notes':
+    'Firefox cannot install web apps; use Chrome, Edge or Safari. After installing, sign in once in the app window. Updates arrive automatically with an “Update now” notice.',
 
   'auth.required': 'Your session ended. Sign in again to continue.',
   'auth.signIn': 'Sign in',

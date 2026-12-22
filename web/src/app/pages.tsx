@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { ApiFailure, apiJson } from '../lib/api';
+import { InstallHelp } from '../components/InstallHelp';
 import { useI18n } from '../lib/i18n';
 import { ShellFrame } from './AppShell';
 import styles from './pages.module.css';
@@ -53,7 +54,7 @@ export function HelpPage() {
   return (
     <ShellFrame>
       <h1>{t('help.title')}</h1>
-      <p>{t('help.install')}</p>
+      <InstallHelp />
       <p>{t('help.quota')}</p>
       <p role="status">{t('help.connection', { status: online ? t('help.online') : t('help.offline') })}</p>
       <Link to="/chat">{t('nav.chat')}</Link>

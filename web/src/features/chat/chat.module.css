@@ -358,6 +358,22 @@
   white-space: nowrap;
 }
 
+/* Keep the floating control clear of Copy, Read aloud and Save on narrow screens. */
+@media (max-width: 479px) {
+  .composerAbove {
+    left: auto;
+    right: var(--space-2);
+    transform: none;
+  }
+  .composerAbove .jumpLatest {
+    inline-size: var(--layout-touch-min);
+    padding-inline: 0;
+  }
+  .jumpLatest > span {
+    display: none;
+  }
+}
+
 .composerCard {
   position: relative;
   display: flex;

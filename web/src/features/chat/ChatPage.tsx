@@ -1021,9 +1021,14 @@ export function ChatPage() {
         attachSlot={<AttachButton onFiles={attach.add} imageDisabledReason={imageDisabledReason} />}
         aboveSlot={
           !scroll.atBottom && shownTurns.length > 0 ? (
-            <Button className={styles.jumpLatest} onClick={scroll.scrollToLatest}>
+            <Button
+              className={styles.jumpLatest}
+              aria-label={t('chat.scrollLatest')}
+              title={t('chat.scrollLatest')}
+              onClick={scroll.scrollToLatest}
+            >
               <Icon name="arrowDown" size={18} />
-              {t('chat.scrollLatest')}
+              <span>{t('chat.scrollLatest')}</span>
             </Button>
           ) : null
         }

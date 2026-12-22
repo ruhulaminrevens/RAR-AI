@@ -122,6 +122,16 @@
   border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+  transition:
+    transform var(--motion-normal),
+    box-shadow var(--motion-normal);
+}
+
+@media (hover: hover) {
+  .taskCard:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-raised);
+  }
 }
 
 .taskTitle {

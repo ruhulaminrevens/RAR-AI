@@ -651,6 +651,8 @@ Local documentation checks performed for this baseline: file presence, nonempty 
 
 ## Change log
 
+2026-12-21 · UI02 Apple-style motion polish ([03_UI_Spec.md](03_UI_Spec.md#ui02--apple-style-motion-polish-owner-request-2026-12-21)) is an owner-requested enhancement outside the numbered roadmap: screen-change fade, mouse-wheel glide on the page scroller, dialog, drawer, press and hover motion, all off under reduced motion. Adds tokens motion.emphasized, motion.ease and shadow.raised. No API, schema, provider or route change. Verification recorded in the PR; this leaves the 155-task baseline unchanged.
+
 2026-12-14 · [UI01 workspace](UI01_PROJECT_STATE.md) is an owner-requested enhancement outside the numbered roadmap. The bilingual shell, chat starters, local navigation, responsive settings and route splitting are implemented on `ai/UI01-workspace`. See the checkpoint for test evidence and remaining acceptance. This leaves the 155-task baseline unchanged.
 
 2026-10-30: Proposed planning baseline; assumptions A1–A4 recorded; implementation statuses TODO. Future entries must name changed decisions, affected specs and executed verification.
@@ -1969,7 +1971,21 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Phase / priority / status: upgrade / P1 / DONE for web code and synthetic checks only (2026-12-22). See [upgrade plan](RAR_AI_UPGRADE.md). Extends T77–78 and T128c. No migration or provider change.
 - Verification on f0fc815 plus this change: changed TS/TSX ESLint, web tsc, Vite build and bundle budget (191.5 KiB gzip). Playwright memory.spec and launchers.spec passed 34 desktop/mobile cases with a synthetic API, including stale Undo, replay, reconnect and draft preservation. Signed-in two-device acceptance remains open. Revert the UI change to roll back.
 
-#### T138 — On-demand local read-aloud for completed answers
+#### T138 — Memory acceptance script on synthetic accounts (upgrade queue item 1)
+
+- Phase / priority / status: upgrade / P1 / DONE for the API with a stub provider only (2026-12-21). Runs the six cases of the [memory acceptance script](RAR_AI_UPGRADE.md#memory-acceptance-script) before any sync change. No product code, migration, provider or deployment change. Context is inspected only through the local stub.
+- Files: tests/integration/memory-acceptance.test.ts (new). Sessions A and B are two clients of the owner; C is a separately invited member with a synthetic free share.
+- Verification on ee9b56d plus this change (2026-12-21): `npx vitest run --config vitest.integration.config.ts tests/integration/memory-acceptance.test.ts` → 6/6 passed (save and recall appears exactly once in a fresh chat context; stale revision → REVISION_CONFLICT and reload shows the winner; disable removes the note from context and re-enable keeps it; member C cannot read, change, reuse the ID of or receive the note; blocked fixture → 422 MEMORY_SECRET with no row, echo or log line; deleted note never returns in lists or a fresh chat). Mutation checks: ignoring the disable switch failed 1 case, dropping owner scope from context assembly failed 4 cases; source restored. Full `npm run lint`, `npm run typecheck`, `npm run test:unit` (449), `npm run test:integration` and `npm audit` (0 vulnerabilities) recorded in the PR.
+- Remaining: the same six cases on staging with a signed-in test account on phone and PC (queue items 2–3), recorded as pass/fail without raw prompts. That needs the 0023 staging migration by the operator first.
+
+#### T139 — Install the web app on phone, laptop and desktop (InstallHelp)
+
+- Phase / priority / status: R07 follow-up / P1 / DONE for web code and automated checks (2026-12-22). Owner request 2026-12-22 ("phone, laptop, desktop সবগুলোতেই web app install করা যায়"). Extends T20: the manifest, icons and service worker were already installable; this adds the Install button and per-platform steps from 03_UI_Spec.md "InstallHelp". No API, schema, Worker, Access or deployment change.
+- Files: web/src/lib/installPrompt.ts, web/src/components/InstallHelp.tsx and .module.css (new); web/src/app/pages.tsx, web/src/main.tsx, web/src/locales/en.ts and bn.ts (help.install replaced by install.*); tests/e2e/install.spec.ts (new).
+- Verification (2026-12-22, this container, Chromium at /opt/pw-browsers): Playwright install, pwa, auth-navigation, workspace and csp specs on desktop and mobile → 66 passed, 2 skipped (existing Chromium-only service worker skips); install.spec covers platform ordering, simulated prompt accepted and dismissed, standalone state, iPhone user agent, axe light/dark and 360 px reflow. Lint, typecheck, unit and bundle budget recorded in the PR.
+- Remaining manual check on staging after a separately authorized deployment: real install from Android Chrome, Windows Chrome/Edge and iPhone Safari behind Access, then sign-in inside the installed window.
+
+#### T140 — On-demand local read-aloud for completed answers
 
 - Phase / priority / status: upgrade / P1 / DONE for web implementation and simulated voice tests (2026-12-22). Extends R28 dictation. No paid voice provider or remote speech fallback.
-- Verification: web tsc and changed TypeScript ESLint, Vite build (192.4 KiB startup gzip), Playwright read-aloud.spec passed eight desktop/mobile cases with stub voices. Confirm local Bengali voice availability, speech quality, interruption and keyboard behavior on target devices before release. Revert this feature PR to roll back.
+- Verification: web and E2E TypeScript, changed TypeScript ESLint and Vite. Playwright read-aloud.spec exercises cancellation, local voice availability and text fallback. The original mobile axe check found the latest-message button obscuring a save control. On narrow screens the accessible arrow now sits on the right. Confirm actual Bengali voice availability, speech quality and interruption on target devices before release. Revert this feature PR to roll back.
