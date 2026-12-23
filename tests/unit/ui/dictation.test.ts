@@ -151,6 +151,15 @@ describe('voice dictation helpers (T79)', () => {
     expect(joinFinals(['না', 'না না'], false)).toBe('না না না');
   });
 
+  it('stop before the browser has started never opens the microphone', async () => {
+    FakeRecognition.available = vi.fn(() => Promise.resolve('available'));
+    const { log, h } = handlers();
+    startDictation(FakeRecognition, 'bn-BD', h).stop();
+    await flush();
+    expect(rec().calls).toEqual([]);
+    expect(log.ends).toBe(1);
+  });
+
   it('cancel ends only when the browser has released the microphone', () => {
     const { log, h } = handlers();
     startDictation(FakeRecognition, 'en-US', h).cancel();

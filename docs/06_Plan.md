@@ -2002,3 +2002,12 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Files: web/src/features/chat/dictation.ts, Composer.tsx, useReadAloud.ts and chat.module.css; web/src/app/AppShell.tsx and .module.css; web/src/components/OverflowMenu.tsx; web/src/locales/bn.ts and en.ts; worker/src/services/context.ts; dictation, provider-stream and sidebar-menu tests.
 - Verification (2026-12-22, this container, Chromium at /opt/pw-browsers, simulated speech): `npm run lint` and `npm run typecheck` clean; unit 460 passed; integration 602 passed; full Playwright 492 passed, 6 skipped; bundle budget and secret scan OK.
 - Remaining manual check on the owner's Android after a separately authorized staging deployment: Bangla recognition accuracy, no repeated words, a Bangla device voice for read-aloud, and the model's answer to "আপনি কি কথা বলতে পারেন?".
+
+#### T143 — Compact composer: one mic/Send button, listening line inside, RAR-AI robot
+
+- Phase / priority / status: R28 and UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with a marked screenshot 2026-12-23 ("simple, polished, professional, no wasted space"). No API, schema, provider or deployment change.
+- Changes: mic and Send share one button with hold-to-talk, the same pattern the owner chose for the Finance Suite assistant; the listening state and language choice use the composer row instead of extra lines; the robot replaces the orbit emblem; a release before the browser starts never opens the microphone.
+- Files: web/src/components/Mascot.tsx and .module.css (new); web/src/features/chat/Composer.tsx, ChatPage.tsx, dictation.ts and chat.module.css; web/src/locales/bn.ts and en.ts; dictation tests.
+- Verification (2026-12-23, this container, simulated speech): lint, typecheck, unit 461, bundle budget and secret scan passed. Full Playwright: 488 passed, 6 skipped, 8 failed because they looked for Send on an empty box, where the button is now the mic; after updating those lookups the affected files pass on desktop and mobile. No Worker code changed.
+- Not included: the master view of the owner's sites (sub-agents). It needs an approved server connection to each app first.
+- Remaining manual check on the owner's Android after a separately authorized staging deployment: hold-to-talk with the real microphone.

@@ -92,7 +92,7 @@ test.describe('redesign accessibility and responsive Bengali rendering (T22)', (
     const box = await composer.boundingBox();
     const viewport = page.viewportSize();
     expect(box && viewport && box.y + box.height).toBeLessThanOrEqual(viewport?.height ?? 0);
-    await expect(page.getByRole('button', { name: 'পাঠান', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'কথা বলে লিখুন' })).toBeVisible();
     await expect(page.getByText('Free', { exact: true })).toBeVisible();
     if (info.project.name === 'desktop') {
       await expect(page.getByRole('navigation').getByRole('link', { name: TITLE })).toHaveAttribute(

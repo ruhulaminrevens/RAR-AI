@@ -302,12 +302,13 @@ export const bn: Record<MessageKey, string> = {
   'memory.open': 'স্মৃতি খুলুন',
 
   'dictation.start': 'কথা বলে লিখুন',
+  'dictation.language': 'কথার ভাষা',
+  'dictation.language.bn': 'বাংলা',
+  'dictation.language.en': 'English',
+  'dictation.listening': 'শুনছি…',
   'dictation.stop': 'শোনা বন্ধ করুন',
-  'dictation.listening.bn': 'বাংলায় শুনছি… শেষ হলে mic বোতাম আবার চাপুন।',
-  'dictation.listening.en': 'English-এ শুনছি… শেষ হলে mic বোতাম আবার চাপুন।',
-  'dictation.switch.bn': 'বাংলায় বলব',
-  'dictation.switch.en': 'English-এ বলব',
-  'dictation.sendBlocked': 'পাঠানোর আগে শোনা বন্ধ করুন।',
+  'dictation.listening.bn': 'বাংলায় শুনছি। শেষ হলে বোতামটি আবার চাপুন, চেপে ধরে থাকলে ছেড়ে দিন।',
+  'dictation.listening.en': 'English-এ শুনছি। শেষ হলে বোতামটি আবার চাপুন, চেপে ধরে থাকলে ছেড়ে দিন।',
   'dictation.noticeTitle': 'কথা বলে লেখা',
   'dictation.noticeBody':
     'আপনার কথা লেখায় রূপান্তর করে আপনার browser (যেমন Chrome বা Edge); সাধারণত audio browser কোম্পানির speech service-এ যায়। RAR-AI কোনো audio রাখে না বা পাঠায় না, আর এতে AI-এর quota খরচ হয় না। লেখাটি বার্তার ঘরে আসবে; দেখে ঠিক করে নিয়ে আপনি নিজে পাঠাবেন।',

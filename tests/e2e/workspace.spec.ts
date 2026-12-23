@@ -129,7 +129,7 @@ test('small screen keeps primary actions visible and public help has no private 
   await page.setViewportSize({ width: 320, height: 640 });
   await workspace(page);
   await expect(page.getByRole('button', { name: 'Excel ফর্মুলা' })).toBeInViewport();
-  await expect(page.getByRole('button', { name: 'পাঠান', exact: true })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'কথা বলে লিখুন' })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.goto('/help');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

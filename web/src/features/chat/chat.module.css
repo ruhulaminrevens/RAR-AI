@@ -27,9 +27,8 @@
   text-align: center;
 }
 
-.orbit {
-  width: clamp(84px, 14vh, 128px);
-  margin-bottom: var(--space-2);
+.mascot {
+  width: clamp(64px, 10vh, 84px);
   filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-brand) 22%, transparent));
 }
 .hero h1 {
@@ -324,7 +323,7 @@
   }
 }
 @media (max-height: 560px) {
-  .orbit,
+  .mascot,
   .chatEmpty .starters {
     display: none;
   }
@@ -433,13 +432,17 @@
   min-width: 0;
 }
 
-/* Attach, model and memory. A 200px basis keeps one row at 360px and wraps Mic/Send below at 320px. */
+/* Attach, model and memory. A 200px basis keeps one row at 360px and wraps the action button below at 320px. */
 .composerLeft {
   display: flex;
   flex: 1 1 200px;
   align-items: center;
   gap: inherit;
   min-width: 0;
+}
+
+.composerLeft[hidden] {
+  display: none;
 }
 
 .composerRight {
@@ -471,6 +474,11 @@
 .sendButton {
   flex: none;
   border-radius: var(--radius-pill);
+  /* Press and hold talks: no text selection, scrolling or long-press menu on the button. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .modelChip {
@@ -576,16 +584,63 @@
   }
 }
 
-/* MicButton (docs/03_UI_Spec.md Revision 5): quiet until listening, then primary fill. */
-.micButton {
-  flex: none;
-  border-radius: var(--radius-pill);
-  border-color: transparent;
+/* Listening (T143): takes the place of attach, model and memory in the composer row. */
+.listening {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-inline: var(--space-2);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }
 
-.dictationSwitch {
+.listeningLabel {
   display: flex;
-  margin: var(--space-1) auto 0;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.listeningLabel::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+.spokenLanguage {
+  display: flex;
+}
+
+.spokenLanguage button {
+  min-width: var(--layout-touch-min);
+  min-height: var(--layout-touch-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.spokenLanguage span {
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+.spokenLanguage [aria-pressed='true'] {
+  color: var(--color-text);
+  font-weight: var(--weight-label);
+}
+
+.spokenLanguage [aria-pressed='true'] span {
+  background: var(--color-user-bubble);
 }
 
 .dictationError {

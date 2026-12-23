@@ -80,6 +80,8 @@ async function setup(page: Page, script: () => void = FAKE_SPEECH, locale = 'bn'
 
 const composer = (page: Page) => page.getByRole('textbox', { name: 'বার্তা' });
 const mic = (page: Page) => page.getByRole('button', { name: 'কথা বলে লিখুন' });
+/** With text in the box the button sends, so talking needs press and hold. */
+const hold = (page: Page, name = 'পাঠান') => page.getByRole('button', { name }).click({ delay: 500 });
 const stopMic = (page: Page) => page.getByRole('button', { name: 'শোনা বন্ধ করুন' });
 const emit = (page: Page, results: [string, boolean][]) =>
   page.evaluate(
@@ -142,10 +144,10 @@ test.describe('voice dictation (T79)', () => {
     const api = await setup(page);
     await composer(page).fill('মোট টাকা');
     await composer(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(3, 3));
-    await mic(page).click();
+    await hold(page);
     await acceptNotice(page);
-    await expect(page.getByText('শুনছি…', { exact: false })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'পাঠান' })).toBeDisabled();
+    await expect(page.getByText('শুনছি…', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'পাঠান' })).toHaveCount(0);
     await expect(composer(page)).toHaveAttribute('readonly', '');
 
     await emit(page, [['গতকালের', false]]);
@@ -177,14 +179,14 @@ test.describe('voice dictation (T79)', () => {
       );
     const box = page.getByRole('textbox', { name: 'Message' });
     await box.fill('Note:');
-    await page.getByRole('button', { name: 'Dictate', exact: true }).click();
+    await hold(page, 'Send');
     await page.getByRole('button', { name: 'Got it, start' }).click();
     await expect(page.getByText('Listening in Bangla', { exact: false })).toBeVisible();
     expect(await langs()).toEqual(['bn-BD']);
 
     await emit(page, [['গুড মর্নিং', true]]);
     await expect(box).toHaveValue('Note: গুড মর্নিং');
-    await page.getByRole('button', { name: 'Speak English instead' }).click();
+    await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.getByText('Listening in English', { exact: false })).toBeVisible();
     await expect(box).toHaveValue('Note:');
     await expect.poll(langs).toEqual(['bn-BD', 'en-US']);
@@ -194,8 +196,60 @@ test.describe('voice dictation (T79)', () => {
 
     await page.reload();
     await page.getByRole('button', { name: 'Dictate', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Speak Bangla instead' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'English', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(await langs()).toEqual(['en-US']);
+  });
+
+  test('a tap that stops listening never sends, even if the browser ends at once', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('rar-ai:dictation-notice-v1', '1'));
+    const api = await setup(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { SpeechRecognition: { prototype: { stop: () => void } } };
+      w.SpeechRecognition.prototype.stop = function (this: { onend?: () => void }) {
+        this.onend?.();
+      };
+    });
+    await mic(page).click();
+    await emit(page, [['আজকের বিক্রি', true]]);
+    await stopMic(page).click();
+    await expect(page.getByRole('button', { name: 'পাঠান' })).toBeEnabled();
+    await expect(composer(page)).toHaveValue('আজকের বিক্রি');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(api.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
+  });
+
+  test('holding the button talks, releasing stops without sending, and the next press sends', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('rar-ai:dictation-notice-v1', '1'));
+    const api = await setup(page);
+    const height = async () => (await page.locator('form').last().boundingBox())?.height ?? 0;
+    const idle = await height();
+    await mic(page).hover();
+    await page.mouse.down();
+    await expect(stopMic(page)).toBeVisible();
+    expect(await height()).toBeLessThanOrEqual(idle); // listening needs no extra room
+    await emit(page, [['আজকের বিক্রি', true]]);
+    await page.mouse.up();
+    const send = page.getByRole('button', { name: 'পাঠান' });
+    await expect(send).toBeEnabled();
+    await expect(composer(page)).toHaveValue('আজকের বিক্রি');
+    expect(api.calls.filter((c) => c.startsWith('POST'))).toEqual([]);
+
+    // Holding Send adds more at the caret.
+    await send.hover();
+    await page.mouse.down();
+    await expect(stopMic(page)).toBeVisible();
+    await emit(page, [['কত', true]]);
+    await page.mouse.up();
+    await expect(composer(page)).toHaveValue('আজকের বিক্রি কত');
+    expect(await started(page)).toBe(2);
+    await send.click();
+    await expect(page.getByRole('dialog')).toBeVisible(); // first-send provider notice
+    expect(await started(page)).toBe(2);
   });
 
   for (const [code, message] of [
@@ -208,7 +262,7 @@ test.describe('voice dictation (T79)', () => {
     test(`${code} shows a specific message and keeps the draft`, async ({ page }) => {
       await setup(page);
       await composer(page).fill('খসড়া');
-      await mic(page).click();
+      await hold(page);
       await acceptNotice(page);
       await page.evaluate(
         (c) => (window as unknown as { __speech: { error: (x: string) => void } }).__speech.error(c),
@@ -217,7 +271,7 @@ test.describe('voice dictation (T79)', () => {
       const alert = page.getByRole('alert').filter({ hasText: message });
       await expect(alert).toBeVisible();
       await expect(composer(page)).toHaveValue('খসড়া');
-      await expect(mic(page)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'পাঠান' })).toBeEnabled();
       const describedBy = (await composer(page).getAttribute('aria-describedby')) ?? '';
       const alertId = (await alert.getAttribute('id')) ?? 'missing';
       expect(describedBy.split(' ')).toContain(alertId);
@@ -242,7 +296,7 @@ test.describe('voice dictation (T79)', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    for (const name of ['শোনা বন্ধ করুন', 'পাঠান', 'English-এ বলব']) {
+    for (const name of ['শোনা বন্ধ করুন', 'বাংলা', 'English']) {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

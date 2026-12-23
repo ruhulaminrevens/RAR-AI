@@ -219,7 +219,10 @@ export function startDictation(
 
   return {
     stop: () => {
-      if (!ended) rec.stop();
+      if (ended) return;
+      // Released before the browser started: end here, or it would start with nobody holding.
+      if (started) rec.stop();
+      else finish();
     },
     cancel: () => {
       if (ended) return;

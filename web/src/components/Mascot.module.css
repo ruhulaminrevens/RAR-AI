@@ -1,0 +1,21 @@
+.arm {
+  transform-origin: 75px 74px;
+}
+
+/* One short hello when the screen opens, then still. */
+@media (prefers-reduced-motion: no-preference) {
+  .arm {
+    animation: wave 1.2s ease-in-out 0.4s 2;
+  }
+}
+
+@keyframes wave {
+  25%,
+  75% {
+    transform: rotate(-14deg);
+  }
+
+  50% {
+    transform: rotate(8deg);
+  }
+}
