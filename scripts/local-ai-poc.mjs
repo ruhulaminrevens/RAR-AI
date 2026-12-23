@@ -167,7 +167,7 @@ function serverJson() {
 }
 
 async function engineState() {
-  let version = null;
+  let version;
   try {
     version = await engineVersion(defaultFetch);
   } catch {
@@ -245,7 +245,7 @@ async function cmdFit(a) {
   if (isRemoteModel(tag)) fail(`${tag}: refused (remote or cloud model)`);
   const hw = hardware();
   const budget = fitBudget(hw);
-  let tags = [];
+  let tags;
   try {
     tags = await engineTags(defaultFetch);
   } catch {
