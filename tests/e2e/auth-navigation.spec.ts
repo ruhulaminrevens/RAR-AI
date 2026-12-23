@@ -234,6 +234,23 @@ test.describe('sidebar account menu (T22b)', () => {
     await expect(page.locator('#account-menu')).toHaveCount(0);
   });
 
+  test('a menu opened while the app is still loading stays open', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the drawer exists on small screens');
+    const api = await mockApi(page);
+    let finish = () => {};
+    const loading = new Promise<void>((resolve) => (finish = resolve));
+    api.handlers.set('GET /api/v1/me', async (route) => {
+      await loading;
+      await ok(route, { owner: true, role: 'owner', display_name: 'Owner', photo_version: null });
+    });
+    await page.goto('/chat');
+    await openSidebar(page, true);
+    await expect(page.getByRole('button', { name: 'মেনু বন্ধ করুন' })).toBeVisible();
+    finish();
+    await expect(page.getByRole('button', { name: 'অ্যাকাউন্ট মেনু: Owner, Owner' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'মেনু বন্ধ করুন' })).toBeVisible();
+  });
+
   test('Log out in the account menu leaves through the fixed Access path', async ({ page }, info) => {
     await mockApi(page);
     await page.goto('/chat');

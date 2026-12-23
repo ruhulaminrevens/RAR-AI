@@ -365,11 +365,13 @@ export function ShellFrame({
   useScreenTransition(mainRef, location.pathname, navigationType === 'REPLACE');
   useEffect(() => installWheelGlide(), []);
 
-  // Dismiss transient navigation on route changes.
+  // Dismiss transient navigation on route changes and at sign-out, but not when loading ends:
+  // a menu opened meanwhile stays open.
+  const signedOut = !['idle', 'loading', 'ready'].includes(session.state.kind);
   useEffect(() => {
     setDrawerOpen(false);
     setFinding(false);
-  }, [location.pathname, privateNav]);
+  }, [location.pathname, signedOut]);
 
   useEffect(() => {
     if (!drawerOpen || finding) return undefined;
