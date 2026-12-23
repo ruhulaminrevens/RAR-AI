@@ -74,7 +74,9 @@ describe('/me and settings persistence (T06)', () => {
     it('returns the sanitized bootstrap only', async () => {
       const { status, res, body } = await call('/api/v1/me');
       expect(status).toBe(200);
-      expect(body).toEqual({ data: { owner: true, role: 'owner', display_name: 'Owner' } });
+      expect(body).toEqual({
+        data: { owner: true, role: 'owner', display_name: 'Owner', photo_version: null },
+      });
       expect(res.headers.get('cache-control')).toBe('no-store');
       const serialized = JSON.stringify(body);
       expect(serialized).not.toContain(OWNER_SUB);

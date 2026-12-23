@@ -8,7 +8,6 @@ import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Select } from '../../components/Field';
-import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Page, PageHeader, Section } from '../../components/Page';
 import { StatusToast } from '../../components/StatusToast';
@@ -17,6 +16,8 @@ import { useI18n } from '../../lib/i18n';
 import { applyTheme } from '../../lib/theme';
 import { errorKey, type MessageKey } from '../../locales';
 import { ProviderStatusPanel } from '../providers/ProviderStatusPanel';
+import { AppInfoSection, InstallSection } from './AppSections';
+import { ProfileSection } from './ProfileSection';
 import styles from './settings.module.css';
 
 interface Problem {
@@ -32,14 +33,13 @@ function problemFrom(err: unknown): Problem {
   };
 }
 
-/** /settings — F05: theme/language (optimistic preview, rollback on failure), backup and logout. */
+/** /settings — F05: profile, theme/language (optimistic preview, rollback on failure), app and backup. */
 export function SettingsPage() {
   const { t, formatNumber } = useI18n();
   const session = useSession();
-  const { reportFailure, setSettings, logout } = session;
+  const { reportFailure, setSettings } = session;
   const settings = session.state.kind === 'ready' ? session.state.settings : null;
   const isOwner = session.state.kind === 'ready' && session.state.role === 'owner';
-  const displayName = session.state.kind === 'ready' ? session.state.displayName : '';
 
   const [saving, setSaving] = useState(false);
   const [settingsProblem, setSettingsProblem] = useState<Problem | null>(null);
@@ -159,34 +159,11 @@ export function SettingsPage() {
     }
   };
 
-  const role = t(isOwner ? 'account.role.owner' : 'account.role.member');
-  const name = displayName || (isOwner ? role : t('members.unnamed'));
-
   return (
     <Page>
       <PageHeader title={t('settings.title')} />
 
-      <Section
-        id="account-heading"
-        title={
-          <span className={styles.person}>
-            <span className={styles.avatar} aria-hidden="true">
-              {Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '?'}
-            </span>
-            <span>
-              {name}
-              {name === role ? null : <span className={styles.role}> · {role}</span>}
-            </span>
-          </span>
-        }
-        description={t('settings.logoutNote')}
-        actions={
-          <Button variant="danger" onClick={logout}>
-            <Icon name="logout" size={18} />
-            {t('nav.logout')}
-          </Button>
-        }
-      />
+      <ProfileSection onSaved={setToast} />
 
       <Section id="pref-heading" icon="settings" title={t('settings.appearance')}>
         <Select
@@ -224,6 +201,9 @@ export function SettingsPage() {
           />
         ) : null}
       </Section>
+
+      <InstallSection onToast={setToast} />
+      <AppInfoSection onToast={setToast} />
 
       <ProviderStatusPanel usage={usage} showAgent={isOwner} onFailure={reportFailure} />
 

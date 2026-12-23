@@ -5,24 +5,6 @@
   line-height: var(--type-sm-line);
 }
 
-.person {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: var(--type-sm);
-}
-
 .role {
   color: var(--color-text-muted);
   font-weight: var(--weight-body);
@@ -65,4 +47,101 @@
 .quota,
 .unavailable {
   color: var(--color-warning);
+}
+
+/* Profile and App (T149). */
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.linkRow {
+  justify-content: space-between;
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-width) solid var(--color-border-subtle);
+}
+
+.grow {
+  flex: 1 1 180px;
+  min-inline-size: 0;
+}
+
+.strong {
+  color: var(--color-text);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Photo, name and photo buttons on one line; the buttons take a second line on narrow screens. */
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.nameField {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.nameField > :first-child {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.nameField button {
+  flex: none;
+}
+
+.link {
+  color: var(--color-primary);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 var(--space-2);
+  padding-inline-start: var(--space-6);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.facts > div {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  font-weight: var(--weight-label);
 }

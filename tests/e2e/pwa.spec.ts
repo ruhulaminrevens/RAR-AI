@@ -83,7 +83,7 @@ test.describe('installable PWA and public-only offline shell (T20)', () => {
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     await page.reload();
     expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-    await expect(page.getByText('RAR-AI-এর নতুন সংস্করণ প্রস্তুত।')).toHaveCount(0);
+    await expect(page.getByText('নতুন update এসেছে')).toHaveCount(0);
 
     // Simulate the next deployment: the served sw.js changes byte-for-byte.
     const swPath = new URL('../../dist/client/sw.js', import.meta.url);
@@ -91,9 +91,22 @@ test.describe('installable PWA and public-only offline shell (T20)', () => {
     writeFileSync(swPath, `${original}\n// next build ${Date.now()}\n`);
     try {
       await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
-      const notice = page.getByText('RAR-AI-এর নতুন সংস্করণ প্রস্তুত।');
+      const notice = page.getByText('নতুন update এসেছে');
       await expect(notice).toBeVisible();
-      await page.getByRole('button', { name: 'এখনই হালনাগাদ করুন' }).click();
+      // T149: a small box at the bottom that never covers the chat's text box, and can be closed.
+      const popup = page.getByRole('status').filter({ has: notice });
+      const box = await popup.locator('> div').boundingBox();
+      if (!box) throw new Error('no popup box');
+      const view = page.viewportSize() ?? { width: 0, height: 0 };
+      expect(box.y).toBeGreaterThan(view.height / 2);
+      expect(box.height).toBeLessThanOrEqual(64);
+      await popup.getByRole('button', { name: 'পরে' }).click();
+      await expect(notice).toHaveCount(0);
+      // Settings > Check for update brings it back.
+      await page.goto('/settings');
+      await page.getByRole('button', { name: 'Update দেখুন' }).click();
+      await expect(notice).toBeVisible();
+      await page.getByRole('button', { name: 'Update করুন' }).click();
       await expect(notice).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     } finally {

@@ -1,0 +1,25 @@
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-label);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.large {
+  width: 3rem;
+  height: 3rem;
+  font-size: var(--type-base);
+}

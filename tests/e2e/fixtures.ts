@@ -34,7 +34,8 @@ export async function mockApi(
     api.calls.push(key);
     const handler = api.handlers.get(key);
     if (handler) return handler(route);
-    if (key === 'GET /api/v1/me') return ok(route, { owner: true, role: 'owner', display_name: 'Owner' });
+    if (key === 'GET /api/v1/me')
+      return ok(route, { owner: true, role: 'owner', display_name: 'Owner', photo_version: null });
     if (key === 'GET /api/v1/settings') return ok(route, settings);
     return fail(route, 404, 'NOT_FOUND');
   });

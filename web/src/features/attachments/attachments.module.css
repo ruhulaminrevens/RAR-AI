@@ -11,6 +11,7 @@
 
 /* T144: a round button beside the text box, level with one line of it. */
 .attachWrap .attachButton {
+  --layout-touch-min: var(--layout-composer-min);
   border-color: var(--color-border-subtle);
   background: var(--color-surface);
 }

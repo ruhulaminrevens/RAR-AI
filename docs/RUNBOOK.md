@@ -80,8 +80,9 @@ Migrations after 0011, the commit that added each, and what it does (from `migra
 | 0021 paid provider caps | d1e9b9f | added column on `paid_policy`, new table |
 | 0022 Cloudflare provider | 31971e7 | rebuilds `turns`, `turn_attachments`, `usage_buckets`, `account_usage_buckets` with the same columns and `cloudflare` added to the provider CHECK |
 | 0023 turn secret override (live status unverified) | 7b8b85b, merged in 466adfd (#59) | Adds nullable `turns.secret_override`. Old code can ignore the column but loses newer secret checks. Prefer a verified 0023 build and suspend affected paths until protection is restored. |
+| 0024 profile photos (not live yet) | T149 | New table `profile_photos` only. Older code ignores it, so a code rollback to a 0023 build is safe. |
 
-Before a deploy that adds migration 0024 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
+Before a deploy that adds migration 0025 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 
 Steps:
 

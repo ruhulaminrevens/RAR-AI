@@ -606,9 +606,13 @@ turns.provider_id, usage_buckets.provider_id and account_usage_buckets.provider_
 
 turns.secret_override TEXT DEFAULT NULL, CHECK NULL or a JSON array of 1–3 items, at most 80 characters. It holds only the Confirm-tier kinds (`card_number`, `password`, `account_number`) the person confirmed as "not a secret" before the turn was accepted, e.g. `["card_number"]`; never text, spans, hashes or counts. Additive `ALTER TABLE … ADD COLUMN`, no rebuild; older code ignores it. Not exported or imported yet (export/import unchanged; T128b decides the "sent after a secret warning" marker). Block-tier secrets are never stored: those turns are refused before the acceptance batch (04_TRD.md "T128a implementation").
 
+## Profile photo (T149, migration 0024; not applied to staging yet)
+
+profile_photos: owner_id TEXT PK, FK owners ON DELETE CASCADE; jpeg BLOB, 4 to 65,536 bytes; updated_at INTEGER ≥ 0, which only grows and serves as photo_version. One 256px square JPEG per person, redrawn on the device so location and other metadata are dropped. Readable only by that person. New table only: no rebuild, no existing row changes, older code ignores it. The personal JSON export does not contain it; the operator backup does. The name uses the existing owners.display_name.
+
 ## Revision9 extension (R44–R51) — proposed, not migrated
 
-Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0024 (0023 is used by T128a); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
+Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0025 (0023 is used by T128a, 0024 by T149); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
 
 | Table | Key columns and constraints | Notes |
 |---|---|---|

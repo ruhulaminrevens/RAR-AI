@@ -1,0 +1,37 @@
+import type { Locale } from '../../../../shared/contracts/settings';
+
+export interface Release {
+  /** 1.<number of the T-task in docs/06_Plan.md that the release finishes>. */
+  version: string;
+  /** YYYY-MM-DD, Asia/Dhaka. */
+  date: string;
+  notes: Record<Locale, readonly string[]>;
+}
+
+/** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
+export const RELEASES: readonly [Release, ...Release[]] = [
+  {
+    version: '1.149',
+    date: '2026-12-23',
+    notes: {
+      bn: [
+        'Profile-এ নিজের ছবি আর নাম বদলানো যায়।',
+        'সেটিংস থেকেই app install, link copy আর app-এর তথ্য।',
+        'Update এলে নিচে ছোট popup।',
+      ],
+      en: [
+        'Change your own photo and name in Profile.',
+        'Install the app, copy its link and see app information in Settings.',
+        'Updates show as a small popup at the bottom.',
+      ],
+    },
+  },
+  {
+    version: '1.148',
+    date: '2026-12-23',
+    notes: {
+      bn: ['Phone আর PC-তে লেখা, box আর button ছোট করা হয়েছে।', 'সব page এক রকম সাজানো।'],
+      en: ['Smaller text, boxes and buttons on phone and PC.', 'Every page has the same layout.'],
+    },
+  },
+];

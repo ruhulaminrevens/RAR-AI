@@ -172,6 +172,7 @@ describe('migration 0010 on a populated database (T89)', () => {
       // Router catalog from 0018 (T98): no foreign keys, recreated by the replay below.
       'paid_family_usage',
       'model_catalog',
+      'profile_photos',
       'model_evaluations',
       // Egress records from 0019 (T103) reference owners.
       'egress_records',
@@ -353,7 +354,7 @@ describe('identity resolution (T89)', () => {
   it('keeps the owner by OWNER_SUB and records the verified email once', async () => {
     const me = await call('GET', '/api/v1/me', ownerId);
     expect(me.status).toBe(200);
-    expect(me.data).toEqual({ owner: true, role: 'owner', display_name: 'Owner' });
+    expect(me.data).toEqual({ owner: true, role: 'owner', display_name: 'Owner', photo_version: null });
     expect(me.text).not.toContain(OWNER_EMAIL);
     expect(await env.DB.prepare('SELECT email FROM owners WHERE id = ?1').bind(OWNER).first()).toEqual({
       email: OWNER_EMAIL,
@@ -369,7 +370,7 @@ describe('identity resolution (T89)', () => {
     expect((await invite(MEMBER, MEMBER_EMAIL)).status).toBe(201);
     const me = await call('GET', '/api/v1/me', { sub: MEMBER_SUB, email: '  Member.One@Example.COM ' });
     expect(me.status).toBe(200);
-    expect(me.data).toEqual({ owner: false, role: 'member', display_name: 'সদস্য' });
+    expect(me.data).toEqual({ owner: false, role: 'member', display_name: 'সদস্য', photo_version: null });
     expect(me.text).not.toContain(MEMBER_EMAIL);
     expect(me.text).not.toContain(MEMBER);
     expect(
@@ -814,6 +815,7 @@ describe('member admin API (T89)', () => {
       'memories',
       'usage_buckets',
       'turn_attachments',
+      'profile_photos',
     ]) {
       const column = table === 'owners' ? 'id' : 'owner_id';
       expect([table, await count(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?1`, MEMBER)]).toEqual(

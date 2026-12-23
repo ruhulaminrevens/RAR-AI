@@ -69,7 +69,7 @@ async function setup(page: Page) {
   return { api, bodies, setSettings: (s: typeof settings) => (settings = s) };
 }
 
-const fileInput = (page: Page) => page.locator('input[type="file"]');
+const fileInput = (page: Page) => page.locator('input[type=file][accept*="json"]');
 const json = (name: string, text: string) => ({
   name,
   mimeType: 'application/json',
@@ -115,9 +115,7 @@ test.describe('settings and backup UI (T19)', () => {
 
   test('export downloads the versioned file and shows the readable-backup warning', async ({ page }) => {
     await setup(page);
-    await expect(
-      page.getByText('ব্যাকআপ ফাইলে আপনার চ্যাট পড়ার মতো লেখা হিসেবে থাকে।', { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText('File-এ chat পড়া যায়, নিরাপদে রাখুন।', { exact: false })).toBeVisible();
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'JSON export' }).click();
     const file = await download;

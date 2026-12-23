@@ -49,7 +49,11 @@ All Chat endpoints below require verified human owner. Provider_id defaults to o
 
 | Endpoint | Input | Result / behavior |
 |---|---|---|
-| GET /api/v1/me | none | {owner:true,display_name:"Owner"}; no token returned |
+| GET /api/v1/me | none | {owner,role,display_name,photo_version:number\|null}; no token, email or ID returned |
+| PATCH /api/v1/me | {display_name} (T149) | the person's own name, one line, 1–60 characters; same object as GET; bumps owners.revision so an open Members page gets REVISION_CONFLICT; unknown fields (role, limits) 400 |
+| GET /api/v1/me/photo | none (T149) | the person's own image/jpeg, no-store; 404 without one. Nobody else's photo can be requested, the owner's included |
+| PUT /api/v1/me/photo | {data_url} (T149) | JPEG data URL, prefix and magic bytes checked, at most 64 KiB decoded (413 above the body cap); replaces the photo; same object as GET /me |
+| DELETE /api/v1/me/photo | none (T149) | idempotent; same object as GET /me |
 | GET /api/v1/models | none | {models:[{id,label,input_modalities:["text"],free:true}],checked_at}; only authorized registry subset |
 | GET /api/v1/usage | none | {utc_day,attempts,local_limit,provider_limit_known:false}; local estimate only |
 | GET /api/v1/settings | none | {theme,locale,revision} |

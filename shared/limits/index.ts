@@ -25,6 +25,9 @@ export const LIMITS = {
   maxMembers: 10,
   memberDailyLimitMax: 1_000,
   memberNameMaxChars: 60,
+  /** Profile photo (T149): a square JPEG made on the device, and its stored size cap. */
+  profilePhotoSidePx: 256,
+  profilePhotoMaxBytes: 65_536,
   emailMaxChars: 254,
   /** Conversations removed per statement when a member's data is deleted (bounded batches). */
   memberDeleteBatch: 25,

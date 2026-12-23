@@ -171,12 +171,11 @@ export const bn: Record<MessageKey, string> = {
   'settings.providerStatus.agentModels': 'Agent-এর জন্য যাচাই করা: {count}টি',
   'settings.providerStatus.today': 'আজ: {attempts} / {limit} local চেষ্টা',
   'settings.providerStatus.checked': 'Model তালিকা যাচাই: {time}',
-  'settings.providerStatus.dataNote':
-    'এই গোনা app-এর নিজের অনুমান, provider-এর নয়। আপনি যা পাঠান তা বেছে নেওয়া provider-এর কাছে যায়, তাদের data নীতি অনুযায়ী; তাই password বা অন্য গোপন তথ্য পাঠাবেন না।',
+  'settings.providerStatus.dataNote': 'গোনা আনুমানিক। লেখা provider-এর কাছে যায়, গোপন তথ্য দেবেন না।',
   'settings.usage': 'আজ: {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
 
   'backup.title': 'ব্যাকআপ',
-  'backup.warning': 'ব্যাকআপ ফাইলে আপনার চ্যাট পড়ার মতো লেখা হিসেবে থাকে। নিরাপদ জায়গায় রাখুন।',
+  'backup.warning': 'File-এ chat পড়া যায়, নিরাপদে রাখুন।',
   'backup.export': 'JSON export',
   'backup.import': 'JSON import',
   'backup.previewTitle': 'Import-এর আগে দেখুন',
@@ -192,11 +191,11 @@ export const bn: Record<MessageKey, string> = {
   'backup.confirmImport': 'Import করুন',
   'backup.settingsIncluded': 'ফাইলের থিম ও ভাষাও প্রয়োগ হবে।',
   'settings.saved': 'সেটিংস সংরক্ষিত হয়েছে।',
-  'settings.logoutNote': 'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস সংরক্ষিত থাকবে।',
-  'settings.account': 'Account',
 
-  'update.available': 'RAR-AI-এর নতুন সংস্করণ প্রস্তুত।',
-  'update.reload': 'এখনই হালনাগাদ করুন',
+  'update.available': 'নতুন update এসেছে',
+  'update.reload': 'Update করুন',
+  'update.note': 'না পাঠানো লেখা আগে পাঠান।',
+  'update.later': 'পরে',
 
   'dialog.close': 'বন্ধ করুন',
 
@@ -222,7 +221,7 @@ export const bn: Record<MessageKey, string> = {
   'install.ios.2': '“Add to Home Screen” বেছে নিন।',
   'install.ios.3': '“Open as Web App” দেখালে চালু রেখে Add চাপুন।',
   'install.notes':
-    'Firefox-এ web app install হয় না; Chrome, Edge বা Safari ব্যবহার করুন। Install-এর পর app window-তে একবার sign in করুন। নতুন version এলে “এখনই হালনাগাদ করুন” notice দেখাবে।',
+    'Firefox-এ web app install হয় না; Chrome, Edge বা Safari ব্যবহার করুন। Install-এর পর app window-তে একবার sign in করুন। নতুন version এলে নিচে ছোট “Update করুন” popup দেখাবে।',
 
   'auth.required': 'আপনার session শেষ হয়েছে। চালিয়ে যেতে আবার sign in করুন।',
   'auth.signIn': 'Sign in',

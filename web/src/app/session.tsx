@@ -7,7 +7,13 @@ import { applyTheme } from '../lib/theme';
 export type SessionState =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'ready'; settings: SettingsDto; role: MeDto['role']; displayName: string }
+  | {
+      kind: 'ready';
+      settings: SettingsDto;
+      role: MeDto['role'];
+      displayName: string;
+      photoVersion: number | null;
+    }
   | { kind: 'auth_required' }
   | { kind: 'forbidden' }
   | { kind: 'error'; code: string; requestId: string | null };
@@ -17,6 +23,8 @@ interface Session {
   /** Report an API failure from any screen: 401/403 end the session view. */
   reportFailure: (failure: unknown) => void;
   setSettings: (settings: SettingsDto) => void;
+  /** The person's own new name or photo (T149): the sidebar follows at once. */
+  setProfile: (me: MeDto) => void;
   /** Called by private routes only; public routes never call the API. */
   start: () => void;
   retry: () => void;
@@ -45,7 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             kind: 'ready',
             settings,
             role: me.role === 'member' ? 'member' : 'owner',
-            displayName: typeof me.display_name === 'string' ? me.display_name : '',
+            ...profileOf(me),
           });
       } catch (err) {
         if (!cancelled) setState(toState(err));
@@ -82,7 +90,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           settings,
           role: current.kind === 'ready' ? current.role : 'owner',
           displayName: current.kind === 'ready' ? current.displayName : '',
+          photoVersion: current.kind === 'ready' ? current.photoVersion : null,
         })),
+      setProfile: (me) =>
+        setState((current) => (current.kind === 'ready' ? { ...current, ...profileOf(me) } : current)),
       start: () => {
         setState((current) => (current.kind === 'idle' ? { kind: 'loading' } : current));
         setAttempt((n) => (n === 0 ? 1 : n));
@@ -105,6 +116,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       <I18nProvider locale={locale}>{children}</I18nProvider>
     </SessionContext.Provider>
   );
+}
+
+function profileOf(me: MeDto): { displayName: string; photoVersion: number | null } {
+  return {
+    displayName: typeof me.display_name === 'string' ? me.display_name : '',
+    photoVersion: typeof me.photo_version === 'number' ? me.photo_version : null,
+  };
 }
 
 function toState(err: unknown): SessionState {

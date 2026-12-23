@@ -352,7 +352,9 @@ test.describe('member experience (T91)', () => {
     await page.goto('/settings');
     await expect(page.getByRole('heading', { level: 1, name: 'সেটিংস' })).toBeVisible();
     await expect(main(page)).toContainText('আজ আপনার free উত্তর: ৪ / ১০');
-    await expect(main(page)).toContainText('রহিম · সদস্য');
+    // T149: the role is beside the Profile title and the name is in its field.
+    await expect(main(page)).toContainText('Profile · সদস্য');
+    await expect(main(page).getByLabel('আপনার নাম')).toHaveValue('রহিম');
     await expect(page.getByRole('heading', { name: 'সদস্য', exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'AI provider ও খরচ' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /provider|সদস্য|খরচ/ })).toHaveCount(0);
