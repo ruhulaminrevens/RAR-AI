@@ -41,16 +41,16 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 | type.message | 15px / 23px |
 | type.base | 15px / 23px |
 | type.input | 16px |
-| type.lg | 18px / 27px |
-| type.xl | 22px / 31px |
-| space.0 / 1 / 2 / 3 / 4 / 6 / 8 / 12 | 0 / 4 / 8 / 12 / 16 / 24 / 32 / 48px |
-| radius.control / card / dialog | 8 / 12 / 16px |
-| radius.composer / pill | 24 / 999px |
+| type.lg | 16px / 24px |
+| type.xl | 20px / 28px |
+| space.0 / 1 / 2 / 3 / 4 / 6 / 8 / 12 | 0 / 4 / 8 / 10 / 14 / 20 / 28 / 40px |
+| radius.control / card / dialog | 8 / 10 / 12px |
+| radius.composer / pill | 20 / 999px |
 | shadow.overlay | 0 12px 32px #00000033 |
 | border.width | 1px |
 | focus.ring / offset | 2px / 2px |
 | layout.sidebar / contentMax / threadMax | 264 / 880 / 760px |
-| layout.header / touchMin | 56 / 44px |
+| layout.header / touchMin | 48 / 36px |
 | breakpoint.md / lg | 768 / 1200px |
 | z.header / drawer / modal / toast | 10 / 20 / 30 / 40 |
 | motion.fast / normal | 120 / 180ms ease-out |
@@ -58,7 +58,7 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 | motion.ease | cubic-bezier(0.22, 1, 0.36, 1) (UI02) |
 | shadow.raised | 0 6px 18px #16203d1f (UI02) |
 
-Compact density (T147, owner request 2026-12-23): with a mouse or trackpad (`(hover: hover) and (pointer: fine)`) these tokens change. Touch screens keep the table above, including 44px targets and 16px text boxes (smaller ones make iPhones zoom in).
+Compact density (T147, owner request 2026-12-23): with a mouse or trackpad (`(hover: hover) and (pointer: fine)`) these tokens change. Touch screens keep the table above, including 36px targets (T148, owner request 2026-12-23; 44px before) and 16px text boxes (smaller ones make iPhones zoom in). 36px stays above the WCAG 2.2 AA minimum of 24px.
 
 | Token | Compact value |
 |---|---|
@@ -67,12 +67,12 @@ Compact density (T147, owner request 2026-12-23): with a mouse or trackpad (`(ho
 | type.message | 14px / 21px |
 | type.base / input | 13px / 20px |
 | type.lg / xl | 15px / 23px and 18px / 26px |
-| space.3 / 4 / 6 / 8 / 12 | 10 / 12 / 18 / 24 / 36px |
+| space.4 / 6 / 8 / 12 | 12 / 18 / 24 / 36px |
 | radius.card / dialog / composer | 8 / 10 / 18px |
-| layout.sidebar / contentMax / threadMax / taskMax | 228 / 700 / 700 / 1000px |
-| layout.touchMin | 32px |
+| layout.sidebar / contentMax / threadMax / taskMax | 228 / 640 / 700 / 1000px |
+| layout.touchMin | 28px (T148; 32px in T147) |
 
-Every "44px" below means layout.touchMin. Buttons and field labels use type.sm; fields use type.input, radius.control and 4px vertical padding (8px in a text area); a text area starts two rows high (2 x touchMin). The greeting scales from type.xl to 26px.
+Every "44px" below means layout.touchMin. Buttons and field labels use type.sm; fields use type.input, radius.control and 4px vertical padding (8px in a text area); a text area starts two lines high and grows with its text to 240px; a number box is 8rem wide; the control of a settings row is 120 to 160px wide; the paid-model modes are one-line radio pills with only the chosen mode's description under them (T148). Pixel sizes elsewhere in this document that repeat an older token value (for example a 56px header or 16px padding) follow the token. The greeting scales from type.xl to 26px.
 
 360–767px: full-width single column, 16px gutter, drawer history, sticky composer respecting safe-area and visual viewport keyboard. >=768px: sidebar 264px, chat max 880px with 24px gutter. >=1200px remains constrained; do not stretch text lines. No horizontal page overflow; code blocks scroll internally. Composer (revision5 layout): a surface card with radius.dialog and color.border boundary; the text area starts at one line (44px) and grows with content to 240px before internal scroll; the bottom row holds the model chip (max 200px, 140px below 768px, ellipsised, full name in its title), a status/hint line and the 44×44 Send/Stop icon button. The chat thread is centred at layout.threadMax; owner messages align right on color.userBubble with radius 16/16/4/16, assistant answers have no box and end with a small meta line (model, Copy, Retry when allowed). Opening a conversation or starting a new turn scrolls the latest turn into view above the docked composer (scroll margin 3 × space.12). Desktop: sidebar with brand, New chat, recent conversations (first page, up to 12) and links to History/Settings/Help; no global header row. Mobile: a 56px header with menu toggle, brand and the same sidebar content in the drawer. Application uses dynamic viewport height with fallback.
 

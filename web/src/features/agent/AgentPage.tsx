@@ -220,7 +220,7 @@ export function AgentPage() {
                 max: formatNumber(AGENT_LIMITS.commandMaxChars),
               })}
               {...(commandTooLong ? { error: t('error.VALIDATION') } : {})}
-              rows={3}
+              rows={2}
               value={command}
               onChange={(e) => setCommand(e.target.value)}
             />

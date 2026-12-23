@@ -91,24 +91,24 @@
   --type-base: 15px;
   --type-base-line: 23px;
   --type-input: 16px;
-  --type-lg: 18px;
-  --type-lg-line: 27px;
-  --type-xl: 22px;
-  --type-xl-line: 31px;
+  --type-lg: 16px;
+  --type-lg-line: 24px;
+  --type-xl: 20px;
+  --type-xl-line: 28px;
 
   --space-0: 0px;
   --space-1: 4px;
   --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
+  --space-3: 10px;
+  --space-4: 14px;
+  --space-6: 20px;
+  --space-8: 28px;
+  --space-12: 40px;
 
   --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-dialog: 16px;
-  --radius-composer: 24px;
+  --radius-card: 10px;
+  --radius-dialog: 12px;
+  --radius-composer: 20px;
   --radius-pill: 999px;
   --shadow-overlay: 0 12px 32px #00000033;
   --border-width: 1px;
@@ -119,8 +119,8 @@
   --layout-content-max: 880px;
   --layout-thread-max: 760px;
   --layout-task-max: 1120px;
-  --layout-header: 56px;
-  --layout-touch-min: 44px;
+  --layout-header: 48px;
+  --layout-touch-min: 36px;
 
   --z-header: 10;
   --z-drawer: 20;
@@ -134,8 +134,8 @@
   --shadow-raised: 0 6px 18px #16203d1f;
 }
 
-/* Compact density (T147): a mouse or trackpad needs less room than a finger. Touch screens keep
-   the values above, with 44px targets and 16px text boxes (smaller ones make iPhones zoom in). */
+/* Compact density (T147, T148): a mouse or trackpad needs less room than a finger. Touch screens keep
+   the values above: 36px controls (T148) and 16px text boxes (smaller ones make iPhones zoom in). */
 @media (hover: hover) and (pointer: fine) {
   :root {
     --type-xs: 11px;
@@ -151,7 +151,6 @@
     --type-lg-line: 23px;
     --type-xl: 18px;
     --type-xl-line: 26px;
-    --space-3: 10px;
     --space-4: 12px;
     --space-6: 18px;
     --space-8: 24px;
@@ -160,9 +159,9 @@
     --radius-dialog: 10px;
     --radius-composer: 18px;
     --layout-sidebar: 228px;
-    --layout-content-max: 700px;
+    --layout-content-max: 640px;
     --layout-thread-max: 700px;
     --layout-task-max: 1000px;
-    --layout-touch-min: 32px;
+    --layout-touch-min: 28px;
   }
 }

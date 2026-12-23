@@ -500,7 +500,7 @@ export const bn: Record<MessageKey, string> = {
   'paid.familyCapInvalid': 'USD-তে একটি পরিমাণ দিন, যেমন 5।',
   'paid.familyAnthropic': 'Claude (Anthropic)',
   'paid.familyOpenai': 'GPT (OpenAI)',
-  'paid.usageFamily': '{family} এই মাসে: {cap}-এর মধ্যে {committed}',
+  'paid.usageFamily': '{family}: {cap}-এর মধ্যে {committed}',
   'paid.saveBudget': 'সীমা সংরক্ষণ করুন',
   'paid.usageMonth':
     'এ মাসে: {recorded} খরচ · budget-এ ধরা হয়েছে {committed} (চলমান উত্তর সর্বোচ্চ খরচে ধরা হয়) · {calls}টি উত্তর',

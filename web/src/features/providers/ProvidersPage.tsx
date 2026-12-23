@@ -455,15 +455,16 @@ export function ProvidersPage() {
                   else void patchPolicy({ mode });
                 }}
               />
-              <span className={styles.modelText}>
-                <span className={styles.modelName}>{t(`paid.mode.${mode}`)}</span>
-                <span id={`paid-mode-${mode}-hint`} className={styles.muted}>
-                  {t(`paid.mode.${mode}Hint`)}
-                </span>
-              </span>
+              <span className={styles.modelName}>{t(`paid.mode.${mode}`)}</span>
             </label>
           ))}
         </fieldset>
+        {/* One line for the chosen mode; the others stay readable for screen readers through aria-describedby. */}
+        {MODES.map((mode) => (
+          <p key={mode} id={`paid-mode-${mode}-hint`} className={styles.muted} hidden={policy.mode !== mode}>
+            {t(`paid.mode.${mode}Hint`)}
+          </p>
+        ))}
       </Section>
 
       <Section

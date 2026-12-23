@@ -59,10 +59,10 @@
   gap: var(--space-3);
 }
 
-/* Three choices side by side; the chosen one has the primary border. */
+/* Three one-line choices (T148); the chosen one has the primary border. */
 .modes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -71,9 +71,12 @@
 }
 
 .radioRow {
-  padding: var(--space-3);
+  align-items: center;
+  padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }
 
 .radioRow:hover {
@@ -89,11 +92,14 @@
   padding: var(--space-2) 0;
 }
 
+.checkRow {
+  align-items: flex-start;
+}
+
 .radioRow,
 .checkRow {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: var(--layout-touch-min);
   cursor: pointer;
 }
@@ -105,6 +111,10 @@
   block-size: 18px;
   margin: 3px 0 0;
   accent-color: var(--color-primary);
+}
+
+.radioRow input {
+  margin: 0;
 }
 
 .price {
@@ -158,4 +168,11 @@
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
   overflow-wrap: anywhere;
+}
+
+/* The short number boxes sit two in a row on phones (T148). */
+@media (max-width: 599px) {
+  .fields {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
 }

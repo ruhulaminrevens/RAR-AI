@@ -310,9 +310,7 @@ test.describe('AI provider & cost panel (T86)', () => {
     const gpt = main(page).getByLabel('GPT (OpenAI), মাসে কত USD');
     await expect(claude).toHaveValue('5');
     await expect(gpt).toHaveValue('5');
-    await expect(
-      main(page).getByText(/Claude \(Anthropic\) এই মাসে: \$৫\.০০-এর মধ্যে \$১\.২৫/),
-    ).toBeVisible();
+    await expect(main(page).getByText(/Claude \(Anthropic\): \$৫\.০০-এর মধ্যে \$১\.২৫/)).toBeVisible();
     await claude.fill('x');
     await main(page).getByRole('button', { name: 'সীমা সংরক্ষণ করুন' }).click();
     await expect(claude).toHaveAttribute('aria-invalid', 'true');

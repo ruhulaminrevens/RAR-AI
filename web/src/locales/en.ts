@@ -509,7 +509,7 @@ export const en = {
   'paid.familyCapInvalid': 'Enter an amount in USD, for example 5.',
   'paid.familyAnthropic': 'Claude (Anthropic)',
   'paid.familyOpenai': 'GPT (OpenAI)',
-  'paid.usageFamily': '{family} this month: {committed} of {cap}',
+  'paid.usageFamily': '{family}: {committed} of {cap}',
   'paid.saveBudget': 'Save limits',
   'paid.usageMonth':
     'This month: {recorded} used · {committed} counted against the budget (open answers count at their worst case) · {calls} answers',
