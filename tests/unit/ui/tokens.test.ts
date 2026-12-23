@@ -146,7 +146,7 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'radius-dialog': '10px',
       'radius-composer': '18px',
       'layout-sidebar': '228px',
-      'layout-content-max': '640px',
+      'layout-content-max': '700px',
       'layout-thread-max': '700px',
       'layout-task-max': '1000px',
       'layout-touch-min': '28px',

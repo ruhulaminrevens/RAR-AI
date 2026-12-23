@@ -69,7 +69,7 @@ Compact density (T147, owner request 2026-12-23): with a mouse or trackpad (`(ho
 | type.lg / xl | 15px / 23px and 18px / 26px |
 | space.4 / 6 / 8 / 12 | 12 / 18 / 24 / 36px |
 | radius.card / dialog / composer | 8 / 10 / 18px |
-| layout.sidebar / contentMax / threadMax / taskMax | 228 / 640 / 700 / 1000px |
+| layout.sidebar / contentMax / threadMax / taskMax | 228 / 700 / 700 / 1000px |
 | layout.touchMin | 28px (T148; 32px in T147) |
 
 Every "44px" below means layout.touchMin. Buttons and field labels use type.sm; fields use type.input, radius.control and 4px vertical padding (8px in a text area); a text area starts two lines high and grows with its text to 240px; a number box is 8rem wide; the control of a settings row is 120 to 160px wide; the paid-model modes are one-line radio pills with only the chosen mode's description under them (T148). Pixel sizes elsewhere in this document that repeat an older token value (for example a 56px header or 16px padding) follow the token. The greeting scales from type.xl to 26px.
