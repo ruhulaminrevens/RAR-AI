@@ -1,6 +1,6 @@
 # AAB-005 — Offline local AI proof of concept (specification)
 
-Date: 2026-12-14 (Asia/Dhaka) · Status: **Specification only (owner-approved scope 2026-12-14). Not started.** · Decision: [D-AAB-02_LOCAL_AI_RUNTIME_ADR.md](D-AAB-02_LOCAL_AI_RUNTIME_ADR.md)
+Date: 2026-12-14 (Asia/Dhaka) · Status: **Harness code written 2026-12-24 on the owner's "Build here" (`scripts/local-ai-poc.mjs`, `scripts/lib/local-ai-poc.mjs`, `tests/unit/local-ai-poc.test.ts`). Not run on the owner's PC yet; the run still needs the start conditions in section 2.** · Decision: [D-AAB-02_LOCAL_AI_RUNTIME_ADR.md](D-AAB-02_LOCAL_AI_RUNTIME_ADR.md)
 
 ## 1. Question the PoC answers
 
@@ -64,7 +64,7 @@ The engine's own response fields are the source: `load_duration`, `prompt_eval_c
 
 The quality lines are owner-adjustable. The PoC reports raw numbers, so the owner can judge.
 
-## 6. Harness (to be written only after approval)
+## 6. Harness
 
 - A single script, `scripts/local-ai-poc.mjs`. It uses Node 24 with no new dependency: `fetch`, `node:os` and `child_process` only for `nvidia-smi` and `Get-Process`. It reuses `shared/router/evals.ts` and the existing eval sets through a local dispatcher.
 - It talks only to `http://127.0.0.1:11434`, refuses redirects, and refuses to start when any of these holds:
@@ -75,6 +75,17 @@ The quality lines are owner-adjustable. The PoC reports raw numbers, so the owne
 - It writes one result file, `poc-results-<date>.json`, outside the repository (the same rule as the backup scripts). The file holds metrics, model tags and digests, hardware tier and versions only. It contains no prompts or answers beyond the synthetic eval item IDs and scores.
 - It is unit-tested in CI with a mocked engine. CI never runs a model.
 - It is not added to the companion bundle. It is a one-off measurement tool.
+
+### 6a. Additions from the uai review (2026-12-24)
+
+The owner asked to review the open-source "uai" (all-uncensored-ai) local-model installer for RAR-AI. Its uncensored ("heretic"/abliterated) models are not used: RAR-AI's bots talk to customers and staff, and refusal-removed builds score lower on knowledge (NatInt) than the originals. Its `curl | bash` installer, weekly automatic model refresh and public tunnel ("grokbot") are not used either. Four ideas are adopted in the harness:
+
+1. **Fit budget** (`fitBudget`, `planContext`): a GPU gives its memory less what the desktop keeps (1 GiB on Windows, 0.5 GiB elsewhere); Apple Silicon 75 % of RAM; no GPU 60 % of RAM. A model fits when its file, 1 GiB of compute buffers and the context memory for 8K tokens fit, and a model not yet downloaded also needs its size plus 5 GiB of free disk. `list` shows every downloaded model with its verdict; `fit <tag> --size-gb N` checks one before the owner pulls it. The harness never pulls a model.
+2. **Context size**: Ollama's default context is 4,096 tokens (ADR section 10), shorter than the Chat limit of 48,000 characters. The harness sends `options.num_ctx` with each call: the largest of 32K, 16K and 8K whose context memory (layers × KV heads × key+value size × 2 bytes, read from `/api/show`) leaves 1.5 GiB free. It never creates or changes a model in the engine. Output stays at `num_predict` 2,048 (ADR section 6).
+3. **Ranked list**: models are ranked by the section 5 pass lines passed, then the T105 Bangla score, technical score and speed, not by a "freedom" leaderboard. The recommendation (a, b or c in section 9) is read from the top row.
+4. **Compare**: `compare --models a,b [--set …]` runs one set on both models and prints pass/fail and latency per item id. Answers are scored and dropped; nothing is written.
+
+A set's score in the result file is the weakest of its three runs, so a lucky run does not lift a model. The memory line uses free RAM after the model's runs; peak engine memory and the egress check are measured on Windows only (section 7), and the result says "not measured" elsewhere.
 
 ## 7. Egress check
 
