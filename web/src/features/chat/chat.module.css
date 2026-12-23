@@ -474,12 +474,15 @@
   max-height: min(240px, calc((100dvh - var(--keyboard-inset, 0px)) * 0.3));
   field-sizing: content;
   resize: none;
-  padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  /* One line fills the target exactly, so the row keeps the height of its buttons. */
+  padding: calc((var(--layout-touch-min) - var(--type-message-line)) / 2) 0;
+  padding-inline-start: var(--space-4);
   border: 0;
   background: transparent;
   color: var(--color-text);
   font: inherit;
   font-size: var(--type-input);
+  line-height: var(--type-message-line);
 }
 
 .composerInput:focus-visible {

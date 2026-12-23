@@ -231,7 +231,7 @@ export function MemoryPage() {
               hint={t('memory.profileHint', { max: formatNumber(LIMITS.memoryProfileMaxChars) })}
               value={profile}
               maxLength={LIMITS.memoryProfileMaxChars}
-              rows={3}
+              rows={2}
               ref={profileGuard.ref}
               readOnly={busy}
               onChange={(e) => profileGuard.update(e.target.value)}

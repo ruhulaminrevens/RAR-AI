@@ -45,7 +45,7 @@ Every row is an MVP user story; P0 required for release, P1 included after P0 fo
 ## Rules and non-functional requirements
 
 - N01 Security: all private /api/v1 routes authenticate and authorize server-side; pairing bootstrap/exchange are the explicitly rate-limited secret-protected exceptions; SQL values parameterized; raw provider/device credentials absent from browser, git, logs and user exports; operator secret storage is separate from D1 backups; no raw provider errors shown.
-- N02 Accessibility: WCAG 2.2 AA target, keyboard operation, 44 px touch targets, reduced motion and Bangla wrapping. Token stream is not announced token-by-token.
+- N02 Accessibility: WCAG 2.2 AA target, keyboard operation, touch targets per layout.touchMin (36 px since T148, owner request; 44 px before), reduced motion and Bangla wrapping. Token stream is not announced token-by-token.
 - N03 Performance: initial compressed application JS target <=200 KiB, excluding lazy editor/render utilities; own API p95 <500 ms excluding cold starts, provider, Access and network. First AI token is provider-dependent, with waiting state after 2 seconds and 90-second total generation deadline.
 - N04 Integrity: idempotent turn acceptance, durable attempted-call accounting, owner-wide concurrency guard, atomic import; never promise exactly-once execution across an external API.
 - N05 Privacy: private API responses no-store; prompts sent to OpenRouter and downstream provider, so app is not offline or end-to-end encrypted. Explain provider data policies before first send. No analytics or prompt logging.

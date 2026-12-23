@@ -136,7 +136,7 @@
 /* Settings row: label (and hint) on the left, the control on the right. */
 .fieldInline {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px);
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 160px);
   align-items: center;
   column-gap: var(--space-4);
 }
@@ -154,18 +154,28 @@
 
 .input {
   min-height: var(--layout-touch-min);
-  padding: var(--space-1) var(--space-3);
+  padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-size: var(--type-input);
+  line-height: var(--type-base-line);
+}
+
+/* A number needs a short box, not the whole row (T148). */
+.field > .input:is([type='number'], [inputmode='numeric'], [inputmode='decimal']) {
+  align-self: flex-start;
+  inline-size: 8rem;
+  max-inline-size: 100%;
 }
 
 .textarea {
   padding-block: var(--space-2);
-  min-height: calc(var(--layout-touch-min) * 2);
+  /* Two lines, then it grows with the text (browsers without field-sizing keep the rows). */
+  field-sizing: content;
+  min-height: calc(var(--type-base-line) * 2 + var(--space-2) * 2);
   max-height: 240px;
   resize: vertical;
 }
@@ -182,8 +192,8 @@
 
 .alert {
   display: flex;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);

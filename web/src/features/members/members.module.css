@@ -97,8 +97,7 @@
 }
 
 .limitInput {
-  inline-size: 4.5rem;
-  padding-block: var(--space-2);
+  inline-size: 3.5rem;
   text-align: center;
 }
 

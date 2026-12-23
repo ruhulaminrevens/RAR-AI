@@ -89,5 +89,5 @@ export function turn(over: Record<string, unknown> = {}) {
   };
 }
 
-/** T147: layout.touchMin is 44px on touch screens and 32px with a mouse (the desktop project). */
-export const targetMin = () => (test.info().project.name === 'mobile' ? 44 : 32);
+/** T147: layout.touchMin is 36px on touch screens (T148) and 28px with a mouse (the desktop project). */
+export const targetMin = () => (test.info().project.name === 'mobile' ? 36 : 28);
