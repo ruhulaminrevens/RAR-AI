@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+/* Builds every RAR-AI bot from this folder, the one place they are edited.
+   The shared look (look.js) is copied into each bot where its source has the line holding @look, so each site still loads one file.
+
+     node integrations/bot/build.mjs                  writes dist/ (inside this folder, not committed)
+     node integrations/bot/build.mjs --check A B      checks that the copies in local clones match: A = ruhulaminrevens/nabiad, B = ruhulaminrevens/nabiad.com
+     node integrations/bot/build.mjs --sync A B       writes the built files into those clones (for a pull request there)
+
+   Outputs:
+     finance   -> nabiad:      src/rarbot.js                                  (Finance Suite, published by that repo's Pages)
+     wordpress -> nabiad.com:  wp-content/plugins/rar-ai-admin/** (bot.js built)  (installed on the WordPress site, see README.md) */
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+/* the built copy of the look is compact (no comments or indents) to keep each site's download small; the readable one is look.js.
+   look.js must not have "/*" inside a string or a regular expression. */
+const LOOK = "  /* RAR-AI shared look: integrations/bot/look.js in ruhulaminrevens/RAR-AI */\n" + readFileSync(join(HERE, "look.js"), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map(l => l.trim()).filter(Boolean).join("\n") + "\n";
+const STAMP = "/* Built from ruhulaminrevens/RAR-AI integrations/bot. Edit it there. */\n";
+
+/* one marker line, kept with its indent; a source without it is an error */
+function withLook(src, name) {
+  const lines = src.split("\n"), at = lines.findIndex(l => l.includes("/* @look */"));
+  if (at < 0 || lines.findIndex((l, i) => i > at && l.includes("/* @look */")) > 0) throw new Error(`${name}: needs exactly one /* @look */ line`);
+  lines.splice(at, 1, LOOK.replace(/\n$/, ""));
+  return lines.join("\n");
+}
+const files = dir => readdirSync(dir).flatMap(f => statSync(join(dir, f)).isDirectory() ? files(join(dir, f)).map(x => join(f, x)) : [f]);
+
+/* [target repo, path in it, content] */
+function build() {
+  const out = [];
+  out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js")]);
+  const wp = join(HERE, "wordpress/rar-ai-admin");
+  for (const f of files(wp).sort()) {
+    let c = readFileSync(join(wp, f), "utf8");
+    if (f === "assets/bot.js") c = STAMP + withLook(c, "wordpress/rar-ai-admin/assets/bot.js");
+    out.push(["nabiad.com", "wp-content/plugins/rar-ai-admin/" + f.split("\\").join("/"), c]);
+  }
+  return out;
+}
+
+const [mode, finance, wordpress] = process.argv.slice(2), repo = { nabiad: finance, "nabiad.com": wordpress }, out = build();
+if (!mode) {
+  const dist = join(HERE, "dist"); rmSync(dist, { recursive: true, force: true });
+  for (const [r, p, c] of out) { const f = join(dist, r, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, c); }
+  console.log(`built ${out.length} files into ${relative(process.cwd(), dist) || "."}`);
+} else if (mode === "--check" || mode === "--sync") {
+  if (!finance || !wordpress) { console.error("give the two clone folders: nabiad, then nabiad.com"); process.exit(2); }
+  let bad = 0;
+  for (const [r, p, c] of out) {
+    const f = join(repo[r], p), same = existsSync(f) && readFileSync(f, "utf8") === c;
+    if (mode === "--sync" && !same) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, c); console.log("wrote", r + ":" + p); }
+    else if (!same) { bad++; console.log("differs", r + ":" + p); }
+  }
+  /* a plugin file that is not in this folder any more */
+  const live = join(wordpress, "wp-content/plugins/rar-ai-admin");
+  if (existsSync(live)) for (const f of files(live)) if (!out.some(([r, p]) => r === "nabiad.com" && p === "wp-content/plugins/rar-ai-admin/" + f.split("\\").join("/"))) {
+    if (mode === "--sync") { rmSync(join(live, f)); console.log("removed", "nabiad.com:wp-content/plugins/rar-ai-admin/" + f); } else { bad++; console.log("extra", "nabiad.com:wp-content/plugins/rar-ai-admin/" + f); }
+  }
+  if (mode === "--check") { console.log(bad ? `${bad} file(s) differ` : "all copies match"); process.exit(bad ? 1 : 0); }
+} else { console.error("unknown option " + mode); process.exit(2); }

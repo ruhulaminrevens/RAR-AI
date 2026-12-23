@@ -3,7 +3,17 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'dist-companion/**', 'node_modules/**', '.wrangler/**', 'coverage/**'] },
+  // integrations/bot: browser bots built into other sites' repos, in those sites' own style (see its README.md).
+  {
+    ignores: [
+      'dist/**',
+      'dist-companion/**',
+      'node_modules/**',
+      '.wrangler/**',
+      'coverage/**',
+      'integrations/bot/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

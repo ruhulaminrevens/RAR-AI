@@ -1,0 +1,493 @@
+<?php
+/**
+ * Answers a visitor's question from what the shop already shows in public: published products, prices, offers, delivery and payment methods.
+ * Rules only: no AI model is called. Orders, customers, stock counts, costs and sales figures are never read here.
+ */
+defined( 'ABSPATH' ) || exit;
+
+class RAR_AI_Shop_Answers {
+
+	const MAX = 4; // Products shown in one answer.
+
+	/** @var int Product page the visitor is on, or 0. */
+	private $here;
+	/** @var int[] Products in the last answer, in the order shown. */
+	private $seen;
+	/** @var bool Answer in Bangla? */
+	private $bn = true;
+
+	public function __construct( $here, array $seen ) {
+		$this->here = $this->visible( $here ) ? (int) $here : 0;
+		$this->seen = array_values( array_filter( array_map( 'intval', array_slice( $seen, 0, self::MAX ) ), array( $this, 'visible' ) ) );
+	}
+
+	private function t( $bn, $en ) {
+		return $this->bn ? $bn : $en;
+	}
+
+	private static function has( $q, $pattern ) {
+		return RAR_AI_Bot_Answers::has( $q, $pattern );
+	}
+
+	/** Only what any visitor could open: published, no password, not hidden from the catalogue. */
+	private function visible( $id ) {
+		$p = $id ? wc_get_product( $id ) : null;
+		return $p && ! $p->is_type( 'variation' ) && 'publish' === $p->get_status() && 'hidden' !== $p->get_catalog_visibility() && ! post_password_required( $id );
+	}
+
+	/* ---------- product cards ---------- */
+
+	private static function plain( $html ) {
+		return trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) );
+	}
+
+	private function card( $id ) {
+		$p    = wc_get_product( $id );
+		$was  = '';
+		$cost = '';
+		if ( '' !== $p->get_price_html() ) { // A shop can hide prices from guests; then this is empty.
+			if ( $p->is_type( 'variable' ) ) {
+				$lo   = $p->get_variation_price( 'min', true );
+				$hi   = $p->get_variation_price( 'max', true );
+				$cost = self::tk( $lo ) . ( $hi > $lo ? ' – ' . self::tk( $hi ) : '' );
+			} elseif ( '' !== $p->get_price() ) {
+				$cost = self::tk( wc_get_price_to_display( $p ) );
+				if ( $p->is_on_sale() && (float) $p->get_regular_price() > (float) $p->get_price() ) {
+					$was = self::tk( wc_get_price_to_display( $p, array( 'price' => $p->get_regular_price() ) ) );
+				}
+			}
+		}
+		$in = $p->is_in_stock();
+		return array(
+			'id'    => (int) $id,
+			'name'  => self::plain( $p->get_name() ),
+			'price' => $cost,
+			'was'   => $was,
+			'stock' => $in ? $this->t( 'Stock-এ আছে', 'In stock' ) : $this->t( 'এখন stock-এ নেই', 'Out of stock' ),
+			'img'   => (string) wp_get_attachment_image_url( $p->get_image_id(), 'woocommerce_thumbnail' ),
+			'url'   => get_permalink( $id ),
+			'add'   => $in && $p->is_type( 'simple' ) && $p->is_purchasable(),
+			'pick'  => $in && $p->is_type( 'variable' ),
+		);
+	}
+
+	private static function tk( $n ) {
+		return RAR_AI_Bot_Answers::tk( $n );
+	}
+
+	private function show( $text, array $ids, array $links = array() ) {
+		return array( 't' => $text, 'cards' => array_map( array( $this, 'card' ), array_slice( $ids, 0, self::MAX ) ), 'links' => $links );
+	}
+
+	private function page( $bn, $en, $url ) {
+		return array( 'label' => $this->t( $bn, $en ), 'url' => $url );
+	}
+
+	/* ---------- search ---------- */
+
+	/**
+	 * Words shoppers write in Bangla (or loose English) for what nabiad.com lists in English.
+	 * Built from the shop's public categories on 2026-12-23: Perfume (Dorall Collection, Jean Paul Dupont,
+	 * Jaguar, Creation Lamis), Body Spray, Food. Longer phrases come first so they win. Extend with the filter.
+	 */
+	private static function words() {
+		$w = array(
+			// Kinds of product.
+			'বডি স্প্রে' => 'body spray', 'বডিস্প্রে' => 'body spray', 'বডি স্প্রেয়' => 'body spray', 'বডি স্প্রেয়ার' => 'body spray', 'স্প্রে' => 'spray', 'bodyspray' => 'body spray',
+			'পারফিউম' => 'perfume', 'পারফিউমের' => 'perfume', 'পারফিউমস' => 'perfume', 'পার্ফিউম' => 'perfume', 'পারফুম' => 'perfume', 'perfum' => 'perfume', 'parfum' => 'perfume',
+			'সেন্ট' => 'perfume', 'সুগন্ধি' => 'perfume', 'ফ্রেগরেন্স' => 'perfume', 'fragrance' => 'perfume', 'সুবাস' => 'perfume',
+			'ইডিটি' => 'edt', 'ইডিপি' => 'edp', 'ইউ ডি টয়লেট' => 'eau de toilette', 'ও দে টয়লেট' => 'eau de toilette',
+			'খাবার' => 'food', 'খাদ্য' => 'food', 'চকলেট' => 'candy', 'ক্যান্ডি' => 'candy', 'চকোলেট' => 'candy', 'লজেন্স' => 'candy', 'মার্শম্যালো' => 'marshmallow', 'মার্শমেলো' => 'marshmallow',
+			'ওটস' => 'oats', 'ওট' => 'oats', 'খেজুর' => 'dates', 'বাদাম' => 'nuts', 'নাটস' => 'nuts', 'দুবাই' => 'dubai', 'দুবাইয়ের' => 'dubai',
+			'গিফট' => 'gift', 'উপহার' => 'gift', 'বক্স' => 'box', 'সেট' => 'set', 'আতর' => 'attar', 'ডিওডোরেন্ট' => 'deodorant', 'রোল অন' => 'roll on',
+			// Brands sold on nabiad.com.
+			'জাগুয়ার' => 'jaguar', 'জাগুয়ারের' => 'jaguar', 'জ্যাগুয়ার' => 'jaguar',
+			'ডোরাল কালেকশন' => 'dorall collection', 'ডোরাল' => 'dorall', 'ডরাল' => 'dorall', 'ডোরেল' => 'dorall', 'doral' => 'dorall',
+			'জাঁ পল ডুপন্ট' => 'jean paul dupont', 'জিন পল ডুপন্ট' => 'jean paul dupont', 'জ্যাঁ পল' => 'jean paul', 'জিন পল' => 'jean paul', 'ডুপন্ট' => 'dupont', 'জেপিডি' => 'jpd',
+			'ক্রিয়েশন লামিস' => 'creation lamis', 'লামিস' => 'lamis',
+			'স্ক্রিপচার' => 'scripture', 'কিউবান' => 'cuban', 'ক্লাসিক' => 'classic', 'কানেক্ট' => 'connect', 'উমো' => 'uomo',
+			// Colours in product names.
+			'কালো' => 'black', 'ব্ল্যাক' => 'black', 'লাল' => 'red', 'সবুজ' => 'green', 'নীল' => 'blue', 'ব্লু' => 'blue',
+			// Who it is for (handled as a filter, see gender()).
+			'ছেলেদের' => 'men', 'পুরুষদের' => 'men', 'পুরুষের' => 'men', 'জেন্টস' => 'men', 'বয়দের' => 'men', 'স্বামীর' => 'men', 'gents' => 'men',
+			'মেয়েদের' => 'women', 'মহিলাদের' => 'women', 'নারীদের' => 'women', 'লেডিস' => 'women', 'বউয়ের' => 'women', 'স্ত্রীর' => 'women', 'ladies' => 'women', 'lady' => 'women',
+			'ইউনিসেক্স' => 'unisex', 'সবার' => 'unisex',
+		);
+		return (array) apply_filters( 'rar_ai_shop_words', $w );
+	}
+
+	/** Words in product names that say who a product is for. */
+	const FOR_MEN   = 'men|man|male|homme|uomo|him|gents';
+	const FOR_WOMEN = 'women|woman|female|femme|ladies|lady|her|donna';
+
+	/** @return string '', 'men' or 'women', and the words without it. */
+	private static function gender( array $tok ) {
+		$g   = '';
+		$out = array();
+		foreach ( $tok as $w ) {
+			if ( preg_match( '/^(' . self::FOR_MEN . ')$/', $w ) ) {
+				$g = 'women' === $g ? '' : 'men';
+			} elseif ( preg_match( '/^(' . self::FOR_WOMEN . ')$/', $w ) ) {
+				$g = 'men' === $g ? '' : 'women';
+			} else {
+				$out[] = $w;
+			}
+		}
+		return array( $g, $out );
+	}
+
+	/** 1 = made for $g, 0 = for anyone or not said, -1 = for the other one. Looks at whole words in the name and tags. */
+	private static function fits( $id, $g ) {
+		$text  = mb_strtolower( get_the_title( $id ) . ' ' . implode( ' ', wp_get_post_terms( $id, 'product_tag', array( 'fields' => 'names' ) ) ), 'UTF-8' );
+		$men   = preg_match( '/\b(' . self::FOR_MEN . ')\b/u', $text );
+		$women = preg_match( '/\b(' . self::FOR_WOMEN . ')\b/u', $text );
+		if ( preg_match( '/\bunisex\b/u', $text ) || ( $men && $women ) || ( ! $men && ! $women ) ) {
+			return 0;
+		}
+		return ( 'men' === $g ) === (bool) $men ? 1 : -1;
+	}
+
+	private static function tokens( $q ) {
+		$w = self::words();
+		uksort( $w, static function ( $a, $b ) {
+			return mb_strlen( $b ) - mb_strlen( $a ); // Longest first, so "বডি স্প্রে" wins over "স্প্রে".
+		} );
+		foreach ( $w as $bn => $en ) {
+			// Whole words only, with the usual Bangla endings ("পারফিউমটা", "জাগুয়ারের"), so "সেট" does not change "সেটা".
+			$q = preg_replace( '/(?<![\p{L}\p{M}])' . preg_quote( mb_strtolower( RAR_AI_Bot_Answers::nc( $bn ), 'UTF-8' ), '/' ) . '(?:' . RAR_AI_Bot_Answers::nc( 'গুলোর|গুলো|টার|টা|টি|এর|ের|র|য়|তে|ে' ) . ')?(?![\p{L}\p{M}])/u', " $en ", $q );
+		}
+		$stop = 'কোনটায় কোনটার কোনগুলো কোনগুলোতে কিসে চলছে চলে আমি আমার আমাকে আপনি আপনার আপনাদের একটা একটি কিছু কোন কোনো কোনটা কী কি কত কেমন আছে আছেন নেই নাই হবে এর এই এটা এটার ওটা সেটা দাম টাকা টাকার মধ্যে নিচে কম বেশি থেকে দেখান দেখাও দেখি দিন দাও চাই লাগবে কিনতে কিনব কিনবো ভালো ভাল সেরা নতুন সস্তা জন্য প্রোডাক্ট প্রডাক্ট পণ্য জিনিস স্টক অফার ছাড় আর ও না হলে করে দিয়ে নিতে পারি বলুন হাই হ্যালো ভাই ভাইয়া আপু জনপ্রিয় একটু সব ভিতরে মতো রকম আরও আরো অন্য কার্ট কার্টে যোগ করুন করো'
+			. ' the and for with what which how much many have has are you your some any show need want buy price stock product products item items under below above over between than less more taka tk bdt best new cheap good popular offer offers sale discount please this that one can get find looking from about nabiad cart add there similar other';
+		$stop = explode( ' ', RAR_AI_Bot_Answers::nc( $stop ) );
+		$out  = array();
+		foreach ( explode( ' ', $q ) as $w ) {
+			$w = preg_replace( '/-?(' . RAR_AI_Bot_Answers::nc( 'গুলোর|গুলো|এর|টার|টা|টি' ) . ')$/u', '', $w );
+			if ( mb_strlen( $w ) >= 2 && ! in_array( $w, $stop, true ) && ! preg_match( '/^\d{1,2}$/', $w ) ) {
+				$out[] = $w;
+			}
+		}
+		return array_slice( array_values( array_unique( $out ) ), 0, 6 );
+	}
+
+	/** @return array [ min, max, the question without the amounts ]; null where there is no limit. */
+	private static function budget( $q ) {
+		$q   = preg_replace( '/(?<=\d),(?=\d)/', '', $q );
+		$tk  = '(?: ?(?:টাকা(?:র|য়)?|taka|tk|bdt|৳))?';
+		$nc  = array( 'RAR_AI_Bot_Answers', 'nc' );
+		$try = array(
+			array( "(\\d{2,6})$tk ?(?:থেকে|to|-|and|আর) ?(\\d{2,6})$tk(?: ?(?:এর )?(?:মধ্যে|ভিতরে))?", 1, 2 ),
+			array( "(?:under|below|less than|within|max) ?(?:tk |bdt )?(\\d{2,6})$tk", 0, 1 ),
+			array( "(\\d{2,6})$tk ?(?:এর )?(?:মধ্যে|ভিতরে|নিচে|নীচে|কমে|কম|পর্যন্ত|er moddhe|budget|বাজেট)", 0, 1 ),
+			array( "(?:budget|বাজেট) ?(\\d{2,6})$tk", 0, 1 ),
+			array( "(?:over|above|more than) ?(\\d{2,6})$tk", 1, 0 ),
+			array( "(\\d{2,6})$tk ?(?:এর )?(?:উপরে|ওপরে|বেশি)", 1, 0 ),
+		);
+		foreach ( $try as $x ) {
+			if ( preg_match( '/(?<![\p{L}\p{M}\d])' . $nc( $x[0] ) . '(?![\p{L}\p{M}\d])/iu', $q, $m ) ) {
+				$lo = $x[1] ? (float) $m[ $x[1] ] : null;
+				$hi = $x[2] ? (float) $m[ $x[2] ] : null;
+				return array( null !== $lo && null !== $hi ? min( $lo, $hi ) : $lo, null !== $lo && null !== $hi ? max( $lo, $hi ) : $hi, str_replace( $m[0], ' ', $q ) );
+			}
+		}
+		return array( null, null, $q );
+	}
+
+	/**
+	 * Visible products that match the most words (name, SKU, category, tag), those in stock first.
+	 *
+	 * @param string[] $tok   Words; none means any product.
+	 * @param string   $order popular | cheap | dear | new.
+	 */
+	private function search( array $tok, $min, $max, $order = 'popular', $sale = false ) {
+		global $wpdb;
+		list( $g, $tok ) = self::gender( $tok );
+		$score = array( '0' );
+		$args  = array();
+		foreach ( $tok as $w ) {
+			$like    = '%' . $wpdb->esc_like( $w ) . '%';
+			$score[] = "2 * (p.post_title LIKE %s OR l.sku = %s) + EXISTS( SELECT 1 FROM {$wpdb->term_relationships} r JOIN {$wpdb->term_taxonomy} x ON x.term_taxonomy_id = r.term_taxonomy_id AND x.taxonomy IN ('product_cat','product_tag') JOIN {$wpdb->terms} t ON t.term_id = x.term_id WHERE r.object_id = p.ID AND t.name LIKE %s )";
+			array_push( $args, $like, $w, $like );
+		}
+		$ids    = wc_get_product_visibility_term_ids();
+		$where  = "p.post_type = 'product' AND p.post_status = 'publish' AND p.post_password = '' AND NOT EXISTS( SELECT 1 FROM {$wpdb->term_relationships} h WHERE h.object_id = p.ID AND h.term_taxonomy_id = %d )";
+		$args[] = (int) $ids['exclude-from-search'];
+		if ( null !== $min ) {
+			$where .= ' AND l.max_price >= %f';
+			$args[] = $min;
+		}
+		if ( null !== $max ) {
+			$where .= ' AND l.min_price > 0 AND l.min_price <= %f';
+			$args[] = $max;
+		}
+		if ( $sale ) {
+			$on     = array_map( 'intval', wc_get_product_ids_on_sale() );
+			$where .= ' AND p.ID IN (' . implode( ',', $on ? $on : array( 0 ) ) . ')';
+		}
+		if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
+			$where .= " AND l.stock_status <> 'outofstock'";
+		}
+		$by  = array( 'cheap' => 'l.min_price', 'dear' => 'l.max_price DESC', 'new' => 'p.post_date DESC', 'popular' => 'l.total_sales DESC' );
+		$sql = 'SELECT p.ID, ' . implode( ' + ', $score ) . " AS s FROM {$wpdb->posts} p JOIN {$wpdb->prefix}wc_product_meta_lookup l ON l.product_id = p.ID WHERE $where " . ( $tok ? 'HAVING s > 0 ' : '' ) . "ORDER BY s DESC, (l.stock_status = 'outofstock'), {$by[$order]}, p.ID LIMIT " . ( $g ? 60 : 12 );
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed strings and integers; words and amounts are placeholders.
+		$out  = array();
+		foreach ( $rows as $r ) {
+			// Only the best matches; with men's or women's asked, every match, because "For Men" often stands in place of the word asked for.
+			if ( ( $g || (int) $r->s === (int) $rows[0]->s ) && $this->visible( $r->ID ) ) {
+				$out[] = (int) $r->ID;
+			}
+		}
+		if ( $g ) { // "ছেলেদের perfume": made for men first, then for anyone; never the women's ones.
+			$made = array();
+			$any  = array();
+			foreach ( $out as $id ) {
+				$f = self::fits( $id, $g );
+				if ( 1 === $f ) {
+					$made[] = $id;
+				} elseif ( 0 === $f ) {
+					$any[] = $id;
+				}
+			}
+			$out = array_merge( $made, $any );
+		}
+		return array_slice( $out, 0, 12 );
+	}
+
+	/** The product a question such as "this one" or "the second" is about. */
+	private function meant( $q ) {
+		foreach ( array( '^1( |$)|প্রথম|\bfirst\b|\b1 (no|নম্বর|নাম্বার)', 'দ্বিতীয়|\bsecond\b|\b2 (no|নম্বর|নাম্বার)', 'তৃতীয়|\bthird\b|\b3 (no|নম্বর|নাম্বার)', 'চতুর্থ|\bfourth\b|\b4 (no|নম্বর|নাম্বার)' ) as $i => $p ) {
+			if ( isset( $this->seen[ $i ] ) && self::has( $q, $p ) ) {
+				return $this->seen[ $i ];
+			}
+		}
+		return 1 === count( $this->seen ) ? $this->seen[0] : $this->here;
+	}
+
+	/* ---------- answers ---------- */
+
+	/** @return array { t, cards, links } */
+	public function answer( $raw ) {
+		$this->bn = 1 === preg_match( '/[\x{0980}-\x{09F1}]/u', $raw );
+		$q        = RAR_AI_Bot_Answers::clean( $raw );
+		if ( self::has( $q, 'কেনা দাম|ক্রয়মূল্য|লাভ কত|কত লাভ|cost price|buying price|\bprofit\b|\bmargin\b|কত(টা|গুলো)? (বিক্রি|order)|(sales|বিক্রির) (হিসাব|report)|total sales|(অন্য|সব) (কাস্টমার|customer|ক্রেতা)|customers? (list|phone|number)|কতটা stock|কয়টা stock|how many (are )?(left|in stock)' ) ) {
+			return $this->show( $this->t( 'এই তথ্য আমি দিতে পারি না। Product, দাম, offer, delivery বা order করার নিয়ম জানতে চাইলে বলুন।', 'I cannot share that. Ask me about products, prices, offers, delivery or how to order.' ), array() );
+		}
+		if ( self::phone( $raw ) || self::has( $q, '(আমার|\\bmy\\b|delivery|ডেলিভারি|shipping|শিপিং|পাঠাবেন|পাঠান|পাঠিয়ে|পৌঁছে) ?(ঠিকানা|\\baddress)|(ঠিকানা|\\baddress\\b) ?(হলো|হল|\\bis\\b|দিচ্ছি|দিলাম|দিতে চাই|দেব|দিব|লিখে|বসিয়ে|বসান|বসাও|সেভ|save)|\\b(ship|deliver|send) (it )?to\\b|এই ঠিকানায়' ) ) {
+			return $this->address( $raw );
+		}
+		if ( self::has( $q, '(order|অর্ডার|পার্সেল|parcel).*(কোথায়|অবস্থা|স্ট্যাটাস|status|track|ট্র্যাক|আসে|পাইনি|পেলাম না|cancel|বাতিল|where)|(where|track|status|cancel).*(order|parcel)|রিফান্ড|\brefund\b' ) ) {
+			return $this->show( $this->t( 'আপনার order-এর তথ্য নিরাপত্তার জন্য এই chat-এ দেখাই না। "My account" পেজে login করলে নিজের order আর তার অবস্থা দেখতে পাবেন। সমস্যা হলে আমাদের সাথে যোগাযোগ করুন।', 'To keep your order private I do not show it in this chat. Sign in on "My account" to see your orders and their status, or contact us.' ), array(), $this->contact( array( $this->page( 'My account খুলুন', 'Open My account', wc_get_page_permalink( 'myaccount' ) ) ) ) );
+		}
+		if ( self::has( $q, 'ডেলিভারি|ডেলিভারী|\bdelivery\b|\bshipping\b|শিপিং|কুরিয়ার|courier|হোম ডেলিভারি' ) ) {
+			return $this->delivery();
+		}
+		if ( self::has( $q, 'পেমেন্ট|\bpayments?\b|\bpay\b|বিকাশ|নগদ|bkash|nagad|ক্যাশ অন|cash on|\bcod\b|কিভাবে টাকা|টাকা (কিভাবে|কীভাবে)' ) ) {
+			return $this->payment();
+		}
+		if ( self::has( $q, 'ফেরত|রিটার্ন|\breturns?\b|\bexchange\b|এক্সচেঞ্জ|বদলে|warranty|ওয়ারেন্টি' ) ) {
+			$url = $this->find_page( array( 'return', 'refund', 'exchange', 'ফেরত' ) );
+			return $this->show( $url ? $this->t( 'ফেরত আর বদলের নিয়ম এই পেজে লেখা আছে।', 'Our return and exchange rules are on this page.' ) : $this->t( 'ফেরত বা বদলের নিয়ম আমার জানা নেই। ভুল কিছু না বলে আপনাকে সরাসরি জেনে নিতে বলছি।', 'I do not have the return rules, so please ask us directly.' ), array(), $this->contact( $url ? array( $this->page( 'নিয়ম দেখুন', 'Read the rules', $url ) ) : array() ) );
+		}
+		if ( self::has( $q, '(মানুষ|কারও|কারো|staff|human|agent|owner|মালিক).*(কথা|talk|speak)|(talk|speak) to|যোগাযোগ|\bcontact\b|ফোন নম্বর|phone number|ঠিকানা|\baddress\b|শোরুম|showroom' ) ) {
+			$c = $this->contact( array() );
+			return $this->show( $c ? $this->t( 'এখান থেকে আমাদের সাথে যোগাযোগ করতে পারবেন।', 'You can reach us here.' ) : $this->t( 'যোগাযোগের পেজটা খুঁজে পাইনি। Site-এর নিচের অংশে দেখুন।', 'I could not find the contact page. Please look at the bottom of the site.' ), array(), $c );
+		}
+		if ( self::has( $q, '(কিভাবে|কীভাবে|how).*(order|অর্ডার|কিনব|কিনবো|buy)|(order|অর্ডার) (করব|করবো|করতে চাই|দিব|দিতে চাই)' ) ) {
+			return $this->show( $this->t( "Order করা সহজ:\n1. Product-এর নিচে \"Cart-এ দিন\" চাপুন\n2. Checkout-এ নাম, phone আর ঠিকানা লিখুন\n3. Payment বেছে order confirm করুন\nকী খুঁজছেন বলুন, আমি বের করে দিচ্ছি।", "Ordering is easy:\n1. Press \"Add to cart\" under a product\n2. Fill in your name, phone and address at checkout\n3. Choose a payment method and confirm\nTell me what you are looking for and I will find it." ), array(), array( $this->page( 'Checkout-এ যান', 'Go to checkout', wc_get_checkout_url() ) ) );
+		}
+		if ( self::has( $q, 'দাম (একটু )?(কমান|কমাও|কমানো|কম রাখ|কমে দ)|কম রাখ|last price|লাস্ট প্রাইস|দরদাম|\bbargain|কিছু কম হবে' ) ) {
+			$ids = $this->search( array(), null, null, 'popular', true );
+			return $this->show( $this->t( 'দাম আমি কমাতে পারি না, site-এর দামই final। ', 'I cannot change prices; the price on the site is final. ' ) . ( $ids ? $this->t( 'তবে এগুলোতে এখন offer চলছে:', 'These are on offer now, though:' ) : $this->t( 'বাজেট বলুন, সেই দামের product দেখাচ্ছি।', 'Tell me your budget and I will show what fits.' ) ), $ids );
+		}
+
+		list( $min, $max, $rest ) = self::budget( $q );
+		$tok   = self::tokens( $rest );
+		$sale  = self::has( $q, 'অফার|ছাড়|ডিসকাউন্ট|\boffers?\b|\bsale\b|\bdiscount' );
+		$about = $this->meant( $q );
+		$cart  = self::has( $q, '(cart|কার্ট|কার্টে).*(দাও|দিন|যোগ|রাখ|add)|\badd\b.*\bcart\b|(এটা|এইটা|ওটা|this) ?(নিব|নেব|নিবো|কিনব|কিনবো|চাই|order)|(নিব|নেব|কিনব|কিনবো)$' );
+		if ( self::has( $q, '(cart|কার্ট).*(দেখ|খোল|show|open)|checkout|চেকআউট' ) ) {
+			return $this->show( $this->t( 'আপনার cart আর checkout এখানে।', 'Here are your cart and checkout.' ), array(), array( $this->page( 'Cart দেখুন', 'View cart', wc_get_cart_url() ), $this->page( 'Checkout-এ যান', 'Go to checkout', wc_get_checkout_url() ) ) );
+		}
+		if ( $about && self::has( $q, 'এরকম|এর মতো|এমন আর|আর কী আছে|অন্য কিছু|similar|like this|alternative' ) ) {
+			$p   = wc_get_product( $about );
+			$ids = array_values( array_filter( array_unique( array_merge( $p->get_upsell_ids(), wc_get_related_products( $about, 8 ) ) ), array( $this, 'visible' ) ) );
+			return $ids ? $this->show( $this->t( 'এগুলোও দেখতে পারেন:', 'You may also like:' ), $ids ) : $this->show( $this->t( 'এর মতো আর কিছু পাইনি। আমাদের বেশি বিক্রি হওয়া product:', 'I found nothing similar. Our best sellers:' ), array_diff( $this->search( array(), null, null ), array( $about ) ) );
+		}
+		$this_one = self::has( $q, 'এটা|এইটা|এটার|এই (product|প্রোডাক্ট|প্রডাক্ট|পণ্য)|ওটা|প্রথম|দ্বিতীয়|তৃতীয়|\bthis\b|\bfirst\b|\bsecond\b|\bthird\b|\b[1-4] (no|নম্বর|নাম্বার)' );
+		if ( $about && null === $min && null === $max && ( $this_one || ( ! $tok && ( $cart || self::has( $q, 'দাম|price|stock|স্টক|details|বিস্তারিত|বর্ণনা|description|কেমন|সম্পর্কে|about' ) ) ) ) ) {
+			return $this->one( $about, $cart );
+		}
+		$order = self::has( $q, 'সস্তা|কম দাম|\bcheap' ) ? 'cheap' : ( self::has( $q, 'দামি|প্রিমিয়াম|premium|expensive' ) ? 'dear' : ( self::has( $q, 'নতুন|\bnew\b|latest' ) ? 'new' : 'popular' ) );
+		$wants = $sale || null !== $min || null !== $max || 'popular' !== $order || self::has( $q, 'জনপ্রিয়|বেশি বিক্রি|সেরা|popular|best|product|প্রোডাক্ট|প্রডাক্ট|পণ্য|কী কী আছে|কি কি আছে|suggest|সাজেস্ট|recommend|কোনটা ভালো|কোনটা নেব' );
+		if ( $tok ) {
+			$ids = $this->search( $tok, $min, $max, $order, $sale );
+			if ( $ids ) {
+				return 1 === count( $ids ) ? $this->one( $ids[0], $cart ) : $this->show( $cart ? $this->t( 'কয়েকটা মিলেছে। কোনটা cart-এ দেব? নিচে "Cart-এ দিন" চাপুন, অথবা বলুন "২ নম্বরটা দিন"।', 'Several match. Which one? Press "Add to cart" below, or say "add the second".' ) : $this->found( $min, $max, $sale, count( $ids ) ), $ids, count( $ids ) > self::MAX ? array( $this->page( 'সব দেখুন', 'See all', add_query_arg( array( 's' => rawurlencode( implode( ' ', $tok ) ), 'post_type' => 'product' ), home_url( '/' ) ) ) ) : array() );
+			}
+		}
+		if ( ! $tok || $wants ) {
+			if ( self::has( $q, '^(hi|hello|hey|হাই|হ্যালো|হেলো|সালাম|আসসালামু|assalam|salam)' ) && ! $wants ) {
+				return $this->show( $this->t( 'হ্যালো! কী খুঁজছেন বলুন। যেমন: "500 টাকার মধ্যে perfume"।', 'Hello! What are you looking for? For example: "perfume under 500".' ), array() );
+			}
+			if ( $wants ) {
+				$known = $tok && $this->search( $tok, null, null );
+				$ids   = $known ? array() : $this->search( array(), $min, $max, $order, $sale );
+				if ( $ids ) {
+					return $this->show( ( $tok ? $this->t( 'ঠিক ওই নামে কিছু পাইনি। ', 'I found nothing by that name. ' ) : '' ) . $this->found( $min, $max, $sale, count( $ids ) ), $ids, array( $this->shop() ) );
+				}
+				$ids = $this->search( $tok, null, null, 'cheap' );
+				$ids = $ids ? $ids : $this->search( array(), null, null );
+				return $this->show( $sale && null === $min && null === $max ? $this->t( 'এখন এমন কোনো offer নেই। এগুলো দেখতে পারেন:', 'There is no such offer right now. You could look at:' ) : $this->t( 'ঠিক এমন কিছু পাইনি। কাছাকাছি এগুলো দেখুন:', 'I found nothing exactly like that. These come close:' ), $ids, array( $this->shop() ) );
+			}
+		}
+		if ( self::has( $q, '^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)' ) ) {
+			return $this->show( $this->t( 'আপনাকেও ধন্যবাদ! আর কিছু লাগলে বলুন।', 'You are welcome! Anything else?' ), array() );
+		}
+		return $this->show( $this->t( "এটা ঠিক বুঝতে পারিনি। আমি product খুঁজে দিতে, দাম আর offer বলতে, delivery আর payment-এর নিয়ম জানাতে পারি।\nযেমন লিখুন: \"500 টাকার মধ্যে perfume\"", "I did not get that. I can find products, tell you prices and offers, and explain delivery and payment.\nTry: \"perfume under 500\"" ), array(), $this->contact( array( $this->shop() ) ) );
+	}
+
+	private function found( $min, $max, $sale, $n ) {
+		$range = null !== $min && null !== $max ? $this->t( self::tk( $min ) . ' থেকে ' . self::tk( $max ) . '-এর মধ্যে ', ' between ' . self::tk( $min ) . ' and ' . self::tk( $max ) ) : ( null !== $max ? $this->t( self::tk( $max ) . '-এর মধ্যে ', ' up to ' . self::tk( $max ) ) : ( null !== $min ? $this->t( self::tk( $min ) . '-এর উপরে ', ' from ' . self::tk( $min ) ) : '' ) );
+		return $this->t( $range . ( $sale ? 'offer চলা ' : '' ) . ( $n > 1 ? 'এগুলো দেখতে পারেন:' : 'এটা আছে:' ), ( $sale ? 'On offer' : 'Here is what I found' ) . $range . ':' );
+	}
+
+	/* ---------- the delivery address, for the checkout ---------- */
+
+	/** Bangla names of districts, for the WooCommerce district list (English names there). */
+	const DISTRICTS = array(
+		'ঢাকা' => 'dhaka', 'গাজীপুর' => 'gazipur', 'নারায়ণগঞ্জ' => 'narayanganj', 'নারায়নগঞ্জ' => 'narayanganj', 'নরসিংদী' => 'narsingdi', 'মুন্সিগঞ্জ' => 'munshiganj', 'মানিকগঞ্জ' => 'manikganj',
+		'টাঙ্গাইল' => 'tangail', 'ফরিদপুর' => 'faridpur', 'কিশোরগঞ্জ' => 'kishoreganj', 'ময়মনসিংহ' => 'mymensingh', 'চট্টগ্রাম' => 'chattogram', 'কক্সবাজার' => "cox's bazar", 'কুমিল্লা' => 'cumilla',
+		'ফেনী' => 'feni', 'নোয়াখালী' => 'noakhali', 'চাঁদপুর' => 'chandpur', 'ব্রাহ্মণবাড়িয়া' => 'brahmanbaria', 'লক্ষ্মীপুর' => 'lakshmipur', 'সিলেট' => 'sylhet', 'মৌলভীবাজার' => 'moulvibazar',
+		'হবিগঞ্জ' => 'habiganj', 'সুনামগঞ্জ' => 'sunamganj', 'খুলনা' => 'khulna', 'যশোর' => 'jashore', 'কুষ্টিয়া' => 'kushtia', 'সাতক্ষীরা' => 'satkhira', 'বাগেরহাট' => 'bagerhat', 'রাজশাহী' => 'rajshahi',
+		'বগুড়া' => 'bogura', 'পাবনা' => 'pabna', 'সিরাজগঞ্জ' => 'sirajganj', 'নাটোর' => 'natore', 'নওগাঁ' => 'naogaon', 'রংপুর' => 'rangpur', 'দিনাজপুর' => 'dinajpur', 'বরিশাল' => 'barishal',
+		'পটুয়াখালী' => 'patuakhali', 'ভোলা' => 'bhola', 'জামালপুর' => 'jamalpur', 'শেরপুর' => 'sherpur', 'নেত্রকোনা' => 'netrakona', 'গোপালগঞ্জ' => 'gopalganj', 'মাদারীপুর' => 'madaripur', 'শরীয়তপুর' => 'shariatpur',
+		'রাজবাড়ী' => 'rajbari', 'চট্টগ্রামে' => 'chattogram', 'chittagong' => 'chattogram', 'comilla' => 'cumilla', 'jessore' => 'jashore', 'bogra' => 'bogura', 'barisal' => 'barishal',
+	);
+
+	/** A Bangladesh mobile number in the text, as 01XXXXXXXXX, or ''. */
+	private static function phone( $raw ) {
+		$d = strtr( $raw, array( '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9' ) );
+		if ( preg_match( '/(?<!\d)(?:\+?88[\s-]?)?(0?1[3-9](?:[\s-]?\d){8})(?!\d)/u', $d, $m ) ) {
+			$n = preg_replace( '/\D/', '', $m[1] );
+			return '0' === $n[0] ? $n : '0' . $n;
+		}
+		return '';
+	}
+
+	/**
+	 * Reads name, phone, district and street from what the shopper wrote, and returns a short form for them to check.
+	 * Nothing is saved here: the browser puts the address into this visitor's own WooCommerce cart only after a press on Save,
+	 * and the order is placed only at checkout, by the shopper.
+	 */
+	private function address( $raw ) {
+		$d      = strtr( $raw, array( '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9' ) );
+		$phone  = self::phone( $raw );
+		$d      = preg_replace( '/(?<!\d)(?:\+?88[\s-]?)?0?1[3-9](?:[\s-]?\d){8}(?!\d)/u', ' ', $d );
+		$name   = '';
+		if ( preg_match( '/(?:নাম|\bname\b)\s*(?:হলো|হল|is)?\s*[:：-]?\s*([^,،\n।|:\d]{2,40}?)(?=\s*(?:[,،\n।|]|ঠিকানা|address|phone|ফোন|মোবাইল|$))/iu', $d, $m ) ) {
+			$name = trim( $m[1] );
+			$d    = str_replace( $m[0], ' ', $d );
+		}
+		$states = array();
+		$state  = '';
+		foreach ( (array) WC()->countries->get_states( 'BD' ) as $code => $label ) {
+			$label    = trim( html_entity_decode( wp_strip_all_tags( $label ), ENT_QUOTES, 'UTF-8' ) );
+			$states[] = array( $code, $label );
+		}
+		$low = mb_strtolower( RAR_AI_Bot_Answers::nc( $d ), 'UTF-8' );
+		foreach ( self::DISTRICTS + array_combine( array_map( 'mb_strtolower', wp_list_pluck( $states, 1 ) ), array_map( 'mb_strtolower', wp_list_pluck( $states, 1 ) ) ) as $say => $en ) {
+			if ( preg_match( '/(?<![\p{L}\p{M}])' . preg_quote( RAR_AI_Bot_Answers::nc( $say ), '/' ) . '/u', $low ) ) {
+				foreach ( $states as $s ) {
+					if ( mb_strtolower( $s[1] ) === $en ) {
+						$state = $s[0];
+						break 2;
+					}
+				}
+			}
+		}
+		$line = preg_replace( '/^.*?(?:ঠিকানা|\baddress\b)\s*(?:হলো|হল|is|দিচ্ছি|দিলাম)?\s*[:：-]?/iu', '', $d, 1 );
+		$line = preg_replace( '/(?:আমার|\bmy\b|delivery|ডেলিভারি|shipping|শিপিং|ফোন|phone|মোবাইল|mobile|নম্বর|number|এই ঠিকানায় পাঠান|এই ঠিকানায়|এ পাঠান|পাঠাবেন|পাঠিয়ে দিন|সেভ করুন|বসিয়ে দিন|দিতে চাই|দিচ্ছি|দিলাম|\\b(?:ship|deliver|send)(?: it)? to\\b|\\bsave\\b)\s*[:：-]?/iu', ' ', $line );
+		$line = preg_replace( array( '/\s*[,،]\s*(?:[,،]\s*)+/u', '/\s{2,}/u', '/^[\s,،।|:-]+|[\s,،।|:-]+$/u' ), array( ', ', ' ', '' ), $line );
+		$line = mb_substr( $line, 0, 120 );
+		return array(
+			't'      => $this->t( 'ঠিকানাটা নিচে বসিয়েছি। ঠিক আছে কিনা দেখে "Save" চাপুন, তাহলে checkout-এ এটা আগে থেকে লেখা থাকবে। Order হবে checkout-এ আপনি নিজে confirm করলে।', 'I have put your address below. Check it and press "Save", and the checkout will have it filled in. The order is placed only when you confirm it at checkout.' ),
+			'cards'  => array(),
+			'links'  => array(),
+			'addr'   => array( 'name' => $name, 'phone' => $phone, 'state' => $state, 'city' => '', 'line' => $line ),
+			'states' => $states,
+		);
+	}
+
+	private function one( $id, $cart ) {
+		$p    = wc_get_product( $id );
+		$text = self::plain( strip_shortcodes( '' !== trim( $p->get_short_description() ) ? $p->get_short_description() : $p->get_description() ) );
+		$text = mb_strlen( $text ) > 260 ? mb_substr( $text, 0, 260 ) . '…' : $text;
+		$c    = $this->card( $id );
+		if ( ! $c['add'] && ! $c['pick'] && ! $p->is_in_stock() ) {
+			$more = array_values( array_filter( array_diff( wc_get_related_products( $id, 6 ), array( $id ) ), function ( $x ) {
+				return $this->visible( $x ) && wc_get_product( $x )->is_in_stock();
+			} ) );
+			return $this->show( $this->t( 'এটা এখন stock-এ নেই।', 'This is out of stock right now.' ) . ( $more ? $this->t( ' এর মতো এগুলো আছে:', ' These are similar and available:' ) : '' ), array_merge( array( $id ), array_slice( $more, 0, 3 ) ) );
+		}
+		if ( $cart ) {
+			if ( $c['add'] ) { // The shopper asked for this one by name: the browser puts it in the cart at once and says so.
+				return array( 'auto' => true ) + $this->show( $this->t( 'আপনার cart-এ দিচ্ছি:', 'Putting this in your cart:' ), array( $id ) );
+			}
+			return $this->show( $this->t( 'এটার size বা ধরন বেছে নিতে হয়। Product পেজে বেছে cart-এ দিন।', 'This one has options. Choose on the product page, then add it to your cart.' ), array( $id ) );
+		}
+		return $this->show( '' === $text ? $this->t( 'এই যে:', 'Here it is:' ) : $text, array( $id ) );
+	}
+
+	/** Methods and prices exactly as set in WooCommerce; a price that is a formula is left to the checkout. */
+	private function delivery() {
+		$lines = array();
+		$zones = WC_Shipping_Zones::get_zones();
+		$rest  = new WC_Shipping_Zone( 0 );
+		$zones[] = array( 'zone_name' => $this->t( 'অন্য এলাকা', 'Other areas' ), 'shipping_methods' => $rest->get_shipping_methods( true ) );
+		foreach ( $zones as $z ) {
+			foreach ( $z['shipping_methods'] as $m ) {
+				if ( ! $m->is_enabled() ) {
+					continue;
+				}
+				$cost    = 'flat_rate' === $m->id ? $m->get_option( 'cost' ) : '';
+				$min     = 'free_shipping' === $m->id && in_array( $m->get_option( 'requires' ), array( 'min_amount', 'either' ), true ) ? (float) $m->get_option( 'min_amount' ) : 0;
+				$lines[] = '• ' . $z['zone_name'] . ': ' . self::plain( $m->get_title() ) . ( is_numeric( $cost ) ? ', ' . self::tk( $cost ) : '' ) . ( $min ? $this->t( ', ' . self::tk( $min ) . ' বা তার বেশি order-এ', ', on orders of ' . self::tk( $min ) . ' or more' ) : '' );
+			}
+		}
+		return $this->show( $lines ? $this->t( "Delivery:\n", "Delivery:\n" ) . implode( "\n", array_slice( $lines, 0, 8 ) ) . $this->t( "\nশেষ হিসাব checkout-এ ঠিকানা দিলে দেখাবে। কত দিন লাগবে সেটা আমার জানা নেই।", "\nThe checkout shows the final charge for your address. I do not know how many days it takes." ) : $this->t( 'Delivery charge checkout-এ ঠিকানা দিলে দেখাবে।', 'The checkout shows the delivery charge for your address.' ), array(), $this->contact( array() ) );
+	}
+
+	private function payment() {
+		$l = array();
+		foreach ( WC()->payment_gateways()->payment_gateways() as $g ) {
+			if ( 'yes' === $g->enabled ) {
+				$l[] = '• ' . self::plain( $g->get_title() );
+			}
+		}
+		return $this->show( $l ? $this->t( "এভাবে টাকা দিতে পারবেন:\n", "You can pay by:\n" ) . implode( "\n", array_slice( $l, 0, 8 ) ) . $this->t( "\nPayment শুধু checkout পেজে হয়। এই chat-এ PIN, OTP বা card নম্বর লিখবেন না।", "\nPay only on the checkout page. Never type a PIN, OTP or card number in this chat." ) : $this->t( 'Payment-এর উপায়গুলো checkout পেজে দেখাবে।', 'The checkout page lists the payment methods.' ), array() );
+	}
+
+	private function shop() {
+		return $this->page( 'সব product দেখুন', 'See all products', wc_get_page_permalink( 'shop' ) );
+	}
+
+	private function contact( array $links ) {
+		$url = $this->find_page( array( 'contact', 'যোগাযোগ' ) );
+		if ( $url ) {
+			$links[] = $this->page( 'যোগাযোগ করুন', 'Contact us', $url );
+		}
+		return $links;
+	}
+
+	/** A published page whose slug or title has one of these words. */
+	private function find_page( array $words ) {
+		global $wpdb;
+		foreach ( $words as $w ) {
+			$like = '%' . $wpdb->esc_like( $w ) . '%';
+			$id   = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_password = '' AND ( post_name LIKE %s OR post_title LIKE %s ) ORDER BY menu_order, ID LIMIT 1", $like, $like ) );
+			if ( $id ) {
+				return get_permalink( $id );
+			}
+		}
+		return '';
+	}
+}

@@ -5,3 +5,4 @@ package-lock.json
 docs/
 *.md
 dist-companion/
+integrations/bot/

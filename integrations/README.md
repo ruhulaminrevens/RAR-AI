@@ -1,4 +1,8 @@
-# Admin launchers · review build
+# Integrations
+
+**The RAR-AI bots inside the sites** (Finance Suite and nabiad.com) are edited in one place: [bot/](bot/README.md). Their shared look, both bots, the build and the deploy steps are there.
+
+## Admin launchers · review build
 
 These adapters open the existing family staging app in a separate tab. Use only with a designated RAR-AI account, never a shared login. No business records, session, document text or prompt travel in the link. Only an exact fragment selects a public template. Anyone can construct that fragment. It must never confer authorization. A user with an existing RAR-AI session retains its history and memory. Keep customer data out of this personal workspace.
 
@@ -6,7 +10,6 @@ These adapters open the existing family staging app in a separate tab. Use only 
 |---|---|---|
 | NABIAD Smart Finance Suite | [ES module](finance/rar-ai.mjs) inside src/app.js vAdmin overview | Supply an isolated DOM slot and actual signed-in role. Set preview to false only for confirmed normal mode. Clear the slot on logout or role/preview changes. |
 | RAR SmartDocs | [Flutter Web widget](smartdocs/rar_ai_button.dart) in workspace administration | Bind canManageWorkspace to the current verified workspace permission. Default to false on loading, error, local vault or switch. Web only, keep this import out of native builds. |
-| nabiad.com | [WordPress plugin](rar-ai-admin/rar-ai-admin.php) under Tools → RAR-AI | Zip the rar-ai-admin folder and install on a test site. Requires manage_options. Deactivate to undo. |
 
 The host owns its permissions. No authentication or cookies are passed between origins. Cloudflare Access and RAR-AI authenticate separately. If the login redirect drops the fragment, open the launcher again after signing in. A member or an invalid fragment gets ordinary chat. Opening an existing thread does not apply a template. In an owner session choose Use template, review the editable text and send manually.
 
