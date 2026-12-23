@@ -104,7 +104,7 @@ test.describe('installable PWA and public-only offline shell (T20)', () => {
       await expect(notice).toHaveCount(0);
       // Settings > Check for update brings it back.
       await page.goto('/settings');
-      await page.getByRole('button', { name: 'Update আছে কি না দেখুন' }).click();
+      await page.getByRole('button', { name: 'Update দেখুন' }).click();
       await expect(notice).toBeVisible();
       await page.getByRole('button', { name: 'Update করুন' }).click();
       await expect(notice).toHaveCount(0);

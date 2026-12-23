@@ -69,7 +69,12 @@ export function ProfileSection({ onSaved }: { onSaved: (message: string) => void
     <Section
       id="account-heading"
       icon="people"
-      title={text.profile}
+      title={
+        <span>
+          {text.profile}
+          <span className={styles.role}> · {role}</span>
+        </span>
+      }
       actions={
         <Button variant="danger" onClick={logout}>
           <Icon name="logout" size={18} />
@@ -77,14 +82,31 @@ export function ProfileSection({ onSaved }: { onSaved: (message: string) => void
         </Button>
       }
     >
-      <div className={styles.person}>
+      <form
+        className={styles.profile}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (nameChanged && busy === null)
+            void send('name', () => apiSend<MeDto>('/api/v1/me', 'PATCH', { display_name: nextName }));
+        }}
+      >
         <Avatar name={shownName} photoVersion={ready.photoVersion} large />
-        <div className={styles.grow}>
-          <p className={styles.strong}>
-            {shownName}
-            {shownName === role ? null : <span className={styles.role}> · {role}</span>}
-          </p>
-          <p className={styles.muted}>{text.photoHint}</p>
+        <div className={styles.nameField}>
+          <TextInput
+            label={text.name}
+            value={name}
+            maxLength={LIMITS.memberNameMaxChars}
+            autoComplete="name"
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!nameChanged || busy !== null}
+            loading={busy === 'name'}
+          >
+            {t('action.save')}
+          </Button>
         </div>
         <div className={styles.buttons}>
           <Button
@@ -113,30 +135,6 @@ export function ProfileSection({ onSaved }: { onSaved: (message: string) => void
             onChange={(e) => void choosePhoto(e.target.files?.[0])}
           />
         </div>
-      </div>
-      <form
-        className={styles.nameForm}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (nameChanged && busy === null)
-            void send('name', () => apiSend<MeDto>('/api/v1/me', 'PATCH', { display_name: nextName }));
-        }}
-      >
-        <TextInput
-          label={text.name}
-          value={name}
-          maxLength={LIMITS.memberNameMaxChars}
-          autoComplete="name"
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!nameChanged || busy !== null}
-          loading={busy === 'name'}
-        >
-          {t('action.save')}
-        </Button>
       </form>
       {problem ? (
         <InlineAlert
@@ -146,7 +144,6 @@ export function ProfileSection({ onSaved }: { onSaved: (message: string) => void
           onDismiss={() => setProblem(null)}
         />
       ) : null}
-      <p className={styles.muted}>{t('settings.logoutNote')}</p>
     </Section>
   );
 }

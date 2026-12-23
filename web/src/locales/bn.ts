@@ -171,12 +171,11 @@ export const bn: Record<MessageKey, string> = {
   'settings.providerStatus.agentModels': 'Agent-এর জন্য যাচাই করা: {count}টি',
   'settings.providerStatus.today': 'আজ: {attempts} / {limit} local চেষ্টা',
   'settings.providerStatus.checked': 'Model তালিকা যাচাই: {time}',
-  'settings.providerStatus.dataNote':
-    'এই গোনা app-এর নিজের অনুমান, provider-এর নয়। আপনি যা পাঠান তা বেছে নেওয়া provider-এর কাছে যায়, তাদের data নীতি অনুযায়ী; তাই password বা অন্য গোপন তথ্য পাঠাবেন না।',
+  'settings.providerStatus.dataNote': 'গোনা আনুমানিক। লেখা provider-এর কাছে যায়, গোপন তথ্য দেবেন না।',
   'settings.usage': 'আজ: {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
 
   'backup.title': 'ব্যাকআপ',
-  'backup.warning': 'ব্যাকআপ ফাইলে আপনার চ্যাট পড়ার মতো লেখা হিসেবে থাকে। নিরাপদ জায়গায় রাখুন।',
+  'backup.warning': 'File-এ chat পড়া যায়, নিরাপদে রাখুন।',
   'backup.export': 'JSON export',
   'backup.import': 'JSON import',
   'backup.previewTitle': 'Import-এর আগে দেখুন',
@@ -192,7 +191,6 @@ export const bn: Record<MessageKey, string> = {
   'backup.confirmImport': 'Import করুন',
   'backup.settingsIncluded': 'ফাইলের থিম ও ভাষাও প্রয়োগ হবে।',
   'settings.saved': 'সেটিংস সংরক্ষিত হয়েছে।',
-  'settings.logoutNote': 'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস সংরক্ষিত থাকবে।',
 
   'update.available': 'নতুন update এসেছে',
   'update.reload': 'Update করুন',

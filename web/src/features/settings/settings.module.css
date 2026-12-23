@@ -50,7 +50,6 @@
 }
 
 /* Profile and App (T149). */
-.person,
 .linkRow {
   display: flex;
   flex-wrap: wrap;
@@ -82,18 +81,28 @@
   gap: var(--space-2);
 }
 
-.nameForm {
+/* Photo, name and photo buttons on one line; the buttons take a second line on narrow screens. */
+.profile {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
 }
 
-.nameForm > :first-child {
-  flex: 0 1 320px;
+.nameField {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: flex-end;
+  gap: var(--space-2);
   min-inline-size: 0;
 }
 
-.nameForm button {
+.nameField > :first-child {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.nameField button {
   flex: none;
 }
 

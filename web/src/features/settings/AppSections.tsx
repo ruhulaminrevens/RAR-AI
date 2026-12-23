@@ -74,7 +74,6 @@ export function InstallSection({ onToast }: { onToast: (message: string) => void
           {text.copy}
         </Button>
       </div>
-      <p className={styles.muted}>{text.linkHint}</p>
     </Section>
   );
 }

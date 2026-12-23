@@ -7,7 +7,6 @@ import { useI18n } from '../../lib/i18n';
  */
 export const SETTINGS_EN = {
   profile: 'Profile',
-  photoHint: 'Shown in the sidebar. The middle square of a JPG or PNG is used.',
   upload: 'Upload photo',
   uploading: 'Uploading…',
   remove: 'Remove',
@@ -18,12 +17,11 @@ export const SETTINGS_EN = {
   photoTooLarge: 'This picture is too large. Choose one under 30 MB.',
 
   app: 'App',
-  installHint: 'Install it on your phone or PC and open it from its own icon.',
+  installHint: 'Opens from its own icon.',
   installed: 'Installed',
   steps: 'How to install',
-  link: 'App link',
-  linkHint: 'Open this link on another phone or PC to get the install button or steps there.',
-  copy: 'Copy link',
+  link: 'Link for another device',
+  copy: 'Copy',
   copied: 'Link copied.',
   copyFailed: 'Could not copy. Select the link and copy it.',
 
@@ -43,7 +41,7 @@ export const SETTINGS_EN = {
   latest: 'You have the latest version.',
   checkFailed: 'Could not check. Look at your internet connection and try again.',
   clear: 'Clear saved app files',
-  clearHint: "Removes only this device's copy of the app. Your chats, memory and settings stay safe.",
+  clearHint: 'Your chats, memory and settings stay safe.',
   clearAction: 'Clear & reload',
   clearOffline: 'Needs an internet connection.',
   clearConfirm: 'Clear the app files and reload?',
@@ -53,7 +51,6 @@ export type SettingsText = typeof SETTINGS_EN;
 
 export const SETTINGS_BN: SettingsText = {
   profile: 'Profile',
-  photoHint: 'Sidebar-এ দেখা যাবে। JPG বা PNG ছবির মাঝের চারকোনা অংশ নেওয়া হয়।',
   upload: 'ছবি দিন',
   uploading: 'ছবি যাচ্ছে…',
   remove: 'সরান',
@@ -64,12 +61,11 @@ export const SETTINGS_BN: SettingsText = {
   photoTooLarge: 'ছবিটা অনেক বড়। 30 MB-এর ছোট ছবি বেছে নিন।',
 
   app: 'App',
-  installHint: 'Phone বা PC-তে install করলে নিজের icon থেকে খুলবে।',
+  installHint: 'নিজের icon থেকে খুলবে।',
   installed: 'Install করা আছে',
   steps: 'Install-এর ধাপ',
-  link: 'App-এর link',
-  linkHint: 'এই link অন্য phone বা PC-তে খুললে সেখানে install-এর button বা ধাপ পাবেন।',
-  copy: 'Link copy করুন',
+  link: 'অন্য device-এর জন্য link',
+  copy: 'Copy করুন',
   copied: 'Link copy হয়েছে।',
   copyFailed: 'Copy হয়নি। Link-টা select করে copy করুন।',
 
@@ -84,13 +80,13 @@ export const SETTINGS_BN: SettingsText = {
   storage: 'এই device-এ data',
   unknown: 'জানা নেই',
   whatsNew: 'নতুন কী আছে',
-  check: 'Update আছে কি না দেখুন',
+  check: 'Update দেখুন',
   checking: 'দেখা হচ্ছে…',
   latest: 'আপনার app সবচেয়ে নতুন version-এ আছে।',
   checkFailed: 'দেখা যায়নি। Internet ঠিক আছে কি না দেখে আবার চেষ্টা করুন।',
   clear: 'জমা app file মুছুন',
-  clearHint: 'শুধু এই device-এর app-এর কপি মুছবে। আপনার chat, স্মৃতি ও সেটিংস নিরাপদ থাকবে।',
-  clearAction: 'মুছে reload করুন',
+  clearHint: 'Chat, স্মৃতি ও সেটিংস নিরাপদ থাকবে।',
+  clearAction: 'মুছে reload',
   clearOffline: 'Internet লাগবে।',
   clearConfirm: 'App file মুছে নতুন করে খুলবেন?',
 };

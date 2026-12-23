@@ -71,7 +71,7 @@ test.describe('Settings: profile and app (T149)', () => {
     await save.click();
     await expect(page.getByText('Profile বদলানো হয়েছে।')).toBeVisible();
     expect(sent).toEqual([{ display_name: 'Nadia Demo' }]);
-    await expect(profile.getByText('Nadia Demo')).toBeVisible();
+    await expect(profile.getByLabel('আপনার নাম')).toHaveValue('Nadia Demo');
     await expect(save).toBeDisabled();
     if (info.project.name === 'mobile') await page.getByRole('button', { name: 'মেনু খুলুন' }).click();
     await expect(page.getByRole('navigation').getByRole('button', { name: /Nadia Demo/ })).toBeVisible();
@@ -123,7 +123,8 @@ test.describe('Settings: profile and app (T149)', () => {
     await profile.getByRole('button', { name: 'সংরক্ষণ' }).click();
     await expect(profile.getByRole('alert')).toBeVisible();
     await expect(profile.getByLabel('আপনার নাম')).toHaveValue('Other');
-    await expect(profile.getByText('Demo Person')).toBeVisible();
+    // The sidebar still has the old name.
+    await expect(page.locator('nav').getByText('Demo Person')).toHaveCount(1);
   });
 
   test('the app card installs, shows steps and copies the link', async ({ page, context, browserName }) => {
@@ -132,7 +133,7 @@ test.describe('Settings: profile and app (T149)', () => {
     const app = section(page, 'app-heading');
     await app.getByRole('button', { name: 'Install-এর ধাপ' }).click();
     await expect(app.getByRole('listitem').first()).toBeVisible();
-    await app.getByRole('button', { name: 'Link copy করুন' }).click();
+    await app.getByRole('button', { name: 'Copy করুন' }).click();
     if (browserName === 'chromium') {
       await expect(page.getByText('Link copy হয়েছে।')).toBeVisible();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -161,8 +162,8 @@ test.describe('Settings: profile and app (T149)', () => {
     await expect(info.getByRole('listitem').first()).toBeVisible();
     await context.setOffline(true);
     await expect(info.getByText('বন্ধ', { exact: true })).toBeVisible();
-    await expect(info.getByRole('button', { name: 'মুছে reload করুন' })).toBeDisabled();
-    await info.getByRole('button', { name: 'Update আছে কি না দেখুন' }).click();
+    await expect(info.getByRole('button', { name: 'মুছে reload' })).toBeDisabled();
+    await info.getByRole('button', { name: 'Update দেখুন' }).click();
     await expect(page.getByText('দেখা যায়নি।', { exact: false })).toBeVisible();
     await context.setOffline(false);
     await expect(info.getByText('চালু', { exact: true })).toBeVisible();
@@ -183,14 +184,14 @@ test.describe('Settings: profile and app (T149)', () => {
     await page.reload();
     const info = section(page, 'info-heading');
     await expect(info.getByText('প্রস্তুত', { exact: true })).toBeVisible();
-    await info.getByRole('button', { name: 'মুছে reload করুন' }).click();
+    await info.getByRole('button', { name: 'মুছে reload' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'বাতিল' }).click();
     expect(await page.evaluate(() => caches.has('rar-ai-shell-old'))).toBe(true);
-    await info.getByRole('button', { name: 'মুছে reload করুন' }).click();
+    await info.getByRole('button', { name: 'মুছে reload' }).click();
     await Promise.all([
       page.waitForEvent('load'),
-      dialog.getByRole('button', { name: 'মুছে reload করুন' }).click(),
+      dialog.getByRole('button', { name: 'মুছে reload' }).click(),
     ]);
     await expect(page.getByRole('heading', { level: 2, name: 'Profile' })).toBeVisible();
     expect(

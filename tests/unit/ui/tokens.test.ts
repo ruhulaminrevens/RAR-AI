@@ -99,6 +99,7 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'layout-task-max': '1120px',
       'layout-header': '48px',
       'layout-touch-min': '36px',
+      'layout-composer-min': '36px',
       'z-header': '10',
       'z-drawer': '20',
       'z-modal': '30',
@@ -150,6 +151,7 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'layout-thread-max': '700px',
       'layout-task-max': '1000px',
       'layout-touch-min': '28px',
+      'layout-composer-min': '40px',
     });
   });
 

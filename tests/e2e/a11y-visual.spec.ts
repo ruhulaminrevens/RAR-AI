@@ -104,6 +104,8 @@ test.describe('redesign accessibility and responsive Bengali rendering (T22)', (
     expect(form?.height ?? 999).toBeLessThanOrEqual(64 + 44);
     const composer = page.getByRole('textbox', { name: 'বার্তা' });
     const box = await composer.boundingBox();
+    // T149: with a mouse the chat box is larger than other controls; on touch it stays 36px.
+    expect(Math.round(box?.height ?? 0)).toBe(info.project.name === 'mobile' ? 36 : 40);
     const model = await page.getByRole('combobox', { name: 'Model', exact: true }).boundingBox();
     expect(box && model && model.y).toBeGreaterThanOrEqual(box ? box.y + box.height : 0);
     const viewport = page.viewportSize();

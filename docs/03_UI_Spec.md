@@ -51,6 +51,7 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 | focus.ring / offset | 2px / 2px |
 | layout.sidebar / contentMax / threadMax | 264 / 880 / 760px |
 | layout.header / touchMin | 48 / 36px |
+| layout.composerMin | 36px |
 | breakpoint.md / lg | 768 / 1200px |
 | z.header / drawer / modal / toast | 10 / 20 / 30 / 40 |
 | motion.fast / normal | 120 / 180ms ease-out |
@@ -71,6 +72,7 @@ Compact density (T147, owner request 2026-12-23): with a mouse or trackpad (`(ho
 | radius.card / dialog / composer | 8 / 10 / 18px |
 | layout.sidebar / contentMax / threadMax / taskMax | 228 / 700 / 700 / 1000px |
 | layout.touchMin | 28px (T148; 32px in T147) |
+| layout.composerMin | 40px (T149, owner comment 2026-12-23: 28px was too small) |
 
 Every "44px" below means layout.touchMin. Buttons and field labels use type.sm; fields use type.input, radius.control and 4px vertical padding (8px in a text area); a text area starts two lines high and grows with its text to 240px; a number box is 8rem wide; the control of a settings row is 120 to 160px wide; the paid-model modes are one-line radio pills with only the chosen mode's description under them (T148). Pixel sizes elsewhere in this document that repeat an older token value (for example a 56px header or 16px padding) follow the token. The greeting scales from type.xl to 26px.
 
@@ -208,10 +210,11 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 
 ### T149 — profile, app and update popup (owner request 2026-12-23)
 
-- **Profile** is the first Section on Settings: Log out in the header; Avatar 3rem, name and role, Upload photo and Remove; then "Your name" with Save, enabled only after a change. The Avatar (photo or initial) is also in the sidebar's account row and follows at once. The photo's middle square is used.
+- **Profile** is the first Section on Settings: the role beside the title and Log out in the header; then one line with Avatar 3rem, "Your name" with Save (enabled only after a change), Upload photo and Remove. On phones the photo buttons take a second line. Helper text on Settings is at most one short line per item (owner comments 2026-12-23). The Avatar (photo or initial) is also in the sidebar's account row and follows at once. The photo's middle square is used.
 - **App**: one Section with the browser's install button when it is offered, otherwise a disclosure with this device's steps, or "Installed". Below it the app link (`<origin>/help`, which has the button and steps for every device) with Copy.
 - **App information**: four surfaceMuted tiles (radius.card, xs label, sm value): version and date, offline mode, internet, data on this device. Header buttons: What's new (disclosure) and Check for update. Last row, danger button with confirmation: Clear & reload removes only cached app files on this device. RAR-AI saves nothing offline, so there is no "pending sync" tile.
 - **UpdatePopup** replaces the alert at the top of the page: surface box, radius.dialog, shadow.overlay, z.toast, icon, one title, one muted line, Update and close. Bottom centre on phones, bottom right from 768px; in Chat it sits above the text box. Closing hides it until the next check or reload.
+- **Chat text box** (owner comment 2026-12-23): one line, "+" and the action button are layout.composerMin high, so 40px with a mouse and unchanged 36px on touch. Its text is type.message with a mouse and 16px on touch.
 - Version is `1.<T-task number>` in web/src/features/settings/releases.ts; add an entry with every visible change. The strings of these Sections are in web/src/features/settings/text.ts (both languages, same keys by type), because the shared dictionaries count toward the N03 budget.
 
 ### T146 — one layout for every page (owner request 2026-12-23; replaces the conflicting layout rules elsewhere in this file)

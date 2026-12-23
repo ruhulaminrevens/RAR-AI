@@ -172,12 +172,11 @@ export const en = {
   'settings.providerStatus.agentModels': 'checked for Agent: {count}',
   'settings.providerStatus.today': 'Today: {attempts} / {limit} local attempts',
   'settings.providerStatus.checked': 'Model list checked: {time}',
-  'settings.providerStatus.dataNote':
-    "Counts are this app's own estimate, not the provider's. What you send goes to the provider you pick, under its own data policy, so do not send passwords or other secrets.",
+  'settings.providerStatus.dataNote': 'Counts are estimates. Text goes to the provider, so send no secrets.',
   'settings.usage': 'Today: {attempts} of {limit} local attempts (estimate)',
 
   'backup.title': 'Backup',
-  'backup.warning': 'The backup file contains your chats as readable text. Store it somewhere safe.',
+  'backup.warning': 'Chats in the file are readable. Keep it safe.',
   'backup.export': 'Export JSON',
   'backup.import': 'Import JSON',
   'backup.previewTitle': 'Import preview',
@@ -193,7 +192,6 @@ export const en = {
   'backup.confirmImport': 'Import',
   'backup.settingsIncluded': 'Theme and language from the file will also be applied.',
   'settings.saved': 'Settings saved.',
-  'settings.logoutNote': 'Logging out ends this browser session. Your history stays saved.',
 
   'update.available': 'New update ready',
   'update.reload': 'Update',
