@@ -154,6 +154,13 @@
   line-height: var(--type-sm-line);
 }
 
+/* A phone gives the switch its own line, so the two buttons stay side by side. */
+@media (max-width: 599px) {
+  .share {
+    flex-basis: 100%;
+  }
+}
+
 .badge {
   flex: none;
   margin-inline-start: auto;
