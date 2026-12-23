@@ -32,7 +32,7 @@ interface Props {
 }
 
 /**
- * Compact model chip inside the composer: one selected verified-free model
+ * Compact model chip in the chat's top bar (T144): one selected verified-free model
  * (native select with an accessible label) plus the Free badge; the full model
  * ID stays in the option text and the select's title.
  */
@@ -64,7 +64,7 @@ export function ModelPicker({
   }
   if (failed || (models && models.length === 0)) {
     return (
-      <div className={styles.modelChip}>
+      <div className={`${styles.modelChip} ${styles.modelFailed}`}>
         <span className={styles.muted}>{t('model.unavailable')}</span>
         <Button onClick={onRetry}>{t('model.retry')}</Button>
       </div>

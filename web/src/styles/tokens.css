@@ -22,6 +22,7 @@
   --color-focus: #4146d8;
   --color-overlay: #16203dcc;
   --color-user-bubble: #e5eaff;
+  --color-assistant-bubble: #eceef2;
   --color-brand: #8651ed;
   color-scheme: light;
 }
@@ -43,6 +44,7 @@
   --color-focus: #f2c14e;
   --color-overlay: #05080fcc;
   --color-user-bubble: #232e53;
+  --color-assistant-bubble: #20263a;
   --color-brand: #d19cff;
   color-scheme: dark;
 }
@@ -66,6 +68,7 @@
     --color-focus: #f2c14e;
     --color-overlay: #05080fcc;
     --color-user-bubble: #232e53;
+    --color-assistant-bubble: #20263a;
     --color-brand: #d19cff;
     color-scheme: dark;
   }
@@ -83,6 +86,8 @@
   --type-xs-line: 18px;
   --type-sm: 14px;
   --type-sm-line: 22px;
+  --type-message: 15px;
+  --type-message-line: 23px;
   --type-base: 16px;
   --type-base-line: 26px;
   --type-lg: 20px;

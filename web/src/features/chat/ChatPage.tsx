@@ -26,6 +26,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { CONVERSATION_RENAMED } from '../history/historyApi';
+import { Mascot } from '../../components/Mascot';
 import { useReadAloud } from './useReadAloud';
 import { useChatScroll } from './useChatScroll';
 import {
@@ -850,77 +851,86 @@ export function ChatPage() {
 
   return (
     <div className={`${styles.chat} ${empty ? styles.chatEmpty : ''}`}>
-      {empty ? null : (
-        <div className={styles.titleRow}>
-          <h1>{conversation?.title ?? t('chat.title')}</h1>
-          {conversation ? (
-            <div className={styles.menu} ref={menuRef}>
-              <Button
-                iconOnly
-                aria-label={t('history.more', { title: conversation.title })}
-                aria-expanded={menuOpen}
-                aria-controls="chat-title-menu"
-                onClick={() => setMenuOpen((open) => !open)}
+      <div className={styles.titleRow}>
+        {empty ? null : <h1>{conversation?.title ?? t('chat.title')}</h1>}
+        <ModelPicker
+          models={pickerModels}
+          paidModels={hasImage ? [] : paidModels}
+          loading={modelsLoading}
+          failed={modelsFailed}
+          value={modelId}
+          onChange={setModelId}
+          onRetry={loadModels}
+          disabled={generating}
+        />
+        <MemoryIndicator />
+        {conversation ? (
+          <div className={styles.menu} ref={menuRef}>
+            <Button
+              iconOnly
+              aria-label={t('history.more', { title: conversation.title })}
+              aria-expanded={menuOpen}
+              aria-controls="chat-title-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+              onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+            >
+              <Icon name="more" />
+            </Button>
+            {menuOpen ? (
+              <div
+                id="chat-title-menu"
+                className={styles.menuPanel}
                 onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
               >
-                <Icon name="more" />
-              </Button>
-              {menuOpen ? (
-                <div
-                  id="chat-title-menu"
-                  className={styles.menuPanel}
-                  onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+                <Button
+                  className={styles.menuItem}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setRenaming(conversation);
+                  }}
+                  disabled={generating}
+                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
                 >
+                  <Icon name="edit" size={18} />
+                  {t('action.rename')}
+                </Button>
+                {(
+                  [
+                    ['md', 'file', 'export.markdown'],
+                    ['html', 'file', 'export.html'],
+                    ['print', 'print', 'export.print'],
+                    ...(shareSupported ? ([['share', 'share', 'export.share']] as const) : []),
+                  ] as const
+                ).map(([kind, icon, label]) => (
                   <Button
+                    key={kind}
                     className={styles.menuItem}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setRenaming(conversation);
-                    }}
-                    disabled={generating}
+                    onClick={() => void runExport(kind)}
+                    disabled={generating || exporting}
                     {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
                   >
-                    <Icon name="edit" size={18} />
-                    {t('action.rename')}
+                    <Icon name={icon} size={18} />
+                    {t(label)}
                   </Button>
-                  {(
-                    [
-                      ['md', 'file', 'export.markdown'],
-                      ['html', 'file', 'export.html'],
-                      ['print', 'print', 'export.print'],
-                      ...(shareSupported ? ([['share', 'share', 'export.share']] as const) : []),
-                    ] as const
-                  ).map(([kind, icon, label]) => (
-                    <Button
-                      key={kind}
-                      className={styles.menuItem}
-                      onClick={() => void runExport(kind)}
-                      disabled={generating || exporting}
-                      {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
-                    >
-                      <Icon name={icon} size={18} />
-                      {t(label)}
-                    </Button>
-                  ))}
-                  <Button
-                    variant="danger"
-                    className={styles.menuItem}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setDeleting(conversation);
-                    }}
-                    disabled={generating}
-                    {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
-                  >
-                    <Icon name="trash" size={18} />
-                    {t('action.delete')}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      )}
+                ))}
+                <Button
+                  variant="danger"
+                  className={styles.menuItem}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleting(conversation);
+                  }}
+                  disabled={generating}
+                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                >
+                  <Icon name="trash" size={18} />
+                  {t('action.delete')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       {remoteChanged ? (
         <InlineAlert
           tone="warning"
@@ -941,28 +951,7 @@ export function ChatPage() {
         <Skeleton lines={4} />
       ) : empty ? (
         <div className={styles.hero} data-welcome="">
-          <svg viewBox="0 0 128 104" className={styles.orbit} aria-hidden="true">
-            <defs>
-              <linearGradient id="orbit" x2="1" y2="1">
-                <stop stopColor="var(--color-primary)" />
-                <stop offset="1" stopColor="var(--color-brand)" />
-              </linearGradient>
-            </defs>
-            <g transform="translate(64 52)" stroke="url(#orbit)" fill="none" strokeWidth="1.6">
-              {Array.from({ length: 18 }, (_, i) => (
-                <ellipse
-                  key={i}
-                  rx={48 - i * 0.72}
-                  ry={23 + i * 0.31}
-                  transform={'rotate(' + (i * 10 - 43) + ')'}
-                />
-              ))}
-            </g>
-            <path
-              fill="url(#orbit)"
-              d="M64 33Q66 50 83 52Q66 54 64 71Q62 54 45 52Q62 50 64 33ZM109 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM14 67l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"
-            />
-          </svg>
+          <Mascot className={styles.mascot} />
           <h1>{t('chat.greeting')}</h1>
           <p className={styles.muted}>
             {source ? t('launch.notice', { app: t(`launch.${source}`) }) : t('chat.welcome')}
@@ -1048,21 +1037,6 @@ export function ChatPage() {
               <InlineAlert tone="warning" heading={t('attach.limitCount')} onDismiss={attach.dismissLimit} />
             ) : null}
             <AttachmentList planned={planned} onRemove={attach.remove} />
-          </>
-        }
-        modelSlot={
-          <>
-            <ModelPicker
-              models={pickerModels}
-              paidModels={hasImage ? [] : paidModels}
-              loading={modelsLoading}
-              failed={modelsFailed}
-              value={modelId}
-              onChange={setModelId}
-              onRetry={loadModels}
-              disabled={generating}
-            />
-            <MemoryIndicator />
           </>
         }
       />

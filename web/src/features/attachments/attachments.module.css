@@ -1,13 +1,18 @@
 /* AttachButton, AttachMenu and AttachmentChip (docs/03_UI_Spec.md Revision 5). Tokens only. */
-/* The menu is placed against the composer card (its positioned ancestor), so it opens above the
-   whole card and never covers the text area. */
+/* The menu is placed against the composer row (its positioned ancestor), so it opens above the
+   whole composer and never covers the text area. */
 .attachWrap {
   flex: none;
 }
 
 .attachButton {
   border-radius: var(--radius-pill);
-  border-color: transparent;
+}
+
+/* T144: a round button beside the text box, level with one line of it. */
+.attachWrap .attachButton {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface);
 }
 
 .menu {

@@ -356,7 +356,7 @@ test.describe('document attachments (T80)', () => {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(0);
-      for (const name of ['File যোগ করুন', 'পাঠান']) {
+      for (const name of ['File যোগ করুন', 'কথা বলে লিখুন']) {
         const box = await page.getByRole('button', { name }).boundingBox();
         expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
         expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

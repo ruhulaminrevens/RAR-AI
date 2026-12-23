@@ -164,9 +164,7 @@ test.describe('mobile keyboard and composer (T126)', () => {
     await dockedAtBottom(page, 780);
   });
 
-  test('with an attachment and while an answer streams, Send/Stop and the model chip stay visible', async ({
-    page,
-  }) => {
+  test('with an attachment and while an answer streams, Send/Stop stay visible', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await longChat(page, { slowTurn: true });
     await page.goto(`/chat/${CONV}`);
@@ -184,8 +182,6 @@ test.describe('mobile keyboard and composer (T126)', () => {
     await composer(page).fill('এই ফাইলের সারাংশ দিন');
     await page.setViewportSize({ width: 360, height: 430 });
     await composerFits(page, 430);
-    const chip = await page.getByRole('combobox').first().boundingBox();
-    expect((chip?.y ?? 0) + (chip?.height ?? 0)).toBeLessThanOrEqual(430.5);
     await send(page).click();
     const notice = page.getByRole('dialog', { name: 'প্রথম বার্তার আগে' });
     if (await notice.isVisible()) await notice.getByRole('button', { name: 'বুঝেছি, পাঠান' }).click();

@@ -11,6 +11,7 @@ import { errorKey } from '../../locales';
 import type { AttachmentMeta } from '../../../../shared/contracts/conversations';
 import { typeLabel, useFormatBytes } from '../attachments/AttachControls';
 import attachStyles from '../attachments/attachments.module.css';
+import { splitAmounts } from '../../lib/amounts';
 import { formatUsdApprox } from '../../lib/money';
 import type { BillingInfo } from './chatApi';
 import styles from './chat.module.css';
@@ -110,38 +111,46 @@ export function MessageList({ playback, listening, turns, onCopied, onRetry, ret
             <li key={turn.id} className={styles.turn}>
               <article className={styles.user}>
                 <h2 className="visually-hidden">{t('chat.you')}</h2>
-                <p className={styles.userText}>{turn.input}</p>
+                <p className={styles.userText}>
+                  {splitAmounts(turn.input).map((part, i) =>
+                    part.amount ? <strong key={i}>{part.text}</strong> : part.text,
+                  )}
+                </p>
                 {turn.attachments && turn.attachments.length > 0 ? (
                   <SentAttachments list={turn.attachments} />
                 ) : null}
               </article>
               <article className={styles.assistant} aria-busy={streaming || undefined}>
                 <h2 className="visually-hidden">{t('chat.assistant')}</h2>
-                {turn.output ? (
-                  <div data-answer>
-                    <Markdown text={turn.output} />
+                {turn.output || streaming || failed || turn.unsaved ? (
+                  <div className={styles.answer}>
+                    {turn.output ? (
+                      <div data-answer>
+                        <Markdown text={turn.output} />
+                      </div>
+                    ) : null}
+                    {turn.notice && streaming ? (
+                      <p className={styles.turnStatus}>
+                        <Icon name="info" /> {turn.notice}
+                      </p>
+                    ) : null}
+                    {streaming && !turn.output ? (
+                      <p className={styles.thinking}>
+                        <span className={styles.pulse} aria-hidden="true" />
+                        {t('chat.generating')}
+                      </p>
+                    ) : null}
+                    {failed ? (
+                      <p className={styles.turnStatus}>
+                        <Icon name="warning" /> {t('chat.notCompleted')}: {t(errorKey(turn.errorCode))}
+                      </p>
+                    ) : null}
+                    {turn.unsaved ? (
+                      <p className={styles.turnStatus}>
+                        <Icon name="warning" /> {t('chat.unsaved')}
+                      </p>
+                    ) : null}
                   </div>
-                ) : null}
-                {turn.notice && streaming ? (
-                  <p className={styles.turnStatus}>
-                    <Icon name="info" /> {turn.notice}
-                  </p>
-                ) : null}
-                {streaming && !turn.output ? (
-                  <p className={styles.thinking}>
-                    <span className={styles.pulse} aria-hidden="true" />
-                    {t('chat.generating')}
-                  </p>
-                ) : null}
-                {failed ? (
-                  <p className={styles.turnStatus}>
-                    <Icon name="warning" /> {t('chat.notCompleted')}: {t(errorKey(turn.errorCode))}
-                  </p>
-                ) : null}
-                {turn.unsaved ? (
-                  <p className={styles.turnStatus}>
-                    <Icon name="warning" /> {t('chat.unsaved')}
-                  </p>
                 ) : null}
                 {failed && turn === lastRetryable ? (
                   <div className={styles.retryRow}>

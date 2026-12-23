@@ -304,12 +304,15 @@ export const en = {
   'memory.open': 'Open memory',
 
   'dictation.start': 'Dictate',
+  'dictation.language': 'Spoken language',
+  'dictation.language.bn': 'বাংলা',
+  'dictation.language.en': 'English',
+  'dictation.listening': 'Listening…',
   'dictation.stop': 'Stop dictation',
-  'dictation.listening.bn': 'Listening in Bangla… press the mic button again when done.',
-  'dictation.listening.en': 'Listening in English… press the mic button again when done.',
-  'dictation.switch.bn': 'Speak Bangla instead',
-  'dictation.switch.en': 'Speak English instead',
-  'dictation.sendBlocked': 'Stop dictation before sending.',
+  'dictation.listening.bn':
+    'Listening in Bangla. Press the button again when done, or release it if you are holding.',
+  'dictation.listening.en':
+    'Listening in English. Press the button again when done, or release it if you are holding.',
   'dictation.noticeTitle': 'Voice dictation',
   'dictation.noticeBody':
     'Your browser (for example Chrome or Edge) turns your speech into text; the audio usually goes to the browser vendor’s speech service. RAR-AI does not keep or send any audio, and dictation uses no AI quota. The text appears in the message box; review it and send it yourself.',
