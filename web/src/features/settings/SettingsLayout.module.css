@@ -1,0 +1,47 @@
+/* Settings tabs (docs/03_UI_Spec.md "T146"). Tokens only. */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface-muted);
+}
+
+.tab {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--layout-touch-min);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-card);
+  color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  font-weight: var(--weight-label);
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--motion-fast);
+}
+
+.tab svg {
+  flex: none;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.active,
+.active:hover {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+@media (max-width: 599px) {
+  .tab svg {
+    display: none;
+  }
+}

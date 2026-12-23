@@ -1,15 +1,16 @@
 import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ChatPage } from '../features/chat/ChatPage';
-import { HistoryPage } from '../features/history/HistoryPage';
 import { OwnerOnly, PrivateLayout } from './AppShell';
 import {
   AgentPage,
+  SettingsLayout,
   SettingsPage,
   MemoryPage,
   ProvidersPage,
   MembersPage,
   DevicesPage,
+  HistoryPage,
   PermissionsPage,
   TaskPage,
   TaskReportPage,
@@ -71,24 +72,26 @@ export function App() {
                   </OwnerOnly>
                 }
               />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/settings/memory" element={<MemoryPage />} />
-              <Route
-                path="/settings/providers"
-                element={
-                  <OwnerOnly>
-                    <ProvidersPage />
-                  </OwnerOnly>
-                }
-              />
-              <Route
-                path="/settings/members"
-                element={
-                  <OwnerOnly>
-                    <MembersPage />
-                  </OwnerOnly>
-                }
-              />
+              <Route element={<SettingsLayout />}>
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/memory" element={<MemoryPage />} />
+                <Route
+                  path="/settings/providers"
+                  element={
+                    <OwnerOnly>
+                      <ProvidersPage />
+                    </OwnerOnly>
+                  }
+                />
+                <Route
+                  path="/settings/members"
+                  element={
+                    <OwnerOnly>
+                      <MembersPage />
+                    </OwnerOnly>
+                  }
+                />
+              </Route>
             </Route>
             <Route path="/index.html" element={<Navigate to="/" replace />} />
             <Route path="*" element={<NotFoundPage />} />

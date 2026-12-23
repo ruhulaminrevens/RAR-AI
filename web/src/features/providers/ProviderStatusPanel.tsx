@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ModelList } from '../../../../shared/contracts/models';
 import type { UsageDto } from '../../../../shared/contracts/usage';
-import { Icon, type IconName } from '../../components/Icon';
+import { Note, Section, UsageBar } from '../../components/Page';
 import { apiJson } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import type { MessageKey } from '../../locales';
@@ -15,7 +15,6 @@ const NAMES: Record<ProviderId, string> = {
   cloudflare: 'Cloudflare Workers AI',
 };
 type State = 'ready' | 'quota' | 'unavailable';
-const STATE_ICON: Record<State, IconName> = { ready: 'success', quota: 'warning', unavailable: 'warning' };
 
 /**
  * ProviderStatusPanel (docs/02_AppFlow.md F05/R16, docs/03_UI_Spec.md): a read-only view of
@@ -71,48 +70,67 @@ export function ProviderStatusPanel({
     .filter((r) => r.id === 'openrouter' || r.chat > 0 || r.usage !== null);
 
   return (
-    <section className={styles.card} aria-labelledby="provider-status-heading">
-      <h2 id="provider-status-heading">
-        <Icon name="agent" />
-        {t('settings.providerStatus.heading')}
-      </h2>
-      <p className={styles.muted}>{t('settings.providerStatus.intro')}</p>
-      {failed ? (
-        <p className={styles.muted}>{t('settings.providerStatus.failed')}</p>
-      ) : models === null ? (
-        <p className={styles.muted}>{t('settings.providerStatus.loading')}</p>
-      ) : (
+    <Section
+      id="provider-status-heading"
+      icon="agent"
+      title={t('settings.providerStatus.heading')}
+      description={
+        models
+          ? t('settings.providerStatus.checked', { time: formatDateTime(models.checked_at) })
+          : t(failed ? 'settings.providerStatus.failed' : 'settings.providerStatus.loading')
+      }
+    >
+      {usage?.share ? (
+        // Members (ADR11): their own daily share across providers is what matters.
+        <div>
+          <p>
+            {t('settings.usageShare', {
+              used: formatNumber(usage.share.used),
+              limit: formatNumber(usage.share.limit),
+            })}
+          </p>
+          <UsageBar used={usage.share.used} limit={usage.share.limit} />
+        </div>
+      ) : usage && !usage.providers?.length ? (
+        <p className={styles.muted}>
+          {t('settings.usage', {
+            attempts: formatNumber(usage.attempts),
+            limit: formatNumber(usage.local_limit),
+          })}
+        </p>
+      ) : null}
+      {models ? (
         <ul className={styles.providerList}>
           {rows.map((r) => (
             <li key={r.id} data-provider={r.id}>
-              <p className={styles.providerName}>
-                <Icon name={STATE_ICON[r.state]} size={16} /> {NAMES[r.id]} ·{' '}
-                {t(`settings.providerStatus.state.${r.state}` as MessageKey)}
-              </p>
+              <div className={styles.providerTop}>
+                <p className={styles.providerName}>
+                  {NAMES[r.id]} ·{' '}
+                  <span className={styles[r.state]}>
+                    {t(`settings.providerStatus.state.${r.state}` as MessageKey)}
+                  </span>
+                </p>
+                {r.usage ? (
+                  <p className={styles.muted}>
+                    {t('settings.providerStatus.today', {
+                      attempts: formatNumber(r.usage.attempts),
+                      limit: formatNumber(r.usage.local_limit),
+                    })}
+                  </p>
+                ) : null}
+              </div>
+              {r.usage ? <UsageBar used={r.usage.attempts} limit={r.usage.local_limit} /> : null}
               <p className={styles.muted}>
                 {t('settings.providerStatus.models', { count: formatNumber(r.chat) })}
                 {showAgent
                   ? ` · ${t('settings.providerStatus.agentModels', { count: formatNumber(r.agent) })}`
                   : ''}
               </p>
-              {r.usage ? (
-                <p className={styles.muted}>
-                  {t('settings.providerStatus.today', {
-                    attempts: formatNumber(r.usage.attempts),
-                    limit: formatNumber(r.usage.local_limit),
-                  })}
-                </p>
-              ) : null}
             </li>
           ))}
         </ul>
-      )}
-      {models ? (
-        <p className={styles.muted}>
-          {t('settings.providerStatus.checked', { time: formatDateTime(models.checked_at) })}
-        </p>
       ) : null}
-      <p className={styles.muted}>{t('settings.providerStatus.dataNote')}</p>
-    </section>
+      <Note>{t('settings.providerStatus.dataNote')}</Note>
+    </Section>
   );
 }

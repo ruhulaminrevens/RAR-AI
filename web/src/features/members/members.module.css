@@ -1,12 +1,8 @@
 /* Members admin (docs/03_UI_Spec.md Revision7). Tokens only: a table on desktop, cards on phones. */
-.summary {
-  margin: 0;
-  font-weight: var(--weight-label);
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: start;
   gap: var(--space-3);
 }
 
@@ -17,10 +13,26 @@
 
 .table th,
 .table td {
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-2);
   border-block-end: var(--border-width) solid var(--color-border-subtle);
   text-align: start;
   vertical-align: middle;
+}
+
+.table tbody tr:last-child > * {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+
+.table th:first-child {
+  padding-inline-start: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+  inline-size: var(--layout-touch-min);
+  padding-inline-end: 0;
+  text-align: end;
 }
 
 .table thead th {
@@ -85,7 +97,9 @@
 }
 
 .limitInput {
-  inline-size: 6rem;
+  inline-size: 4.5rem;
+  padding-block: var(--space-2);
+  text-align: center;
 }
 
 .checkRow {
@@ -105,7 +119,13 @@
   accent-color: var(--color-danger);
 }
 
-@media (max-width: 767px) {
+/* Phones and tablets: one compact block per member; the menu sits in the top right corner. */
+@media (max-width: 1023px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
   .table thead {
     position: absolute;
     inline-size: 1px;
@@ -116,16 +136,31 @@
   }
 
   .table tr {
-    display: block;
-    padding-block: var(--space-2);
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-3);
     border-block-end: var(--border-width) solid var(--color-border-subtle);
+  }
+
+  .table tr:last-child {
+    border-block-end: 0;
+    padding-block-end: 0;
   }
 
   .table th,
   .table td {
     display: block;
-    padding: var(--space-1) 0;
+    min-inline-size: 0;
+    padding: 0;
     border: 0;
+  }
+
+  .table tbody th {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    padding-inline-end: var(--space-12);
   }
 
   .table td::before {
@@ -134,5 +169,15 @@
     color: var(--color-text-muted);
     font-size: var(--type-xs);
     line-height: var(--type-xs-line);
+  }
+
+  .table td:last-child {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: 0;
+  }
+
+  .table td:last-child::before {
+    content: none;
   }
 }

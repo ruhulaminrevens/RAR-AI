@@ -2026,3 +2026,19 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Files: scripts/generate-icons.mjs (new, replaces generate-icons.py, which drew the first chat-bubble icon); web/public/icons; manifest, index.html and the service worker list in vite.config.ts.
 - Verification (2026-12-23, this container): lint, typecheck, secret scan and bundle budget passed; Playwright pwa.spec.ts passed on desktop and mobile.
 - Remaining manual check: the installed app on the owner's phone and PC may keep the old icon until it is updated or added again.
+
+#### T146 — One compact layout for every page, model line under the text box
+
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner requests 2026-12-23: make Settings and then every page more organized, professional and user friendly (with a link to RAR-AI-Project-OS), and move the model line and starters on the new-chat screen (marked screenshot). No API, schema, provider, permission or deployment change.
+- Changes: shared Page, Section and Settings tabs; every page rebuilt on them; long lists as rows; unused link cards removed; the starters moved above and the model line below the text box. History now loads on first visit to stay inside the JavaScript budget.
+- Files: web/src/components/Page.tsx and .module.css (new); web/src/features/settings/SettingsLayout.tsx and .module.css (new); web/src/app; web/src/features (agent, chat, devices, history, members, memory, providers, settings); web/src/locales; docs/02 and 03; tests.
+- Page height before and after, same synthetic data (px, 1366 wide / 390 wide): Settings 1690 to 967 / 2506 to 1295; AI & cost 6484 to 2316 / 8118 to 3344; Members 1316 to 1081 / 2441 to 1852; Permissions 2080 to 1296 / 2416 to 1976; Memory 1544 to 1329 / 1792 to 1581.
+- Design guide evidence (RAR-AI-Project-OS DESIGN_GUIDE.md; repository-native method, external design tools NOT_RUN):
+  - DS-01 audit: PASS. 14 screens captured before editing on phone and PC. Main findings: cards that only linked elsewhere, repeated explanations, one long unpaged model list, a different layout per page.
+  - DS-02 identity: PASS. Brand, palette and type unchanged.
+  - DS-03 system: PASS. Existing tokens and components; no new token (tokens.test.ts).
+  - DS-04 illustration: PASS. Existing robot reused on Welcome, Access denied and Not found only.
+  - DS-05 components: PASS. Built from existing controls; no new dependency.
+  - DS-06 verify: PASS for automated checks and rendered review at 320, 390, 768 and 1366px in light and dark; NOT_RUN on a real phone.
+- Verification (2026-12-23, this container): lint, typecheck, unit 478, bundle budget (198.7 of 200 KiB) and secret scan passed. The first full Playwright run had 20 failures from moved controls, the taller composer and a new shared script; lookups were updated. The last full run: 498 passed, 6 skipped, 2 failed (an axe target-size check at a scroll offset where the docked composer cut through a Copy button); the test now picks an offset without a cut row and chat-scroll.spec.ts passes on desktop and mobile. No Worker code changed, so integration tests were left to CI.
+- Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.

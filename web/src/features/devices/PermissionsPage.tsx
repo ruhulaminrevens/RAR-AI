@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import {
   DATA_CATEGORIES,
   parsePolicyRules,
@@ -11,7 +11,9 @@ import {
 import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { TextArea } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { BackLink, Note, Page, PageHeader, Section, SectionFooter } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure } from '../../lib/api';
@@ -134,24 +136,20 @@ export function PermissionsPage() {
 
   if (loadProblem && !bundle)
     return (
-      <div className={styles.page}>
-        <p>
-          <Link className={styles.link} to="/devices">
-            {t('perm.back')}
-          </Link>
-        </p>
+      <Page>
+        <BackLink to="/devices" label={t('perm.back')} />
         <InlineAlert
           tone="danger"
           heading={t(loadProblem)}
           action={{ label: t('action.retry'), onClick: () => void load(true) }}
         />
-      </div>
+      </Page>
     );
   if (!bundle || !draft)
     return (
-      <div className={styles.page}>
+      <Page>
         <Skeleton lines={5} />
-      </div>
+      </Page>
     );
 
   const tools = new Set(bundle.manifest?.tools ?? []);
@@ -208,29 +206,27 @@ export function PermissionsPage() {
     on ? [...list.filter((x) => x !== value), value] : list.filter((x) => x !== value);
 
   return (
-    <div className={styles.page}>
-      <p>
-        <Link className={styles.link} to="/devices">
-          {t('perm.back')}
-        </Link>
-      </p>
-      <h1>{t('perm.title', { name })}</h1>
+    <Page>
+      <PageHeader back={{ to: '/devices', label: t('perm.back') }} title={t('perm.title', { name })} />
 
-      <section className={styles.card} aria-labelledby="ceiling-heading">
-        <div className={styles.row}>
-          <h2 id="ceiling-heading">{t('perm.ceiling.heading')}</h2>
-          <Button disabled={busy} onClick={() => void load(false)}>
-            {t('action.refresh')}
+      <Section
+        id="ceiling-heading"
+        icon="computer"
+        title={t('perm.ceiling.heading')}
+        description={t('perm.ceiling.body')}
+        actions={
+          <Button iconOnly aria-label={t('action.refresh')} disabled={busy} onClick={() => void load(false)}>
+            <Icon name="refresh" />
           </Button>
-        </div>
-        <p className={styles.muted}>{t('perm.ceiling.body')}</p>
+        }
+      >
         {offered.length === 0 && tools.size === 0 ? (
           <p>{t('perm.ceiling.none')}</p>
         ) : (
-          <>
+          <div>
             <p>{t('devices.card.workspaces', { list: offered.map((w) => w.label).join(', ') || '—' })}</p>
             <p>{t('perm.ceiling.tools', { list: [...tools].map(toolLabel).join(', ') || '—' })}</p>
-          </>
+          </div>
         )}
         {bundle.pending_manifest ? (
           <InlineAlert
@@ -246,101 +242,112 @@ export function PermissionsPage() {
             </p>
           </InlineAlert>
         ) : null}
-      </section>
+      </Section>
 
-      <form className={styles.card} aria-labelledby="grant-heading" onSubmit={(e) => void save(e)}>
-        <h2 id="grant-heading">{t('perm.grant.heading')}</h2>
-        <p className={styles.muted}>{t('perm.grant.body')}</p>
+      <Section
+        id="grant-heading"
+        icon="settings"
+        title={t('perm.grant.heading')}
+        description={t('perm.grant.body')}
+        onSubmit={(e) => void save(e)}
+      >
+        {offered.length > 0 && (canRead || canWrite) ? <Note>{t('perm.workspace.hint')}</Note> : null}
         {offered.map((w) => (
           <fieldset key={w.id} className={styles.fieldset}>
             <legend>{w.label}</legend>
-            {canRead ? (
-              <TextArea
-                label={t('perm.workspace.read', { name: w.label })}
-                hint={t('perm.workspace.hint')}
-                rows={2}
-                value={draft.workspaces[w.id]?.read ?? ''}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    workspaces: {
-                      ...draft.workspaces,
-                      [w.id]: { read: e.target.value, write: draft.workspaces[w.id]?.write ?? '' },
-                    },
-                  })
-                }
-              />
-            ) : (
-              <p className={styles.muted}>{t('perm.workspace.notOffered')}</p>
-            )}
-            {canWrite ? (
-              <TextArea
-                label={t('perm.workspace.write', { name: w.label })}
-                hint={t('perm.workspace.hint')}
-                rows={2}
-                value={draft.workspaces[w.id]?.write ?? ''}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    workspaces: {
-                      ...draft.workspaces,
-                      [w.id]: { read: draft.workspaces[w.id]?.read ?? '', write: e.target.value },
-                    },
-                  })
-                }
-              />
-            ) : null}
+            <div className={styles.grid}>
+              {canRead ? (
+                <TextArea
+                  label={t('perm.workspace.read', { name: w.label })}
+                  rows={2}
+                  value={draft.workspaces[w.id]?.read ?? ''}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      workspaces: {
+                        ...draft.workspaces,
+                        [w.id]: { read: e.target.value, write: draft.workspaces[w.id]?.write ?? '' },
+                      },
+                    })
+                  }
+                />
+              ) : (
+                <p className={styles.muted}>{t('perm.workspace.notOffered')}</p>
+              )}
+              {canWrite ? (
+                <TextArea
+                  label={t('perm.workspace.write', { name: w.label })}
+                  rows={2}
+                  value={draft.workspaces[w.id]?.write ?? ''}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      workspaces: {
+                        ...draft.workspaces,
+                        [w.id]: { read: draft.workspaces[w.id]?.read ?? '', write: e.target.value },
+                      },
+                    })
+                  }
+                />
+              ) : null}
+            </div>
           </fieldset>
         ))}
         {canWeb ? (
           <TextArea
             label={t('perm.web.label')}
             hint={t('perm.web.hint')}
-            rows={3}
+            rows={2}
             value={draft.web}
             onChange={(e) => setDraft({ ...draft, web: e.target.value })}
           />
         ) : null}
         <fieldset className={styles.fieldset}>
           <legend>{t('perm.data.heading')}</legend>
-          {DATA_CATEGORIES.map((c) => (
-            <label key={c} className={styles.checkbox}>
-              <input
-                type="checkbox"
-                checked={draft.data.includes(c)}
-                onChange={(e) => setDraft({ ...draft, data: toggle(draft.data, c, e.target.checked) })}
-              />
-              <span>{t(`perm.data.${c}` as MessageKey)}</span>
-            </label>
-          ))}
+          <div className={styles.checks}>
+            {DATA_CATEGORIES.map((c) => (
+              <label key={c} className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={draft.data.includes(c)}
+                  onChange={(e) => setDraft({ ...draft, data: toggle(draft.data, c, e.target.checked) })}
+                />
+                <span>{t(`perm.data.${c}` as MessageKey)}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         <fieldset className={styles.fieldset}>
           <legend>{t('perm.providers.heading')}</legend>
-          {PROVIDER_IDS.map((p) => (
-            <label key={p} className={styles.checkbox}>
-              <input
-                type="checkbox"
-                checked={draft.providers.includes(p)}
-                onChange={(e) =>
-                  setDraft({ ...draft, providers: toggle(draft.providers, p, e.target.checked) })
-                }
-              />
-              <span>{PROVIDER_LABEL[p]}</span>
-            </label>
-          ))}
+          <div className={styles.checks}>
+            {PROVIDER_IDS.map((p) => (
+              <label key={p} className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={draft.providers.includes(p)}
+                  onChange={(e) =>
+                    setDraft({ ...draft, providers: toggle(draft.providers, p, e.target.checked) })
+                  }
+                />
+                <span>{PROVIDER_LABEL[p]}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         <p className={styles.muted}>{t('perm.recipes')}</p>
         {problem ? <InlineAlert tone={problem.tone} heading={problem.text} /> : null}
-        <p className={styles.muted}>
-          {t('perm.revision', { n: formatNumber(bundle.revision), time: formatDateTime(bundle.updated_at) })}
-        </p>
-        <div className={styles.row}>
+        <SectionFooter
+          note={t('perm.revision', {
+            n: formatNumber(bundle.revision),
+            time: formatDateTime(bundle.updated_at),
+          })}
+        >
           <Button type="submit" variant="primary" loading={busy} disabled={busy}>
             {t('perm.save')}
           </Button>
-        </div>
-      </form>
+        </SectionFooter>
+      </Section>
       <StatusToast message={toast} onDone={() => setToast(null)} />
-    </div>
+    </Page>
   );
 }

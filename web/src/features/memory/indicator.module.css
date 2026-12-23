@@ -29,18 +29,3 @@
 .off {
   color: var(--color-text-muted);
 }
-
-/* Phones: "Memory on" is icon only (text stays the accessible name and tooltip); "off" keeps its text. */
-@media (max-width: 767px) {
-  .chip:not(.off) .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-}

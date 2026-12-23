@@ -175,7 +175,7 @@ test.describe('AI provider & cost panel (T86)', () => {
   test('saves, replaces and deletes the key without ever showing it again', async ({ page }) => {
     const { store } = await adminSetup(page);
     await page.goto('/settings');
-    await main(page).getByRole('link', { name: 'খুলুন' }).last().click();
+    await main(page).getByRole('link', { name: 'AI ও খরচ' }).click();
     await expect(page).toHaveURL(/\/settings\/providers$/);
     await expect(main(page).getByRole('heading', { level: 1, name: 'AI provider ও খরচ' })).toBeVisible();
     await expect(main(page).getByText('কোনো key সংরক্ষিত নেই', { exact: true })).toBeVisible();
@@ -208,6 +208,25 @@ test.describe('AI provider & cost panel (T86)', () => {
     await del.getByRole('button', { name: 'মুছুন' }).click();
     await expect(main(page).getByText('কোনো key সংরক্ষিত নেই', { exact: true })).toBeVisible();
     expect(store.writes.at(-1)).toEqual({ key: 'DELETE key', body: { expected_revision: 1 } });
+  });
+
+  test('a long model list starts short and grows on request; search still covers all of it', async ({
+    page,
+  }) => {
+    const { store } = await adminSetup(page);
+    store.catalog = Array.from({ length: 30 }, (_, i) => ({
+      model_id: `vendor/model-${i + 1}`,
+      label: `Model ${i + 1}`,
+      prompt_price: 1_000_000,
+      completion_price: 2_000_000,
+    }));
+    await page.goto('/settings/providers');
+    const boxes = main(page).getByRole('checkbox', { name: /^Model \d+/ });
+    await expect(boxes).toHaveCount(8);
+    await main(page).getByRole('button', { name: 'আরও দেখুন' }).click();
+    await expect(boxes).toHaveCount(28);
+    await main(page).getByRole('searchbox', { name: 'Model খুঁজুন' }).fill('Model 30');
+    await expect(boxes).toHaveCount(1);
   });
 
   test('a rejected key shows the reason and stores nothing; a missing vault disables saving', async ({

@@ -12,20 +12,44 @@
 }
 
 .ready {
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-success);
   font-weight: var(--weight-label);
 }
 
+.usage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.usage > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.usageWide {
+  grid-column: 1 / -1;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
 .chip {
-  align-self: flex-start;
-  margin: 0;
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
+  color: var(--color-text-muted);
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
+  font-weight: var(--weight-body);
   overflow-wrap: anywhere;
 }
 
@@ -35,9 +59,10 @@
   gap: var(--space-3);
 }
 
-.fieldset {
-  display: flex;
-  flex-direction: column;
+/* Three choices side by side; the chosen one has the primary border. */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -45,12 +70,23 @@
   min-inline-size: 0;
 }
 
-.legend {
-  padding: 0;
-  margin-block-end: var(--space-2);
-  font-size: var(--type-lg);
-  line-height: var(--type-lg-line);
-  font-weight: var(--weight-heading);
+.radioRow {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.radioRow:hover {
+  background: var(--color-surface-muted);
+}
+
+.radioRow:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-surface-muted);
+}
+
+.checkRow {
+  padding: var(--space-2) 0;
 }
 
 .radioRow,
@@ -59,7 +95,6 @@
   align-items: flex-start;
   gap: var(--space-3);
   min-height: var(--layout-touch-min);
-  padding: var(--space-2) 0;
   cursor: pointer;
 }
 
@@ -68,8 +103,29 @@
   flex: none;
   inline-size: 20px;
   block-size: 20px;
-  margin-block-start: 3px;
+  margin: 3px 0 0;
   accent-color: var(--color-primary);
+}
+
+.price {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+@media (max-width: 599px) {
+  .checkRow {
+    flex-wrap: wrap;
+  }
+
+  .checkRow .modelText {
+    flex: 1 1 0;
+  }
+
+  .price {
+    flex-basis: 100%;
+    padding-inline-start: var(--space-8);
+    text-align: start;
+  }
 }
 
 .modelList {

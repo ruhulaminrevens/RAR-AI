@@ -6,7 +6,9 @@ import { AGENT_LIMITS } from '../../../../shared/limits';
 import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { Select, TextArea } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { Page, PageHeader, Section, SectionFooter } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -38,13 +40,13 @@ const ONLINE_MS = 120_000;
 export function BudgetSummary() {
   const { t, formatNumber } = useI18n();
   return (
-    <p className={styles.muted}>
+    <>
       {t('agent.budget.line', {
         calls: formatNumber(AGENT_LIMITS.maxModelCallsPerTask),
         attempts: formatNumber(AGENT_LIMITS.maxToolAttemptsPerTask),
         minutes: formatNumber(minutes(AGENT_LIMITS.maxActiveMsPerTask)),
       })}
-    </p>
+    </>
   );
 }
 
@@ -190,9 +192,8 @@ export function AgentPage() {
   };
 
   return (
-    <div className={styles.page}>
-      <h1>{t('agent.title')}</h1>
-      <p className={styles.muted}>{t('agent.intro')}</p>
+    <Page>
+      <PageHeader title={t('agent.title')} description={t('agent.intro')} />
       {loadProblem ? (
         <InlineAlert
           tone="danger"
@@ -202,8 +203,12 @@ export function AgentPage() {
         />
       ) : null}
 
-      <form className={styles.card} onSubmit={(e) => void submit(e)} aria-labelledby="composer-heading">
-        <h2 id="composer-heading">{t('agent.composer.heading')}</h2>
+      <Section
+        id="composer-heading"
+        icon="plus"
+        title={t('agent.composer.heading')}
+        onSubmit={(e) => void submit(e)}
+      >
         {devices === null ? (
           <Skeleton lines={3} />
         ) : (
@@ -215,7 +220,7 @@ export function AgentPage() {
                 max: formatNumber(AGENT_LIMITS.commandMaxChars),
               })}
               {...(commandTooLong ? { error: t('error.VALIDATION') } : {})}
-              rows={4}
+              rows={3}
               value={command}
               onChange={(e) => setCommand(e.target.value)}
             />
@@ -261,7 +266,7 @@ export function AgentPage() {
               ) : null}
             </div>
             {capabilities.length > 0 ? (
-              <div>
+              <div className={styles.row}>
                 <p className={styles.muted}>{t('agent.composer.capabilities')}</p>
                 <ul className={styles.chips}>
                   {capabilities.map((c) => (
@@ -290,7 +295,6 @@ export function AgentPage() {
                 ) : null}
               </InlineAlert>
             ) : null}
-            <BudgetSummary />
             {problem ? (
               <InlineAlert
                 tone="danger"
@@ -298,7 +302,7 @@ export function AgentPage() {
                 {...(problem.requestId ? { requestId: problem.requestId } : {})}
               />
             ) : null}
-            <div className={styles.row}>
+            <SectionFooter note={<BudgetSummary />}>
               <Button
                 type="submit"
                 variant="primary"
@@ -308,25 +312,30 @@ export function AgentPage() {
               >
                 {busy ? t('agent.composer.creating') : t('agent.composer.create')}
               </Button>
-            </div>
+            </SectionFooter>
           </>
         )}
-      </form>
+      </Section>
 
-      <section className={styles.card} aria-labelledby="tasks-heading">
-        <div className={styles.row}>
-          <h2 id="tasks-heading">{t('agent.list.heading')}</h2>
-          <Button onClick={() => void load()}>{t('action.refresh')}</Button>
-        </div>
+      <Section
+        id="tasks-heading"
+        icon="history"
+        title={t('agent.list.heading')}
+        actions={
+          <Button iconOnly aria-label={t('action.refresh')} onClick={() => void load()}>
+            <Icon name="refresh" />
+          </Button>
+        }
+      >
         {tasks === null ? (
           <Skeleton lines={3} />
         ) : tasks.length === 0 ? (
           <p className={styles.muted}>{t('agent.list.empty')}</p>
         ) : (
-          <ul className={styles.list}>
+          <ul className={styles.rows}>
             {tasks.map((task) => (
               <li key={task.id} className={styles.taskCard}>
-                <div>
+                <div className={styles.taskText}>
                   <p className={styles.taskTitle}>
                     <Link className={styles.link} to={`/agent/tasks/${task.id}`}>
                       {task.title}
@@ -342,7 +351,7 @@ export function AgentPage() {
             ))}
           </ul>
         )}
-      </section>
-    </div>
+      </Section>
+    </Page>
   );
 }

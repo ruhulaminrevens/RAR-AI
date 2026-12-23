@@ -4,6 +4,9 @@ import { lazy } from 'react';
  * Administration and settings pages load on first visit, so the shell every person downloads stays small
  * (N03 budget, docs/01_PRD.md). One import() per feature keeps each to a single chunk.
  */
+export const HistoryPage = lazy(() =>
+  import('../features/history/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+);
 export const AgentPage = lazy(() => import('../features/agent').then((m) => ({ default: m.AgentPage })));
 export const TaskPage = lazy(() => import('../features/agent').then((m) => ({ default: m.TaskPage })));
 export const TaskReportPage = lazy(() =>
@@ -23,6 +26,9 @@ export const ProvidersPage = lazy(() =>
 );
 export const MemoryPage = lazy(() =>
   import('../features/memory/MemoryPage').then((m) => ({ default: m.MemoryPage })),
+);
+export const SettingsLayout = lazy(() =>
+  import('../features/settings/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
 );
 export const SettingsPage = lazy(() =>
   import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),

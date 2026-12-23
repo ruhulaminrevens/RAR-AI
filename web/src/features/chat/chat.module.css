@@ -16,7 +16,7 @@
   margin: 0;
 }
 
-/* New chat: a centred greeting; the composer sits right under it on wide screens. */
+/* New chat, top to bottom: robot and greeting, starters, text box, model line (T146). */
 .hero {
   display: flex;
   flex-direction: column;
@@ -44,7 +44,7 @@
   line-height: var(--type-sm-line);
 }
 
-/* T144: one compact, translucent bar that stays on top: chat name, model, memory, menu. */
+/* T144: one compact, translucent bar that stays on top: chat name and menu. */
 .titleRow {
   position: sticky;
   top: var(--layout-header);
@@ -59,14 +59,6 @@
   background: color-mix(in srgb, var(--color-bg) 86%, transparent);
   -webkit-backdrop-filter: blur(var(--space-4));
   backdrop-filter: blur(var(--space-4));
-}
-
-.chatEmpty .titleRow {
-  position: static;
-  justify-content: center;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 @media (min-width: 768px) {
@@ -317,10 +309,6 @@
 
 /* On a new chat the composer follows the greeting instead of docking to the bottom (wide screens). */
 @media (min-width: 768px) {
-  .chatEmpty .hero {
-    margin-top: 0;
-  }
-
   .chatEmpty .composer {
     position: static;
     margin-top: 0;
@@ -398,9 +386,6 @@
 }
 @media (min-width: 768px) {
   /* Centred between the top bar and the bottom of the screen. */
-  .chatEmpty .titleRow {
-    margin-bottom: auto;
-  }
   .chatEmpty::after {
     content: '';
     margin-top: auto;
@@ -543,17 +528,28 @@
   flex: 0 1 auto;
 }
 
-/* No model: the message and Retry get a line of their own under the chat name. */
-.titleRow:has(.modelFailed) {
-  flex-wrap: wrap;
+/* T146: model, Free badge and memory in one quiet line under the text box. */
+.modelRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--layout-touch-min);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
+.composer:has(.modelRow) {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Keyboard open: the room belongs to the messages. Retry stays, because nothing can be sent without it. */
+:global(html[data-keyboard='open']) .modelRow:not(:has(.modelFailed)) {
+  display: none;
 }
 
 .modelFailed {
-  order: 1;
-  flex: 1 0 100%;
-  justify-content: space-between;
   gap: var(--space-2);
-  padding-bottom: var(--space-1);
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
 }
@@ -570,6 +566,7 @@
   min-width: 0;
   min-height: var(--layout-touch-min);
   max-width: 220px;
+  field-sizing: content;
   padding: 0 var(--space-2);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-pill);
@@ -611,12 +608,6 @@
 }
 
 @media (max-width: 767px) {
-  .modelSelect {
-    max-width: 112px;
-    padding-inline: var(--space-1);
-    font-size: var(--type-xs);
-  }
-
   .user {
     max-width: 84%;
   }
@@ -628,14 +619,11 @@
   .hero .muted {
     font-size: var(--type-sm);
   }
-  .chatEmpty .composer {
-    order: 1;
-  }
-  .chatEmpty .starters[hidden] {
-    display: none;
-  }
   .chatEmpty .hero {
-    padding-bottom: var(--space-2);
+    margin-bottom: auto;
+  }
+  .chatEmpty .composer {
+    margin-top: 0;
   }
   .chatEmpty .starters {
     grid-template-columns: repeat(2, minmax(0, 1fr));

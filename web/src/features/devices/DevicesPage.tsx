@@ -11,9 +11,12 @@ import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TextInput } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { Page, PageHeader, Section } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
+import controls from '../../components/controls.module.css';
 import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
@@ -101,13 +104,16 @@ function PairPanel({ onPaired }: { onPaired: () => void }) {
   };
 
   return (
-    <section className={styles.card} aria-labelledby="pair-heading">
-      <h2 id="pair-heading">{t('devices.pair.heading')}</h2>
-      <form className={styles.row} onSubmit={(e) => void find(e)}>
+    <Section
+      id="pair-heading"
+      icon="plus"
+      title={t('devices.pair.heading')}
+      description={t('devices.pair.handleHint')}
+    >
+      <form className={styles.pairRow} onSubmit={(e) => void find(e)}>
         <div className={styles.grow}>
           <TextInput
             label={t('devices.pair.handle')}
-            hint={t('devices.pair.handleHint')}
             {...(codeError ? { error: t(codeError) } : {})}
             autoComplete="off"
             spellCheck={false}
@@ -115,7 +121,7 @@ function PairPanel({ onPaired }: { onPaired: () => void }) {
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
-        <Button type="submit" disabled={busy || code.trim() === ''}>
+        <Button type="submit" variant="primary" disabled={busy || code.trim() === ''}>
           {t('devices.pair.lookup')}
         </Button>
       </form>
@@ -157,7 +163,7 @@ function PairPanel({ onPaired }: { onPaired: () => void }) {
           </div>
         </section>
       ) : null}
-    </section>
+    </Section>
   );
 }
 
@@ -213,16 +219,19 @@ export function DevicesPage() {
   const revoked = devices?.filter((d) => d.status !== 'active') ?? [];
 
   return (
-    <div className={styles.page}>
-      <h1>{t('devices.title')}</h1>
-      <p className={styles.muted}>{t('devices.intro')}</p>
-      <PairPanel onPaired={() => void load()} />
+    <Page>
+      <PageHeader title={t('devices.title')} description={t('devices.intro')} />
 
-      <section className={styles.card} aria-labelledby="devices-heading">
-        <div className={styles.row}>
-          <h2 id="devices-heading">{t('devices.list.heading')}</h2>
-          <Button onClick={() => void load()}>{t('action.refresh')}</Button>
-        </div>
+      <Section
+        id="devices-heading"
+        icon="computer"
+        title={t('devices.list.heading')}
+        actions={
+          <Button iconOnly aria-label={t('action.refresh')} onClick={() => void load()}>
+            <Icon name="refresh" />
+          </Button>
+        }
+      >
         {loadProblem ? (
           <InlineAlert
             tone="danger"
@@ -237,12 +246,12 @@ export function DevicesPage() {
         ) : active.length === 0 ? (
           <p className={styles.muted}>{t('devices.list.empty')}</p>
         ) : (
-          <ul className={styles.list}>
+          <ul className={styles.rows}>
             {active.map((d) => {
               const c = connectivityOf(d.last_seen_at, now);
               return (
                 <li key={d.id} className={styles.taskCard}>
-                  <div className={styles.column}>
+                  <div className={styles.taskText}>
                     <div className={styles.row}>
                       <p className={styles.taskTitle}>{d.name}</p>
                       <Badge
@@ -266,17 +275,17 @@ export function DevicesPage() {
                       <InlineAlert tone="warning" heading={t('devices.card.localStop')} />
                     ) : null}
                   </div>
-                  <div className={styles.row}>
-                    <Link className={styles.linkButton} to={`/devices/${d.id}/permissions`}>
+                  <div className={styles.actions}>
+                    <Link className={controls.linkButton} to={`/devices/${d.id}/permissions`}>
                       {t('devices.card.permissions')}
                     </Link>
                     <Button
-                      variant="danger"
+                      iconOnly
                       aria-label={t('devices.card.removeLabel', { name: d.name })}
                       disabled={busy}
                       onClick={() => setRemoving(d)}
                     >
-                      {t('devices.card.remove')}
+                      <Icon name="trash" size={18} />
                     </Button>
                   </div>
                 </li>
@@ -285,7 +294,7 @@ export function DevicesPage() {
           </ul>
         )}
         {revoked.length > 0 ? (
-          <ul className={styles.list}>
+          <ul className={styles.rows}>
             {revoked.map((d) => (
               <li key={d.id} className={styles.taskCard}>
                 <p className={styles.taskTitle}>{d.name}</p>
@@ -296,7 +305,9 @@ export function DevicesPage() {
             ))}
           </ul>
         ) : null}
-      </section>
+      </Section>
+
+      <PairPanel onPaired={() => void load()} />
 
       <ConfirmDialog
         open={removing !== null}
@@ -310,6 +321,6 @@ export function DevicesPage() {
         onConfirm={() => void remove()}
       />
       <StatusToast message={toast} onDone={() => setToast(null)} />
-    </div>
+    </Page>
   );
 }

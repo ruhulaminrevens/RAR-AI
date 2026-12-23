@@ -1,44 +1,62 @@
-/* Memory page (docs/03_UI_Spec.md Revision 5 MemoryPanel). Tokens only. */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.intro,
+/* Memory page (docs/03_UI_Spec.md Revision 5 MemoryPanel, "T146"). Tokens only. */
 .muted {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+.usage {
+  display: grid;
+  gap: var(--space-1);
 }
 
-.card h2 {
+/* The on/off control is a checkbox drawn as a switch: the knob side and the tick-coloured track show the state. */
+.switch {
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--layout-touch-min);
+  min-block-size: var(--layout-touch-min);
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  inline-size: 44px;
+  block-size: 24px;
   margin: 0;
-  font-size: var(--type-base);
-  line-height: var(--type-base-line);
-}
-
-.switchRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--layout-touch-min);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
   cursor: pointer;
+  transition: background-color var(--motion-fast);
 }
 
-.switchRow input {
-  inline-size: 20px;
-  block-size: 20px;
-  accent-color: var(--color-primary);
+.switch input::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: var(--color-border);
+  transition: transform var(--motion-fast);
+}
+
+.switch input:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.switch input:checked::before {
+  background: var(--color-on-primary);
+  transform: translateX(20px);
+}
+
+.switch input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .actions {
@@ -56,9 +74,6 @@
 }
 
 .notes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -66,12 +81,34 @@
 
 .note {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
+  padding-block: var(--space-1);
+  border-block-start: var(--border-width) solid var(--color-border-subtle);
+}
+
+.note .noteActions {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.editForm {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--space-2);
+}
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.pick > p {
+  flex: 1 1 280px;
 }
 
 .noteText {

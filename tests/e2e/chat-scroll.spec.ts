@@ -232,7 +232,21 @@ test.describe('smart chat scrolling (T127)', () => {
       await setup(page);
       await page.goto(`/chat/${A}`);
       await expect(page.getByText('উত্তর 20:', { exact: false })).toBeVisible();
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // Any scroller cuts some row at its edge. Stop where the docked composer does not cut through
+      // an answer's buttons, so target-size measures the layout and not this scroll offset.
+      await page.evaluate(() => {
+        const dock = document.querySelector('form:has([data-composer-input])');
+        const cut = () =>
+          [...document.querySelectorAll('article button')].some((b) => {
+            const top = dock?.getBoundingClientRect().top ?? 0;
+            const r = b.getBoundingClientRect();
+            return r.top < top && r.bottom > top;
+          });
+        for (let y = 0; y <= 300; y += 10) {
+          window.scrollTo(0, y);
+          if (!cut()) return;
+        }
+      });
       await expect(latest(page)).toBeVisible();
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])

@@ -1,0 +1,42 @@
+import { Suspense } from 'react';
+import { NavLink, Outlet } from 'react-router';
+import { useSession } from '../../app/session';
+import { Icon, type IconName } from '../../components/Icon';
+import { Skeleton } from '../../components/Skeleton';
+import { useI18n } from '../../lib/i18n';
+import type { MessageKey } from '../../locales';
+import styles from './SettingsLayout.module.css';
+
+const TABS: { to: string; key: MessageKey; icon: IconName; owner?: true }[] = [
+  { to: '/settings', key: 'settings.tab.general', icon: 'settings' },
+  { to: '/settings/memory', key: 'nav.memory', icon: 'bookmark' },
+  { to: '/settings/providers', key: 'settings.tab.cost', icon: 'data', owner: true },
+  { to: '/settings/members', key: 'members.cardTitle', icon: 'people', owner: true },
+];
+
+/** One tab row above every Settings page (T146). Members see only the tabs they can open. */
+export function SettingsLayout() {
+  const { t } = useI18n();
+  const session = useSession();
+  const isOwner = session.state.kind === 'ready' && session.state.role === 'owner';
+  return (
+    <>
+      <nav className={styles.tabs} aria-label={t('settings.sections')}>
+        {TABS.filter((tab) => isOwner || !tab.owner).map((tab) => (
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end
+            className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ''}`}
+          >
+            <Icon name={tab.icon} size={18} />
+            <span>{t(tab.key)}</span>
+          </NavLink>
+        ))}
+      </nav>
+      <Suspense fallback={<Skeleton lines={4} />}>
+        <Outlet />
+      </Suspense>
+    </>
+  );
+}

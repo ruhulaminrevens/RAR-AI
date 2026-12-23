@@ -6,8 +6,11 @@ import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TextArea } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { BackLink, Page, PageHeader, Section, SectionFooter } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
+import controls from '../../components/controls.module.css';
 import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, isMessageKey, type MessageKey } from '../../locales';
@@ -223,25 +226,21 @@ export function TaskPage() {
 
   if (loadProblem && !task)
     return (
-      <div className={styles.page}>
-        <p>
-          <Link className={styles.link} to="/agent">
-            {t('agent.task.back')}
-          </Link>
-        </p>
+      <Page>
+        <BackLink to="/agent" label={t('agent.task.back')} />
         <InlineAlert
           tone="danger"
           heading={t(loadProblem.key)}
           {...(loadProblem.requestId ? { requestId: loadProblem.requestId } : {})}
           action={{ label: t('action.retry'), onClick: () => void refresh() }}
         />
-      </div>
+      </Page>
     );
   if (!task)
     return (
-      <div className={styles.page}>
+      <Page>
         <Skeleton lines={5} />
-      </div>
+      </Page>
     );
 
   const canStop = ['queued', 'waiting_device', 'running', 'needs_input', 'paused_budget'].includes(
@@ -258,29 +257,31 @@ export function TaskPage() {
   const inputValid = input.trim() !== '' && !inputTooLong;
 
   return (
-    <div className={styles.page}>
-      <p>
-        <Link className={styles.link} to="/agent">
-          {t('agent.task.back')}
-        </Link>
-      </p>
+    <Page wide>
       <div role="status" aria-live="polite" className={styles.srOnly}>
         {announcement}
       </div>
 
-      <section className={styles.card} aria-labelledby="task-heading">
-        <div className={styles.row}>
-          <h1 id="task-heading" className={styles.taskTitle}>
-            {task.title}
-          </h1>
-          <StatusBadge status={task.status} />
-        </div>
-        <p className={styles.muted}>
-          {t('agent.task.device', {
-            name: task.device.name,
-            state: t(`agent.connectivity.${task.device.connectivity}` as MessageKey),
-          })}
-        </p>
+      <PageHeader
+        id="task-heading"
+        back={{ to: '/agent', label: t('agent.task.back') }}
+        title={task.title}
+        description={t('agent.task.device', {
+          name: task.device.name,
+          state: t(`agent.connectivity.${task.device.connectivity}` as MessageKey),
+        })}
+        actions={
+          <>
+            <StatusBadge status={task.status} />
+            <Button iconOnly aria-label={t('action.refresh')} disabled={busy} onClick={() => void refresh()}>
+              <Icon name="refresh" />
+            </Button>
+          </>
+        }
+      />
+
+      <Section id="task-command-heading" icon="edit" title={t('agent.task.command')}>
+        <p className={styles.command}>{task.command}</p>
         {stale && loadedAt ? (
           <InlineAlert tone="warning" heading={t('agent.task.stale', { time: formatDateTime(loadedAt) })} />
         ) : null}
@@ -310,8 +311,16 @@ export function TaskPage() {
             <p>{t('agent.task.quotaPausedBody')}</p>
           </InlineAlert>
         ) : null}
-        <p className={styles.muted}>
-          {t('agent.budget.used', {
+        {task.owner_input ? (
+          <div>
+            <p className={styles.muted}>
+              {t('agent.input.current', { time: formatDateTime(task.owner_input_at ?? task.updated_at) })}
+            </p>
+            <p className={styles.command}>{task.owner_input}</p>
+          </div>
+        ) : null}
+        <SectionFooter
+          note={t('agent.budget.used', {
             calls: formatNumber(task.budget.model_calls),
             callsMax: formatNumber(task.budget.model_calls_max),
             attempts: formatNumber(task.budget.tool_attempts),
@@ -319,8 +328,7 @@ export function TaskPage() {
             minutes: formatNumber(minutes(task.budget.active_ms)),
             minutesMax: formatNumber(minutes(task.budget.active_ms_max)),
           })}
-        </p>
-        <div className={styles.row}>
+        >
           {canStop ? (
             <Button variant="danger" disabled={busy} onClick={() => setConfirm('stop')}>
               {t('agent.task.stop')}
@@ -342,7 +350,7 @@ export function TaskPage() {
           ) : null}
           {final ? (
             <>
-              <Link className={styles.link} to="/agent" state={{ command: task.command }}>
+              <Link className={controls.linkButton} to="/agent" state={{ command: task.command }}>
                 {t('agent.task.retryNew')}
               </Link>
               <Button variant="danger" disabled={busy} onClick={() => setConfirm('delete')}>
@@ -350,28 +358,14 @@ export function TaskPage() {
               </Button>
             </>
           ) : null}
-          <Button disabled={busy} onClick={() => void refresh()}>
-            {t('action.refresh')}
-          </Button>
-        </div>
-        <div>
-          <p className={styles.muted}>{t('agent.task.command')}</p>
-          <p className={styles.command}>{task.command}</p>
-        </div>
-        {task.owner_input ? (
-          <div>
-            <p className={styles.muted}>
-              {t('agent.input.current', { time: formatDateTime(task.owner_input_at ?? task.updated_at) })}
-            </p>
-            <p className={styles.command}>{task.owner_input}</p>
-          </div>
-        ) : null}
-      </section>
+        </SectionFooter>
+      </Section>
 
       {canInput ? (
-        <form
-          className={styles.card}
-          aria-labelledby="input-heading"
+        <Section
+          id="input-heading"
+          icon="chat"
+          title={t('agent.input.heading')}
           onSubmit={(e) => {
             e.preventDefault();
             if (!inputValid || task.reconciliation_required) return;
@@ -382,7 +376,6 @@ export function TaskPage() {
             });
           }}
         >
-          <h2 id="input-heading">{t('agent.input.heading')}</h2>
           <TextArea
             label={t('agent.input.label')}
             hint={t('agent.input.hint', {
@@ -390,12 +383,12 @@ export function TaskPage() {
               max: formatNumber(AGENT_LIMITS.commandMaxChars),
             })}
             {...(inputTooLong ? { error: t('error.VALIDATION') } : {})}
-            rows={3}
+            rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
           {notice ? <InlineAlert tone="success" heading={notice} /> : null}
-          <div className={styles.row}>
+          <SectionFooter>
             <Button
               type="submit"
               disabled={busy || !inputValid || task.reconciliation_required}
@@ -403,14 +396,13 @@ export function TaskPage() {
             >
               {t('agent.input.send')}
             </Button>
-          </div>
-        </form>
+          </SectionFooter>
+        </Section>
       ) : null}
 
       <div className={styles.columns}>
         <div className={styles.column}>
-          <section className={styles.card} aria-labelledby="plan-heading">
-            <h2 id="plan-heading">{t('agent.plan.heading')}</h2>
+          <Section id="plan-heading" icon="summary" title={t('agent.plan.heading')}>
             {task.steps.length === 0 ? (
               <p className={styles.muted}>{t('agent.plan.empty')}</p>
             ) : (
@@ -451,22 +443,27 @@ export function TaskPage() {
             {unknownSteps && !task.reconciliation_required ? (
               <p className={styles.muted}>{t('agent.step.state.unknown')}</p>
             ) : null}
-          </section>
+          </Section>
         </div>
         <div className={styles.column}>
-          <section className={styles.card} aria-labelledby="report-heading">
-            <h2 id="report-heading">{t('agent.report.heading')}</h2>
-            {report ? (
-              <>
-                <TaskReportView report={report} />
+          <Section
+            id="report-heading"
+            icon="file"
+            title={t('agent.report.heading')}
+            actions={
+              report ? (
                 <Link className={styles.link} to={`/agent/tasks/${task.id}/report`}>
                   {t('agent.report.open')}
                 </Link>
-              </>
+              ) : null
+            }
+          >
+            {report ? (
+              <TaskReportView report={report} />
             ) : (
               <p className={styles.muted}>{t('agent.report.pending')}</p>
             )}
-          </section>
+          </Section>
           <section className={styles.card} aria-labelledby="events-heading">
             <details>
               <summary className={styles.summary}>
@@ -531,6 +528,6 @@ export function TaskPage() {
           );
         }}
       />
-    </div>
+    </Page>
   );
 }
