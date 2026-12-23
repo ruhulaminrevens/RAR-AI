@@ -2061,6 +2061,16 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T150 — Auto model choice, compact model list and waiting instead of the busy error
+
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with six phone screenshots 2026-12-23: fix the marked model button and list, add free models, answer simple questions at once and send hard ones to a stronger AI automatically.
+- Causes found: the button's focus ring was partly under the text box; the native select opened the phone's own large list; a message sent while another answer was running was refused and left an empty chat; `openrouter/free` had given a history question to a 1.7B model.
+- Changes: ModelPicker, autoModel, ChatPage send loop, Composer Stop (it could turn into Send during the same click and submit again), InlineAlert, quote style, one accuracy sentence in the system instruction, example model lists. No migration and no route change.
+- The live model lists are operator settings: they change only with an authorized staging deployment. No live provider call was made here, so answer quality of the new models is NOT verified.
+- Knowledge about the owner's projects is a separate decision (D-AAB-03) and not part of this task.
+- Files: web chat (autoModel, ModelPicker, ChatPage, Composer, MessageList, chat.module.css), InlineAlert, controls and Markdown styles, locales, releases; worker context.ts; wrangler.staging.example.jsonc; docs/03, 04, 06; tests.
+- Verification (2026-12-23, this container): lint, typecheck, unit 486, integration 607 and the full Playwright run (526 passed, 6 skipped) passed; initial JavaScript 199.8 of 200 KiB. NOT_RUN on a real phone.
+
 #### T149 — Own profile, app section and update popup
 
 - Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with two reference screenshots 2026-12-23: app download link, app information and profile update in Settings, and the update notice as a small popup at the bottom.

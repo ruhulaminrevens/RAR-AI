@@ -121,14 +121,15 @@ test.describe('gated image input (T81)', () => {
   }) => {
     const ctx = await setup(page);
     await page.goto('/chat');
-    await expect(picker(page)).toHaveValue('vendor/text-only:free');
+    await expect(picker(page)).toHaveAttribute('data-value', 'auto');
     await attachPhoto(page, [{ name: 'বড় ছবি.png', mimeType: 'image/png', buffer: await bigPng() }]);
     const chip = chips(page).first();
     await expect(chip).toContainText('location তথ্য মুছে ফেলা হয়েছে', { timeout: 15_000 });
     await expect(chip.locator('img')).toHaveAttribute('src', /^blob:/);
     // Only image-capable models remain selectable while a photo is attached.
-    await expect(picker(page)).toHaveValue('openrouter/free');
-    await expect(picker(page).locator('option')).toHaveCount(1);
+    await picker(page).click();
+    await expect(page.getByRole('option')).toHaveText([/^Auto/, /^Free Models Router/]);
+    await page.keyboard.press('Escape');
 
     await composer(page).fill('এটা কী?');
     await page.getByRole('button', { name: 'পাঠান' }).click();

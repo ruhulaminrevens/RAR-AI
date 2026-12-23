@@ -24,6 +24,8 @@ export interface DisplayTurn {
   status: 'accepted' | 'dispatching' | 'completed' | 'failed' | 'interrupted' | 'streaming';
   errorCode: string | null;
   model: string | null;
+  /** The model that was asked, which a router model answers through another one. */
+  requested?: string;
   /** Visible text exists only in this tab's memory (not persisted). */
   unsaved: boolean;
   attachments?: AttachmentMeta[];
@@ -134,7 +136,7 @@ export function MessageList({ playback, listening, turns, onCopied, onRetry, ret
                         <Icon name="info" /> {turn.notice}
                       </p>
                     ) : null}
-                    {streaming && !turn.output ? (
+                    {streaming && !turn.output && !(turn.notice && turn.status === 'accepted') ? (
                       <p className={styles.thinking}>
                         <span className={styles.pulse} aria-hidden="true" />
                         {t('chat.generating')}

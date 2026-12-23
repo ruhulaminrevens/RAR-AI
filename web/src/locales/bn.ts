@@ -115,10 +115,12 @@ export const bn: Record<MessageKey, string> = {
   'chat.messages': 'বার্তাসমূহ',
 
   'model.label': 'Model',
+  'model.auto': 'Auto',
+  'model.autoHint': 'প্রশ্ন বুঝে নিজে AI বাছে',
+  'chat.queued': 'আগের উত্তরটা শেষ হচ্ছে। তারপর এটা নিজে থেকেই যাবে।',
   'model.free': 'Free',
   'model.paid': 'Paid',
   'model.paidGroup': 'Paid (প্রতিটি উত্তরের আগে জিজ্ঞেস করে)',
-  'model.provider': 'Provider: {provider}',
   'model.unavailable': 'এই মুহূর্তে কোনো free model পাওয়া যাচ্ছে না।',
   'model.loading': 'Free model খোঁজা হচ্ছে…',
   'model.retry': 'Model আবার খুঁজুন',

@@ -547,6 +547,15 @@ T87 implementation notes (2026-11-05): POST /api/v1/admin/provider-keys/:provide
 
 All six gates pass, so T84 (key vault) may start. Paid mode stays off until the owner sets the policy, budget and key.
 
+### Auto model choice in Chat (T150, owner request 2026-12-23)
+
+The owner asked that hard questions go to a stronger AI automatically. This changes one earlier rule: the person no longer has to pick the free model. Everything else stays: one model per answer, verified-free models only, the same server checks and counts, no fallback array, no fan-out, and no second AI call after a provider failed.
+
+- The choice is made on the device by `web/src/features/chat/autoModel.ts`: fixed word, length and file rules decide "hard", then a fixed order picks the first offered model. No AI call and no message content is used elsewhere. The ranking is an editorial guess, not a benchmark result (T105 live evaluation is still blocked).
+- Refusals before acceptance store nothing and reach no provider, so the client may send the same request_id again: on BUSY every 2.5 s for at most 125 s (just over modelLeaseMs); in Auto, on LOCAL_QUOTA the next model of another provider, and on MODEL_UNAVAILABLE the next model. An accepted turn is never sent again by itself. Retry in Auto puts the model that failed last.
+- Paid models are never chosen by Auto. ADR10's own rules (off, ask, auto after all free providers are ruled out) are unchanged.
+- Candidate free models read on 2026-12-23 are in wrangler.staging.example.jsonc. OpenRouter ones are used only while the live registry lists them at zero price. The free tiers of Google may use messages to improve products (https://ai.google.dev/gemini-api/docs/pricing), so confidential business data stays out of Chat.
+
 ## ADR11 — Invited members on one private deployment (revision7, R33–R34)
 
 Decision: replace the single-owner identity with one owner plus up to 10 invited members on the same Worker, D1 database and Access application. Approved by the owner 2026-10-31. No public signup, no self-service invitation, no organisation/team product.

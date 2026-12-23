@@ -65,6 +65,14 @@ export const MODELS = {
   checked_at: 1,
 };
 
+/** T150: the model button; its current choice is in data-value ("auto" by default). */
+export const modelPicker = (page: Page) => page.getByRole('combobox', { name: 'Model', exact: true });
+
+export async function pickModel(page: Page, name: string | RegExp): Promise<void> {
+  await modelPicker(page).click();
+  await page.getByRole('option', { name }).click();
+}
+
 export function sseBody(events: [string, unknown][]): string {
   return events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('');
 }

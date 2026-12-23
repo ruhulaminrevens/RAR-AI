@@ -115,10 +115,12 @@ export const en = {
   'chat.messages': 'Messages',
 
   'model.label': 'Model',
+  'model.auto': 'Auto',
+  'model.autoHint': 'Picks the AI for each question',
+  'chat.queued': 'Another answer is finishing. This one goes next, by itself.',
   'model.free': 'Free',
   'model.paid': 'Paid',
   'model.paidGroup': 'Paid (asks before each answer)',
-  'model.provider': 'Provider: {provider}',
   'model.unavailable': 'No free model is available right now.',
   'model.loading': 'Loading free models…',
   'model.retry': 'Retry models',

@@ -11,6 +11,22 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.150',
+    date: '2026-12-23',
+    notes: {
+      bn: [
+        'Auto: প্রশ্ন বুঝে নিজে AI বাছে, কঠিন প্রশ্নে বড় AI।',
+        'আগের উত্তর চললে নতুন message অপেক্ষা করে নিজে যায়।',
+        'Model বাছার নতুন ছোট তালিকা।',
+      ],
+      en: [
+        'Auto picks the AI for each question, a stronger one for hard questions.',
+        'A message waits and goes by itself while another answer finishes.',
+        'New compact model list.',
+      ],
+    },
+  },
+  {
     version: '1.149',
     date: '2026-12-23',
     notes: {

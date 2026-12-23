@@ -41,17 +41,10 @@ import {
 import { Composer } from './Composer';
 import { MessageList, type DisplayTurn } from './MessageList';
 import { canShareFiles, downloadText } from './exportDom';
-import {
-  collectConversation,
-  fetchPage,
-  safeFileName,
-  toHtml,
-  toMarkdown,
-  type ExportLabels,
-  type ExportSnapshot,
-} from './exportChat';
+import type { ExportLabels, ExportSnapshot } from './exportChat';
 import { PrintableChat } from './PrintableChat';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
+import { AUTO_MODEL, autoOrder, shortModelName } from './autoModel';
 import { ModelPicker } from './ModelPicker';
 import { SecretWarning } from './SecretWarningPanel';
 import {
@@ -64,6 +57,29 @@ import {
 import { maskSecrets } from '../../../../shared/router/dataClass';
 import styles from './chat.module.css';
 
+/** Another answer holds the person's one model call: wait for it, at most as long as it can last. */
+const BUSY_RETRY_MS = 2_500;
+const BUSY_WAIT_MS = 125_000;
+
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      window.clearTimeout(id);
+      reject(new DOMException('aborted', 'AbortError'));
+    };
+    const id = window.setTimeout(() => {
+      signal.removeEventListener('abort', stop);
+      resolve();
+    }, ms);
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, { once: true });
+  });
+}
+
+/** Auto needs a choice to make; with a single free model that model is simply selected. */
+const defaultModel = (models: readonly ModelEntry[] | null) =>
+  models && models.length > 1 ? AUTO_MODEL : (models?.[0]?.id ?? '');
+
 /** Provider-data notice is acknowledged once per page session, in memory only. */
 let providerNoticeAcknowledged = false;
 
@@ -75,6 +91,7 @@ function fromTurn(t: Turn): DisplayTurn {
     status: t.status,
     errorCode: t.error_code,
     model: t.actual_model ?? t.requested_model,
+    requested: t.requested_model,
     unsaved: false,
     ...(t.attachments ? { attachments: t.attachments } : {}),
     ...(t.status === 'completed' ? { billing: billingFrom(t.billing) } : {}),
@@ -199,9 +216,11 @@ export function ChatPage() {
         setModels(list.models);
         setPaidModels(list.paid_models ?? []);
         setModelId((current) =>
-          list.models.some((m) => m.id === current) || (list.paid_models ?? []).some((m) => m.id === current)
+          (current === AUTO_MODEL && list.models.length > 1) ||
+          list.models.some((m) => m.id === current) ||
+          (list.paid_models ?? []).some((m) => m.id === current)
             ? current
-            : (list.models[0]?.id ?? ''),
+            : defaultModel(list.models),
         );
       },
       (err: unknown) => {
@@ -325,14 +344,19 @@ export function ChatPage() {
   const hasImage = attach.drafts.some((d) => d.kind === 'image' && d.status !== 'error');
   // T87c: a new chat always starts on a free model.
   useEffect(() => {
-    if (routeId === null && paidModels.some((m) => m.id === modelId)) setModelId(models?.[0]?.id ?? '');
+    if (routeId === null && paidModels.some((m) => m.id === modelId)) setModelId(defaultModel(models));
     // Only when the route changes to a new chat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId]);
   const pickerModels = hasImage ? imageModels : models;
   const imageDisabledReason = models && imageModels.length === 0 ? t('attach.imageUnavailable') : null;
   useEffect(() => {
-    if (hasImage && imageModels.length > 0 && !imageModels.some((m) => m.id === modelId)) {
+    if (
+      modelId !== AUTO_MODEL &&
+      hasImage &&
+      imageModels.length > 0 &&
+      !imageModels.some((m) => m.id === modelId)
+    ) {
       setModelId(imageModels[0]?.id ?? '');
     }
   }, [hasImage, imageModels, modelId]);
@@ -380,7 +404,7 @@ export function ChatPage() {
       for (const p of usage.providers) {
         if (p.provider_id === current || p.attempts >= p.local_limit) continue;
         const model = models.find((m) => m.provider_id === p.provider_id && m.free);
-        if (model) return { id: model.id, label: model.label };
+        if (model) return { id: model.id, label: shortModelName(model) };
       }
     } catch {
       // The plain limit message is shown instead.
@@ -427,22 +451,70 @@ export function ChatPage() {
       }
       const controller = new AbortController();
       abortRef.current = controller;
-      const body = {
+      const common = {
         request_id: pending.requestId,
         text: pending.text,
-        model_id: modelId,
-        provider_id: models?.find((m) => m.id === modelId)?.provider_id ?? 'openrouter',
-        ...(paidModels.some((m) => m.id === modelId) ? { paid_on_request: true } : {}),
         expected_revision: conv.revision,
         ...(pending.retryOf ? { retry_of: pending.retryOf } : {}),
         ...(pending.attachments.length > 0 ? { attachments: pending.attachments } : {}),
         ...(pending.paidConfirmation ? { paid_confirmation: pending.paidConfirmation } : {}),
         ...(pending.secretOverride ? { secret_override: pending.secretOverride } : {}),
       };
+      const convId = conv.id;
+      const auto = modelId === AUTO_MODEL;
+      let queue = auto
+        ? autoOrder(models ?? [], {
+            text: pending.text,
+            hasFiles: pending.attachments.some((a) => a.kind === 'text'),
+            hasImage: pending.attachments.some((a) => a.kind === 'image'),
+            failed: pending.retryOf
+              ? turnsRef.current.find((x) => x.id === pending.retryOf)?.requested
+              : null,
+          })
+        : (models ?? []).filter((m) => m.id === modelId);
+      const usedModel = () => queue[0]?.id ?? modelId;
+      const busyUntil = Date.now() + BUSY_WAIT_MS;
+      /**
+       * Refusals before acceptance reached no AI and stored nothing, so the same request may be sent
+       * again: BUSY waits for the other answer, and Auto moves on when a free limit is used up.
+       */
+      const send = async function* () {
+        for (;;) {
+          try {
+            yield* sendTurn(
+              convId,
+              {
+                ...common,
+                model_id: usedModel(),
+                provider_id: queue[0]?.provider_id ?? 'openrouter',
+                ...(paidModels.some((m) => m.id === modelId) ? { paid_on_request: true } : {}),
+              },
+              controller.signal,
+            );
+            return;
+          } catch (err) {
+            if (liveTurnId.current || !(err instanceof ApiFailure)) throw err;
+            if (err.code === 'BUSY' && Date.now() < busyUntil) {
+              setWaiting((w) => w && { ...w, notice: t('chat.queued') });
+              await pause(BUSY_RETRY_MS, controller.signal);
+              continue;
+            }
+            const refused = queue[0];
+            const rest =
+              err.code === 'LOCAL_QUOTA'
+                ? queue.filter((m) => m.provider_id !== refused?.provider_id) // limits are per provider
+                : err.code === 'MODEL_UNAVAILABLE'
+                  ? queue.slice(1)
+                  : [];
+            if (!auto || rest.length === 0) throw err;
+            queue = rest;
+          }
+        }
+      };
       let terminal = false;
       let keepLocal = false;
       let localId = `local-${pending.requestId}`;
-      for await (const ev of sendTurn(conv.id, body, controller.signal)) {
+      for await (const ev of send()) {
         if (ev.type === 'replay' || ev.type === 'accepted') setWaiting(null);
         if (ev.type === 'replay') {
           terminal = true;
@@ -463,7 +535,8 @@ export function ChatPage() {
               output: '',
               status: 'streaming',
               errorCode: null,
-              model: ev.paid ? ev.paid.model : modelId,
+              model: ev.paid ? ev.paid.model : usedModel(),
+              requested: usedModel(),
               unsaved: false,
               ...(ev.paid
                 ? {
@@ -494,7 +567,7 @@ export function ChatPage() {
                 ? {
                     ...x,
                     status: 'completed',
-                    model: ev.actualModel ?? x.model ?? modelId,
+                    model: ev.actualModel ?? x.model ?? usedModel(),
                     billing: ev.billing,
                   }
                 : x,
@@ -555,7 +628,11 @@ export function ChatPage() {
       } else if (code === 'NETWORK') {
         // Not confirmed by the server: keep the same request ID so an explicit retry can never double-answer.
         setAlert({ key: 'chat.lostRequest', requestId: null, action: 'resend' });
-      } else if (code === 'LOCAL_QUOTA' && (other = await otherFreeModel()) !== null) {
+      } else if (
+        code === 'LOCAL_QUOTA' &&
+        modelId !== AUTO_MODEL &&
+        (other = await otherFreeModel()) !== null
+      ) {
         // T87: say which other free model can still answer today instead of only "limit reached".
         pendingRef.current = null;
         setAlert({
@@ -715,6 +792,7 @@ export function ChatPage() {
   const onStop = () => {
     const turnId = liveTurnId.current;
     abortRef.current?.abort();
+    if (!turnId && waiting?.notice) return; // still in the queue: no AI was asked, nothing was counted
     setToast(t('chat.stopNotice'));
     if (!turnId) return;
     cancelTurn(turnId).then(
@@ -789,6 +867,9 @@ export function ChatPage() {
     setMenuOpen(false);
     setExporting(true);
     try {
+      // Loaded on use, so the first download stays small (N03).
+      const { collectConversation, fetchPage, safeFileName, toHtml, toMarkdown } =
+        await import('./exportChat');
       const snap = await collectConversation(fetchPage(conversation.id));
       const now = new Date();
       if (kind === 'print') {
