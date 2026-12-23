@@ -4,7 +4,16 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   // integrations/bot: browser bots built into other sites' repos, in those sites' own style (see its README.md).
-  { ignores: ['dist/**', 'dist-companion/**', 'node_modules/**', '.wrangler/**', 'coverage/**', 'integrations/bot/**'] },
+  {
+    ignores: [
+      'dist/**',
+      'dist-companion/**',
+      'node_modules/**',
+      '.wrangler/**',
+      'coverage/**',
+      'integrations/bot/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
