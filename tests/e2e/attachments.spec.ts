@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { docx, DOCX_MIME, OLE_HEADER, pdf, xlsx, XLSX_MIME, zip } from './docFixtures';
-import { fail, MODELS, mockApi, ok, sse, turn, type MockApi } from './fixtures';
+import { fail, MODELS, mockApi, ok, sse, turn, type MockApi, targetMin } from './fixtures';
 
 const TURN_ID = '00000000-0000-4000-8000-0000000000a1';
 const CONV_ID = '00000000-0000-4000-8000-0000000000c7';
@@ -360,8 +360,8 @@ test.describe('document attachments (T80)', () => {
       expect(overflow).toBeLessThanOrEqual(0);
       for (const name of ['File যোগ করুন', 'কথা বলে লিখুন']) {
         const box = await page.getByRole('button', { name }).boundingBox();
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        expect(box?.width ?? 0).toBeGreaterThanOrEqual(targetMin());
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(targetMin());
       }
     });
   }

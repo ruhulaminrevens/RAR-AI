@@ -65,16 +65,17 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
     const expected: Record<string, string> = {
       'type-xs': '12px',
       'type-xs-line': '18px',
-      'type-sm': '14px',
-      'type-sm-line': '22px',
+      'type-sm': '13px',
+      'type-sm-line': '20px',
       'type-message': '15px',
       'type-message-line': '23px',
-      'type-base': '16px',
-      'type-base-line': '26px',
-      'type-lg': '20px',
-      'type-lg-line': '30px',
-      'type-xl': '24px',
-      'type-xl-line': '34px',
+      'type-base': '15px',
+      'type-base-line': '23px',
+      'type-input': '16px',
+      'type-lg': '18px',
+      'type-lg-line': '27px',
+      'type-xl': '22px',
+      'type-xl-line': '31px',
       'space-0': '0px',
       'space-1': '4px',
       'space-2': '8px',
@@ -115,6 +116,42 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'weight-heading': '600',
     };
     for (const [name, value] of Object.entries(expected)) expect(g[name], name).toBe(value);
+  });
+
+  it('maps the compact density for a mouse or trackpad (T147) and keeps touch sizes elsewhere', () => {
+    const start = css.indexOf('@media (hover: hover) and (pointer: fine)');
+    expect(start).toBeGreaterThan(0);
+    const compact = Object.fromEntries(
+      [...css.slice(start).matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]),
+    );
+    expect(compact).toEqual({
+      'type-xs': '11px',
+      'type-xs-line': '16px',
+      'type-sm': '12px',
+      'type-sm-line': '18px',
+      'type-message': '14px',
+      'type-message-line': '21px',
+      'type-base': '13px',
+      'type-base-line': '20px',
+      'type-input': '13px',
+      'type-lg': '15px',
+      'type-lg-line': '23px',
+      'type-xl': '18px',
+      'type-xl-line': '26px',
+      'space-3': '10px',
+      'space-4': '12px',
+      'space-6': '18px',
+      'space-8': '24px',
+      'space-12': '36px',
+      'radius-card': '8px',
+      'radius-dialog': '10px',
+      'radius-composer': '18px',
+      'layout-sidebar': '228px',
+      'layout-content-max': '700px',
+      'layout-thread-max': '700px',
+      'layout-task-max': '1000px',
+      'layout-touch-min': '32px',
+    });
   });
 
   it('never declares raw colors outside tokens.css', () => {

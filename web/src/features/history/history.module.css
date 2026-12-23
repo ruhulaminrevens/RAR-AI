@@ -58,7 +58,7 @@
   justify-content: space-between;
   align-content: center;
   column-gap: var(--space-4);
-  min-height: 52px;
+  min-height: calc(var(--layout-touch-min) + var(--space-1));
   padding-block: var(--space-1);
   color: var(--color-text);
   text-decoration: none;

@@ -113,8 +113,8 @@
 
 .checkRow input {
   flex: none;
-  inline-size: 20px;
-  block-size: 20px;
+  inline-size: 18px;
+  block-size: 18px;
   margin-block-start: 3px;
   accent-color: var(--color-danger);
 }

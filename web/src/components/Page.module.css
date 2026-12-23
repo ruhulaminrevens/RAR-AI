@@ -66,7 +66,7 @@
   flex-direction: column;
   gap: var(--space-3);
   min-inline-size: 0;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-dialog);
   background: var(--color-surface);

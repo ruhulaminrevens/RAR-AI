@@ -101,8 +101,8 @@
 .radioRow input,
 .checkRow input {
   flex: none;
-  inline-size: 20px;
-  block-size: 20px;
+  inline-size: 18px;
+  block-size: 18px;
   margin: 3px 0 0;
   accent-color: var(--color-primary);
 }

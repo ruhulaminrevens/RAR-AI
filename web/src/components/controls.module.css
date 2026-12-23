@@ -10,6 +10,7 @@
   border-radius: var(--radius-pill);
   border: var(--border-width) solid var(--color-border);
   font: inherit;
+  font-size: var(--type-sm);
   font-weight: var(--weight-label);
   cursor: pointer;
   transition:
@@ -87,6 +88,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
+  font-size: var(--type-sm);
   font-weight: var(--weight-label);
   text-decoration: none;
 }
@@ -145,21 +147,25 @@
 }
 
 .label {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
   font-weight: var(--weight-label);
 }
 
 .input {
   min-height: var(--layout-touch-min);
-  padding: var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+  font-size: var(--type-input);
 }
 
 .textarea {
-  min-height: 88px;
+  padding-block: var(--space-2);
+  min-height: calc(var(--layout-touch-min) * 2);
   max-height: 240px;
   resize: vertical;
 }
@@ -177,7 +183,7 @@
 .alert {
   display: flex;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -212,6 +218,8 @@
 }
 
 .alertHeading {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
   margin: 0;
   font-weight: var(--weight-label);
 }

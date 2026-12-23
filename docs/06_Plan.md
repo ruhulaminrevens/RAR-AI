@@ -2042,3 +2042,12 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
   - DS-06 verify: PASS for automated checks and rendered review at 320, 390, 768 and 1366px in light and dark; NOT_RUN on a real phone.
 - Verification (2026-12-23, this container): lint, typecheck, unit 478, bundle budget (198.7 of 200 KiB) and secret scan passed. The first full Playwright run had 20 failures from moved controls, the taller composer and a new shared script; lookups were updated. The last full run: 498 passed, 6 skipped, 2 failed (an axe target-size check at a scroll offset where the docked composer cut through a Copy button); the test now picks an offset without a cut row and chat-scroll.spec.ts passes on desktop and mobile. No Worker code changed, so integration tests were left to CI.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
+
+#### T147 — Compact density: smaller text, boxes and buttons
+
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with five screenshots 2026-12-23: text and boxes were still too big. Style tokens only; no text, function, API, schema or permission change.
+- Changes: with a mouse or trackpad, text is 13px (was 16), chat text 14px, controls 32px (were 44, fields up to 52), page width 700px and spacing tighter. On touch screens text is 15px and fields 44px (were up to 52); 44px targets and 16px text boxes stay.
+- Files: web/src/styles/tokens.css; web/src/components/controls.module.css and Page.module.css; small rules in chat, history, memory, members, providers and agent styles; docs/03; tests.
+- Design guide evidence: DS-01 PASS (owner screenshots measured), DS-02 PASS (brand and colours unchanged), DS-03 PASS (tokens.test.ts covers both densities), DS-04 and DS-05 NOT_APPLICABLE, DS-06 PASS for automated checks and rendered review on PC, tablet and phone sizes in light and dark; NOT_RUN on a real phone.
+- Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget (198.7 of 200 KiB) and secret scan passed. The first full Playwright run had 9 failures, all expecting 44px targets in a mouse window; they now expect 32px there and 44px on touch. The final full run: 502 passed, 6 skipped. No Worker code changed, so integration tests were left to CI.
+- Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
