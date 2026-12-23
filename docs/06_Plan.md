@@ -2060,3 +2060,13 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Design guide evidence: DS-01 PASS (pinned owner screenshots), DS-02 PASS (brand and colours unchanged), DS-03 PASS (tokens.test.ts covers both densities), DS-04 NOT_APPLICABLE, DS-05 PASS (existing controls), DS-06 PASS for automated checks and rendered review at 320, 390, 768 and 1366px in light and dark; NOT_RUN on a real phone.
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
+
+#### T149 — Own profile, app section and update popup
+
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with two reference screenshots 2026-12-23: app download link, app information and profile update in Settings, and the update notice as a small popup at the bottom.
+- Changes: each person edits their own name and photo (four small `/api/v1/me` routes; migration 0024, one new table); App and App information sections; UpdatePopup instead of the top alert.
+- Migration 0024 is written and tested here only. Applying it to staging is part of the deployment the owner still has to approve.
+- Files: migrations/0024_profile_photos.sql; worker api/me.ts, repositories/profile.ts, validation/profile.ts; web Avatar, UpdatePopup, features/settings (ProfileSection, AppSections, deviceApp, photo, releases, text), session, swUpdate; docs/01, 03, 04, 05, RUNBOOK; tests.
+- Design guide evidence: DS-01 PASS (owner's reference screenshots), DS-02 PASS (brand and colours unchanged), DS-03 PASS (existing tokens only), DS-04 NOT_APPLICABLE, DS-05 PASS (existing controls plus Avatar and UpdatePopup), DS-06 PASS for automated checks at 320px and rendered review at 390 and 1366px in light and dark; NOT_RUN on a real phone.
+- Verification (2026-12-23, this container): lint, typecheck, unit 482, integration 607, bundle budget (199.1 of 200 KiB) and secret scan passed. Full Playwright: 510 passed, 6 skipped, 8 failed because Settings now has two file inputs; the test selector was narrowed and those 8 passed.
+- Remaining manual check: a real photo upload, install and update popup on the owner's phone and PC after a separately authorized staging deployment.

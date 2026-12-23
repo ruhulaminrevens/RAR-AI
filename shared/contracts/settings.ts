@@ -11,6 +11,13 @@ export interface MeDto {
   role: 'owner' | 'member';
   /** The owner's is 'Owner' until named; a member's is what the owner entered (may be empty). */
   display_name: string;
+  /** Changes with every new profile photo; null without one (T149). */
+  photo_version: number | null;
+}
+
+/** PATCH /api/v1/me body (T149): the person's own name, 1–60 characters. */
+export interface ProfilePatch {
+  display_name: string;
 }
 
 /** GET/PATCH /api/v1/settings result. */

@@ -33,6 +33,7 @@ export async function resetDb(db: D1Database): Promise<void> {
       'conversations',
       'usage_buckets',
       'settings',
+      'profile_photos',
       'owners',
     ]
       .map((t) => db.prepare(`DELETE FROM ${t}`))

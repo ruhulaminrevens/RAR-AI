@@ -21,7 +21,7 @@ import {
   removeConversation,
 } from './conversations';
 import { assertSameOrigin } from './guards';
-import { getMe } from './me';
+import { getMe, getMyPhoto, patchMe, putMyPhoto, removeMyPhoto } from './me';
 import { getMembers, patchMember, postMember, removeMember } from './members';
 import { getAccountSettings, patchAccountSettings } from './account';
 import { getDevicePolicy, patchDevicePolicy, postAcceptManifest, postApproval } from './agentPolicy';
@@ -80,7 +80,8 @@ interface Route {
 const OWNER_ONLY_PREFIXES = ['/api/v1/admin/', '/api/v1/devices', '/api/v1/pairing/', '/api/v1/tasks'];
 
 const ROUTES: Route[] = [
-  { path: '/api/v1/me', methods: { GET: getMe } },
+  { path: '/api/v1/me', methods: { GET: getMe, PATCH: patchMe } },
+  { path: '/api/v1/me/photo', methods: { GET: getMyPhoto, PUT: putMyPhoto, DELETE: removeMyPhoto } },
   { path: '/api/v1/models', methods: { GET: getModels } },
   { path: '/api/v1/usage', methods: { GET: getUsage } },
   { path: '/api/v1/export', methods: { GET: getExport } },

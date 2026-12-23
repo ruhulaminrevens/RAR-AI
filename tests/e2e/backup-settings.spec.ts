@@ -69,7 +69,7 @@ async function setup(page: Page) {
   return { api, bodies, setSettings: (s: typeof settings) => (settings = s) };
 }
 
-const fileInput = (page: Page) => page.locator('input[type="file"]');
+const fileInput = (page: Page) => page.locator('input[type=file][accept*="json"]');
 const json = (name: string, text: string) => ({
   name,
   mimeType: 'application/json',

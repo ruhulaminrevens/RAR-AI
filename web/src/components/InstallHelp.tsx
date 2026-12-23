@@ -11,7 +11,7 @@ import {
 import { Button } from './Button';
 import styles from './InstallHelp.module.css';
 
-const SECTIONS: Record<InstallPlatform, { title: MessageKey; steps: MessageKey[] }> = {
+export const INSTALL_STEPS: Record<InstallPlatform, { title: MessageKey; steps: MessageKey[] }> = {
   android: { title: 'install.android', steps: ['install.android.1', 'install.android.2'] },
   desktop: {
     title: 'install.desktop',
@@ -62,11 +62,11 @@ export function InstallHelp() {
       {order.map((p) => (
         <div key={p} className={styles.platform}>
           <h3>
-            {t(SECTIONS[p].title)}
+            {t(INSTALL_STEPS[p].title)}
             {p === platform ? <span className={styles.here}>{t('install.thisDevice')}</span> : null}
           </h3>
           <ol>
-            {SECTIONS[p].steps.map((key) => (
+            {INSTALL_STEPS[p].steps.map((key) => (
               <li key={key}>{t(key)}</li>
             ))}
           </ol>

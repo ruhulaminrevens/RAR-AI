@@ -194,10 +194,11 @@ export const en = {
   'backup.settingsIncluded': 'Theme and language from the file will also be applied.',
   'settings.saved': 'Settings saved.',
   'settings.logoutNote': 'Logging out ends this browser session. Your history stays saved.',
-  'settings.account': 'Account',
 
-  'update.available': 'A new version of RAR-AI is ready.',
-  'update.reload': 'Update now',
+  'update.available': 'New update ready',
+  'update.reload': 'Update',
+  'update.note': 'Send any unsent text first.',
+  'update.later': 'Later',
 
   'dialog.close': 'Close',
 
@@ -223,7 +224,7 @@ export const en = {
   'install.ios.2': 'Choose “Add to Home Screen”.',
   'install.ios.3': 'Keep “Open as Web App” on if it is shown, then tap Add.',
   'install.notes':
-    'Firefox cannot install web apps; use Chrome, Edge or Safari. After installing, sign in once in the app window. Updates arrive automatically with an “Update now” notice.',
+    'Firefox cannot install web apps; use Chrome, Edge or Safari. After installing, sign in once in the app window. Updates arrive automatically with an “Update” notice.',
 
   'auth.required': 'Your session ended. Sign in again to continue.',
   'auth.signIn': 'Sign in',

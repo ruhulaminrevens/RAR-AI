@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import type { ConversationSummary } from '../../../shared/contracts/conversations';
+import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { InlineAlert } from '../components/InlineAlert';
@@ -14,9 +15,9 @@ import {
 } from '../features/history/historyApi';
 import { useI18n } from '../lib/i18n';
 import { installWheelGlide, useScreenTransition } from '../lib/motion';
-import { applyUpdate, onUpdateAvailable } from '../lib/swUpdate';
 import { ModeSwitch } from './ModeSwitch';
 import { useSession } from './session';
+import { UpdatePopup } from './UpdatePopup';
 import styles from './AppShell.module.css';
 
 const QuickFind = lazy(() => import('./QuickFind'));
@@ -79,7 +80,6 @@ function AccountMenu() {
   const isOwner = session.state.role === 'owner';
   const name = session.state.displayName || (isOwner ? 'Owner' : t('members.unnamed'));
   const role = t(isOwner ? 'account.role.owner' : 'account.role.member');
-  const initial = Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '?';
 
   return (
     <div className={styles.account} ref={rootRef}>
@@ -92,9 +92,7 @@ function AccountMenu() {
         aria-label={t('nav.accountLabel', { name, role })}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className={styles.avatar} aria-hidden="true">
-          {initial}
-        </span>
+        <Avatar name={name} photoVersion={session.state.photoVersion} />
         <span className={styles.accountText}>
           <span className={styles.accountName}>{name}</span>
           <span className={styles.accountRole}>{role}</span>
@@ -366,8 +364,6 @@ export function ShellFrame({
   // UI02: screen change fades in and rises; one wheel notch glides (both off under reduced motion).
   useScreenTransition(mainRef, location.pathname, navigationType === 'REPLACE');
   useEffect(() => installWheelGlide(), []);
-  const [updateReady, setUpdateReady] = useState(false);
-  useEffect(() => onUpdateAvailable((worker) => setUpdateReady(worker !== null)), []);
 
   // Dismiss transient navigation on route changes.
   useEffect(() => {
@@ -494,15 +490,9 @@ export function ShellFrame({
         <div className={styles.scrim} aria-hidden="true" onClick={() => setDrawerOpen(false)} />
       ) : null}
       <main id="content" className={styles.main} tabIndex={-1} ref={mainRef}>
-        {updateReady ? (
-          <InlineAlert
-            tone="info"
-            heading={t('update.available')}
-            action={{ label: t('update.reload'), onClick: applyUpdate }}
-          />
-        ) : null}
         {children}
       </main>
+      <UpdatePopup raised={location.pathname.startsWith('/chat')} />
     </div>
   );
 }

@@ -193,10 +193,11 @@ export const bn: Record<MessageKey, string> = {
   'backup.settingsIncluded': 'ফাইলের থিম ও ভাষাও প্রয়োগ হবে।',
   'settings.saved': 'সেটিংস সংরক্ষিত হয়েছে।',
   'settings.logoutNote': 'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস সংরক্ষিত থাকবে।',
-  'settings.account': 'Account',
 
-  'update.available': 'RAR-AI-এর নতুন সংস্করণ প্রস্তুত।',
-  'update.reload': 'এখনই হালনাগাদ করুন',
+  'update.available': 'নতুন update এসেছে',
+  'update.reload': 'Update করুন',
+  'update.note': 'না পাঠানো লেখা আগে পাঠান।',
+  'update.later': 'পরে',
 
   'dialog.close': 'বন্ধ করুন',
 
@@ -222,7 +223,7 @@ export const bn: Record<MessageKey, string> = {
   'install.ios.2': '“Add to Home Screen” বেছে নিন।',
   'install.ios.3': '“Open as Web App” দেখালে চালু রেখে Add চাপুন।',
   'install.notes':
-    'Firefox-এ web app install হয় না; Chrome, Edge বা Safari ব্যবহার করুন। Install-এর পর app window-তে একবার sign in করুন। নতুন version এলে “এখনই হালনাগাদ করুন” notice দেখাবে।',
+    'Firefox-এ web app install হয় না; Chrome, Edge বা Safari ব্যবহার করুন। Install-এর পর app window-তে একবার sign in করুন। নতুন version এলে নিচে ছোট “Update করুন” popup দেখাবে।',
 
   'auth.required': 'আপনার session শেষ হয়েছে। চালিয়ে যেতে আবার sign in করুন।',
   'auth.signIn': 'Sign in',

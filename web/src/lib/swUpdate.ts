@@ -27,6 +27,20 @@ export function applyUpdate(): void {
   waitingWorker.postMessage({ type: 'SKIP_WAITING' });
 }
 
+/** Asks the server for a newer build now. 'found' also shows the update popup (T149). */
+export async function checkForUpdate(): Promise<'found' | 'latest' | 'unavailable'> {
+  if (!navigator.onLine) return 'unavailable';
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (!registration) return 'unavailable';
+    await registration.update();
+    if (registration.waiting) publish(registration.waiting);
+    return registration.waiting || registration.installing ? 'found' : 'latest';
+  } catch {
+    return 'unavailable'; // no connection, or the sign-in has expired
+  }
+}
+
 export function registerServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
