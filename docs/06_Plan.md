@@ -2019,3 +2019,10 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Files: web/src/features/chat/Composer.tsx, ChatPage.tsx, MessageList.tsx, ModelPicker.tsx and chat.module.css; web/src/features/attachments/attachments.module.css; web/src/components/Markdown.tsx and .module.css; web/src/lib/amounts.ts (new); web/src/styles/tokens.css; tests.
 - Verification (2026-12-23, this container): lint, typecheck, unit 478, bundle budget and secret scan passed; full Playwright 496 passed, 6 skipped (speech simulated; no real phone). No Worker code changed, so integration tests were left to CI.
 - Remaining manual check on the owner's phone after a separately authorized staging deployment.
+
+#### T145 — Robot app icon
+
+- Phase / priority / status: UI01 follow-up / P2 / DONE for code and automated checks (2026-12-23). Owner request 2026-12-23. No API, schema, provider or deployment change.
+- Files: scripts/generate-icons.mjs (new, replaces generate-icons.py, which drew the first chat-bubble icon); web/public/icons; manifest, index.html and the service worker list in vite.config.ts.
+- Verification (2026-12-23, this container): lint, typecheck, secret scan and bundle budget passed; Playwright pwa.spec.ts passed on desktop and mobile.
+- Remaining manual check: the installed app on the owner's phone and PC may keep the old icon until it is updated or added again.

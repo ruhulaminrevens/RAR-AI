@@ -189,6 +189,10 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - Composer: surface card with radius.composer, color.border edge and shadow.overlay; focus shows a primary edge (1px border + 1px ring) instead of the thick focus outline around the card, while inner controls keep their own focus rings. Bottom row: [+] [model picker] [Free] [memory] · [mic] [Send]. The model picker is a borderless native select (sm, 500, pill hover). Free is a small surfaceMuted pill in success text. MemoryIndicator is a bookmark icon plus "স্মৃতি চালু"/"স্মৃতি বন্ধ" (phones: icon only when on; the text stays its accessible name and tooltip; "off" always shows text). The hint, reason, counter, listening and error text moved to one centred xs line under the card (hint hidden on phones). The AttachMenu opens above the whole composer card (never over the text area), width fits its labels up to 360px.
 - Inputs use radius.card; buttons radius.pill.
 
+### T145 — app icon (owner request 2026-12-23)
+
+- The robot's head, smiling, on a color.brand to color.primary gradient tile; fixed illustration colours in both themes. Files: 192 and 512px rounded, 512px maskable (head inside the central 80%), 180px for iPhone. Source: scripts/generate-icons.mjs. New drawings get new file names, because installed apps refresh an icon only when its URL changes. The small brand mark inside the app is unchanged.
+
 ### T144 — phone-style chat (owner request 2026-12-23; replaces the conflicting chat rules above)
 
 - Composer: one line. A round "+" (44px, surface, borderSubtle) sits left of a pill (radius.composer, surface, border) that holds the text box and the action button (36px circle in a 44px target). An empty box is one line on every screen and grows up to the T126 ceiling. Warnings and attachment chips sit above the line. The status line takes room only for a reason, counter or error; the Enter hint is for screen readers only. AttachMenu opens above the line.

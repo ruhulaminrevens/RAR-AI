@@ -31,9 +31,9 @@ function serviceWorker(): Plugin {
       const precache = [
         '/index.html',
         '/manifest.webmanifest',
-        '/icons/icon-192.png',
-        '/icons/icon-512.png',
-        '/icons/icon-maskable-512.png',
+        '/icons/robot-192.png',
+        '/icons/robot-512.png',
+        '/icons/robot-maskable-512.png',
         ...files,
       ];
       const version = createHash('sha256').update(JSON.stringify(precache)).digest('hex').slice(0, 16);
