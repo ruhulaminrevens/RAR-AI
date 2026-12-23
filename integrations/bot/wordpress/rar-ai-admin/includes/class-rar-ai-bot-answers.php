@@ -7,6 +7,9 @@ defined( 'ABSPATH' ) || exit;
 
 class RAR_AI_Bot_Answers {
 
+	const TONGUE = array( 'en' => '(?:english|inglish|engreji|ইংরেজি|ইংরেজী|ইংলিশ)', 'bn' => '(?:bangla|bengali|বাংলা)' );
+	const SAY    = 'বল|উত্তর|কথা|bol|kotha|uttor|answer|reply|speak|talk|tell|switch';
+
 	/** @var array Page the user is on: title, product, order (ids are only hints and are checked before use). */
 	private $where;
 	/** @var bool Answer in Bangla? */
@@ -18,6 +21,7 @@ class RAR_AI_Bot_Answers {
 	public function __construct( array $where, $limited = false ) {
 		$this->where   = $where + array( 'title' => '', 'product' => 0, 'order' => 0 );
 		$this->limited = (bool) $limited;
+		$this->bn      = 'bn' === self::lang();
 	}
 
 	/** A product this user may hear about: one they may edit, or for limited staff a published one. */
@@ -39,6 +43,47 @@ class RAR_AI_Bot_Answers {
 
 	public static function has( $q, $pattern ) {
 		return 1 === preg_match( '/' . self::nc( $pattern ) . '/iu', $q );
+	}
+
+	/** Which language to answer in from now on, when the message asks for one in words ("English-এ বলো", "বাংলায় বলবে"); null when it does not. */
+	public static function tongue( $q ) {
+		if ( self::has( $q, 'description|ডেসক্রিপশন|ডিসক্রিপশন|বর্ণনা|বিবরণ|খসড়া|draft' ) ) {
+			return null; // The language of a text for the shop, not of the chat.
+		}
+		$say  = self::has( $q, self::SAY );
+		$no   = array();
+		$yes  = array();
+		foreach ( self::TONGUE as $k => $l ) {
+			$no[ $k ]  = self::has( $q, $l . '\S*( \S+){0,2} (না|নয়|na|noy)( |$)|\b(don t|dont|not|no|stop) ([a-z]+ ){0,3}' . $l );
+			$yes[ $k ] = ! $no[ $k ] && ( self::has( $q, '^((only|full|in|শুধু) )?' . $l . '(তে|য়|ে|y)?( (please|plz|only))?$' ) || ( $say && self::has( $q, '\b(in|to|only|speak) ' . $l . '|' . $l . '[- ]?(এ|তে|ে|য়|e|te|y|ay)( |$)' ) ) );
+		}
+		if ( ! $say && ! $yes['en'] && ! $yes['bn'] ) {
+			return null;
+		}
+		if ( self::has( $q, 'mix|মিশ' ) && self::has( $q, self::TONGUE['bn'] . '|' . self::TONGUE['en'] ) ) {
+			return 'bn';
+		}
+		if ( $yes['en'] !== $yes['bn'] ) {
+			return $yes['en'] ? 'en' : 'bn';
+		}
+		return $no['en'] ? 'bn' : ( $no['bn'] ? 'en' : null );
+	}
+
+	/** Is that wish all the message says? */
+	public static function only_tongue( $q ) {
+		$skip = self::TONGUE['en'] . '|' . self::TONGUE['bn'] . '|^(' . self::SAY . ')|^(এ|তে|e|te|এখন|থেকে|এরপর|সব|সবসময়|সাথে|আর|আমার|আমাকে|তুমি|আপনি|শুধু|দাও|দিন|দিও|দিবে|দিবেন|দেবে|দেবেন|কর|করো|করুন|না|নয়|ekhon|theke|sob|amar|amake|sathe|dao|din|diben|koro|korun|na|in|to|only|full|please|plz|now|on|from|me|with|always|can|you|don|t|do|not|mix|মিশিয়ে)$';
+		return 2 > count( array_filter( explode( ' ', $q ), static function ( $w ) use ( $skip ) {
+			return ! self::has( $w, $skip );
+		} ) );
+	}
+
+	public static function tongue_set( $lang ) {
+		return 'en' === $lang ? 'All right, I will answer in English from now on. To change back, say "বাংলায় বলো".' : 'ঠিক আছে, এখন থেকে বাংলায় বলব।';
+	}
+
+	/** Answers are in Bangla, with the usual English terms, whatever language the question is in; in English only after this user asked for it. */
+	public static function lang() {
+		return 'en' === get_user_meta( get_current_user_id(), 'rar_ai_bot_lang', true ) ? 'en' : 'bn';
 	}
 
 	private function t( $bn, $en ) {
@@ -125,16 +170,16 @@ class RAR_AI_Bot_Answers {
 	public function welcome( $back ) {
 		if ( $this->limited ) {
 			$out = $this->out_of_stock();
-			return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে।' : 'আমি RAR-AI, আপনার নিজের assistant।' )
-				. "\n" . sprintf( 'Product-এর দাম আর stock জিজ্ঞেস করতে পারেন। এখন stock শেষ %d টা product-এর।', $out[0] );
+			return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? $this->t( 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে।', 'Welcome back. Our earlier chat is above.' ) : $this->t( 'আমি RAR-AI, আপনার নিজের assistant।', 'I am RAR-AI, your own assistant.' ) )
+				. "\n" . sprintf( $this->t( 'Product-এর দাম আর stock জিজ্ঞেস করতে পারেন। এখন stock শেষ %d টা product-এর।', 'Ask me about product prices and stock. %d products are out of stock now.' ), $out[0] );
 		}
 		$day = $this->orders( current_time( 'Y-m-d' ), current_time( 'Y-m-d' ) );
 		unset( $day['cancelled'], $day['failed'], $day['checkout-draft'], $day['refunded'] );
 		$new  = array_sum( array_column( $day, 0 ) );
 		$wait = count( wc_get_orders( array( 'status' => 'processing', 'limit' => 100, 'return' => 'ids', 'type' => 'shop_order' ) ) );
 		$out  = $this->out_of_stock();
-		return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।' : 'আমি RAR-AI, আপনার নিজের assistant।' )
-			. "\n" . sprintf( 'আজ নতুন order %d টা। Processing-এ আছে %s টা, stock শেষ %d টা product-এর।', $new, 100 === $wait ? '100+' : $wait, $out[0] );
+		return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? $this->t( 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।', 'Welcome back. Our earlier chat is above, so we can go on from there.' ) : $this->t( 'আমি RAR-AI, আপনার নিজের assistant।', 'I am RAR-AI, your own assistant.' ) )
+			. "\n" . sprintf( $this->t( 'আজ নতুন order %d টা। Processing-এ আছে %s টা, stock শেষ %d টা product-এর।', 'New orders today: %d. Processing: %s. Out of stock: %d products.' ), $new, 100 === $wait ? '100+' : $wait, $out[0] );
 	}
 
 	private function help() {
@@ -146,8 +191,15 @@ class RAR_AI_Bot_Answers {
 
 	/** @return array { t, src?, link?, draft?, go? } */
 	public function answer( $raw ) {
-		$this->bn = 1 === preg_match( '/[\x{0980}-\x{09F1}]/u', $raw );
-		$q        = self::clean( $raw );
+		$q    = self::clean( $raw );
+		$want = self::tongue( $q );
+		if ( $want ) {
+			update_user_meta( get_current_user_id(), 'rar_ai_bot_lang', $want );
+			$this->bn = 'bn' === $want;
+			if ( self::only_tongue( $q ) ) {
+				return array( 't' => self::tongue_set( $want ) );
+			}
+		}
 		if ( self::has( $q, '^(approve|অ্যাপ্রুভ|এপ্রুভ|অনুমোদন|ok|okay|হ্যাঁ|yes)( (করো|করুন|কর|দাও|it))?$' ) ) {
 			return array( 't' => $this->t( 'সেভ করতে chat-এ খসড়ার নিচের Approve বাটন চাপুন। কথায় বা লিখে Approve হয় না।', 'To save, press Approve under the draft in the chat. Approval by voice or text is not accepted.' ) );
 		}

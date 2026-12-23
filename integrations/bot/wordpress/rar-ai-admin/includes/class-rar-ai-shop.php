@@ -59,6 +59,7 @@ class RAR_AI_Shop {
 				'permission_callback' => '__return_true', // Public on purpose: it reads only what the shop shows to everyone.
 				'args'                => array(
 					'text'    => array( 'type' => 'string', 'required' => true, 'minLength' => 1, 'maxLength' => 300 ),
+					'lang'    => array( 'type' => 'string', 'default' => 'bn', 'enum' => array( 'bn', 'en' ) ),
 					'product' => array( 'type' => 'integer', 'default' => 0 ),
 					'seen'    => array( 'type' => 'array', 'default' => array(), 'maxItems' => RAR_AI_Shop_Answers::MAX, 'items' => array( 'type' => 'integer' ) ),
 				),
@@ -115,8 +116,9 @@ class RAR_AI_Shop {
 		if ( self::too_many() ) {
 			return new WP_Error( 'rar_ai_slow', 'অনেক প্রশ্ন একসাথে এসেছে। এক মিনিট পরে আবার চেষ্টা করুন।', array( 'status' => 429 ) );
 		}
-		$a   = new RAR_AI_Shop_Answers( (int) $req['product'], (array) $req['seen'] );
-		$res = new WP_REST_Response( $a->answer( $text ) );
+		$a   = new RAR_AI_Shop_Answers( (int) $req['product'], (array) $req['seen'], $req['lang'] );
+		$ans = $a->answer( $text );
+		$res = new WP_REST_Response( $ans + array( 'lang' => $a->lang() ) );
 		$res->header( 'Cache-Control', 'no-store, private' );
 		$res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
 		return $res;

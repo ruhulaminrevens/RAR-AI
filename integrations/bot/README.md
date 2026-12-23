@@ -21,7 +21,7 @@ node integrations/bot/build.mjs --sync ../nabiad ../nabiad.com
 node integrations/bot/build.mjs --check ../nabiad ../nabiad.com   # every copy matches
 ```
 
-The built copy of `look.js` has no comments or indents, so Finance Suite's `rarbot.js` stays inside its 35,000 B gzip budget (`scripts/check-perf-budget.py` there). `look.js` must not contain `/*` inside a string or a regular expression.
+The built copy of `look.js` has no comments or indents, and Finance Suite's own part leaves out comments on lines of their own, so Finance Suite's `rarbot.js` stays inside its 35,000 B gzip budget (`scripts/check-perf-budget.py` there). `look.js` must not contain `/*` inside a string or a regular expression.
 
 ## Tests
 
@@ -56,4 +56,5 @@ Undo: swap the backed-up folder back and purge the caches again. `rar_ai_shop_on
 
 - The bots answer from rules and the site's own data; no AI model is called and nothing leaves the site.
 - The staff bot only drafts; a change is saved after a press on Approve. The customer bot never places an order and saves an address to the checkout only after a press on Save.
+- Answers are in Bangla with the usual English terms, also to a question in English. Asked in words ("English-এ বলো"), a bot answers in English until Bangla is asked for. The rule is `tongue()` in both bots; keep the two the same.
 - A colour picked for the robot stays in that browser only.

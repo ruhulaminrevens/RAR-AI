@@ -18,6 +18,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
    look.js must not have "/*" inside a string or a regular expression. */
 const LOOK = "  /* RAR-AI shared look: integrations/bot/look.js in ruhulaminrevens/RAR-AI */\n" + readFileSync(join(HERE, "look.js"), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map(l => l.trim()).filter(Boolean).join("\n") + "\n";
+/* comments on lines of their own stay in the source only: the Finance Suite has a size budget for this file */
+const OWN_LINES = /^[ \t]*\/\*(?!.*Built from|.*shared look)[^\n]*?(?:\*\/[ \t]*\n|\n(?:(?!\*\/)[\s\S])*?\*\/[ \t]*\n)/gm;
 const STAMP = "/* Built from ruhulaminrevens/RAR-AI integrations/bot. Edit it there. */\n";
 
 /* one marker line, kept with its indent; a source without it is an error */
@@ -32,7 +34,7 @@ const files = dir => readdirSync(dir).flatMap(f => statSync(join(dir, f)).isDire
 /* [target repo, path in it, content] */
 function build() {
   const out = [];
-  out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js")]);
+  out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js").replace(OWN_LINES, "")]);
   const wp = join(HERE, "wordpress/rar-ai-admin");
   for (const f of files(wp).sort()) {
     let c = readFileSync(join(wp, f), "utf8");

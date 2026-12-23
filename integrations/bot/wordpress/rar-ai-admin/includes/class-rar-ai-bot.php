@@ -40,6 +40,7 @@ class RAR_AI_Bot {
 			'name'    => wp_get_current_user()->display_name,
 			'where'   => $where,
 			'limited' => self::limited(),
+			'lang'    => RAR_AI_Bot_Answers::lang(),
 		);
 	}
 
@@ -151,9 +152,9 @@ class RAR_AI_Bot {
 		return self::send( array( 'log' => array() ) );
 	}
 
-	/** Greets once per sign-in, by name. */
+	/** Greets once a day, by name; signing in again the same day goes on with the chat as it is. */
 	public static function hello() {
-		$key  = substr( hash( 'sha256', wp_get_session_token() ), 0, 20 );
+		$key  = current_time( 'Y-m-d' );
 		$user = get_current_user_id();
 		if ( get_user_meta( $user, 'rar_ai_bot_hello', true ) !== $key ) {
 			$back = (bool) RAR_AI_Bot_Store::recent( 1 );
@@ -174,7 +175,7 @@ class RAR_AI_Bot {
 		$a       = $answers->answer( $text );
 		$meta    = array_intersect_key( $a, array_flip( array( 'src', 'link', 'draft' ) ) );
 		$bot     = RAR_AI_Bot_Store::add( 'bot', $a['t'], $req['voice'], $meta, isset( $a['draft'] ) ? 'new' : '' );
-		return self::send( array( 'log' => array( $me, $bot ), 'go' => isset( $a['go'] ) ? $a['go'] : null ) );
+		return self::send( array( 'log' => array( $me, $bot ), 'go' => isset( $a['go'] ) ? $a['go'] : null, 'lang' => RAR_AI_Bot_Answers::lang() ) );
 	}
 
 	/** @return array|WP_Error Row, its meta and the product, when this user may edit it. */

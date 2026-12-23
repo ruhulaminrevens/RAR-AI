@@ -26,6 +26,7 @@ foreach ( wc_get_orders( array( 'limit' => -1, 'type' => 'shop_order' ) ) as $o 
 RAR_AI_Bot_Store::maybe_install();
 $wpdb->query( 'TRUNCATE ' . RAR_AI_Bot_Store::table() );
 delete_metadata( 'user', 0, 'rar_ai_bot_hello', '', true );
+delete_metadata( 'user', 0, 'rar_ai_bot_lang', '', true );
 foreach ( array( array( 'ruhul', 'Ruhul', 'administrator' ), array( 'foysal', 'Foysal', 'shop_manager' ), array( 'karim', 'Karim', 'shop_manager' ), array( 'editor1', 'Editor', 'editor' ), array( 'buyer', 'Buyer', 'customer' ) ) as $u ) {
 	$old = get_user_by( 'login', $u[0] );
 	wp_insert_user( array_filter( array( 'ID' => $old ? $old->ID : 0, 'user_login' => $u[0], 'user_pass' => $old ? wp_hash_password( 'pass' ) : 'pass', 'user_email' => $u[0] . '@example.test', 'display_name' => $u[1], 'role' => $u[2] ) ) );

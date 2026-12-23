@@ -69,7 +69,10 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       ok(await count(page) === 1 && t.includes(Name + "!") && t.includes("order 2 টা") && t.includes("Processing-এ আছে 1 টা") && t.includes("stock শেষ 1 টা"), `${tag}: one greeting, with the right figures`, t);
       t = await ask(page, "আজকের বিক্রি কত?"); ok(t.includes("order 3 টা") && t.includes("৳ 2,300") && t.includes("Cancelled: 1, ৳ 250"), `${tag}: today's sales leave out the cancelled order`, t); await shot(page, `${phone ? "phone" : "pc"}-2-sales.png`);
       t = await ask(page, "গতকালের বিক্রি কত?"); ok(t.includes("৳ 1,050"), `${tag}: yesterday`, t);
-      t = await ask(page, "sales last 7 days"); ok(t.includes("5 orders") && t.includes("৳ 3,350"), `${tag}: last 7 days, in English`, t);
+      t = await ask(page, "sales last 7 days"); ok(t.includes("গত ৭ দিনে মোট order 5 টা") && t.includes("৳ 3,350"), `${tag}: an English question is answered in Bangla`, t);
+      t = await ask(page, "English-এ বলো"); ok(/All right/.test(t), `${tag}: English when asked for in words`, t); t = await ask(page, "গত ৭ দিনের বিক্রি কত?"); ok(t.includes("5 orders"), `${tag}: then every answer is in English`, t);
+      await page.reload(); await page.waitForTimeout(400); if (!await chat.isVisible()) await openChat(page); await settled(page); t = await ask(page, "রাগ দেখাও"); ok(/Here you go/.test(t), `${tag}: also on the next page`, t);
+      t = await ask(page, "বাংলায় বলো গত ৭ দিনের বিক্রি কত?"); ok(t.includes("গত ৭ দিনে মোট order 5 টা"), `${tag}: Bangla again when asked for, with the answer to the question beside it`, t);
       t = await ask(page, "কোনটার stock শেষ?"); ok(/শেষ 1 টা[^]*Body Spray C[^]*Perfume E 100ml: 1[^]*Perfume B 50ml: 2/.test(t) && !t.includes("Spray A"), `${tag}: stock out and low`, t);
       t = await ask(page, "Perfume B এর দাম কত?"); ok(t.includes("৳ 890") && t.includes("Stock: 2"), `${tag}: one product`, t);
       t = await ask(page, "demo perfume কত আছে"); ok(t.includes("কোনটার") && t.includes("Perfume B") && t.includes("Perfume E"), `${tag}: asks which one when several fit`, t);
@@ -93,12 +96,12 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       await ask(page, "এই product-এর description লিখে দাও"); php(`wp_update_post(['ID'=>${id},'post_content'=>'Edited meanwhile']);`); await page.locator("#log .bt.pri").click(); await page.waitForTimeout(700); ok(desc(id) === "Edited meanwhile", `${tag}: a stale draft does not overwrite someone's edit`);
 
       /* 4. voice */
-      const n0 = await count(page); await page.click("#min"); await page.waitForTimeout(100); ok(await voice.isVisible() && !await chat.isVisible() && await page.evaluate(() => __sr.length === 1 && __sr[0].lang === "bn-BD"), `${tag}: minimise starts voice in Bangla`);
+      const n0 = await count(page); await page.click("#send"); await page.waitForTimeout(100); ok(await voice.isVisible() && !await chat.isVisible() && await page.evaluate(() => __sr.length === 1 && __sr[0].lang === "bn-BD"), `${tag}: a tap on the mic starts voice in Bangla`);
       { const a = await bot.boundingBox(), v = await voice.boundingBox(); ok(inside(v, vp) && apart(a, v), `${tag}: voice panel inside the screen and off the bot`, [a, v]); }
       await page.evaluate(() => __sr.at(-1).hear("আজকের বিক্রি কত")); await page.waitForTimeout(1200); await shot(page, `${phone ? "phone" : "pc"}-5-voice.png`);
       ok(await page.evaluate(() => __said[0].includes("2300") && __sr.length === 2 && __sr[1].live), `${tag}: answer is spoken, then it listens again`);
       await page.click("#open"); await page.waitForTimeout(150); ok(await count(page) === n0 + 2 && N(await page.locator("#log").innerText()).includes("Voice থেকে") && await page.evaluate(() => !__sr.some(x => x.live)), `${tag}: voice lines are in the chat; mic is off`);
-      await page.click("#min"); await page.evaluate(() => __sr.at(-1).fail("not-allowed")); await page.waitForTimeout(400); ok(N(await voice.innerText()).includes(N("অনুমতি")) && await page.evaluate(() => !__sr.some(x => x.live)), `${tag}: refused mic is explained`); await page.click("#open");
+      await page.click("#send"); await page.evaluate(() => __sr.at(-1).fail("not-allowed")); await page.waitForTimeout(400); ok(N(await voice.innerText()).includes(N("অনুমতি")) && await page.evaluate(() => !__sr.some(x => x.live)), `${tag}: refused mic is explained`); await page.click("#open");
       /* 5. going to a page, keyboard, the shop side */
       await ask(page, "orders পেজ খোলো").catch(() => { }); await page.waitForURL(/wc-orders|shop_order/); await page.waitForTimeout(400); await settled(page); ok(await chat.isVisible(), `${tag}: opens the orders page and stays open`);
       await page.keyboard.press("Escape"); await page.locator("#q").focus(); await page.keyboard.press("Escape"); ok(!await chat.isVisible(), `${tag}: Escape closes the chat`);
@@ -118,7 +121,7 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       const st = await tab.evaluate(async id => { const o = []; for (const a of ["approve", "undo", "discard"]) o.push((await fetch(RAR_AI_BOT.rest + "/" + a, { method: "POST", headers: { "X-WP-Nonce": RAR_AI_BOT.nonce, "Content-Type": "application/json" }, body: JSON.stringify({ id }) })).status); o.push((await fetch(RAR_AI_BOT.rest + "/log?user_id=2&uid=2")).status); return o; }, mine);
       ok(st.join() === "404,404,404,401", "another user's draft cannot be touched, not even by the Administrator; no nonce, no answer", [mine, st]);
       ok(php(`$u=[];foreach($wpdb->get_results("SELECT user_id,body FROM {$wpdb->prefix}rar_ai_bot_log WHERE body LIKE '%!%' AND who='bot'") as $r){$n=get_userdata($r->user_id)->display_name;foreach(['Ruhul','Foysal','Karim'] as $x)if($x!==$n&&strpos($r->body,$x.'!')!==false)$u[]=$r->body;}echo count($u);`) === "0", "every stored greeting is in its own user's rows");
-      await tab.goto(BASE + "/wp-login.php?reauth=1"); await login(tab, "foysal"); await tab.goto(BASE + "/wp-admin/index.php"); await openChat(tab); t = N(await tab.locator("#log").innerText()); ok(t.includes("777") && t.includes("আবার স্বাগতম"), "the user's own chat goes on at the next sign-in"); await c.close();
+      await tab.goto(BASE + "/wp-login.php?reauth=1"); await login(tab, "foysal"); await tab.goto(BASE + "/wp-admin/index.php"); await openChat(tab); t = N(await tab.locator("#log").innerText()); ok(t.includes("777") && t.split("Foysal!").length === 2, "the user's own chat goes on at the next sign-in, without a second welcome the same day"); await c.close();
     }
   } finally { await browser.close(); }
   console.log(fails.length ? `\n${fails.length} FAILED` : "\nRAR-AI bot test OK"); process.exit(fails.length ? 1 : 0);

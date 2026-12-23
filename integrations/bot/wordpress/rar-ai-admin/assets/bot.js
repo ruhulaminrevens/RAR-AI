@@ -46,13 +46,12 @@
   root.innerHTML = `<style>${BOTCSS}${PICKCSS}
 ${LOOK.CSS}
 :host{--txt:#172033;--mut:#5b6478;--surface:#fff;--surface2:#f4f6fb;--line:#d9deea;--pri:#4f46e5;--pri-soft:#e9e8fd;--pri-ink:#3730a3;--rd:#b4123a;--sh2:0 12px 32px rgba(17,23,51,.22);--font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali","Nirmala UI",Vrinda,sans-serif;--rbz:99980}
-.hd{gap:8px}.ic{width:40px}
 #look{border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut)}#look b{display:block;color:var(--txt);font-weight:600}
 #p{width:64px;padding:4px 2px 2px;font-size:11px;line-height:1.2}#p svg{width:44px;height:48px;margin-bottom:2px}#c{gap:2px;margin-top:4px}#c button,#c label{width:30px;height:30px}#c i{width:22px;height:22px}
-.m.wide{max-width:100%;align-self:stretch}.pc .bt,.af .bt{min-height:44px;border-radius:10px;font-size:14px}
+.m.wide{max-width:100%;align-self:stretch}.pc .bt,.af .bt{min-height:34px;border-radius:10px;font-size:13px}@media(pointer:coarse){.pc .bt,.af .bt{min-height:42px}}
 .pc{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px;margin-top:6px;white-space:normal;background:var(--surface);width:100%}.pc img,.pc i{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--surface2);display:block}
 .af{display:grid;gap:6px;margin-top:6px;white-space:normal;width:100%;border:1px solid var(--line);border-radius:14px;padding:10px}.af label{font-size:13px;color:var(--mut)}.af input,.af select{width:100%;box-sizing:border-box;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;background:var(--surface2);color:inherit}
-.pc a{color:inherit;font-weight:600;font-size:14px;line-height:1.35}.pc s{color:var(--mut);font-size:13px;margin-left:6px}.pc span{display:block;font-size:13px;color:var(--mut)}.pc b{font-weight:600}.pc .bt{grid-column:1/-1}
+.pc a{color:inherit;font-weight:600;font-size:13px;line-height:1.35}.pc s{color:var(--mut);font-size:13px;margin-left:6px}.pc span{display:block;font-size:12px;color:var(--mut)}.pc b{font-weight:600}.pc .bt{grid-column:1/-1}
 </style>${LOOK.html({ max: SHOP ? 300 : 2000, panelIcon: "M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4zM7.5 12.5h0M9.5 8h0M14.5 8h0M17 12h0", panel: `<button id="p" type="button">${robot("p")}<span></span></button><div><b>Bot-এর রং</b>শুধু এই device-এ। বাঁয়ের bot-এ চাপলে তার মুখগুলো দেখবেন।<div id="c" role="group" aria-label="Bot-এর রং"></div></div>` })}`;
   const el = id => root.getElementById(id), bot = el("bot"), chat = el("chat"), voice = el("voice"), tip = el("tip"), log = el("log");
   /* the page's own keyboard shortcuts and smooth wheel must not react to typing or scrolling in here */
@@ -162,7 +161,7 @@ ${LOOK.CSS}
   el("ctx").textContent = SHOP ? "স্বয়ংক্রিয় assistant · test version" : "দেখছে: " + (C.where.title || document.title) + " · test version";
   bot.setAttribute("aria-label", "RAR-AI bot। চাপলে chat খোলে, arrow key দিয়ে সরানো যায়।");
   chat.setAttribute("aria-label", "RAR-AI chat"); voice.setAttribute("aria-label", "RAR-AI voice"); el("q").setAttribute("aria-label", "বার্তা"); el("q").placeholder = "এখানে লিখুন…";
-  for (const [id, l] of [["min", "ছোট করে voice mode"], ["x", "বন্ধ"]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+  for (const [id, l] of [["x", "বন্ধ"]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
   el("open").textContent = "Chat দেখুন"; el("off").textContent = "Voice বন্ধ"; el("again").textContent = "আবার বলুন";
 
   /* the chat list as in every RAR-AI bot (LOOK); a message keeps its place in the list across redraws by its id or time */
@@ -240,17 +239,19 @@ ${LOOK.CSS}
     })();
   }
 
+  /* the language the answers are in: Bangla until English is asked for in words; the server decides. A staff user's choice is kept there, a shopper's in this tab */
+  let tongue = (SHOP ? store.get("sessionStorage", LOG + "_lang") : C.lang) === "en" ? "en" : "bn";
   async function sendShop(text, byVoice) {
     /* "this one" means the last answer, but on another product's page it means that product */
     await load(); const last = [...msgs].reverse().find(m => m.cards?.length); msgs.push({ me: true, t: text, v: !!byVoice, at: new Date().toISOString() }); busy++; draw();
     try {
-      const j = await api("/ask", "POST", { text: text.slice(0, 300), product: C.where.product, seen: last && (!C.where.product || last.on === C.where.product) ? last.cards.map(p => p.id) : [] }), a = { t: j.t, cards: j.cards, links: j.links, on: C.where.product, at: new Date().toISOString(), ...(j.addr && { addr: j.addr, states: j.states }) };
-      msgs.push(a); feel(answerFace(text) || (a.cards?.length ? "happy" : "smile"), 3000); if (j.auto && a.cards.length === 1) addToCart(a.cards[0]); if (mode !== "chat") unread++; return byVoice ? { t: [j.t, ...j.cards.map((p, i) => `${i + 1}. ${p.name}, ${p.price}`)].join("\n") } : a;
+      const j = await api("/ask", "POST", { text: text.slice(0, 300), lang: tongue, product: C.where.product, seen: last && (!C.where.product || last.on === C.where.product) ? last.cards.map(p => p.id) : [] }), a = { t: j.t, cards: j.cards, links: j.links, on: C.where.product, at: new Date().toISOString(), ...(j.addr && { addr: j.addr, states: j.states }) };
+      tongue = j.lang; store.set("sessionStorage", LOG + "_lang", tongue); msgs.push(a); feel(answerFace(text) || (a.cards?.length ? "happy" : "smile"), 3000); if (j.auto && a.cards.length === 1) addToCart(a.cards[0]); if (mode !== "chat") unread++; return byVoice ? { t: [j.t, ...j.cards.map((p, i) => `${i + 1}. ${p.name}, ${p.price}`)].join("\n") } : a;
     } catch (e) { note(e.message); return null; } finally { busy--; keep(); draw(); }
   }
   /* a face asked for in words is shown here; it is not sent to the server */
   async function showFace(text, k, byVoice) {
-    await load(); const t = `এই যে দেখুন: ${FACES[k][0]}।`, at = new Date().toISOString();
+    await load(); const t = tongue === "en" ? `Here you go: ${FACES[k][1]}.` : `এই যে দেখুন: ${FACES[k][0]}।`, at = new Date().toISOString();
     msgs.push({ me: true, t: text, v: !!byVoice, at }, { t, at }); feel(k, 6000); keep(); draw(); return { t };
   }
   async function send(text, byVoice) {
@@ -261,7 +262,7 @@ ${LOOK.CSS}
     try {
       const j = await api("/ask", "POST", { text, voice: !!byVoice, ...C.where }), i = msgs.indexOf(mine);
       if (i < 0) return null;
-      msgs.splice(i, 1, ...j.log); feel(answerFace(text) || "happy", 3000); if (mode !== "chat") unread += j.log.length;
+      tongue = j.lang; msgs.splice(i, 1, ...j.log); feel(answerFace(text) || "happy", 3000); if (mode !== "chat") unread += j.log.length;
       if (j.go) { store.set("sessionStorage", "rar_ai_bot_open", C.uid); setTimeout(() => leave(j.go), byVoice ? 1200 : 500); }
       return j.log[1];
     } catch (e) { note(e.message); return null; } finally { busy--; draw(); }
@@ -326,7 +327,7 @@ ${LOOK.CSS}
   const Hold = {
     down: false, live: false, rec: null, timer: 0, id: 0, note: 0,
     hint(t, ms) { clearTimeout(this.note); el("hint").textContent = t || ""; el("hint").hidden = !t; if (t && ms) this.note = setTimeout(() => this.hint(""), ms); },
-    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? "পাঠান" : "চেপে ধরে কথা বলুন"; b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); },
+    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? "পাঠান" : "চাপলে voice-এ কথা, চেপে ধরলে লেখা"; b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); },
     press() { this.down = true; this.timer = setTimeout(() => { this.timer = 0; this.start(); }, 350); },
     start() {
       this.drop(true);
@@ -381,7 +382,7 @@ ${LOOK.CSS}
   bot.addEventListener("click", () => { if (Date.now() - tapAt > 700) toggle(); });
   bot.addEventListener("keydown", e => { const s = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]; if (!s) return; e.preventDefault(); moved = true; tipOn = false; tip.hidden = true; pos = { x: clamp(pos.x + s[0], 0, 1), y: clamp(pos.y + s[1], 0, 1) }; place(); store.set("localStorage", "rar_ai_bot_pos", pos); });
   chat.addEventListener("keydown", e => { if (e.key === "Escape") go("idle", true); });
-  el("min").onclick = () => { store.set("sessionStorage", "rar_ai_bot_open", 0); V.start(); }; el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
+  el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
   el("vl").onclick = () => { V.lang = V.lang === "bn" ? "en" : "bn"; store.set("localStorage", "rar_ai_bot_lang", V.lang); V.on ? V.start() : draw(); };
   el("f").addEventListener("submit", e => { e.preventDefault(); const v = el("q").value.trim(); Hold.drop(); if (v && !busy) { el("q").value = ""; Hold.hint(""); Hold.face(); send(v); } else if (!v) Hold.hint("চেপে ধরে রেখে কথা বলুন, অথবা এখানে লিখুন।", 5000); });
   { const b = el("send"); let held = 0;
@@ -389,7 +390,7 @@ ${LOOK.CSS}
     b.addEventListener("contextmenu", e => e.preventDefault());
     b.addEventListener("pointerdown", e => { if (e.button) return; held = 0; try { b.setPointerCapture(e.pointerId); } catch { } Hold.press(); });
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => { if (Hold.release()) held = Date.now(); });
-    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } }); }
+    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } else if (!el("q").value.trim() && (e.detail || root.activeElement === b)) { e.preventDefault(); store.set("sessionStorage", "rar_ai_bot_open", 0); V.start(); } }); }   /* a tap on the empty box's mic: talk with the bot (voice mode) */
   el("q").addEventListener("input", () => { if (Hold.live) Hold.drop(); Hold.face(); });
   addEventListener("resize", place); window.visualViewport?.addEventListener("resize", place); window.visualViewport?.addEventListener("scroll", place);
   addEventListener("pagehide", () => V.stop());
