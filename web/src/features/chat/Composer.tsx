@@ -297,7 +297,11 @@ export function Composer({
                 variant="danger"
                 className={styles.sendButton}
                 aria-label={t('action.stop')}
-                onClick={onStop}
+                onClick={(event) => {
+                  // Stopping turns this button into Send before the click's default action runs.
+                  event.preventDefault();
+                  onStop();
+                }}
               >
                 <Icon name="stop" />
               </Button>

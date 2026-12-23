@@ -52,7 +52,7 @@ test.describe('installable PWA and public-only offline shell (T20)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     await page.reload();
-    await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue('openrouter/free');
+    await expect(page.getByRole('combobox', { name: 'Model' })).toHaveAttribute('data-value', 'auto');
     expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     const paths = await cachedPaths(page);
     const precache = JSON.parse(/const PRECACHE = (\[.*\]);/.exec(swSource())?.[1] ?? '[]') as string[];

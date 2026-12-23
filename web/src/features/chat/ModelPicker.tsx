@@ -1,16 +1,16 @@
-import { useId } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { ModelEntry, PaidModelEntry } from '../../../../shared/contracts/models';
 import { Button } from '../../components/Button';
 import { useI18n } from '../../lib/i18n';
+import { AUTO_MODEL, shortModelName } from './autoModel';
 import styles from './chat.module.css';
 
-const PROVIDER_NAMES = {
+const PROVIDERS = {
   openrouter: 'OpenRouter',
-  gemini: 'Google Gemini',
+  gemini: 'Google',
   groq: 'Groq',
-  cloudflare: 'Cloudflare Workers AI',
+  cloudflare: 'Cloudflare',
 } as const;
-const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq', cloudflare: 'Cloudflare' } as const;
 
 interface Props {
   models: ModelEntry[] | null;
@@ -18,16 +18,23 @@ interface Props {
   paidModels?: PaidModelEntry[];
   loading: boolean;
   failed: boolean;
+  /** A model ID, or AUTO_MODEL. */
   value: string;
   onChange: (id: string) => void;
   onRetry: () => void;
   disabled: boolean;
 }
 
+interface Choice {
+  id: string;
+  name: string;
+  detail: string;
+  paid: boolean;
+}
+
 /**
- * Compact model chip under the text box (T146): one selected verified-free model
- * (native select with an accessible label) plus the Free badge; the full model
- * ID stays in the option text and the select's title.
+ * Model button under the text box (T146) with the app's own compact list (T150; the phone's native
+ * list was a large grey dialog). Select-only combobox: arrows, Home/End, Enter, Escape.
  */
 export function ModelPicker({
   models,
@@ -41,6 +48,26 @@ export function ModelPicker({
 }: Props) {
   const { t } = useI18n();
   const id = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    if (open) activeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [open, active]);
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
   if (loading) {
     // Plain text, not a live region: the composer's status line is the one place a screen
     // reader hears "loading", so it is announced once.
@@ -58,44 +85,114 @@ export function ModelPicker({
       </div>
     );
   }
-  const selected = models?.find((m) => m.id === value);
-  const selectedPaid = selected ? undefined : paidModels.find((m) => m.id === value);
+
+  const free = models ?? [];
+  const choices: Choice[] = [
+    ...(free.length > 1 || value === AUTO_MODEL
+      ? [{ id: AUTO_MODEL, name: t('model.auto'), detail: t('model.autoHint'), paid: false }]
+      : []),
+    ...free.map((m) => ({
+      id: m.id,
+      name: shortModelName(m),
+      detail: PROVIDERS[m.provider_id],
+      paid: false,
+    })),
+    ...paidModels.map((m) => ({ id: m.id, name: m.label, detail: t('model.paid'), paid: true })),
+  ];
+  const at = choices.findIndex((c) => c.id === value);
+  const selected = choices[at];
+  const optionId = (i: number) => `${id}-${i}`;
+
+  const show = () => {
+    setActive(Math.max(at, 0));
+    setOpen(true);
+  };
+  const pick = (choice: Choice | undefined) => {
+    setOpen(false);
+    if (choice && choice.id !== value) onChange(choice.id);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const { key } = event;
+    if (key === 'Tab') return setOpen(false);
+    if (!open) {
+      if (key !== 'ArrowDown' && key !== 'ArrowUp') return; // Enter and Space click the button
+      event.preventDefault();
+      return show();
+    }
+    const last = choices.length - 1;
+    const moves: Record<string, number> = {
+      ArrowDown: Math.min(active + 1, last),
+      ArrowUp: Math.max(active - 1, 0),
+      Home: 0,
+      End: last,
+    };
+    const next = moves[key];
+    if (next !== undefined) setActive(next);
+    else if (key === 'Enter' || key === ' ') pick(choices[active]);
+    else if (key === 'Escape') setOpen(false);
+    else return;
+    event.preventDefault();
+  };
+
   return (
-    <div className={styles.modelChip}>
-      <label htmlFor={id} className="visually-hidden">
-        {t('model.label')}
-      </label>
-      <select
-        id={id}
-        className={styles.modelSelect}
-        value={value}
+    <div className={styles.modelChip} ref={rootRef}>
+      <button
+        type="button"
+        role="combobox"
+        className={styles.modelButton}
+        aria-label={t('model.label')}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        aria-activedescendant={open ? optionId(active) : undefined}
+        data-value={value}
+        title={selected ? `${selected.name} · ${selected.detail}` : undefined}
         disabled={disabled || !models}
-        title={
-          selected
-            ? `${selected.label} · ${t('model.provider', { provider: PROVIDER_NAMES[selected.provider_id] })}`
-            : selectedPaid
-              ? `${selectedPaid.label} · ${t('model.paid')}`
-              : undefined
-        }
-        onChange={(e) => onChange(e.target.value)}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKeyDown}
+        onBlur={() => setOpen(false)}
       >
-        {(models ?? []).map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.provider_id === 'openrouter' ? m.label : `${m.label} · ${PROVIDER_SHORT[m.provider_id]}`}
-          </option>
-        ))}
-        {paidModels.length > 0 ? (
-          <optgroup label={t('model.paidGroup')}>
-            {paidModels.map((m) => (
-              <option key={m.id} value={m.id}>
-                {`${m.label} · ${t('model.paid')}`}
-              </option>
-            ))}
-          </optgroup>
-        ) : null}
-      </select>
-      {selected ? <span className={styles.badge}>{t('model.free')}</span> : null}
-      {selectedPaid ? <span className={`${styles.badge} ${styles.badgePaid}`}>{t('model.paid')}</span> : null}
+        <span>{selected?.name}</span>
+      </button>
+      {selected ? (
+        <span className={`${styles.badge} ${selected.paid ? styles.badgePaid : ''}`}>
+          {t(selected.paid ? 'model.paid' : 'model.free')}
+        </span>
+      ) : null}
+      <ul
+        id={`${id}-list`}
+        role="listbox"
+        aria-label={t('model.label')}
+        className={styles.modelList}
+        hidden={!open}
+        // Keeps the focus on the button, so a tap on the list is not a blur that closes it first.
+        onPointerDown={(event) => event.preventDefault()}
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        {open
+          ? choices.map((c, i) => (
+              <Fragment key={c.id}>
+                {c.paid && !choices[i - 1]?.paid ? (
+                  <li role="presentation" className={styles.modelGroup}>
+                    {t('model.paidGroup')}
+                  </li>
+                ) : null}
+                <li
+                  ref={i === active ? activeRef : undefined}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={c.id === value}
+                  data-active={i === active || undefined}
+                  className={styles.modelOption}
+                  onClick={() => pick(c)}
+                >
+                  <span>{c.name}</span>
+                  <small>{c.detail}</small>
+                </li>
+              </Fragment>
+            ))
+          : null}
+      </ul>
     </div>
   );
 }

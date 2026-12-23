@@ -32,17 +32,19 @@ export function InlineAlert({ tone, heading, children, requestId, action, onDism
         <p className={styles.alertHeading}>{heading}</p>
         {children ? <div>{children}</div> : null}
         {requestId ? <p className={styles.reference}>{t('status.requestId', { id: requestId })}</p> : null}
-        {action || onDismiss ? (
+        {action ? (
           <div className={styles.actions}>
-            {action ? (
-              <Button variant="secondary" onClick={action.onClick}>
-                {action.label}
-              </Button>
-            ) : null}
-            {onDismiss ? <Button onClick={onDismiss}>{t('action.dismiss')}</Button> : null}
+            <Button variant="secondary" onClick={action.onClick}>
+              {action.label}
+            </Button>
           </div>
         ) : null}
       </div>
+      {onDismiss ? (
+        <Button iconOnly className={styles.alertClose} aria-label={t('action.dismiss')} onClick={onDismiss}>
+          <Icon name="close" size={16} />
+        </Button>
+      ) : null}
     </div>
   );
 }

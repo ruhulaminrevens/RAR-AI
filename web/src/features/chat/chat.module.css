@@ -537,6 +537,7 @@
 
 /* T146: model, Free badge and memory in one quiet line under the text box. */
 .modelRow {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -566,16 +567,17 @@
   font-size: var(--type-sm);
 }
 
-/* Model picker: a quiet text button with the native arrow; boxed only on hover. */
-.modelSelect {
-  /* Shrinks (ellipsis) before anything overlaps; the full name stays in the accessible name and title. */
+/* Model picker (T150): a quiet text button; its own compact list opens above it. */
+.modelButton {
+  display: flex;
+  align-items: center;
   flex: 0 1 auto;
+  gap: var(--space-2);
   min-width: 0;
   min-height: var(--layout-touch-min);
   max-width: 220px;
-  field-sizing: content;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid transparent;
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text);
@@ -583,17 +585,93 @@
   font-size: var(--type-sm);
   line-height: var(--type-sm-line);
   font-weight: var(--weight-label);
-  text-overflow: ellipsis;
   cursor: pointer;
 }
 
-.modelSelect:hover:not(:disabled) {
+/* The line touches the text box above it, so the ring is drawn inside the button. */
+.modelButton:focus-visible {
+  outline-offset: calc(var(--focus-ring) * -1);
+}
+
+.modelButton > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modelButton::after {
+  content: '';
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.modelButton:hover:not(:disabled),
+.modelButton[aria-expanded='true'] {
   background: var(--color-surface-muted);
 }
 
-.modelSelect option {
+.modelList {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: var(--z-drawer);
+  inline-size: min(300px, 100%);
+  max-block-size: min(320px, 50dvh);
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  transform: translateX(-50%);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-dialog);
   background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  list-style: none;
+}
+
+.modelOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--layout-touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
   color: var(--color-text);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+  cursor: pointer;
+}
+
+.modelOption > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modelOption > small,
+.modelGroup {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+}
+
+.modelGroup {
+  padding: var(--space-1) var(--space-3);
+}
+
+.modelOption:hover,
+.modelOption[data-active] {
+  background: var(--color-surface-muted);
+}
+
+.modelOption[aria-selected='true'] > span {
+  color: var(--color-primary);
+  font-weight: var(--weight-label);
 }
 
 .badgePaid {

@@ -208,6 +208,13 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - Composer: surface card with radius.composer, color.border edge and shadow.overlay; focus shows a primary edge (1px border + 1px ring) instead of the thick focus outline around the card, while inner controls keep their own focus rings. Bottom row: [+] [model picker] [Free] [memory] · [mic] [Send]. The model picker is a borderless native select (sm, 500, pill hover). Free is a small surfaceMuted pill in success text. MemoryIndicator is a bookmark icon plus "স্মৃতি চালু"/"স্মৃতি বন্ধ" (phones: icon only when on; the text stays its accessible name and tooltip; "off" always shows text). The hint, reason, counter, listening and error text moved to one centred xs line under the card (hint hidden on phones). The AttachMenu opens above the whole composer card (never over the text area), width fits its labels up to 360px.
 - Inputs use radius.card; buttons radius.pill.
 
+### T150 — model list, Auto and waiting (owner request with screenshots 2026-12-23)
+
+- ModelPicker is a text button with the app's own list, not the system select: one layout.touchMin row per choice, name left and provider right, at most 300px wide and 320px (or half the screen) high, opening above the button. Select-only combobox with listbox: arrows, Home, End, Enter, Escape; the focus ring is drawn inside the button because the text box touches it.
+- "Auto" is first and is the default when more than one free model exists. The model that answered stays named under the answer.
+- When another answer is still running, the sent message appears at once with one line saying it goes next; Stop cancels the wait and keeps the draft. No red alert.
+- InlineAlert: Dismiss is an icon button at the end of the first line, paragraphs have no outer margin. A quote in an answer has a thin start line instead of a wide indent.
+
 ### T149 — profile, app and update popup (owner request 2026-12-23)
 
 - **Profile** is the first Section on Settings: the role beside the title and Log out in the header; then one line with Avatar 3rem, "Your name" with Save (enabled only after a change), Upload photo and Remove. On phones the photo buttons take a second line. Helper text on Settings is at most one short line per item (owner comments 2026-12-23). The Avatar (photo or initial) is also in the sidebar's account row and follows at once. The photo's middle square is used.

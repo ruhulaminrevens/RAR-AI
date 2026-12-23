@@ -42,19 +42,21 @@
     "ACCESS_MACHINE_AUD": "",
     "MACHINE_SERVICE_TOKEN_IDS": "",
     "APP_ORIGIN": "https://rar-ai.<workers-subdomain>.workers.dev",
-    "FREE_MODEL_ALLOWLIST": "openrouter/free",
+    // T150 (read 2026-12-23): named ":free" models first; the Worker drops any that the live registry no
+    // longer lists at zero price. openrouter/free picks a random model, so Auto uses it last.
+    "FREE_MODEL_ALLOWLIST": "z-ai/glm-5.3:free,nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free",
     "DAILY_ATTEMPT_LIMIT": "45",
     "MAX_OUTPUT_TOKENS": "2048",
     // Gemini free tier (T95). Only models the official pricing page marks "Free of charge"
     // on the Free Tier, with GEMINI_API_KEY from an AI Studio project WITHOUT billing,
     // stored as a Worker secret. Keep the daily limit at or below what AI Studio shows.
-    "GEMINI_FREE_MODELS": "gemini-3.8-flash",
+    "GEMINI_FREE_MODELS": "gemini-3.1-flash-lite,gemini-3.5-flash",
     "GEMINI_DAILY_LIMIT": "20",
     // Image input (T81): only models whose official page lists image input; must also be in GEMINI_FREE_MODELS.
-    "GEMINI_IMAGE_MODELS": "gemini-3.8-flash",
+    "GEMINI_IMAGE_MODELS": "gemini-3.1-flash-lite,gemini-3.5-flash",
     // Groq free plan (T96): models from the official models/rate-limit pages; key from a free-plan
     // organization (no paid Developer plan), stored as Worker secret GROQ_API_KEY.
-    "GROQ_FREE_MODELS": "openai/gpt-oss-120b",
+    "GROQ_FREE_MODELS": "openai/gpt-oss-120b,qwen/qwen3.8-27b",
     "GROQ_DAILY_LIMIT": "50",
     // Cloudflare Workers AI free allocation (T96b): empty disables it. Models must have verified
     // neuron prices (worker/src/services/providers/cloudflare.ts); WORKERS_AI_API_TOKEN is a Worker

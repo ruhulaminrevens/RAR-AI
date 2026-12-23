@@ -5,7 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { fail, MODELS, mockApi, ok, sse, type MockApi } from './fixtures';
+import { fail, MODELS, mockApi, ok, pickModel, sse, type MockApi } from './fixtures';
 
 const FAKE_KEY = 'fixture-openrouter-key-for-e2e-WXYZ';
 const PAID = 'vendor/paid-model';
@@ -578,12 +578,11 @@ test.describe('paid answers in chat (T86)', () => {
     await page.goto('/chat');
     const picker = page.getByRole('combobox', { name: 'Model' });
     // Free first: a new chat never starts on a paid model.
-    await expect(picker).toHaveValue('openrouter/free');
-    await expect(picker.locator('optgroup')).toHaveAttribute(
-      'label',
-      'Paid (প্রতিটি উত্তরের আগে জিজ্ঞেস করে)',
-    );
-    await picker.selectOption(PAID);
+    await expect(picker).toHaveAttribute('data-value', 'auto');
+    await picker.click();
+    await expect(page.getByText('Paid (প্রতিটি উত্তরের আগে জিজ্ঞেস করে)')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await pickModel(page, `${PAID} Paid`);
     await expect(main(page).getByText('Paid', { exact: true })).toBeVisible();
     await send(page, 'Claude দিয়ে উত্তর দিন');
     const dialog = page.getByRole('dialog', { name: 'Paid model দিয়ে উত্তর নেবেন?' });
@@ -598,7 +597,7 @@ test.describe('paid answers in chat (T86)', () => {
       paid_confirmation: 'v1.token-87c.mac',
     });
     await page.getByRole('link', { name: 'নতুন চ্যাট' }).first().click();
-    await expect(picker).toHaveValue('openrouter/free');
+    await expect(picker).toHaveAttribute('data-value', 'auto');
   });
 
   test('auto mode: the fallback is shown and the answer is labelled paid; free answers say free', async ({
@@ -737,6 +736,7 @@ test.describe('paid answers in chat (T86)', () => {
       ]);
     });
     await page.goto('/chat');
+    await pickModel(page, 'Good Free OpenRouter'); // Auto would move on by itself
     await send(page, 'প্রশ্ন');
     const alert = main(page).getByRole('alert');
     await expect(alert).toContainText('Gemini 3.8 Flash-এ আজ এখনো free উত্তর বাকি আছে');

@@ -10,7 +10,7 @@ interface Ctx {
   api: MockApi;
   turnBodies: Record<string, unknown>[];
   /** Next POST /turns response; defaults to a completed answer. */
-  next: { kind: 'ok' | 'error' | 'busy' };
+  next: { kind: 'ok' | 'error' | 'refused' };
 }
 
 async function setup(page: Page): Promise<Ctx> {
@@ -25,7 +25,7 @@ async function setup(page: Page): Promise<Ctx> {
   await page.route('**/api/v1/conversations/*/turns', async (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     ctx.turnBodies.push(body);
-    if (ctx.next.kind === 'busy') return fail(route, 409, 'BUSY', true);
+    if (ctx.next.kind === 'refused') return fail(route, 507, 'STORAGE_LIMIT');
     const id = ctx.turnBodies.length === 1 ? TURN_ID : TURN_ID.replace('a1', `a${ctx.turnBodies.length}`);
     return sse(route, [
       ['accepted', { turn_id: id, conversation_revision: ctx.turnBodies.length * 2 - 1 }],
@@ -86,7 +86,7 @@ test.describe('document attachments (T80)', () => {
     const isIndex = (u: string) => /\/assets\/index-[\w-]+\.js$/.test(u);
     const isRuntime = (u: string) => /\/assets\/rolldown-runtime-[\w-]+\.js$/.test(u);
     // Shared by the shell and the lazy pages (session, API client); counted in the same budget.
-    const isSession = (u: string) => /\/assets\/session-[\w-]+\.js$/.test(u);
+    const isSession = (u: string) => /\/assets\/(?:session|api)-[\w-]+\.js$/.test(u);
     const isLocale = (u: string) => /\/assets\/i18n-[\w-]+\.js$/.test(u);
     expect(initial.filter(isLocale).length).toBeLessThanOrEqual(1);
     expect(initial.filter(isIndex)).toHaveLength(1);
@@ -290,7 +290,7 @@ test.describe('document attachments (T80)', () => {
     await composer(page).fill('প্রশ্ন');
     await attach(page, [text('a.txt', 'লেখা')]);
     await expect(chips(page).first()).toContainText('অক্ষর');
-    ctx.next = { kind: 'busy' };
+    ctx.next = { kind: 'refused' };
     await sendButton(page).click();
     await acceptNotice(page);
     await expect(page.getByRole('alert')).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fail, MODELS, mockApi, ok, sse, turn, type MockApi } from './fixtures';
+import { fail, MODELS, mockApi, modelPicker, ok, pickModel, sse, turn, type MockApi } from './fixtures';
 
 const TURN_ID = '00000000-0000-4000-8000-0000000000a1';
 const CONV_RE = /^\/api\/v1\/conversations\/([0-9a-f-]{36})$/;
@@ -69,7 +69,7 @@ test.describe('chat composer and streamed messages (T17)', () => {
   }) => {
     const ctx = await setup(page);
     await page.goto('/chat');
-    await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue('openrouter/free');
+    await expect(page.getByRole('combobox', { name: 'Model' })).toHaveAttribute('data-value', 'auto');
     await expect(page.getByText('Free', { exact: true })).toBeVisible();
     await composer(page).fill('বাজেট সারাংশ দিন');
 
@@ -92,7 +92,7 @@ test.describe('chat composer and streamed messages (T17)', () => {
     expect(sent).toMatchObject({
       kind: 'turn',
       text: 'বাজেট সারাংশ দিন',
-      model_id: 'openrouter/free',
+      model_id: 'vendor/good:free', // Auto prefers a named model to the random free router (T150)
       provider_id: 'openrouter',
       expected_revision: 0,
     });
@@ -122,9 +122,8 @@ test.describe('chat composer and streamed messages (T17)', () => {
       }),
     );
     await page.goto('/chat');
-    const picker = page.getByRole('combobox', { name: 'Model' });
-    await expect(picker.locator('option', { hasText: 'Gemini 3.8 Flash · Google' })).toHaveCount(1);
-    await picker.selectOption('gemini-3.8-flash');
+    await pickModel(page, 'Gemini 3.8 Flash Google');
+    await expect(modelPicker(page)).toHaveAttribute('data-value', 'gemini-3.8-flash');
     await composer(page).fill('Gemini দিয়ে প্রশ্ন');
     await page.getByRole('button', { name: 'পাঠান' }).click();
     const dialog = page.getByRole('dialog', { name: 'প্রথম বার্তার আগে' });
