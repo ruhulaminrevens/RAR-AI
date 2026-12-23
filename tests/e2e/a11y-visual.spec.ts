@@ -78,16 +78,29 @@ test.describe('redesign accessibility and responsive Bengali rendering (T22)', (
     });
   }
 
-  test('owner message is right-aligned, answer is unboxed, composer is docked', async ({ page }, info) => {
+  test('owner message is right-aligned, answer is a grey bubble on the left, composer is one docked line', async ({
+    page,
+  }, info) => {
     await populated(page, 'light');
     await page.goto(`/chat/${CONV_ID}`);
-    const user = page.locator('article').filter({ hasText: 'Freight inward' }).first();
+    const user = page.locator('article').filter({ hasText: 'Freight inward ৪৫' }).first();
     const answer = page.locator('article').filter({ hasText: 'সহকারী' }).last();
     const thread = page.getByRole('list', { name: 'বার্তাসমূহ' });
     const [u, a, th] = await Promise.all([user.boundingBox(), answer.boundingBox(), thread.boundingBox()]);
     expect(u && th && Math.abs(u.x + u.width - (th.x + th.width))).toBeLessThanOrEqual(1);
     expect(a && th && Math.abs(a.x - th.x)).toBeLessThanOrEqual(1);
-    expect(await answer.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
+    // T144: both sides are bubbles in different colours, and amounts are bold.
+    const colour = (el: Element) => getComputedStyle(el).backgroundColor;
+    const bubble = answer.locator('div:has(> [data-answer])');
+    expect(await bubble.evaluate(colour)).toBe('rgb(236, 238, 242)');
+    expect(await user.evaluate(colour)).toBe('rgb(229, 234, 255)');
+    await expect(user.locator('strong')).toHaveText('৪৫,০০০ টাকা');
+    // The empty text box is one line high, with "+" and the action button beside it.
+    const form = await page
+      .locator('form')
+      .filter({ has: page.getByRole('textbox', { name: 'বার্তা' }) })
+      .boundingBox();
+    expect(form?.height ?? 999).toBeLessThanOrEqual(64);
     const composer = page.getByRole('textbox', { name: 'বার্তা' });
     const box = await composer.boundingBox();
     const viewport = page.viewportSize();

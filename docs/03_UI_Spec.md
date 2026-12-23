@@ -22,6 +22,7 @@ Reference [PRD](01_PRD.md) and [Flows](02_AppFlow.md). Direction: quiet personal
 | color.focus | #4146D8 | #F2C14E |
 | color.overlay | #16203DCC | #05080FCC |
 | color.userBubble | #E5EAFF | #232E53 |
+| color.assistantBubble | #ECEEF2 | #20263A |
 | color.brand | #8651ED | #D19CFF |
 
 UI01 (2026-12-14) updates the earlier visual decisions below. Use ink text, cool neutral surfaces and indigo actions. The violet brand accent is decorative. Keep 3:1 control boundaries, 4.5:1 normal text and visible keyboard focus. Use semantic status icons with text. The new chat greeting scales from 24 to 36px with the RAR-AI robot above it (T143; before that, an orbit emblem): the original drawing shared with the assistant in the owner's other apps, 64 to 84px wide, decorative, fixed illustration colours, one short wave on opening and still under reduced motion. Use a 24px composer radius and a soft primary-tinted shadow. The sidebar has a filled New chat button, Quick find and highlighted current routes. Settings groups related cards responsively. Retain the mobile drawer, safe areas and keyboard-aware composer.
@@ -37,6 +38,7 @@ Font stacks: font.sans "Noto Sans Bengali", system-ui, sans-serif for all text; 
 |---|---|
 | type.xs | 12px / 18px |
 | type.sm | 14px / 22px |
+| type.message | 15px / 23px |
 | type.base | 16px / 26px |
 | type.lg | 20px / 30px |
 | type.xl | 24px / 34px |
@@ -186,6 +188,14 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - Messages: owner message on userBubble with radius.composer on all corners, max 80% (88% on phones); assistant unboxed; turns 32px apart. Under a completed answer: icon-only Copy and Save-to-memory buttons (accessible names and tooltips unchanged), then the model ID in muted xs text. A pending answer shows a small pulsing dot (static under reduced motion) with "উত্তর লেখা হচ্ছে…". Retry is a pill button with a refresh icon.
 - Composer: surface card with radius.composer, color.border edge and shadow.overlay; focus shows a primary edge (1px border + 1px ring) instead of the thick focus outline around the card, while inner controls keep their own focus rings. Bottom row: [+] [model picker] [Free] [memory] · [mic] [Send]. The model picker is a borderless native select (sm, 500, pill hover). Free is a small surfaceMuted pill in success text. MemoryIndicator is a bookmark icon plus "স্মৃতি চালু"/"স্মৃতি বন্ধ" (phones: icon only when on; the text stays its accessible name and tooltip; "off" always shows text). The hint, reason, counter, listening and error text moved to one centred xs line under the card (hint hidden on phones). The AttachMenu opens above the whole composer card (never over the text area), width fits its labels up to 360px.
 - Inputs use radius.card; buttons radius.pill.
+
+### T144 — phone-style chat (owner request 2026-12-23; replaces the conflicting chat rules above)
+
+- Composer: one line. A round "+" (44px, surface, borderSubtle) sits left of a pill (radius.composer, surface, border) that holds the text box and the action button (36px circle in a 44px target). An empty box is one line on every screen and grows up to the T126 ceiling. Warnings and attachment chips sit above the line. The status line takes room only for a reason, counter or error; the Enter hint is for screen readers only. AttachMenu opens above the line.
+- Listening: "বাংলা | English" replaces "+", and the empty box shows "শুনছি…". No extra line.
+- Top bar: chat name, model picker (max 220px, 112px on phones), Free/Paid badge, MemoryIndicator and ⋯ in one 44px translucent bar that stays on top while scrolling (it scrolls away at heights up to 560px). A new chat has no name and centres the rest. If no model is available, the message and Retry use a second line.
+- MessageBubble: type.message; owner on color.userBubble at the right, assistant on color.assistantBubble at the left; radius.dialog and a 6px tail at the lower outer corner. Max width 80% and 88% (84% and 92% on phones). 8px between question and answer, 16px between turns. Waiting, failed and unsaved notes are inside the assistant bubble; copy, read aloud, save, model and cost stay under it. Headings in an answer use type.base. Tables and code scroll inside the bubble.
+- Money amounts (৳, টাকা, Tk, BDT, $ and "/-", Bangla or Latin digits) are weight 600 in both bubbles, except inside code, links and table headers. Display only: stored, copied and spoken text is unchanged.
 
 ## Revision8 — Connections, Router plan and ticket thread (with 8.1 ladder and handoff)
 

@@ -851,77 +851,86 @@ export function ChatPage() {
 
   return (
     <div className={`${styles.chat} ${empty ? styles.chatEmpty : ''}`}>
-      {empty ? null : (
-        <div className={styles.titleRow}>
-          <h1>{conversation?.title ?? t('chat.title')}</h1>
-          {conversation ? (
-            <div className={styles.menu} ref={menuRef}>
-              <Button
-                iconOnly
-                aria-label={t('history.more', { title: conversation.title })}
-                aria-expanded={menuOpen}
-                aria-controls="chat-title-menu"
-                onClick={() => setMenuOpen((open) => !open)}
+      <div className={styles.titleRow}>
+        {empty ? null : <h1>{conversation?.title ?? t('chat.title')}</h1>}
+        <ModelPicker
+          models={pickerModels}
+          paidModels={hasImage ? [] : paidModels}
+          loading={modelsLoading}
+          failed={modelsFailed}
+          value={modelId}
+          onChange={setModelId}
+          onRetry={loadModels}
+          disabled={generating}
+        />
+        <MemoryIndicator />
+        {conversation ? (
+          <div className={styles.menu} ref={menuRef}>
+            <Button
+              iconOnly
+              aria-label={t('history.more', { title: conversation.title })}
+              aria-expanded={menuOpen}
+              aria-controls="chat-title-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+              onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+            >
+              <Icon name="more" />
+            </Button>
+            {menuOpen ? (
+              <div
+                id="chat-title-menu"
+                className={styles.menuPanel}
                 onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
               >
-                <Icon name="more" />
-              </Button>
-              {menuOpen ? (
-                <div
-                  id="chat-title-menu"
-                  className={styles.menuPanel}
-                  onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+                <Button
+                  className={styles.menuItem}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setRenaming(conversation);
+                  }}
+                  disabled={generating}
+                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
                 >
+                  <Icon name="edit" size={18} />
+                  {t('action.rename')}
+                </Button>
+                {(
+                  [
+                    ['md', 'file', 'export.markdown'],
+                    ['html', 'file', 'export.html'],
+                    ['print', 'print', 'export.print'],
+                    ...(shareSupported ? ([['share', 'share', 'export.share']] as const) : []),
+                  ] as const
+                ).map(([kind, icon, label]) => (
                   <Button
+                    key={kind}
                     className={styles.menuItem}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setRenaming(conversation);
-                    }}
-                    disabled={generating}
+                    onClick={() => void runExport(kind)}
+                    disabled={generating || exporting}
                     {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
                   >
-                    <Icon name="edit" size={18} />
-                    {t('action.rename')}
+                    <Icon name={icon} size={18} />
+                    {t(label)}
                   </Button>
-                  {(
-                    [
-                      ['md', 'file', 'export.markdown'],
-                      ['html', 'file', 'export.html'],
-                      ['print', 'print', 'export.print'],
-                      ...(shareSupported ? ([['share', 'share', 'export.share']] as const) : []),
-                    ] as const
-                  ).map(([kind, icon, label]) => (
-                    <Button
-                      key={kind}
-                      className={styles.menuItem}
-                      onClick={() => void runExport(kind)}
-                      disabled={generating || exporting}
-                      {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
-                    >
-                      <Icon name={icon} size={18} />
-                      {t(label)}
-                    </Button>
-                  ))}
-                  <Button
-                    variant="danger"
-                    className={styles.menuItem}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setDeleting(conversation);
-                    }}
-                    disabled={generating}
-                    {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
-                  >
-                    <Icon name="trash" size={18} />
-                    {t('action.delete')}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      )}
+                ))}
+                <Button
+                  variant="danger"
+                  className={styles.menuItem}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleting(conversation);
+                  }}
+                  disabled={generating}
+                  {...(generating ? { disabledReason: t('chat.disabled.busy') } : {})}
+                >
+                  <Icon name="trash" size={18} />
+                  {t('action.delete')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       {remoteChanged ? (
         <InlineAlert
           tone="warning"
@@ -1028,21 +1037,6 @@ export function ChatPage() {
               <InlineAlert tone="warning" heading={t('attach.limitCount')} onDismiss={attach.dismissLimit} />
             ) : null}
             <AttachmentList planned={planned} onRemove={attach.remove} />
-          </>
-        }
-        modelSlot={
-          <>
-            <ModelPicker
-              models={pickerModels}
-              paidModels={hasImage ? [] : paidModels}
-              loading={modelsLoading}
-              failed={modelsFailed}
-              value={modelId}
-              onChange={setModelId}
-              onRetry={loadModels}
-              disabled={generating}
-            />
-            <MemoryIndicator />
           </>
         }
       />

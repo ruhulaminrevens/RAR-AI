@@ -49,15 +49,15 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
   const system = block(":root:not([data-theme='light']):not([data-theme='dark'])");
   const colors = specColors();
 
-  it('maps all 17 color tokens for light, dark and system-dark', () => {
-    expect(colors).toHaveLength(17);
+  it('maps all 18 color tokens for light, dark and system-dark', () => {
+    expect(colors).toHaveLength(18);
     for (const { token, light: l, dark: d } of colors) {
       expect(light[cssName(token)], token).toBe(l);
       expect(dark[cssName(token)], token).toBe(d);
       expect(system[cssName(token)], token).toBe(d);
     }
-    expect(Object.keys(light)).toHaveLength(17);
-    expect(Object.keys(dark)).toHaveLength(17);
+    expect(Object.keys(light)).toHaveLength(18);
+    expect(Object.keys(dark)).toHaveLength(18);
   });
 
   it('maps typography, spacing, geometry, layout, z-index and motion tokens', () => {
@@ -67,6 +67,8 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       'type-xs-line': '18px',
       'type-sm': '14px',
       'type-sm-line': '22px',
+      'type-message': '15px',
+      'type-message-line': '23px',
       'type-base': '16px',
       'type-base-line': '26px',
       'type-lg': '20px',
@@ -142,6 +144,9 @@ describe('design tokens match docs/03_UI_Spec.md exactly (T15)', () => {
       ['color.warning', 'color.surface', 4.5],
       ['color.secondary', 'color.surface', 4.5],
       ['color.text', 'color.userBubble', 4.5],
+      ['color.text', 'color.assistantBubble', 4.5],
+      ['color.textMuted', 'color.assistantBubble', 4.5],
+      ['color.primary', 'color.assistantBubble', 4.5],
       ['color.textMuted', 'color.surfaceMuted', 4.5],
       ['color.primary', 'color.bg', 4.5],
       ['color.primary', 'color.surfaceMuted', 4.5],

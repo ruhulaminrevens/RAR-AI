@@ -146,7 +146,7 @@ test.describe('voice dictation (T79)', () => {
     await composer(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(3, 3));
     await hold(page);
     await acceptNotice(page);
-    await expect(page.getByText('শুনছি…', { exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder('শুনছি…')).toBeVisible();
     await expect(page.getByRole('button', { name: 'পাঠান' })).toHaveCount(0);
     await expect(composer(page)).toHaveAttribute('readonly', '');
 

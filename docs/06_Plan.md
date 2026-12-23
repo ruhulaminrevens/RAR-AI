@@ -2011,3 +2011,11 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container, simulated speech): lint, typecheck, unit 461, bundle budget and secret scan passed. Full Playwright: 488 passed, 6 skipped, 8 failed because they looked for Send on an empty box, where the button is now the mic; after updating those lookups the affected files pass on desktop and mobile. No Worker code changed.
 - Not included: the master view of the owner's sites (sub-agents). It needs an approved server connection to each app first.
 - Remaining manual check on the owner's Android after a separately authorized staging deployment: hold-to-talk with the real microphone.
+
+#### T144 — Phone-style chat: one-line text box, bubbles on both sides, bold amounts
+
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with an iPhone Messages screenshot 2026-12-23: the T143 text box was still too big. No API, schema, provider or deployment change.
+- Changes: one-line composer; model, badge and memory moved to a compact top bar; grey answer bubble (new token color.assistantBubble) and 15px message text (new token type.message); money amounts shown in bold without changing the text.
+- Files: web/src/features/chat/Composer.tsx, ChatPage.tsx, MessageList.tsx, ModelPicker.tsx and chat.module.css; web/src/features/attachments/attachments.module.css; web/src/components/Markdown.tsx and .module.css; web/src/lib/amounts.ts (new); web/src/styles/tokens.css; tests.
+- Verification (2026-12-23, this container): lint, typecheck, unit 478, bundle budget and secret scan passed; full Playwright 496 passed, 6 skipped (speech simulated; no real phone). No Worker code changed, so integration tests were left to CI.
+- Remaining manual check on the owner's phone after a separately authorized staging deployment.

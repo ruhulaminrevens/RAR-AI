@@ -33,11 +33,9 @@ interface Props {
   disabledReason: string | null;
   /** The blank-draft reason is announced but not shown, so the hint stays visible. */
   blankReason: string;
-  /** Model chip shown in the composer's bottom row. */
-  modelSlot: ReactNode;
-  /** "+" attach button, first in the bottom row. */
+  /** "+" attach button, left of the text box. */
   attachSlot?: ReactNode;
-  /** Attachment chips, above the text area. */
+  /** Warnings and attachment chips, above the text box. */
   topSlot?: ReactNode;
   /** T127: floats just above the docked composer (the "latest message" button). */
   aboveSlot?: ReactNode;
@@ -49,8 +47,9 @@ const HOLD_MS = 350;
 const COUNTER_FROM = Math.floor(LIMITS.promptMaxChars * 0.8);
 
 /**
- * Docked composer card: auto-growing text area, then model chip, one status
- * line (error, reason, counter or hint) and one icon-only action button: mic, Send or Stop.
+ * Docked one-line composer (T144): "+", then a pill with the auto-growing text area and one
+ * icon-only action button: mic, Send or Stop. A status line (error, reason or counter) appears
+ * under it only when there is something to say. The spoken-language choice replaces "+" while listening.
  * Holding it dictates until release; the text is never sent by the release itself.
  * Enter sends outside IME composition; Shift+Enter adds a line.
  */
@@ -66,7 +65,6 @@ export function Composer({
   generating,
   disabledReason,
   blankReason,
-  modelSlot,
   attachSlot,
   topSlot,
   aboveSlot,
@@ -252,87 +250,74 @@ export function Composer({
         }}
       >
         {aboveSlot ? <div className={styles.composerAbove}>{aboveSlot}</div> : null}
-        <div className={`${styles.composerCard} ${tooLong ? styles.composerInvalid : ''}`}>
-          {topSlot}
-          <label htmlFor={inputId} className="visually-hidden">
-            {t('chat.composerLabel')}
-          </label>
-          <textarea
-            ref={inputRef}
-            id={inputId}
-            data-composer-input=""
-            className={styles.composerInput}
-            value={value}
-            rows={1}
-            placeholder={t('chat.composerPlaceholder')}
-            aria-invalid={tooLong || undefined}
-            aria-describedby={dictationError ? `${statusId} ${dictationErrorId}` : statusId}
-            readOnly={listening}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={onKeyDown}
-          />
-          <div className={styles.composerBar}>
-            {listening ? (
-              <div className={styles.listening}>
-                <span className={styles.listeningLabel} aria-hidden="true">
-                  {t('dictation.listening')}
-                </span>
-                {languages}
-              </div>
-            ) : null}
-            <div className={styles.composerLeft} hidden={listening}>
-              {attachSlot}
-              {modelSlot}
-            </div>
-            <div className={styles.composerRight}>
-              {generating ? (
-                <Button
-                  iconOnly
-                  variant="danger"
-                  className={styles.sendButton}
-                  aria-label={t('action.stop')}
-                  onClick={onStop}
-                >
-                  <Icon name="stop" />
-                </Button>
-              ) : (
-                <Button
-                  iconOnly
-                  type={listening || micMode ? 'button' : 'submit'}
-                  variant="primary"
-                  className={styles.sendButton}
-                  aria-label={t(listening ? 'dictation.stop' : micMode ? 'dictation.start' : 'action.send')}
-                  aria-pressed={listening || micMode ? listening : undefined}
-                  aria-describedby={statusId}
-                  disabled={!listening && !micMode && blocked}
-                  onPointerDown={(event) => {
-                    byTouch.current = event.pointerType === 'touch';
-                    if (event.button !== 0) return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    startHold();
-                  }}
-                  onPointerUp={endHold}
-                  onPointerCancel={endHold}
-                  onKeyDown={(event) => {
-                    byTouch.current = false;
-                    if (event.key === ' ' && !event.repeat) startHold();
-                  }}
-                  onKeyUp={(event) => {
-                    if (event.key === ' ') endHold();
-                  }}
-                  onBlur={endHold}
-                  onContextMenu={(event) => event.preventDefault()}
-                  onClick={(event) => {
-                    if (!held.current && !listening && !micMode) return; // a plain Send
-                    // Stopping can turn this button into Send before the click's default action runs.
-                    event.preventDefault();
-                    if (!held.current) onMic();
-                  }}
-                >
-                  <Icon name={listening ? 'stop' : micMode ? 'mic' : 'up'} />
-                </Button>
-              )}
-            </div>
+        <div className={styles.composerTop}>{topSlot}</div>
+        <div className={styles.composerRow}>
+          {listening ? languages : attachSlot}
+          <div className={`${styles.composerCard} ${tooLong ? styles.composerInvalid : ''}`}>
+            <label htmlFor={inputId} className="visually-hidden">
+              {t('chat.composerLabel')}
+            </label>
+            <textarea
+              ref={inputRef}
+              id={inputId}
+              data-composer-input=""
+              className={styles.composerInput}
+              value={value}
+              rows={1}
+              placeholder={t(listening ? 'dictation.listening' : 'chat.composerPlaceholder')}
+              aria-invalid={tooLong || undefined}
+              aria-describedby={dictationError ? `${statusId} ${dictationErrorId}` : statusId}
+              readOnly={listening}
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            {generating ? (
+              <Button
+                iconOnly
+                variant="danger"
+                className={styles.sendButton}
+                aria-label={t('action.stop')}
+                onClick={onStop}
+              >
+                <Icon name="stop" />
+              </Button>
+            ) : (
+              <Button
+                iconOnly
+                type={listening || micMode ? 'button' : 'submit'}
+                variant="primary"
+                className={styles.sendButton}
+                aria-label={t(listening ? 'dictation.stop' : micMode ? 'dictation.start' : 'action.send')}
+                aria-pressed={listening || micMode ? listening : undefined}
+                aria-describedby={statusId}
+                disabled={!listening && !micMode && blocked}
+                onPointerDown={(event) => {
+                  byTouch.current = event.pointerType === 'touch';
+                  if (event.button !== 0) return;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  startHold();
+                }}
+                onPointerUp={endHold}
+                onPointerCancel={endHold}
+                onKeyDown={(event) => {
+                  byTouch.current = false;
+                  if (event.key === ' ' && !event.repeat) startHold();
+                }}
+                onKeyUp={(event) => {
+                  if (event.key === ' ') endHold();
+                }}
+                onBlur={endHold}
+                onContextMenu={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  if (!held.current && !listening && !micMode) return; // a plain Send
+                  // Stopping can turn this button into Send before the click's default action runs.
+                  event.preventDefault();
+                  if (!held.current) onMic();
+                }}
+              >
+                <Icon name={listening ? 'stop' : micMode ? 'mic' : 'up'} />
+              </Button>
+            )}
           </div>
         </div>
         <span id={statusId} className={styles.composerStatus} aria-live="polite">
@@ -345,7 +330,7 @@ export function Composer({
           {visibleReason ? <span>{visibleReason}</span> : null}
           {counter ? <span>{counter}</span> : null}
           {!generating && !listening && !tooLong && !visibleReason && !counter ? (
-            <span className={styles.composerHint}>{t('chat.composerHint')}</span>
+            <span className="visually-hidden">{t('chat.composerHint')}</span>
           ) : null}
           {disabledReason === blankReason && !listening ? (
             <span className="visually-hidden">{blankReason}</span>

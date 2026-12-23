@@ -1,5 +1,6 @@
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { splitAmounts } from '../lib/amounts';
 import styles from './Markdown.module.css';
 
 /**
@@ -39,6 +40,33 @@ const components: Components = {
   },
 };
 
+interface HtmlNode {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, never>;
+  children?: HtmlNode[];
+}
+
+/** T144: money amounts in bold; code, links and text that is already bold stay as they are. */
+function boldAmounts() {
+  const visit = (node: HtmlNode) => {
+    if (!node.children || ['code', 'pre', 'a', 'strong', 'th'].includes(node.tagName ?? '')) return;
+    node.children = node.children.flatMap((child): HtmlNode[] => {
+      if (child.type !== 'text') {
+        visit(child);
+        return [child];
+      }
+      return splitAmounts(child.value ?? '').map(({ text, amount }) =>
+        amount
+          ? { type: 'element', tagName: 'strong', properties: {}, children: [{ type: 'text', value: text }] }
+          : { type: 'text', value: text },
+      );
+    });
+  };
+  return visit;
+}
+
 function safeUrl(url: string): string {
   const cleaned = defaultUrlTransform(url);
   // Only absolute web/mail links; relative links could target this app's own API.
@@ -48,7 +76,13 @@ function safeUrl(url: string): string {
 export function Markdown({ text }: { text: string }) {
   return (
     <div className={styles.markdown}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={safeUrl} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[boldAmounts]}
+        skipHtml
+        urlTransform={safeUrl}
+        components={components}
+      >
         {text}
       </ReactMarkdown>
     </div>

@@ -44,16 +44,48 @@
   line-height: var(--type-sm-line);
 }
 
+/* T144: one compact, translucent bar that stays on top: chat name, model, memory, menu. */
 .titleRow {
+  position: sticky;
+  top: var(--layout-header);
+  z-index: calc(var(--z-header) - 1);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
   min-height: var(--layout-touch-min);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(var(--space-4));
+  backdrop-filter: blur(var(--space-4));
+}
+
+.chatEmpty .titleRow {
+  position: static;
+  justify-content: center;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (min-width: 768px) {
+  .titleRow {
+    top: 0;
+    margin: calc(-1 * var(--space-4)) 0 0;
+    padding: var(--space-1) 0;
+  }
+}
+
+/* Keyboard open on a short screen: the room belongs to the messages. */
+@media (max-height: 560px) {
+  .titleRow {
+    position: static;
+  }
 }
 
 .titleRow h1 {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   font-size: var(--type-base);
   line-height: var(--type-base-line);
@@ -109,24 +141,61 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-4);
 }
 
 .turn {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
   /* Keeps the scrolled-to turn clear of the docked composer. */
   scroll-margin-bottom: calc(var(--space-12) * 3);
 }
 
+/* T144: phone-style bubbles, each with a small tail at the bottom corner of its side. */
+.user,
+.answer {
+  position: relative;
+  min-width: 0;
+  max-width: 80%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-dialog);
+  font-size: var(--type-message);
+  line-height: var(--type-message-line);
+}
+
 .user {
   align-self: flex-end;
-  max-width: 80%;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-dialog) var(--radius-dialog) var(--space-1) var(--radius-dialog);
   background: var(--color-user-bubble);
-  min-width: 0;
+}
+
+.user strong {
+  font-weight: var(--weight-heading);
+}
+
+.answer {
+  width: fit-content;
+  max-width: 88%;
+  background: var(--color-assistant-bubble);
+}
+
+.user::after,
+.answer::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  clip-path: path('M0 0 H10 C10 8 12 13 16 16 C10 16 4 15 0 11 Z');
+  pointer-events: none;
+}
+
+.answer::after {
+  right: auto;
+  left: -6px;
+  transform: scaleX(-1);
 }
 
 .assistant {
@@ -248,10 +317,6 @@
 
 /* On a new chat the composer follows the greeting instead of docking to the bottom (wide screens). */
 @media (min-width: 768px) {
-  .chatEmpty {
-    justify-content: center;
-  }
-
   .chatEmpty .hero {
     margin-top: 0;
   }
@@ -332,14 +397,13 @@
   }
 }
 @media (min-width: 768px) {
-  .chat .composerCard {
-    padding: var(--space-3);
+  /* Centred between the top bar and the bottom of the screen. */
+  .chatEmpty .titleRow {
+    margin-bottom: auto;
   }
-  .chat .composerInput {
-    min-height: var(--layout-header);
-  }
-  .chat .modelSelect {
-    background: var(--color-surface-muted);
+  .chatEmpty::after {
+    content: '';
+    margin-top: auto;
   }
 }
 /* T127: "latest message" button, centred just above the docked composer. */
@@ -373,25 +437,41 @@
   }
 }
 
-.composerCard {
-  position: relative;
+.composerTop {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.composerTop:empty {
+  display: none;
+}
+
+/* T144: "+" and the text pill share one line; the attach menu is placed against this row. */
+.composerRow {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.composerCard {
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-composer);
   background: var(--color-surface);
-  box-shadow: 0 12px 42px color-mix(in srgb, var(--color-primary) 10%, transparent);
   transition: border-color var(--motion-fast);
 }
 
 /* The caret and a stronger primary edge show focus; no thick outline around the whole card. */
 .composerCard:focus-within {
   border-color: var(--color-primary);
-  box-shadow:
-    0 0 0 var(--border-width) var(--color-primary),
-    0 10px 32px color-mix(in srgb, var(--color-primary) 13%, transparent);
+  box-shadow: 0 0 0 var(--border-width) var(--color-primary);
 }
 
 .composerInvalid,
@@ -401,14 +481,15 @@
 
 .composerInput {
   display: block;
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: var(--layout-touch-min);
   /* T126: a long message scrolls inside the box instead of pushing Send off a short screen
      (keyboard open, 320 px phones): at most 240 px and at most 30 % of the visible height. */
   max-height: min(240px, calc((100dvh - var(--keyboard-inset, 0px)) * 0.3));
   field-sizing: content;
   resize: none;
-  padding: var(--space-2) var(--space-2) 0;
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
   border: 0;
   background: transparent;
   color: var(--color-text);
@@ -424,43 +505,13 @@
   opacity: 1;
 }
 
-.composerBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-/* Attach, model and memory. A 200px basis keeps one row at 360px and wraps the action button below at 320px. */
-.composerLeft {
-  display: flex;
-  flex: 1 1 200px;
-  align-items: center;
-  gap: inherit;
-  min-width: 0;
-}
-
-.composerLeft[hidden] {
-  display: none;
-}
-
-.composerRight {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: inherit;
-  margin-left: auto;
-}
-
-/* One quiet line under the card: hint, reason, counter, listening or error. */
+/* One quiet line under the pill, only when there is a reason, counter or error. */
 .composerStatus {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0 var(--space-2);
-  min-height: var(--type-xs-line);
-  padding: var(--space-1) var(--space-3) 0;
+  padding-inline: var(--space-3);
   font-size: var(--type-xs);
   line-height: var(--type-xs-line);
   color: var(--color-text-muted);
@@ -473,6 +524,9 @@
 
 .sendButton {
   flex: none;
+  /* A 36px circle inside the 44px touch target. */
+  border: var(--space-1) solid transparent;
+  background-clip: padding-box;
   border-radius: var(--radius-pill);
   /* Press and hold talks: no text selection, scrolling or long-press menu on the button. */
   touch-action: none;
@@ -487,6 +541,26 @@
   gap: var(--space-1);
   min-width: 0;
   flex: 0 1 auto;
+}
+
+/* No model: the message and Retry get a line of their own under the chat name. */
+.titleRow:has(.modelFailed) {
+  flex-wrap: wrap;
+}
+
+.modelFailed {
+  order: 1;
+  flex: 1 0 100%;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
+.modelFailed button {
+  flex: none;
+  font-size: var(--type-sm);
 }
 
 /* Model picker: a quiet text button with the native arrow; boxed only on hover. */
@@ -537,26 +611,18 @@
 }
 
 @media (max-width: 767px) {
-  .composerHint {
-    display: none;
-  }
-
-  .composerStatus {
-    min-height: 0;
-  }
-
   .modelSelect {
-    max-width: 140px;
+    max-width: 112px;
     padding-inline: var(--space-1);
     font-size: var(--type-xs);
   }
 
-  .composerBar,
-  .composerLeft {
-    gap: 0;
-  }
   .user {
-    max-width: 88%;
+    max-width: 84%;
+  }
+
+  .answer {
+    max-width: 92%;
   }
 
   .hero .muted {
@@ -584,36 +650,12 @@
   }
 }
 
-/* Listening (T143): takes the place of attach, model and memory in the composer row. */
-.listening {
-  display: flex;
-  flex: 1 1 200px;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-inline: var(--space-2);
-  font-size: var(--type-sm);
-  line-height: var(--type-sm-line);
-}
-
-.listeningLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-}
-
-.listeningLabel::before {
-  content: '';
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-}
-
+/* Listening: takes the place of "+" next to the text box. */
 .spokenLanguage {
   display: flex;
+  flex: none;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }
 
 .spokenLanguage button {
