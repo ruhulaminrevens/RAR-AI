@@ -40,7 +40,7 @@ const MU = path.join(path.dirname(WP), "wp-content", "mu-plugins"), STUB = path.
       const tag = vp.width + "px", c = await ctxOf(vp), page = await c.newPage(); page.errs = []; page.on("pageerror", e => page.errs.push(e.message));
       await login(page, "helper"); await page.goto(BASE + "/staff/"); await page.waitForSelector("#bot");
       ok(await page.evaluate(() => window.RAR_AI_BOT.limited === true && window.RAR_AI_BOT.name === "Helper"), `${tag}: helper gets the bot, in limited mode, by name`);
-      await page.click("#bot"); await page.waitForTimeout(400); let t = N(await page.locator("#log .m").last().innerText());
+      await page.click("#bot"); await page.waitForTimeout(400); let t = N(await page.locator("#log .m").first().innerText());   /* one greeting a day: the second screen size sees the same one above */
       ok(/Helper/.test(t) && !/order/i.test(t) && /stock/.test(t), `${tag}: the greeting names them and gives no order numbers`, t);
       t = await ask(page, "আজকের বিক্রি কত?"); ok(/খোলা নেই/.test(t) && !/৳/.test(t), `${tag}: sales are refused`, t);
       t = await ask(page, "order 123 দেখাও"); ok(/খোলা নেই/.test(t), `${tag}: orders are refused`, t);

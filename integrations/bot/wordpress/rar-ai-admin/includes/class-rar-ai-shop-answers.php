@@ -16,9 +16,15 @@ class RAR_AI_Shop_Answers {
 	/** @var bool Answer in Bangla? */
 	private $bn = true;
 
-	public function __construct( $here, array $seen ) {
+	public function __construct( $here, array $seen, $lang = 'bn' ) {
+		$this->bn   = 'en' !== $lang;
 		$this->here = $this->visible( $here ) ? (int) $here : 0;
 		$this->seen = array_values( array_filter( array_map( 'intval', array_slice( $seen, 0, self::MAX ) ), array( $this, 'visible' ) ) );
+	}
+
+	/** The language the last answer was in; the browser sends it back with the next question. */
+	public function lang() {
+		return $this->bn ? 'bn' : 'en';
 	}
 
 	private function t( $bn, $en ) {
@@ -266,8 +272,14 @@ class RAR_AI_Shop_Answers {
 
 	/** @return array { t, cards, links } */
 	public function answer( $raw ) {
-		$this->bn = 1 === preg_match( '/[\x{0980}-\x{09F1}]/u', $raw );
-		$q        = RAR_AI_Bot_Answers::clean( $raw );
+		$q    = RAR_AI_Bot_Answers::clean( $raw );
+		$want = RAR_AI_Bot_Answers::tongue( $q ); // Bangla answers unless the shopper asks for English in words.
+		if ( $want ) {
+			$this->bn = 'bn' === $want;
+			if ( RAR_AI_Bot_Answers::only_tongue( $q ) ) {
+				return $this->show( RAR_AI_Bot_Answers::tongue_set( $want ), array() );
+			}
+		}
 		if ( self::has( $q, 'কেনা দাম|ক্রয়মূল্য|লাভ কত|কত লাভ|cost price|buying price|\bprofit\b|\bmargin\b|কত(টা|গুলো)? (বিক্রি|order)|(sales|বিক্রির) (হিসাব|report)|total sales|(অন্য|সব) (কাস্টমার|customer|ক্রেতা)|customers? (list|phone|number)|কতটা stock|কয়টা stock|how many (are )?(left|in stock)' ) ) {
 			return $this->show( $this->t( 'এই তথ্য আমি দিতে পারি না। Product, দাম, offer, delivery বা order করার নিয়ম জানতে চাইলে বলুন।', 'I cannot share that. Ask me about products, prices, offers, delivery or how to order.' ), array() );
 		}

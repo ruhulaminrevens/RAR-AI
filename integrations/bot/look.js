@@ -13,7 +13,7 @@
     const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
     const fit = (c, bg, toward, min) => { let t = 0, o = c; while (con(o, bg) < min && t < 1) { t = Math.min(1, t + .03); o = mix(c, toward, t); } return o; };
 
-    const W = 76, H = 84, IC = { min: "M5 18h14", x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
+    const W = 76, H = 84, IC = { x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
     const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 
     /* faces: [Bangla name, English name, words that ask for it, eyes, mouth, what floats beside the head] on the 100 x 110 robot; screen = 21..79 x 19..59 */
@@ -81,7 +81,7 @@
 
     /* the chat screen; a site adds its own :host colours (--txt --mut --surface --surface2 --line --pri --pri-soft --pri-ink --rd --sh2 --font) and extras.
        --rbz moves the bot above the site's own layers. */
-    const CSS = `:host{all:initial;font:400 15px/1.55 var(--font);color:var(--txt)}
+    const CSS = `:host{all:initial;font:400 14px/1.5 var(--font);color:var(--txt);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 :host([hidden]),[hidden]{display:none!important}
 @media print{:host{display:none!important}}
 *{box-sizing:border-box;min-width:0}button,input,select{font:inherit;color:inherit;margin:0}button{cursor:pointer}
@@ -96,47 +96,46 @@
 #n{position:absolute;top:0;right:0;min-width:22px;height:22px;border-radius:99px;background:#be123c;color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-weight:600}
 @keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 #chat,#voice{background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh2)}
-#chat{border-radius:20px;display:flex;flex-direction:column;overflow:hidden;--top:58px;--dock:115px}
-/* two slabs of liquid glass float on the messages: the header and the dock with the text box. --top and --dock are the room they take.
+#chat{border-radius:20px;display:flex;flex-direction:column;overflow:hidden;--top:46px;--dock:84px}@media(pointer:coarse){#chat{--top:50px;--dock:92px}}
+/* two slabs of liquid glass, as wide as the window, lie on the messages: the header and the dock with the text box. --top and --dock are the room they take.
    A bright rim above, a shaded one below and a soft shadow give the depth */
-.hd,#ft{position:relative;z-index:2;flex:none;border-radius:16px;background:linear-gradient(170deg,color-mix(in srgb,var(--surface) 78%,transparent),color-mix(in srgb,var(--surface) 54%,transparent) 55%,color-mix(in srgb,var(--pri) 9%,color-mix(in srgb,var(--surface) 66%,transparent)));-webkit-backdrop-filter:blur(10px) saturate(1.9);backdrop-filter:blur(10px) saturate(1.9);
+.hd,#ft{position:relative;z-index:2;flex:none;background:linear-gradient(170deg,color-mix(in srgb,var(--surface) 78%,transparent),color-mix(in srgb,var(--surface) 54%,transparent) 55%,color-mix(in srgb,var(--pri) 9%,color-mix(in srgb,var(--surface) 66%,transparent)));-webkit-backdrop-filter:blur(10px) saturate(1.9);backdrop-filter:blur(10px) saturate(1.9);
 box-shadow:inset 0 0 0 1px var(--rim),inset 1px 2px 2px -1px var(--hi),inset -1px -2px 3px -1px var(--lo),0 0 0 .5px var(--lo),0 8px 20px -8px rgba(17,23,51,.4),0 2px 5px rgba(17,23,51,.08)}
 #chat{--hi:color-mix(in srgb,#fff 45%,var(--surface));--rim:color-mix(in srgb,#fff 22%,color-mix(in srgb,var(--surface) 60%,transparent));--lo:color-mix(in srgb,var(--txt) 22%,transparent)}
-.hd{display:flex;height:52px;margin:6px 6px 0;align-items:center;gap:10px;padding:4px 2px 4px 8px}
-#ft{margin:0 6px 6px}
+.hd{display:flex;height:var(--top);align-items:center;gap:8px;padding:0 4px 0 10px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hd,#ft{background:var(--surface)}}@media(prefers-reduced-transparency:reduce){.hd,#ft{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
-.hd b{flex:1;font-weight:600;font-size:14px;line-height:1.3}#who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--pri-soft);display:grid;place-items:center;padding:0;border:0}#av svg{width:30px;height:26px;overflow:hidden}#av .all{animation:none}.hd small{display:block;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ic{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;flex:none}.ic:hover{background:var(--surface2)}
-.ic svg,#f svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#mid{flex:1;min-height:0;position:relative;display:flex;margin:calc(-1*var(--top)) 0 calc(-1*var(--dock))}#look{position:relative;z-index:2;margin:6px 6px 0;border-radius:16px;background:var(--surface)}
-#log{flex:1;overflow-y:auto;-webkit-mask-image:linear-gradient(transparent 6px,#000 46px,#000 calc(100% - 46px),transparent calc(100% - 6px));mask-image:linear-gradient(transparent 6px,#000 46px,#000 calc(100% - 46px),transparent calc(100% - 6px));padding:calc(var(--top) + 4px) 16px calc(var(--dock) + 12px);display:flex;flex-direction:column;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline-offset:-2px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
-.tm{align-self:center;margin:14px 0 6px;font-size:11px;color:var(--mut)}.tm b{font-weight:600}
+.hd b{flex:1;font-weight:600;font-size:13px;line-height:1.3}#who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#av{flex:none;width:32px;height:32px;border-radius:50%;background:var(--pri-soft);display:grid;place-items:center;padding:0;border:0}#av svg{width:27px;height:23px;overflow:hidden}#av .all{animation:none}.hd small{display:block;font-size:11px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:40px;height:40px;border:0;background:none;border-radius:10px;display:grid;place-items:center;flex:none}.ic:hover{background:var(--surface2)}.ic+.ic{margin-left:-8px}#x{color:#ef5b6b}#x:hover{background:none;color:#dc2626}
+.ic svg,#f svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mid{flex:1;min-height:0;position:relative;display:flex;margin:calc(-1*var(--top)) 0 calc(-1*var(--dock))}#look{position:relative;z-index:2;background:var(--surface)}
+#log{flex:1;overflow-y:auto;-webkit-mask-image:linear-gradient(transparent 4px,#000 40px,#000 calc(100% - 40px),transparent calc(100% - 4px));mask-image:linear-gradient(transparent 4px,#000 40px,#000 calc(100% - 40px),transparent calc(100% - 4px));padding:calc(var(--top) + 2px) 14px calc(var(--dock) + 10px);display:flex;flex-direction:column;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline-offset:-2px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+.tm{align-self:center;margin:10px 0 5px;font-size:10.5px;color:var(--mut)}.tm b{font-weight:600}
 .m{max-width:84%;display:flex;flex-direction:column;align-items:flex-start;align-self:flex-start;margin-top:2px;transform-origin:0 100%}.m.me{align-self:flex-end;align-items:flex-end;transform-origin:100% 100%}.m.top{margin-top:8px}
-.bb{position:relative;max-width:100%;padding:7px 13px;border-radius:18px;font-size:14px;line-height:1.42;white-space:pre-line;overflow-wrap:anywhere;background:var(--bub)}
-.me .bb{background:#4f46e5;color:#fff}.bb b{font-weight:600;white-space:nowrap}
+.bb{position:relative;max-width:100%;padding:6px 12px;border-radius:16px;font-size:13px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;background:var(--bub)}
+.me .bb{background:#4f46e5;color:#fff}.bb b{font-weight:600;white-space:nowrap;color:var(--pri-ink)}
 .bb i{font-style:normal;display:block;padding-left:13px;text-indent:-13px}.bb i+i{margin-top:3px}
 .end .bb::after{content:"";position:absolute;left:-5px;bottom:0;width:14px;height:16px;background:var(--bub);clip-path:path("M14 0H5C5 9 4 13 0 16 6 16 11 14 14 11Z")}.end.me .bb::after{left:auto;right:-5px;transform:scaleX(-1);background:#4f46e5}
-.m small{font-size:11px;line-height:1.4;color:var(--mut);margin:3px 6px 0}.m .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m .bt{min-height:38px;border-radius:99px;font-size:13px}
+@media(pointer:coarse){.bb{font-size:13.5px}}.m small{font-size:10.5px;line-height:1.4;color:var(--mut);margin:3px 6px 0}.m .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m .bt{min-height:32px;border-radius:99px;font-size:12.5px}@media(pointer:coarse){.m .bt{min-height:38px}}
 .new{animation:msg .34s cubic-bezier(.2,.9,.3,1.15) both}@keyframes msg{from{opacity:0;transform:translateY(14px) scale(.86)}}
 .dot3{display:flex;gap:4px;padding:5px 0}.dot3 u{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:dot 1.2s ease-in-out infinite}.dot3 u+u{animation-delay:.18s}.dot3 u+u+u{animation-delay:.36s}@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 #down,.nx{position:absolute;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:0 2px 8px rgba(17,23,51,.16);display:grid;place-items:center;padding:0}
 #down{right:12px;bottom:calc(var(--dock) + 8px);width:36px;height:36px}#down svg,.nx svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bt{border:1px solid var(--line);border-radius:10px;background:var(--surface2);min-height:44px;padding:0 14px;font-size:14px}.bt.pri{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600}
 .bt:disabled{opacity:.6;cursor:default}
-#cw{position:relative;padding-top:8px}#chips{display:flex;gap:6px;padding:0 8px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#chips::-webkit-scrollbar{display:none}
-#chips button{flex:none;border:0;background:var(--pri-soft);color:var(--pri-ink);border-radius:99px;min-height:34px;padding:0 13px;font-size:13px;user-select:none;-webkit-user-select:none}#chips button:active{transform:scale(.96)}
-.nx{display:none;top:11px;width:28px;height:28px}#nl{left:6px}#nr{right:6px}@media(hover:hover) and (pointer:fine){#chips{cursor:grab}#chips.grab,#chips.grab button{cursor:grabbing}#cw.l #nl,#cw.r #nr{display:grid}#cw.r #chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l #chips{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l.r #chips{-webkit-mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px))}}
-#f{display:flex;margin:0 8px 8px;border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 80%,transparent),color-mix(in srgb,var(--surface) 80%,transparent));padding:3px 3px 3px 14px;box-shadow:inset 0 2px 4px rgba(17,23,51,.1),0 1px 0 var(--hi);transition:border-color .15s}
-#f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:14px}}#f:focus-within{border-color:var(--pri)}#f button{width:40px;height:40px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 0,#7a73f3,#4f46e5 62%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 8px -2px rgba(55,48,163,.6);color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 16px 6px;font-size:13px;color:var(--mut)}
+#cw{position:relative;padding-top:6px}#chips{display:flex;gap:6px;padding:0 10px 6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;border:0;background:var(--pri-soft);color:var(--pri-ink);border-radius:99px;min-height:26px;padding:0 11px;font-size:12px;user-select:none;-webkit-user-select:none}#chips button:active{transform:scale(.96)}
+.nx{display:none;top:7px;width:24px;height:24px}#nl{left:6px}#nr{right:6px}@media(hover:hover) and (pointer:fine){#chips{cursor:grab}#chips.grab,#chips.grab button{cursor:grabbing}#cw.l #nl,#cw.r #nr{display:grid}#cw.r #chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l #chips{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l.r #chips{-webkit-mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px))}}
+@media(pointer:coarse){#chips button{min-height:30px}}#f{display:flex;margin:0 8px 7px;border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 80%,transparent),color-mix(in srgb,var(--surface) 80%,transparent));padding:2px 2px 2px 13px;box-shadow:inset 0 2px 4px rgba(17,23,51,.1),0 1px 0 var(--hi);transition:border-color .15s}
+#f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:13px}}#f:focus-within{border-color:var(--pri)}#f button{width:32px;height:32px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 0,#7a73f3,#4f46e5 62%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 8px -2px rgba(55,48,163,.6);color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@media(pointer:coarse){#f button{width:36px;height:36px}}#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 14px 5px;font-size:12px;color:var(--mut)}
 #voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
-#tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;width:190px;pointer-events:none}
+#tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;width:190px;pointer-events:none}
 .still #bot.live .ring{opacity:.8}
 @media(prefers-reduced-motion:reduce){#bot.live .ring{opacity:.8}}`;
     /* the bot and its two panels; max: longest message; panel: html of a panel under the header (a colour picker), opened by a header button showing panelIcon */
     const html = ({ max = 1000, panel = "", panelIcon = "" } = {}) => `<div id="w"><div id="tip"></div>
-<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="min" type="button">${svg(IC.min)}</button><button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
+<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
 ${panel ? `<div id="look" hidden>${panel}</div>` : ""}<div id="mid"><div id="log" role="log" aria-live="polite" tabindex="0"></div><button id="down" type="button" hidden>${svg("M6 9l6 6 6-6")}</button></div>
 <div id="ft"><div id="cw"><div id="chips"></div><button class="nx" id="nl" type="button" tabindex="-1" aria-hidden="true">${svg("M15 6l-6 6 6 6")}</button><button class="nx" id="nr" type="button" tabindex="-1" aria-hidden="true">${svg("M9 6l6 6-6 6")}</button></div>
 <div id="hint" role="status" hidden></div>

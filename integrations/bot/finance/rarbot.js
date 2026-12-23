@@ -23,6 +23,18 @@
   /* ---------- 1. answers ---------- */
   let lg = "bn", topic = null;               // language of the current answer; subject of the last one ("and yesterday?")
   const T = (bn, en) => lg === "en" ? en : bn;
+  /* Answers are in Bangla (with the usual English terms) whatever language a question or the app's menu is in. Asked for in words
+     ("English-এ বলো"), everything is in English until Bangla is asked for. Kept for each user on the device. */
+  const reply = v => v ? store.set("localStorage", "nabiad_bot_reply_" + uid, v) : store.get("localStorage", "nabiad_bot_reply_" + uid) === "en" ? "en" : "bn";
+  const EN = "(?:english|ইংরেজি|ইংরেজী|ইংলিশ)", BN = "(?:bangla|বাংলা)", SAY = "বল|উত্তর|কথা|bol|kotha|answer|reply|speak|talk|tell";
+  function tongue(q) {
+    const is = p => rx(p).test(q), say = is(SAY), no = l => is(`${l}\\S*( \\S+){0,2} (না|নয়|na)( |$)|(don t|dont|not|no|stop) ([a-z]+ ){0,3}${l}`);
+    const yes = l => !no(l) && (is(`^((only|full|in|শুধু) )?${l}(তে|য়|ে|y)?( (please|plz|only))?$`) || say && is(`(in|to|only|speak) ${l}|${l}[- ]?(এ|তে|ে|য়|e|te|y|ay)( |$)`)), e = yes(EN), b = yes(BN);
+    if (is("মনে করি|mone kor|remind") || !say && !e && !b || !is(EN + "|" + BN)) return null;
+    return is("mix|মিশ") ? "bn" : e !== b ? e ? "en" : "bn" : no(EN) ? "bn" : no(BN) ? "en" : null;
+  }
+  /* is there a question besides the wish for a language? */
+  const more = q => q.split(" ").filter(w => !rx(`${EN}|${BN}|^(${SAY})|^(এ|তে|e|te|এখন|থেকে|এরপর|সব|সবসময়|সাথে|আর|আমা(র|কে)|তুমি|আপনি|শুধু|দা?[িে]?(ও|ন|বে|বেন)|কর(ো|ুন)?|না|নয়|ekhon|theke|sob|amar|sathe|dao|din|koro|na|in|to|only|please|now|on|from|me|with|always|can|you|don|t|do|not|mix|মিশিয়ে)$`).test(w)).length > 1;
   const MON = [["জানু", "jan"], ["ফেব্রু", "feb"], ["মার্চ", "mar"], ["এপ্রিল", "apr"], ["মে", "may"], ["জুন", "jun"], ["জুলাই", "jul"], ["আগস্ট|আগষ্ট", "aug"], ["সেপ্টে", "sep"], ["অক্টো", "oct"], ["নভে", "nov"], ["ডিসে", "dec"]];
   const NUMW = { "এক": 1, "একটা": 1, "দুই": 2, "দুটো": 2, "দুইটা": 2, "তিন": 3, "তিনটা": 3, "চার": 4, "চারটা": 4, "পাঁচ": 5, "পাঁচটা": 5, "ছয়": 6, "ছয়টা": 6, "সাত": 7, "সাতটা": 7, "আট": 8, "আটটা": 8, "নয়": 9, "নয়টা": 9, "দশ": 10, "দশটা": 10, "এগারো": 11, "এগারোটা": 11, "বারো": 12, "বারোটা": 12 };
   const NUMS = Object.fromEntries(Object.entries(NUMW).map(([k, v]) => [NC(k), v]));
@@ -180,6 +192,8 @@
   }
 
   /* the app words its alerts in the interface language: ask for them in the language of the answer */
+  /* the English of an app label, also while the menu is in Bangla */
+  const eng = s => { const was = LANG; try { LANG = "en"; return tr(s); } finally { LANG = was; } };
   function alerts() { const was = LANG; try { LANG = lg; return sysAlerts().map(a => lg === "en" ? tr(a.t) : a.t); } finally { LANG = was; } }
   function aTodo() {
     const later = (S.reminders || []).filter(r => !r.done && remDue(r) > new Date() && iso(new Date(remDue(r))) === today()).sort((a, b) => remDue(a) - remDue(b));
@@ -201,7 +215,7 @@
   const daypart = () => { const h = new Date().getHours(); return h < 5 ? T("হ্যালো", "Hello") : h < 12 ? T("শুভ সকাল", "Good morning") : h < 17 ? T("শুভ দুপুর", "Good afternoon") : h < 20 ? T("শুভ সন্ধ্যা", "Good evening") : T("হ্যালো", "Good evening"); };
   /* first words of a sign-in: the name, then a brief that fits the role */
   async function welcome(back) {
-    lg = LANG; let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি RAR-AI, আপনার নিজের assistant।", "I am RAR-AI, your own assistant."));
+    lg = reply(); let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি RAR-AI, আপনার নিজের assistant।", "I am RAR-AI, your own assistant."));
     try {
       if (S.me.role === "staff") t += "\n" + (await aMine()).t;
       else {
@@ -246,7 +260,7 @@
   }
 
   const page = (...ks) => ks.find(k => allowed().includes(k)) || null;
-  const pname = k => lg === "en" ? tr(ROUTES[k].t) : ROUTES[k].t;
+  const pname = k => lg === "en" ? eng(ROUTES[k].t) : ROUTES[k].t;
   const NAV = [["rem", "রিমাইন্ডার|\\breminder"], ["dcol", "কালেকশন এন্ট্রি|collection entry"], ["drep", "কালেকশন রিপোর্ট|collection report"], ["dsum", "কালেকশন|\\bcollection"], ["closing", "ক্লোজিং|\\bclosing"], ["entry", "চেক পোস্টিং|চেক এন্ট্রি|cheque (posting|entry)"], ["books", "চেক বই|cheque book"], ["status", "চেক স্ট্যাটাস|cheque status"], ["cheques", "চেক|\\bcheque|\\bcheck"], ["crep", "ব্যাংক|\\bbank"], ["cashsum", "ক্যাশ সামারি|cash summary"], ["cash", "ক্যাশ|\\bcash"], ["accounts", "অ্যাকাউন্ট|একাউন্ট|\\baccounts?"], ["dparty", "পার্টি|\\bpart(y|ies)"], ["pl", "লাভ|\\bprofit"], ["settings", "সেটিং|\\bsetting"], ["dash", "ড্যাশবোর্ড|হোম|\\bdashboard|\\bhome"]];
   const TOPIC = { dash: "att", closing: "bank", crep: "bank", reports: "bank", accounts: "bank", entry: "chq", status: "chq", cheques: "chq", books: "chq", dcol: "col", dsum: "col", drep: "col", rem: "rem", cash: "cash", cashchk: "cash", cashsum: "cash", cashrep: "cash" };
   const RUN = { cash: aCash, dep: aDeposit, bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention, todo: aTodo };
@@ -268,7 +282,8 @@
   }
 
   async function answer(raw) {
-    const q = clean(raw); lg = isBn(raw) ? "bn" : LANG;
+    const q = clean(raw), want = tongue(q); if (want) reply(want); lg = reply();
+    if (want && !more(q)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
     if (rx("মনে করিয়ে|মনে করাবে|মনে করিও|স্মরণ করিয়ে|\\bremind me|mone kor|(রিমাইন্ডার|reminder) ?(দাও|দিন|দিও|সেট|লাগাও|যোগ|বানাও|dao|dio)|(set|add) a reminder").test(q)) {
       const r = parseReminder(raw);
       if (!r.title) return { t: T("কী মনে করাতে হবে সেটাও বলুন। যেমন: কাল সকাল ১০টায় চেক জমা দেওয়ার কথা মনে করিয়ে দিও।", "Tell me what to remind you about. For example: remind me tomorrow at 10 am to deposit the cheque.") };
@@ -398,17 +413,18 @@ ${LOOK.CSS}
   }
 
   function bubble(m) {
+    const say = (b, e) => isBn(m.t) ? b : e;   /* the buttons speak the language of their message */
     const d = mk("div", "m" + (m.me ? " me" : "")); d.lang = isBn(m.t) ? "bn" : "en"; if (m.at) d.title = clock(m.at);
     d.append(LOOK.body(m.t));
-    const note = [m.v && bi("Voice থেকে", "By voice"), m.src, m.un && !navigator.onLine && bi("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); if (note) d.append(mk("small", "", note));
+    const note = [m.v && say("Voice থেকে", "By voice"), m.src, m.un && !navigator.onLine && say("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); if (note) d.append(mk("small", "", note));
     const ac = document.createElement("div"); ac.className = "ac";
     const btn = (label, fn, cls = "") => { const b = document.createElement("button"); b.type = "button"; b.className = "bt " + cls; b.textContent = label; if (fn) b.onclick = fn; else b.disabled = true; ac.append(b); };
     if (m.draft) {
-      if (m.done === "ok") btn(bi("✓ সেভ হয়েছে", "✓ Saved")); else if (m.done === "no") btn(bi("বাতিল করা হয়েছে", "Discarded")); else if (m.done === "wait") btn(bi("সেভ হচ্ছে…", "Saving…"));
-      else { btn("Approve", () => approve(m), "pri"); btn(bi("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
+      if (m.done === "ok") btn(say("✓ সেভ হয়েছে", "✓ Saved")); else if (m.done === "no") btn(say("বাতিল করা হয়েছে", "Discarded")); else if (m.done === "wait") btn(say("সেভ হচ্ছে…", "Saving…"));
+      else { btn("Approve", () => approve(m), "pri"); btn(say("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
     }
     const to = m.draft && m.done === "ok" ? "rem" : m.link;
-    if (to && ROUTES[to] && allowed().includes(to)) btn(bi(`${ROUTES[to].t} খুলুন`, `Open ${tr(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
+    if (to && ROUTES[to] && allowed().includes(to)) btn(say(`${ROUTES[to].t} খুলুন`, `Open ${eng(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
     if (ac.childNodes.length) d.append(ac);
     return d;
   }
@@ -427,7 +443,7 @@ ${LOOK.CSS}
     const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
     lg = was; el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
     el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
-    for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+    for (const [id, l] of [["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
     el("vl").setAttribute("aria-label", V.lang === "bn" ? "শুনছে বাংলায়, English-এ বদলান" : "Listening in English, switch to Bangla");
@@ -520,7 +536,7 @@ ${LOOK.CSS}
   const Hold = {
     down: false, live: false, rec: null, timer: 0, id: 0, note: 0,
     hint(t, ms) { clearTimeout(this.note); el("hint").textContent = t || ""; el("hint").hidden = !t; if (t && ms) this.note = setTimeout(() => this.hint(""), ms); },
-    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চেপে ধরে কথা বলুন", "Hold to talk"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); look(); },
+    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চাপলে voice-এ কথা, চেপে ধরলে লেখা", "Tap to talk, hold to dictate"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); look(); },
     press() { this.down = true; this.timer = setTimeout(() => { this.timer = 0; this.start(); }, 350); },
     start() {
       this.drop(true);
@@ -573,7 +589,7 @@ ${LOOK.CSS}
   bot.addEventListener("click", () => { if (Date.now() - tapAt > 700) toggle(); });
   bot.addEventListener("keydown", e => { const s = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]; if (!s) return; e.preventDefault(); moved = true; tipOn = false; tip.hidden = true; pos = { x: clamp(pos.x + s[0], 0, 1), y: clamp(pos.y + s[1], 0, 1) }; place(); store.set("localStorage", "nabiad_bot_pos", pos); });
   chat.addEventListener("keydown", e => { if (e.key === "Escape") go("idle", true); });
-  el("min").onclick = () => V.start(); el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
+  el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
   el("vl").onclick = () => { V.lang = V.lang === "bn" ? "en" : "bn"; store.set("localStorage", "nabiad_bot_lang", V.lang); V.on ? V.start() : draw(); };
   el("f").addEventListener("submit", e => { e.preventDefault(); const v = el("q").value.trim(); Hold.drop(); if (v) { el("q").value = ""; Hold.hint(""); Hold.face(); send(v); } else Hold.hint(bi("চেপে ধরে রেখে কথা বলুন, অথবা এখানে লিখুন।", "Hold the button and speak, or type here."), 5000); });
   { const b = el("send"); let held = 0;
@@ -581,7 +597,7 @@ ${LOOK.CSS}
     b.addEventListener("contextmenu", e => e.preventDefault());
     b.addEventListener("pointerdown", e => { if (e.button) return; held = 0; try { b.setPointerCapture(e.pointerId); } catch { } Hold.press(); });
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => { if (Hold.release()) held = Date.now(); });
-    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } }); }
+    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } else if (!el("q").value.trim() && (e.detail || root.activeElement === b)) { e.preventDefault(); V.start(); } }); }   /* a tap on the empty box's mic: talk with the bot (voice mode) */
   el("q").addEventListener("input", () => { if (Hold.live) Hold.drop(); Hold.face(); });
   addEventListener("resize", place); window.visualViewport?.addEventListener("resize", place); window.visualViewport?.addEventListener("scroll", place);
   document.addEventListener("visibilitychange", () => { if (document.hidden && V.on) V.pause(bi("App থেকে বের হওয়ায় mic বন্ধ করেছি।", "You left the app, so I turned the mic off.")); });
@@ -612,6 +628,6 @@ ${LOOK.CSS}
   document.body.append(host);
   new MutationObserver(sync).observe(document.getElementById("app"), { childList: true });
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === "lockroot"))) sync(); }).observe(document.body, { childList: true });
-  window.RarBot = { answer, parseReminder, settings, FACES };   /* settings: vSettings in app.js; the rest: tests/ui/rarbot-test.js */
+  window.RarBot = { answer, tongue: q => tongue(clean(q)), parseReminder, settings, FACES };   /* settings: vSettings in app.js; the rest: tests/ui/rarbot-test.js */
   sync(); awake();
 })();
