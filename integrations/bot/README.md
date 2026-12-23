@@ -21,7 +21,7 @@ node integrations/bot/build.mjs --sync ../nabiad ../nabiad.com
 node integrations/bot/build.mjs --check ../nabiad ../nabiad.com   # every copy matches
 ```
 
-The built copy of `look.js` has no comments or indents, so Finance Suite's `rarbot.js` stays inside its 34,000 B gzip budget (`scripts/check-perf-budget.py` there). `look.js` must not contain `/*` inside a string or a regular expression.
+The built copy of `look.js` has no comments or indents, so Finance Suite's `rarbot.js` stays inside its 35,000 B gzip budget (`scripts/check-perf-budget.py` there). `look.js` must not contain `/*` inside a string or a regular expression.
 
 ## Tests
 
