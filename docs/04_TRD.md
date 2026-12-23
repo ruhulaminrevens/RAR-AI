@@ -54,6 +54,9 @@ All Chat endpoints below require verified human owner. Provider_id defaults to o
 | GET /api/v1/me/photo | none (T149) | the person's own image/jpeg, no-store; 404 without one. Nobody else's photo can be requested, the owner's included |
 | PUT /api/v1/me/photo | {data_url} (T149) | JPEG data URL, prefix and magic bytes checked, at most 64 KiB decoded (413 above the body cap); replaces the photo; same object as GET /me |
 | DELETE /api/v1/me/photo | none (T149) | idempotent; same object as GET /me |
+| GET /api/v1/knowledge | none (T151) | {notes:[{id,title,body,updated_at}], usage}; the person's own notes by title |
+| POST /api/v1/knowledge | {notes:[{title,body}]}, 1–20 with different titles, body up to 256 KiB (T151) | {saved}; an existing title is replaced, so a repeat is safe; a secret refuses the whole request (MEMORY_SECRET); notes that do not fit give 409 MEMORY_LIMIT while the ones that fit stay saved |
+| DELETE /api/v1/knowledge/:id | none (T151) | {deleted:true}; 404 for another person's note |
 | GET /api/v1/models | none | {models:[{id,label,input_modalities:["text"],free:true}],checked_at}; only authorized registry subset |
 | GET /api/v1/usage | none | {utc_day,attempts,local_limit,provider_limit_known:false}; local estimate only |
 | GET /api/v1/settings | none | {theme,locale,revision} |
@@ -546,6 +549,14 @@ T87 implementation notes (2026-11-05): POST /api/v1/admin/provider-keys/:provide
 | WebCrypto in workerd | VERIFIED | https://developers.cloudflare.com/workers/runtime-apis/web-crypto/ lists AES-GCM (encrypt/decrypt, generateKey, importKey) and HMAC (sign/verify) and the non-standard crypto.subtle.timingSafeEqual; tests/integration/crypto-gate.test.ts proves AES-256-GCM with 96-bit IV and additional data (wrong owner data or a flipped bit fails), HMAC-SHA-256 sign/verify and timingSafeEqual inside workerd | Key vault and confirmation tokens use only these primitives |
 
 All six gates pass, so T84 (key vault) may start. Paid mode stays off until the owner sets the policy, budget and key.
+
+### Knowledge notes in Chat (T151, owner decision 2026-12-23)
+
+- Scope of the decision (D-AAB-03, first part): general notes about projects, websites and office rules, on the free models, without customer or money data, because free tiers may use messages to improve their products.
+- Choosing notes: the words of the question (common words and Bangla endings removed, at most 16, topped up from the previous message at 0.4 weight) are matched with instr() in D1 against title and text. Rare words weigh more, a title three times a text. At most five notes scoring at least 35% of the best one are used. No embeddings, no FTS table (a virtual table would break the D1 export used for backups) and no extra model call.
+- The notes go in one system message after memory, labelled as data and not instructions, within 8,000 characters and only in the room the context budget leaves; the new input is never trimmed. The Memory switch covers Knowledge too. Paid models get the same context.
+- If the lookup fails, for example before migration 0025 has run, the answer goes on without knowledge.
+- Limits: words are matched as written, so a note should list the Bangla and English spellings of a name. A saved edit replaces the text without a revision check (last save wins). The notes are not in the JSON backup; "Download" gives a .md file that can be added again.
 
 ### Auto model choice in Chat (T150, owner request 2026-12-23)
 

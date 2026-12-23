@@ -37,6 +37,11 @@ export async function mockApi(
     if (key === 'GET /api/v1/me')
       return ok(route, { owner: true, role: 'owner', display_name: 'Owner', photo_version: null });
     if (key === 'GET /api/v1/settings') return ok(route, settings);
+    if (key === 'GET /api/v1/knowledge')
+      return ok(route, {
+        notes: [],
+        usage: { chars: 0, limits: { notes: 200, body_chars: 2000, total_chars: 200000 } },
+      });
     return fail(route, 404, 'NOT_FOUND');
   });
   await page.route('**/cdn-cgi/access/logout', (route) =>

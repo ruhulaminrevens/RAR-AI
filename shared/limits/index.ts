@@ -45,6 +45,15 @@ export const LIMITS = {
   memoryNoteMaxChars: 500,
   memoryProfileMaxChars: 1_500,
   memoryTotalMaxChars: 8_000,
+  /** T151: titled knowledge notes. Only the notes that match a question are sent, within the last two caps. */
+  knowledgeMaxNotes: 200,
+  knowledgeTitleMaxChars: 120,
+  knowledgeBodyMaxChars: 2_000,
+  knowledgeTotalMaxChars: 200_000,
+  knowledgePerRequest: 20,
+  knowledgeBodyMaxBytes: 256 * 1024,
+  knowledgeContextNotes: 5,
+  knowledgeContextMaxChars: 8_000,
   /** Revision 5 (R29): prompt plus attachment text per turn, in code points. */
   turnInputMaxChars: 32_000,
   attachmentsPerTurn: 3,

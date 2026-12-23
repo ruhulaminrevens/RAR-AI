@@ -11,6 +11,22 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.151',
+    date: '2026-12-23',
+    notes: {
+      bn: [
+        'স্মৃতি page-এ কাজের knowledge: project, website আর নিয়মের note।',
+        '.md বা .txt file থেকে একবারে অনেক note যোগ হয়।',
+        'প্রশ্নের সঙ্গে যে note মেলে, উত্তর সেটা দেখে আসে।',
+      ],
+      en: [
+        'Knowledge on the Memory page: notes about projects, websites and rules.',
+        'Add many notes at once from a .md or .txt file.',
+        'Answers use the notes that match the question.',
+      ],
+    },
+  },
+  {
     version: '1.150',
     date: '2026-12-23',
     notes: {
@@ -40,14 +56,6 @@ export const RELEASES: readonly [Release, ...Release[]] = [
         'Install the app, copy its link and see app information in Settings.',
         'Updates show as a small popup at the bottom.',
       ],
-    },
-  },
-  {
-    version: '1.148',
-    date: '2026-12-23',
-    notes: {
-      bn: ['Phone আর PC-তে লেখা, box আর button ছোট করা হয়েছে।', 'সব page এক রকম সাজানো।'],
-      en: ['Smaller text, boxes and buttons on phone and PC.', 'Every page has the same layout.'],
     },
   },
 ];

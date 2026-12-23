@@ -173,6 +173,7 @@ describe('migration 0010 on a populated database (T89)', () => {
       'paid_family_usage',
       'model_catalog',
       'profile_photos',
+      'knowledge_notes',
       'model_evaluations',
       // Egress records from 0019 (T103) reference owners.
       'egress_records',
@@ -816,6 +817,7 @@ describe('member admin API (T89)', () => {
       'usage_buckets',
       'turn_attachments',
       'profile_photos',
+      'knowledge_notes',
     ]) {
       const column = table === 'owners' ? 'id' : 'owner_id';
       expect([table, await count(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?1`, MEMBER)]).toEqual(

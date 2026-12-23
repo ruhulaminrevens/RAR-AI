@@ -334,6 +334,53 @@ describe('owner-controlled memory backend (T77)', () => {
     expect(second.messages.some((m) => m.content.includes('টাকা BDT-তে দেখাবে'))).toBe(false);
   });
 
+  it('sends only the knowledge that matches the question, also for a follow-up, and none with memory off (T151)', async () => {
+    const saved = await call('POST', '/api/v1/knowledge', {
+      notes: [
+        { title: 'Demo Shop — ঠিকানা', body: 'Website: demo.example. Keywords: demo shop, ডেমো শপ' },
+        { title: 'ছুটির নিয়ম', body: 'শুক্রবার অফিস বন্ধ।' },
+      ],
+    });
+    expect(saved.status).toBe(200);
+    const sentKnowledge = async (i: number) => {
+      const body = (await (completionCalls[i] as Request).clone().json()) as {
+        messages: { content: string }[];
+      };
+      return body.messages.find((m) => m.content.startsWith("Notes from the person's own knowledge"))
+        ?.content;
+    };
+    const first = await sendTurn(turnBody({ text: 'ডেমো শপের website কোনটা?' }));
+    expect(await sentKnowledge(0)).toContain('demo.example');
+    expect(await sentKnowledge(0)).not.toContain('শুক্রবার');
+
+    // A follow-up without the name still finds the note through the message before it.
+    const revision = first.events.at(-1)?.data.conversation_revision as number;
+    const second = await sendTurn(turnBody({ text: 'ওটা কবে খোলে?', expected_revision: revision }));
+    expect(await sentKnowledge(1)).toContain('demo.example');
+
+    const unrelated = await sendTurn(
+      turnBody({
+        text: 'photosynthesis explain',
+        expected_revision: second.events.at(-1)?.data.conversation_revision as number,
+      }),
+    );
+    expect(await sentKnowledge(2)).toBeUndefined();
+
+    await call('PATCH', '/api/v1/settings', {
+      theme: 'system',
+      locale: 'bn',
+      memory_enabled: false,
+      expected_revision: 0,
+    });
+    await sendTurn(
+      turnBody({
+        text: 'ডেমো শপের website কোনটা?',
+        expected_revision: unrelated.events.at(-1)?.data.conversation_revision as number,
+      }),
+    );
+    expect(await sentKnowledge(3)).toBeUndefined();
+  });
+
   it('never logs memory text', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     await call('POST', '/api/v1/memories', { id: NOTE_A, text: 'গোপন স্মৃতি' });

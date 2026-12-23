@@ -36,6 +36,7 @@ import {
   removeTask,
 } from './tasks';
 import { getDevices, getPairing, postPairingConfirm, postPairingReject, removeDevice } from './pairing';
+import { getKnowledge, postKnowledge, removeKnowledge } from './knowledge';
 import { getMemories, patchMemory, postMemory, putMemoryProfile, removeMemory } from './memories';
 import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
@@ -90,6 +91,8 @@ const ROUTES: Route[] = [
   { path: '/api/v1/memories', methods: { GET: getMemories, POST: postMemory } },
   // Static segment before the :id pattern (first match wins).
   { path: '/api/v1/memories/profile', methods: { PUT: putMemoryProfile } },
+  { path: '/api/v1/knowledge', methods: { GET: getKnowledge, POST: postKnowledge } },
+  { path: '/api/v1/knowledge/:id', methods: { DELETE: removeKnowledge } },
   { path: '/api/v1/memories/:id', methods: { PATCH: patchMemory, DELETE: removeMemory } },
   // Owner-only admin (ADR10, ADR11): every /api/v1/admin/ route rejects members.
   {

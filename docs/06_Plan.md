@@ -2061,6 +2061,15 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T151 — Knowledge about the owner's projects, websites and work rules
+
+- Phase / priority / status: R31b / P1 / DONE for code and automated checks (2026-12-23). Owner request 2026-12-23 (RAR-AI should know all existing projects, office work and websites), owner decision by card the same day: general notes first, no customer or money data, free AI only.
+- Changes: migration 0025 (new table), GET/POST /api/v1/knowledge, DELETE /api/v1/knowledge/:id, note choice per question, Knowledge section on the Memory page, release 1.151.
+- The notes themselves are private: the owner adds them in the app from a file. They are never part of this public repository.
+- Files: migrations/0025_knowledge.sql; shared contracts and limits; worker api, repository, service and validation knowledge.ts, context.ts, generation.ts, router.ts; web memory (KnowledgeSection, knowledgeFile, knowledgeText, MemoryPage); docs/01, 03, 04, 05, 06, RUNBOOK, AAB mapping; tests.
+- Verification: (2026-12-23, this container) lint, typecheck, unit 492, integration 613, secret scan and the full Playwright run (534 passed, 6 skipped) passed; initial JavaScript stays within 200 KiB. A draft of the owner's real notes (kept outside the repository) was tried with 15 Bangla, English and mixed questions: the right note was sent for each question the notes cover, first in all but one.
+- Migration 0025 and the deployment need their own owner approval. NOT_RUN: a live AI answer using these notes, a real phone.
+
 #### T150 — Auto model choice, compact model list and waiting instead of the busy error
 
 - Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-23). Owner request with six phone screenshots 2026-12-23: fix the marked model button and list, add free models, answer simple questions at once and send hard ones to a stronger AI automatically.

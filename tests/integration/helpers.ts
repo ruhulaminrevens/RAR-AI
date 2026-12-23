@@ -29,6 +29,7 @@ export async function resetDb(db: D1Database): Promise<void> {
       'provider_keys',
       'turn_attachments',
       'memories',
+      'knowledge_notes',
       'turns',
       'conversations',
       'usage_buckets',
