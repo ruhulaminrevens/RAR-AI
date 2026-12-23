@@ -16,6 +16,7 @@ import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
 import { createNote, deleteNote, getMemories, putProfile, updateNote } from './memoryApi';
 import { DocumentNotes } from './DocumentNotes';
+import { KnowledgeSection } from './KnowledgeSection';
 import { useMemoryGuard } from './useMemoryGuard';
 import styles from './memory.module.css';
 
@@ -382,6 +383,7 @@ export function MemoryPage() {
           </Section>
         </>
       ) : null}
+      <KnowledgeSection />
 
       <ConfirmDialog
         open={deleting !== null}

@@ -110,6 +110,9 @@ class MemoryStore {
   }
 }
 
+/** The Knowledge section on the same page has a file field of its own (T151). */
+const notesSection = (page: Page) => page.getByRole('region', { name: 'সংরক্ষিত নোট' });
+
 async function setup(page: Page) {
   const api = await mockApi(page);
   const store = new MemoryStore();
@@ -459,7 +462,7 @@ test('file text is inert, does not overwrite drafts and cannot bypass the memory
   await page.goto('/settings/memory');
   const draft = main(page).getByRole('textbox', { name: 'নতুন নোট' });
   await draft.fill('Keep this');
-  await main(page)
+  await notesSection(page)
     .locator('input[type=file]')
     .setInputFiles({
       name: 'demo.txt',
@@ -480,7 +483,7 @@ test('file text is inert, does not overwrite drafts and cannot bypass the memory
 test('document review skips long blank spans and keeps a bounded Unicode draft', async ({ page }) => {
   const { store } = await setup(page);
   await page.goto('/settings/memory');
-  await main(page)
+  await notesSection(page)
     .locator('input[type=file]')
     .setInputFiles({
       name: '📗'.repeat(115) + '.txt',
@@ -507,7 +510,7 @@ test('a reviewed CSV passage survives a lost response without a second insert', 
     return route.abort();
   });
   await page.goto('/settings/memory');
-  await main(page)
+  await notesSection(page)
     .locator('input[type=file]')
     .setInputFiles({
       name: 'demo.csv',
@@ -527,7 +530,7 @@ test('a reviewed CSV passage survives a lost response without a second insert', 
 test('invalid PDF cannot create a draft and allows a second file selection', async ({ page }) => {
   const { store } = await setup(page);
   await page.goto('/settings/memory');
-  const picker = main(page).locator('input[type=file]');
+  const picker = notesSection(page).locator('input[type=file]');
   await picker.setInputFiles({
     name: 'bad.pdf',
     mimeType: 'application/pdf',

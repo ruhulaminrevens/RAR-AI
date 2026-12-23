@@ -18,6 +18,7 @@ import {
   type TerminalResult,
 } from '../repositories/turns';
 import type { TurnRequest } from '../validation/turns';
+import { knowledgeForQuestion } from '../repositories/knowledge';
 import { memoryForContext } from '../repositories/memories';
 import { WORKERS_AI_CONTEXT_MAX_CHARS } from './providers/cloudflare';
 import { imageAttachment, textAttachments } from '../validation/attachments';
@@ -128,6 +129,10 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         request.retryOf ? [request.retryOf] : [],
       );
       const memory = await memoryForContext(db, ownerId);
+      // T151: the Memory switch also covers Knowledge. A follow-up ("its address?") needs the message before it.
+      const knowledge = memory
+        ? await knowledgeForQuestion(db, ownerId, request.text, history[0]?.input_text ?? '')
+        : [];
       const context = assembleContext(
         history,
         request.text,
@@ -137,6 +142,7 @@ export async function runGeneration(input: GenerationInput): Promise<void> {
         input.role ?? 'member',
         // T96b: a smaller whole-context cap keeps one Workers AI call within its neuron estimate.
         request.providerId === 'cloudflare' ? WORKERS_AI_CONTEXT_MAX_CHARS : LIMITS.contextMaxChars,
+        knowledge,
       );
       secretHistoryOmitted = context.secretHistoryOmitted;
       const onDelta = (text: string) => {
