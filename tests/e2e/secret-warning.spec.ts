@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { MODELS, mockApi, ok, sse } from './fixtures';
+import { MODELS, mockApi, ok, sse, targetMin } from './fixtures';
 
 // T128b: composer secret warning panel. Synthetic fixtures only, split so no scanner sees a key.
 const TURN_ID = '00000000-0000-4000-8000-0000000000a1';
@@ -209,7 +209,7 @@ test.describe('composer secret warning panel (T128b)', () => {
 
   for (const theme of ['light', 'dark'] as const) {
     for (const locale of ['bn', 'en'] as const) {
-      test(`360px ${locale} ${theme}: fits, 44px targets, no serious axe violations`, async ({
+      test(`360px ${locale} ${theme}: fits, full-size targets, no serious axe violations`, async ({
         page,
       }, info) => {
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
@@ -243,7 +243,7 @@ test.describe('composer secret warning panel (T128b)', () => {
         await expect(box.getByRole('button')).toHaveCount(4);
         for (const button of await box.getByRole('button').all()) {
           const b = await button.boundingBox();
-          expect(b?.height ?? 0).toBeGreaterThanOrEqual(44);
+          expect(b?.height ?? 0).toBeGreaterThanOrEqual(targetMin());
           await expect(button).toBeInViewport({ ratio: 1 });
         }
         // The composer stays visible below the panel.

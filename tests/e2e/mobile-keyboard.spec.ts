@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { MODELS, mockApi, ok, sse, turn } from './fixtures';
+import { MODELS, mockApi, ok, sse, turn, targetMin } from './fixtures';
 
 /**
  * T126 — on-screen keyboard and composer (owner approval 2026-11-11). A browser test cannot open a
@@ -215,10 +215,10 @@ test.describe('mobile keyboard and composer (T126)', () => {
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .disableRules(['target-size'])
         .analyze();
-      // The composer's own controls keep the 44 px touch size with the keyboard open.
+      // The composer's own controls keep their full size with the keyboard open.
       for (const loc of [composer(page), send(page), page.getByRole('button', { name: 'File যোগ করুন' })]) {
         const box = await loc.boundingBox();
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(targetMin());
       }
       const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(serious.map((v) => v.id)).toEqual([]);

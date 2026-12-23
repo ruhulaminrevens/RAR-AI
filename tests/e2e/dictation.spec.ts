@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { MODELS, mockApi, ok } from './fixtures';
+import { MODELS, mockApi, ok, targetMin } from './fixtures';
 
 /**
  * Replaces the browser's speech recognition with a scripted fake so no audio,
@@ -298,8 +298,8 @@ test.describe('voice dictation (T79)', () => {
     expect(overflow).toBeLessThanOrEqual(0);
     for (const name of ['শোনা বন্ধ করুন', 'বাংলা', 'English']) {
       const box = await page.getByRole('button', { name }).boundingBox();
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(targetMin());
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(targetMin());
     }
   });
 });

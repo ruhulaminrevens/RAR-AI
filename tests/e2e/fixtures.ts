@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import { test, type Page, type Route } from '@playwright/test';
 
 export interface MockApi {
   calls: string[];
@@ -88,3 +88,6 @@ export function turn(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
+
+/** T147: layout.touchMin is 44px on touch screens and 32px with a mouse (the desktop project). */
+export const targetMin = () => (test.info().project.name === 'mobile' ? 44 : 32);

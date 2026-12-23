@@ -118,6 +118,19 @@ test.describe('redesign accessibility and responsive Bengali rendering (T22)', (
     }
   });
 
+  test('controls are 32px with a mouse and 44px on touch, where text boxes stay 16px (T147)', async ({
+    page,
+  }, info) => {
+    await populated(page, 'light');
+    await page.goto('/settings');
+    const touch = info.project.name === 'mobile';
+    const theme = page.getByRole('combobox', { name: 'থিম' });
+    const logout = page.getByRole('main').getByRole('button', { name: 'লগ আউট' });
+    for (const control of [theme, logout])
+      expect(Math.round((await control.boundingBox())?.height ?? 0)).toBe(touch ? 44 : 32);
+    expect(await theme.evaluate((el) => getComputedStyle(el).fontSize)).toBe(touch ? '16px' : '13px');
+  });
+
   test('320px reflow and 200% zoom keep content without horizontal scroll', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'viewport-specific check');
     await populated(page, 'light');

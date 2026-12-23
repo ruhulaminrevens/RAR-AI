@@ -32,7 +32,7 @@
   filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-brand) 22%, transparent));
 }
 .hero h1 {
-  font-size: clamp(var(--type-xl), 3vw, 36px);
+  font-size: clamp(var(--type-xl), 2.2vw, 26px);
   line-height: 1.35;
   text-wrap: balance;
   font-weight: var(--weight-heading);
@@ -479,6 +479,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
+  font-size: var(--type-input);
 }
 
 .composerInput:focus-visible {
@@ -509,7 +510,7 @@
 
 .sendButton {
   flex: none;
-  /* A 36px circle inside the 44px touch target. */
+  /* The circle is 8px smaller than its target. */
   border: var(--space-1) solid transparent;
   background-clip: padding-box;
   border-radius: var(--radius-pill);
