@@ -25,7 +25,7 @@ export interface LogFields {
   route?: string;
   status?: number;
   /** api only: the signed-in person's role (ADR11). Never an email, name or user ID. */
-  role?: 'owner' | 'member' | 'device' | 'anonymous';
+  role?: 'owner' | 'member' | 'device' | 'child' | 'anonymous';
   /** api, machine routes only (T44a): last four characters of the service token's Client ID. */
   token?: string;
   code?: string;

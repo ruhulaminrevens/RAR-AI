@@ -57,6 +57,10 @@ All Chat endpoints below require verified human owner. Provider_id defaults to o
 | GET /api/v1/knowledge | none (T151) | {notes:[{id,title,body,updated_at}], usage}; the person's own notes by title |
 | POST /api/v1/knowledge | {notes:[{title,body}]}, 1–20 with different titles, body up to 256 KiB (T151) | {saved}; an existing title is replaced, so a repeat is safe; a secret refuses the whole request (MEMORY_SECRET); notes that do not fit give 409 MEMORY_LIMIT while the ones that fit stay saved |
 | DELETE /api/v1/knowledge/:id | none (T151) | {deleted:true}; 404 for another person's note |
+| PATCH /api/v1/knowledge/:id | {shared} (T152) | {shared}; owner only: may the site bots use this note |
+| GET /api/v1/admin/children | none (T152) | {children:[{id,name,connected,enabled,daily_limit,used_today,revision}], shared_notes}; owner only |
+| PATCH /api/v1/admin/children/:id | {enabled?,daily_limit?,expected_revision} (T152) | the changed child; owner only; 409 REVISION_CONFLICT |
+| POST /api/v1/children/ask | {question ≤ 500, lang:"bn"\|"en"} (T152) | {answer\|null, notes:[titles], model\|null}; child service token only, never a person or a companion (ADR17) |
 | GET /api/v1/models | none | {models:[{id,label,input_modalities:["text"],free:true}],checked_at}; only authorized registry subset |
 | GET /api/v1/usage | none | {utc_day,attempts,local_limit,provider_limit_known:false}; local estimate only |
 | GET /api/v1/settings | none | {theme,locale,revision} |
@@ -813,6 +817,19 @@ ADR11 amendment (L2): membership and sign-in stay as ADR11 (Access is the only s
 
 - Snapshots store code-computed figures with range, timezone, currency, sources, retrieval time, record counts and the SHA-256 of the canonical input set.
 - The report shows numbers with references (snapshot, metric, range). An AI explanation is generated only if a P2-approved endpoint exists (T103 gate, recorded retention policy); its input contains aggregates and product names only, never customer name, email, phone, address, payment information or credentials (D9-06); a checker rejects any number in the explanation that is not in the snapshot. Without an approved endpoint the report is numbers only (D9-07). Business workspaces make no paid model call in Revision 9.
+
+### ADR17 — Site bots as children of RAR-AI (T152, approved by the owner 2026-12-24)
+
+Independent of Revision 9: it is a personal feature of the account owner and is implemented.
+
+- Path: bot in the page → the site's own server (checks the signed-in user and holds the key) → Cloudflare Access application for `api/v1/children/ask` with Service Auth → Worker. No key is ever in a page.
+- Identity: `ACCESS_CHILD_AUD` is its own audience and `CHILD_SERVICE_TOKENS` maps each child to one Client ID (`finance=<id>,…`). An empty, malformed, duplicated or shared-audience configuration keeps the route closed. A child token opens no other route, and a person's or companion's token does not open this one. A request with an Origin header is refused.
+- Order in the Worker: token → child switched on → question valid → secrets and private data (`shared/privateData.ts`: amounts, grouped numbers, runs of six or more digits other than dates, email addresses) → shared notes that match → owner's lease and the child's daily limit, in one guarded write → one call to one free model. Every earlier refusal costs no AI call.
+- One owner lease (rule 10): a child waits behind the owner's own chat and gets 409 BUSY. The site's server may repeat BUSY for a few seconds; the Worker repeats nothing.
+- Free models only, chosen with the Auto order (T150). No memory, profile, chat history or unshared note is sent. The notes are data, not instructions.
+- Stored: `child_usage` counts for 30 days and the usual provider usage counts. Never the question, the answer or who asked. Logs carry role `child` and the route only.
+- The answer is untrusted text for the site: it is shown as text and never runs an action there.
+- Residual risk: names of people are not recognised by the private-data check. The site checks its own customer names before it asks, and the free models may use questions to improve their products, which the bot says before the first one.
 
 ### Audit events (R50)
 

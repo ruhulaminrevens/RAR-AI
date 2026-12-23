@@ -42,6 +42,7 @@ export async function mockApi(
         notes: [],
         usage: { chars: 0, limits: { notes: 200, body_chars: 2000, total_chars: 200000 } },
       });
+    if (key === 'GET /api/v1/admin/children') return ok(route, { children: [], shared_notes: 0 });
     return fail(route, 404, 'NOT_FOUND');
   });
   await page.route('**/cdn-cgi/access/logout', (route) =>

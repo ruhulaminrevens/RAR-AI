@@ -214,6 +214,12 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - Notes are closed rows with only the title; a press opens the text with Edit and Delete. A search field appears above five notes. The editor has a title (new notes only) and a text box of six lines.
 - Its strings live in web/src/features/memory/knowledgeText.ts beside the lazily loaded page (N03).
 
+### T152 — Connected bots (owner decision 2026-12-24)
+
+- Settings, owner only: section "যুক্ত bot" after the AI status. One row per site: name, then "চালু/বন্ধ · আজ ৩০টির ১২টি", the switch on the right, and below it the daily limit in a 64px number box (saved on Enter or on leaving the box; 1–200). A site without a key shows "এখনো যুক্ত নয়" and its switch is disabled. Last line: how many notes are shared, with a link to the Memory page.
+- Knowledge note, owner only: the switch "Bot-কে দেখাও" on the left of the note's buttons. A closed row of a shared note carries the small word "Bot" at its end.
+- The switch is the shared component `Switch` (the T146 memory switch, moved out of the Memory page).
+
 ### T150 — model list, Auto and waiting (owner request with screenshots 2026-12-23)
 
 - ModelPicker is a text button with the app's own list, not the system select: one layout.touchMin row per choice, name left and provider right, at most 300px wide and 320px (or half the screen) high, opening above the button. Select-only combobox with listbox: arrows, Home, End, Enter, Escape; the focus ring is drawn inside the button because the text box touches it.

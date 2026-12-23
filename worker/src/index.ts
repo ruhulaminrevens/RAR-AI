@@ -1,3 +1,4 @@
+import { routeChildRequest } from './api/children';
 import { routeMachineRequest } from './api/machine';
 import { routeOwnerRequest } from './api/router';
 import { accessConfig, authenticateUser, remoteKeyResolver, type AuthDeps } from './auth/access';
@@ -36,14 +37,11 @@ export async function handleRequest(request: Request, env: Env, deps: HandlerDep
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     const started = Date.now();
     const route = routeTemplate(url.pathname);
-    const machine = await routeMachineRequest(
-      request,
-      env,
-      { registry: deps.registry ?? isolateRegistry, upstream: deps.upstream ?? globalFetch },
-      requestId,
-      Date.now,
-      deps,
-    );
+    const services = { registry: deps.registry ?? isolateRegistry, upstream: deps.upstream ?? globalFetch };
+    const machine =
+      (await routeMachineRequest(request, env, services, requestId, Date.now, deps)) ??
+      // T152: the owner's site bots, with their own Access application and one token each.
+      (await routeChildRequest(request, env, services, requestId, Date.now, deps));
     if (machine) {
       logEvent({
         event: 'api',

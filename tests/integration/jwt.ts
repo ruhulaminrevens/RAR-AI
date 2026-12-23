@@ -79,6 +79,10 @@ export function machineJwt(signer: TestSigner, id = SERVICE_TOKEN_ID, opts: Sign
   return signer.sign({ common_name: id }, { audience: MACHINE_AUD, subject: '', ...opts });
 }
 
+/** T152: the local application for the owner's site bots and Finance Suite's test token (wrangler.jsonc vars). */
+export const CHILD_AUD = 'local-development-child-audience';
+export const CHILD_TOKEN_ID = 'local-test-child.access';
+
 const MACHINE_PATH = /^\/api\/v1\/(?:pairing\/start|pairing\/[^/]+\/exchange|device\/.+)$/;
 
 type Handle<E, D> = (request: Request, env: E, deps: D) => Promise<Response>;

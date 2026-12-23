@@ -10,6 +10,7 @@ import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Note, Page, PageHeader, Section, SectionFooter, UsageBar } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
+import { Switch } from '../../components/Switch';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure, apiJson, apiSend } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -195,15 +196,7 @@ export function MemoryPage() {
         icon="bookmark"
         title={<label htmlFor="memory-switch">{t('memory.toggle')}</label>}
         actions={
-          <span className={styles.switch}>
-            <input
-              id="memory-switch"
-              type="checkbox"
-              checked={enabled}
-              disabled={busy}
-              onChange={(e) => void toggle(e.target.checked)}
-            />
-          </span>
+          <Switch id="memory-switch" checked={enabled} disabled={busy} onChange={(on) => void toggle(on)} />
         }
       >
         {data ? (

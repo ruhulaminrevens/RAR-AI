@@ -174,6 +174,8 @@ describe('migration 0010 on a populated database (T89)', () => {
       'model_catalog',
       'profile_photos',
       'knowledge_notes',
+      'child_usage',
+      'children',
       'model_evaluations',
       // Egress records from 0019 (T103) reference owners.
       'egress_records',

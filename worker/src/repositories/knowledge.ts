@@ -19,10 +19,13 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
 
 export function listKnowledge(db: D1Database, ownerId: string): Promise<KnowledgeListDto> {
   return guarded(async () => {
-    const { results: notes } = await db
-      .prepare('SELECT id, title, body, updated_at FROM knowledge_notes WHERE owner_id = ?1 ORDER BY title')
+    const { results } = await db
+      .prepare(
+        'SELECT id, title, body, updated_at, shared FROM knowledge_notes WHERE owner_id = ?1 ORDER BY title',
+      )
       .bind(ownerId)
-      .all<KnowledgeNoteDto>();
+      .all<Omit<KnowledgeNoteDto, 'shared'> & { shared: number }>();
+    const notes = results.map((n) => ({ ...n, shared: n.shared === 1 }));
     return {
       notes,
       usage: {
@@ -89,6 +92,17 @@ export function deleteKnowledge(db: D1Database, ownerId: string, id: string): Pr
   });
 }
 
+/** T152: whether the owner's site bots may answer from this note. The router's caller proves the owner role. */
+export function shareKnowledge(db: D1Database, ownerId: string, id: string, shared: boolean): Promise<void> {
+  return guarded(async () => {
+    const row = await db
+      .prepare('UPDATE knowledge_notes SET shared = ?3 WHERE id = ?2 AND owner_id = ?1 RETURNING id')
+      .bind(ownerId, id, shared ? 1 : 0)
+      .first();
+    if (!row) throw new ApiError('NOT_FOUND');
+  });
+}
+
 /**
  * The few notes that match a question, best first. Knowledge only helps an answer: if the lookup fails
  * (for example before migration 0025 has run) the answer goes on without it.
@@ -98,16 +112,18 @@ export async function knowledgeForQuestion(
   ownerId: string,
   question: string,
   previous: string,
+  only: 'all' | 'shared' = 'all',
 ): Promise<KnowledgeNote[]> {
   const own = searchTerms(question);
   const terms = [...new Set([...own, ...searchTerms(previous)])].slice(0, MAX_TERMS);
   if (terms.length === 0) return [];
+  const scope = only === 'shared' ? 'owner_id = ?1 AND shared = 1' : 'owner_id = ?1';
   try {
     const found = terms.map(
       (_, i) => `instr(lower(title), ?${i + 2}) > 0 AS t${i}, instr(lower(body), ?${i + 2}) > 0 AS b${i}`,
     );
     const { results } = await db
-      .prepare(`SELECT id, ${found.join(', ')} FROM knowledge_notes WHERE owner_id = ?1`)
+      .prepare(`SELECT id, ${found.join(', ')} FROM knowledge_notes WHERE ${scope}`)
       .bind(ownerId, ...terms)
       .all<Record<string, string | number>>();
     const ids = rankHits(
@@ -124,7 +140,7 @@ export async function knowledgeForQuestion(
     const rows = await db
       .prepare(
         `SELECT id, title, body FROM knowledge_notes
-          WHERE owner_id = ?1 AND id IN (${ids.map((_, i) => `?${i + 2}`).join(', ')})`,
+          WHERE ${scope} AND id IN (${ids.map((_, i) => `?${i + 2}`).join(', ')})`,
       )
       .bind(ownerId, ...ids)
       .all<KnowledgeNote & { id: string }>();

@@ -41,6 +41,11 @@
     // service tokens. Leave both empty until then: the companion routes stay closed (fail closed).
     "ACCESS_MACHINE_AUD": "",
     "MACHINE_SERVICE_TOKEN_IDS": "",
+    // T152 (site bots, only after the owner approves the dashboard step): AUD tag of the separate Access
+    // application "rar-ai children" (path api/v1/children/*, Service Auth policy) and one service token per
+    // bot, e.g. "finance=<Client ID>". Empty values keep the route closed.
+    "ACCESS_CHILD_AUD": "",
+    "CHILD_SERVICE_TOKENS": "",
     "APP_ORIGIN": "https://rar-ai.<workers-subdomain>.workers.dev",
     // T150 (read 2026-12-23): named ":free" models first; the Worker drops any that the live registry no
     // longer lists at zero price. openrouter/free picks a random model, so Auto uses it last.

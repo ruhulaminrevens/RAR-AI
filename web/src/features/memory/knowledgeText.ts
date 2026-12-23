@@ -21,6 +21,10 @@ const EN = {
   full: 'Knowledge is full. Delete or shorten a note first.',
   exists: 'A note with this title already exists.',
   noText: 'There is no text in this file.',
+  share: 'Show to bots',
+  shared: 'Bots',
+  sharedOn: 'Your site bots can use this note.',
+  sharedOff: 'Your site bots no longer use this note.',
   tooBig: 'This file is too large. Use a .md or .txt file under 1 MB.',
 };
 export type KnowledgeText = Record<keyof typeof EN, string>;
@@ -45,6 +49,10 @@ const BN: KnowledgeText = {
   full: 'Knowledge ভরে গেছে। আগে একটি note মুছুন বা ছোট করুন।',
   exists: 'এই শিরোনামে আগেই একটি note আছে।',
   noText: 'এই file-এ কোনো লেখা নেই।',
+  share: 'Bot-কে দেখাও',
+  shared: 'Bot',
+  sharedOn: 'আপনার site-এর bot এই note দেখতে পাবে।',
+  sharedOff: 'Bot আর এই note দেখবে না।',
   tooBig: 'File-টা অনেক বড়। 1 MB-এর ছোট .md বা .txt file দিন।',
 };
 

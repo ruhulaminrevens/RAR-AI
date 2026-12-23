@@ -8,6 +8,7 @@
 
    Outputs:
      finance   -> nabiad:      src/rarbot.js                                  (Finance Suite, published by that repo's Pages)
+                              supabase/functions/rar-ai-ask/**               (its server part, deployed to Supabase by hand)
      wordpress -> nabiad.com:  wp-content/plugins/rar-ai-admin/** (bot.js built)  (installed on the WordPress site, see README.md) */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -31,10 +32,20 @@ function withLook(src, name) {
 }
 const files = dir => readdirSync(dir).flatMap(f => statSync(join(dir, f)).isDirectory() ? files(join(dir, f)).map(x => join(f, x)) : [f]);
 
+/* the check RAR-AI itself uses (shared/privateData.ts), as plain JavaScript: its only types are in one function head */
+function privateData() {
+  const src = readFileSync(join(HERE, "../../shared/privateData.ts"), "utf8"), typed = "hasPrivateData(text: string): boolean {";
+  if (src.split(typed).length !== 2) throw new Error("shared/privateData.ts: the function head changed, update build.mjs");
+  return src.replace(typed, "hasPrivateData(text) {");
+}
+
 /* [target repo, path in it, content] */
 function build() {
   const out = [];
   out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js").replace(OWN_LINES, "")]);
+  const ask = "supabase/functions/rar-ai-ask/";
+  for (const f of ["index.ts", "handler.js"]) out.push(["nabiad", ask + f, STAMP + readFileSync(join(HERE, "finance/rar-ai-ask", f), "utf8")]);
+  out.push(["nabiad", ask + "private-data.js", STAMP + privateData()]);
   const wp = join(HERE, "wordpress/rar-ai-admin");
   for (const f of files(wp).sort()) {
     let c = readFileSync(join(wp, f), "utf8");

@@ -17,6 +17,7 @@ import { applyTheme } from '../../lib/theme';
 import { errorKey, type MessageKey } from '../../locales';
 import { ProviderStatusPanel } from '../providers/ProviderStatusPanel';
 import { AppInfoSection, InstallSection } from './AppSections';
+import { BotsSection } from './BotsSection';
 import { ProfileSection } from './ProfileSection';
 import styles from './settings.module.css';
 
@@ -206,6 +207,8 @@ export function SettingsPage() {
       <AppInfoSection onToast={setToast} />
 
       <ProviderStatusPanel usage={usage} showAgent={isOwner} onFailure={reportFailure} />
+
+      {isOwner ? <BotsSection onToast={setToast} onFailure={reportFailure} /> : null}
 
       <Section
         id="backup-heading"

@@ -81,9 +81,10 @@ Migrations after 0011, the commit that added each, and what it does (from `migra
 | 0022 Cloudflare provider | 31971e7 | rebuilds `turns`, `turn_attachments`, `usage_buckets`, `account_usage_buckets` with the same columns and `cloudflare` added to the provider CHECK |
 | 0023 turn secret override (live status unverified) | 7b8b85b, merged in 466adfd (#59) | Adds nullable `turns.secret_override`. Old code can ignore the column but loses newer secret checks. Prefer a verified 0023 build and suspend affected paths until protection is restored. |
 | 0024 profile photos (live since 2026-12-23) | T149 | New table `profile_photos` only. Older code ignores it, so a code rollback to a 0023 build is safe. |
-| 0025 knowledge notes (not live yet) | T151 | New table `knowledge_notes` only. Older code ignores it, so a code rollback to a 0024 build is safe. |
+| 0025 knowledge notes (live since 2026-12-24) | T151 | New table `knowledge_notes` only. Older code ignores it, so a code rollback to a 0024 build is safe. |
+| 0026 site bots (not live yet) | T152 | New tables `children`, `child_usage` and the column `knowledge_notes.shared` (default 0). Older code ignores them, so a code rollback to a 0025 build is safe; site bots then get no answer from RAR-AI. |
 
-Before a deploy that adds migration 0026 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
+Before a deploy that adds migration 0027 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 
 Steps:
 
@@ -308,3 +309,15 @@ The last verified staging schema is 0022. The local rehearsal does not establish
 
    Expect no foreign-key violations and one column. Verify authenticated login and history, then use synthetic text to check that a flagged note is refused, Mask permits review and a clean note can be saved and removed. Never use real credentials as test data.
 5. Record the commit, Worker version, time, migration list, backup comparison, aggregate before/after counts, integrity and smoke results in the private operator log. Add a sanitized status to the tracker. Follow §4 for any rollback decision. The new column is nullable and additive. Never drop it to roll back application code.
+
+## Connect a site bot (T152, ADR17) — needs the owner's approval for each live step
+
+After migration 0026 and the Worker are live:
+
+1. Zero Trust → Access → Service credentials → Service Tokens → Create `rar-ai-child-finance`, duration 1 year. The Client ID and Secret go straight into the site's server secrets (Finance Suite: Supabase Edge Function secrets), never into chat, a page or a repository.
+2. Access → Applications → Add → Self-hosted `rar-ai children`, the app's hostname, path `api/v1/children/ask` only. One policy: action **Service Auth**, include that Service Token. No Bypass, no Everyone. Copy its AUD tag.
+3. Private `wrangler.staging.jsonc` "vars": `"ACCESS_CHILD_AUD": "<that AUD tag>"`, `"CHILD_SERVICE_TOKENS": "finance=<Client ID>"` (more children: comma-separated). Deploy.
+4. In the app: Memory page → "Bot-কে দেখাও" on the chosen notes; Settings → "যুক্ত bot" → switch on.
+5. Check: without the token the path answers with Access's refusal; a private window still has to sign in for `/api/v1/me`; one question from the site answers with its note's title.
+
+Stop at once: the switch in Settings. Lost secret: delete the Service Token, create a new one, change steps 1 and 3.

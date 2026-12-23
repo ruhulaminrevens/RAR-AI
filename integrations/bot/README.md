@@ -5,6 +5,7 @@ The RAR-AI robot that lives inside the sites is edited **only here**. Each site'
 | Site | Source here | Built copy | How it reaches users |
 |---|---|---|---|
 | NABIAD Smart Finance Suite | `finance/rarbot.js` | `ruhulaminrevens/nabiad` → `src/rarbot.js` | merged to that repo's `main`, published by its GitHub Pages |
+| Finance Suite's door to RAR-AI | `finance/rar-ai-ask/` and `shared/privateData.ts` | `ruhulaminrevens/nabiad` → `supabase/functions/rar-ai-ask/` | deployed to Supabase by hand (that repo's `docs/guides/rar-ai-ask.md`) |
 | nabiad.com (WordPress) | `wordpress/rar-ai-admin/` | `ruhulaminrevens/nabiad.com` → `wp-content/plugins/rar-ai-admin/` | installed on the live WordPress (steps below) |
 | both | `look.js` | copied into each bot at its `/* @look */` line | |
 
@@ -25,7 +26,7 @@ The built copy of `look.js` has no comments or indents, and Finance Suite's own 
 
 ## Tests
 
-- **Finance Suite:** in the `nabiad` clone, `node tests/ui/rarbot-test.js` and `node tests/ui/rarbot-live-test.js` (its CI runs them too).
+- **Finance Suite:** in the `nabiad` clone, `node tests/ui/rarbot-test.js` and `node tests/ui/rarbot-live-test.js` (its CI runs them too). The Edge Function: `node tests/unit/rar-ai-ask-test.mjs`.
 - **WordPress:** on a throwaway local WordPress with WooCommerce whose `wp-content/plugins/rar-ai-admin` is the built folder (`dist/nabiad.com/wp-content/plugins/rar-ai-admin`):
 
 ```bash
@@ -54,7 +55,7 @@ Undo: swap the backed-up folder back and purge the caches again. `rar_ai_shop_on
 
 ## Rules that stay
 
-- The bots answer from rules and the site's own data; no AI model is called and nothing leaves the site.
+- The bots answer from rules and the site's own data first. The nabiad.com bots call no AI model and send nothing out. The Finance Suite bot may send a question its rules cannot answer to RAR-AI (T152, ADR17), through its own server, after the user agreed once; amounts, numbers and party names stay in. The customer bot is never connected to private notes.
 - The staff bot only drafts; a change is saved after a press on Approve. The customer bot never places an order and saves an address to the checkout only after a press on Save.
 - Answers are in Bangla with the usual English terms, also to a question in English. Asked in words ("English-এ বলো"), a bot answers in English until Bangla is asked for. The rule is `tongue()` in both bots; keep the two the same.
 - A colour picked for the robot stays in that browser only.

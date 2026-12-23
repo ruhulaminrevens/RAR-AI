@@ -1,7 +1,8 @@
 /* RAR-AI floating bot. Loaded by app.js after an office user signs in (Admin, Boss, Staff); in the live app it shows only
    when database/migrations/schema_bot_chat.sql is applied.
    A draggable robot: click = small chat beside it, minimise the chat = voice mode, and every spoken line is written into the chat.
-   Answers come from rules and this app's own data (S, API); no AI model is called and no finance data leaves the app.
+   Answers come from rules and this app's own data (S, API). Only a question they cannot answer may go to RAR-AI, through this app's own
+   server (Edge Function rar-ai-ask), after the user has agreed once; money, numbers and party names stay here.
    Every figure is computed here from those rows. The bot only drafts: a change is saved after a press on Approve, never by voice.
    It is personal: it greets the signed-in user by name, its brief follows that user's role, and each user has their own chat
    (live: table bot_messages, readable only by its owner and never stored on the device; demo: this browser, by user id).
@@ -281,6 +282,21 @@
     return { t: hi + "\n" + T(`তখন মনে করিয়ে দেব? খসড়া:\n${r.title}\n${at(r.due)}\nApprove চাপলে সেভ হবে।`, `Shall I remind you then? Draft:\n${r.title}\n${at(r.due)}\nPress Approve to save it.`), draft: r };
   }
 
+  /* RAR-AI answers from the notes Ruhul shared with the bots. Its text is shown as text; it never opens, saves or drafts anything. */
+  const okKey = () => "nabiad_bot_ai_" + uid;
+  async function askAI(raw) {
+    const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), none = () => no("এই প্রশ্নের উত্তর এখনো জানি না।\n" + canDo(), "I cannot answer that yet.\n" + canDo());
+    if (DEMO || S.viewAs || !["admin", "boss", "staff"].includes(S.me.role) || [...raw].length > 500) return none();
+    if (!store.get("localStorage", okKey())) return { t: T("এটা আমার জানা নেই। RAR-AI-কে জিজ্ঞেস করব? প্রশ্নটা একটা AI-এর কাছে যাবে। টাকা, নম্বর বা party-র নাম থাকলে যাবে না।", "I do not know this. Shall I ask RAR-AI? The question goes to an AI, but never with amounts, numbers or party names."), ask: raw };
+    let r = null; try { r = (await sb.functions.invoke("rar-ai-ask", { body: { question: raw, lang: lg } })).data; } catch { }
+    if (r?.status === "answer" && r.answer) return { t: String(r.answer).slice(0, 4000), src: "RAR-AI · note: " + r.note };
+    if (r?.status === "private") return no("এই প্রশ্নে টাকা, নম্বর বা party-র নাম আছে, তাই AI-এর কাছে পাঠাইনি।", "This question has an amount, a number or a party name, so I did not send it to the AI.");
+    if (r?.status === "busy") return { t: T("RAR-AI এখন ব্যস্ত। একটু পরে আবার জিজ্ঞেস করুন।", "RAR-AI is busy. Please ask again in a moment."), mood: "sad" };
+    if (r?.status === "limit") return no("RAR-AI-এর আজকের প্রশ্নের সীমা শেষ। কাল আবার পারব।", "RAR-AI has reached today's limit. I can ask again tomorrow.");
+    if (r?.status === "unknown") return no("RAR-AI-এর note-এও এর উত্তর নেই।", "RAR-AI's notes do not answer this either.");
+    return none();
+  }
+
   async function answer(raw) {
     const q = clean(raw), want = tongue(q); if (want) reply(want); lg = reply();
     if (want && !more(q)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
@@ -319,7 +335,7 @@
     if (q.split(" ").length <= 8 && rx("ভালোবাসি|ভালবাসি|সুন্দর|দারুণ|চমৎকার|সাবাস|শাবাশ|কিউট|^বাহ|love you|good (job|bot)|well done|\\b(great|awesome|cute|nice)\\b").test(q)) return { t: T(`ধন্যবাদ, ${S.me.name}! শুনে ভালো লাগল।`, `Thank you, ${S.me.name}! That is nice to hear.`), mood: "love" };
     if (rx("^(hi|hello|hey|হাই|হ্যালো|হেলো|সালাম|আসসালামু|assalam|salam)").test(q)) return { t: `${daypart()}, ${S.me.name}! ` + T("বলুন, কী দেখব?", "What shall I look at?") };
     if (rx("কী পারো|কি পারো|কী পারেন|সাহায্য|\\bhelp\\b|what can you do").test(q)) return { t: canDo() };
-    return { t: T("এই প্রশ্নের উত্তর এখনো জানি না। RAR-AI-এর আসল AI এখানে এখনো যোগ হয়নি।\n", "I cannot answer that yet. RAR-AI's own AI model is not connected here yet.\n") + canDo(), mood: "confused" };
+    return askAI(raw);
   }
 
   /* ---------- 2. view ---------- */
@@ -423,6 +439,7 @@ ${LOOK.CSS}
       if (m.done === "ok") btn(say("✓ সেভ হয়েছে", "✓ Saved")); else if (m.done === "no") btn(say("বাতিল করা হয়েছে", "Discarded")); else if (m.done === "wait") btn(say("সেভ হচ্ছে…", "Saving…"));
       else { btn("Approve", () => approve(m), "pri"); btn(say("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
     }
+    if (m.ask && m === msgs.at(-1)) btn(say("RAR-AI-কে জিজ্ঞেস করুন", "Ask RAR-AI"), () => { const q = m.ask; delete m.ask; store.set("localStorage", okKey(), 1); again(q); }, "pri");
     const to = m.draft && m.done === "ok" ? "rem" : m.link;
     if (to && ROUTES[to] && allowed().includes(to)) btn(say(`${ROUTES[to].t} খুলুন`, `Open ${eng(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
     if (ac.childNodes.length) d.append(ac);
@@ -463,8 +480,9 @@ ${LOOK.CSS}
   /* one answer at a time: each has its own language (lg) and subject (topic) */
   let turn = Promise.resolve();
   const inTurn = f => { const p = turn.then(f); turn = p.catch(() => { }); return p; };
-  async function send(text, byVoice) {
-    const who = uid; add({ me: 1, t: text, v: byVoice ? 1 : 0 }); busy++; draw();
+  const again = q => send(q, false, true);   /* the question is already in the chat */
+  async function send(text, byVoice, asked) {
+    const who = uid; if (!asked) add({ me: 1, t: text, v: byVoice ? 1 : 0 }); busy++; draw();
     let r; try { r = await inTurn(() => answer(text)); } catch (e) { console.error("rarbot", e); r = { mood: "sad", t: bi("হিসাবটা পড়া যায়নি। একটু পরে আবার চেষ্টা করুন।", "I could not read the figures. Please try again.") }; }
     busy--; if (uid !== who) return null;
     const { go: to, mood: fm, ...m } = r; feel(fm || "happy"); add({ ...m, v: byVoice ? 1 : 0 });
