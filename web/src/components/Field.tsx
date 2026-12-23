@@ -12,17 +12,19 @@ interface FieldShellProps {
   label: string;
   hint?: string;
   error?: string;
+  /** Label on the left, control on the right (settings rows). */
+  inline?: boolean;
   children: (ids: { inputId: string; describedBy: string | undefined; invalid: boolean }) => ReactNode;
 }
 
 /** Visible label, hint and inline error linked with aria-describedby (placeholder never replaces the label). */
-function FieldShell({ label, hint, error, children }: FieldShellProps) {
+function FieldShell({ label, hint, error, inline, children }: FieldShellProps) {
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
   const describedBy = [hint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={styles.field}>
+    <div className={`${styles.field} ${inline ? styles.fieldInline : ''}`}>
       <label htmlFor={inputId} className={styles.label}>
         {label}
       </label>
@@ -84,11 +86,12 @@ export function Select({
   label,
   hint,
   error,
+  inline = false,
   children,
   ...rest
-}: Common & SelectHTMLAttributes<HTMLSelectElement>) {
+}: Common & { inline?: boolean } & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <FieldShell label={label} {...(hint ? { hint } : {})} {...(error ? { error } : {})}>
+    <FieldShell label={label} inline={inline} {...(hint ? { hint } : {})} {...(error ? { error } : {})}>
       {({ inputId, describedBy, invalid }) => (
         <select
           {...rest}

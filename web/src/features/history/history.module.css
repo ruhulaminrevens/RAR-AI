@@ -1,34 +1,4 @@
 /* History (docs/03_UI_Spec.md ConversationList, TitleSearch). Tokens only. */
-.history {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.headRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.newChat {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--layout-touch-min);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: var(--weight-label);
-  text-decoration: none;
-}
-
-.newChat:hover {
-  text-decoration: underline;
-}
-
 .empty {
   display: flex;
   flex-direction: column;
@@ -40,44 +10,62 @@
   margin: 0;
 }
 
+/* One card with a line between rows, so many titles fit on a screen. */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
 }
 
 .item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  transition:
-    transform var(--motion-normal),
-    box-shadow var(--motion-normal);
+  padding-inline: var(--space-3) var(--space-1);
+  transition: background-color var(--motion-fast);
 }
 
-@media (hover: hover) {
-  .item:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-raised);
-  }
+.item:hover,
+.item:focus-within {
+  background: var(--color-surface-muted);
+}
+
+.item:first-child {
+  border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+}
+
+.item:last-child {
+  border-radius: 0 0 var(--radius-dialog) var(--radius-dialog);
+}
+
+.item:only-child {
+  border-radius: var(--radius-dialog);
+}
+
+.item + .item {
+  border-top: var(--border-width) solid var(--color-border-subtle);
 }
 
 .itemLink {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  min-height: var(--layout-touch-min);
-  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  align-content: center;
+  column-gap: var(--space-4);
+  min-height: 52px;
+  padding-block: var(--space-1);
   color: var(--color-text);
   text-decoration: none;
+}
+
+.more {
+  align-self: center;
 }
 
 .itemLink:hover .itemTitle {
@@ -130,9 +118,4 @@
   background: var(--color-surface-muted);
   box-shadow: none;
   text-decoration: none;
-}
-
-.item:focus-within,
-.item:hover {
-  border-color: var(--color-primary);
 }

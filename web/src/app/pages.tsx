@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { ApiFailure, apiJson } from '../lib/api';
+import { Icon } from '../components/Icon';
+import { Mascot } from '../components/Mascot';
+import { Page, PageHeader, Section } from '../components/Page';
+import controls from '../components/controls.module.css';
 import { InstallHelp } from '../components/InstallHelp';
 import { useI18n } from '../lib/i18n';
 import { ShellFrame } from './AppShell';
@@ -26,11 +30,12 @@ export function LandingPage() {
   if (owner) return <Navigate to="/chat" replace />;
   return (
     <main id="content" className={styles.centered}>
+      <Mascot className={styles.mascot} />
       <h1>{t('app.name')}</h1>
       <p className={styles.lead}>{t('landing.title')}</p>
       <p>{t('landing.privacy')}</p>
       {/* Full navigation so the Access gateway can run its login flow; fixed same-origin target. */}
-      <a className={styles.primaryLink} href="/chat">
+      <a className={`${controls.linkButton} ${controls.linkPrimary}`} href="/chat">
         {t('landing.continue')}
       </a>
       <p className={styles.muted}>{t('app.notProductionReady')}</p>
@@ -53,11 +58,29 @@ export function HelpPage() {
   }, []);
   return (
     <ShellFrame>
-      <h1>{t('help.title')}</h1>
-      <InstallHelp />
-      <p>{t('help.quota')}</p>
-      <p role="status">{t('help.connection', { status: online ? t('help.online') : t('help.offline') })}</p>
-      <Link to="/chat">{t('nav.chat')}</Link>
+      <Page>
+        <PageHeader
+          title={t('help.title')}
+          actions={
+            <Link className={controls.linkButton} to="/chat">
+              <Icon name="chat" size={18} />
+              {t('nav.chat')}
+            </Link>
+          }
+        />
+        <Section
+          id="limits-heading"
+          icon="data"
+          title={t('help.limits')}
+          description={t('help.quota')}
+          actions={
+            <p role="status" className={online ? styles.online : styles.offline}>
+              {t('help.connection', { status: online ? t('help.online') : t('help.offline') })}
+            </p>
+          }
+        />
+        <InstallHelp />
+      </Page>
     </ShellFrame>
   );
 }
@@ -67,9 +90,10 @@ export function AccessDeniedPage() {
   const { t } = useI18n();
   return (
     <main id="content" className={styles.centered}>
+      <Mascot className={styles.mascot} />
       <h1>{t('denied.title')}</h1>
       <p>{t('denied.body')}</p>
-      <a className={styles.primaryLink} href="/cdn-cgi/access/logout">
+      <a className={`${controls.linkButton} ${controls.linkPrimary}`} href="/cdn-cgi/access/logout">
         {t('auth.signIn')}
       </a>
     </main>
@@ -80,9 +104,10 @@ export function NotFoundPage() {
   const { t } = useI18n();
   return (
     <main id="content" className={styles.centered}>
+      <Mascot className={styles.mascot} />
       <h1>{t('notFound.title')}</h1>
       <p>{t('notFound.body')}</p>
-      <Link className={styles.primaryLink} to="/">
+      <Link className={`${controls.linkButton} ${controls.linkPrimary}`} to="/">
         {t('action.home')}
       </Link>
     </main>

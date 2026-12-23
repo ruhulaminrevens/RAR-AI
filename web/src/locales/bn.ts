@@ -139,13 +139,20 @@ export const bn: Record<MessageKey, string> = {
   'history.more': '“{title}”-এর আরও অপশন',
   'history.renamed': 'কথোপকথনের নাম বদলানো হয়েছে।',
   'history.deleted': 'কথোপকথন মুছে ফেলা হয়েছে।',
-  'history.searchHint': 'শুধু শিরোনামে খোঁজে, সর্বোচ্চ ১২০ অক্ষর।',
   'chat.remoteChanged':
     'এই কথোপকথন অন্য device-এ হালনাগাদ হয়েছে। পাঠানোর আগে সর্বশেষ বার্তাগুলো দেখে নিন; আপনার লেখা থেকে যাবে।',
   'chat.remoteAck': 'দেখে নিয়েছি',
   'chat.remoteDeleted':
     'এই কথোপকথন অন্য device-এ মুছে ফেলা হয়েছে। আপনার লেখা থেকে যাবে; পাঠালে নতুন চ্যাট শুরু হবে।',
 
+  'settings.sections': 'সেটিংসের অংশ',
+  'settings.tab.general': 'সাধারণ',
+  'settings.tab.cost': 'AI ও খরচ',
+  'settings.appearance': 'দেখতে কেমন',
+  'paid.statusTitle': 'অবস্থা ও খরচ',
+  'memory.profileTitle': 'Profile',
+  'members.actionsFor': '{name}-এর আরও অপশন',
+  'help.limits': 'দৈনিক সীমা',
   'settings.title': 'সেটিংস',
   'settings.theme': 'থিম',
   'settings.theme.system': 'সিস্টেম',
@@ -155,8 +162,6 @@ export const bn: Record<MessageKey, string> = {
   'settings.language.bn': 'বাংলা',
   'settings.language.en': 'English',
   'settings.providerStatus.heading': 'Free AI provider',
-  'settings.providerStatus.intro':
-    'এখন কোন provider উত্তর দিতে পারে। এটা শুধু দেখার পাতা: key আর চালু করা app-এর বাইরে ঠিক হয়।',
   'settings.providerStatus.loading': 'লোড হচ্ছে…',
   'settings.providerStatus.failed': 'Provider-এর অবস্থা লোড হয়নি। পরে আবার চেষ্টা করুন।',
   'settings.providerStatus.state.ready': 'প্রস্তুত',
@@ -164,13 +169,11 @@ export const bn: Record<MessageKey, string> = {
   'settings.providerStatus.state.unavailable': 'পাওয়া যাচ্ছে না',
   'settings.providerStatus.models': 'Chat-এর free model: {count}টি',
   'settings.providerStatus.agentModels': 'Agent-এর জন্য যাচাই করা: {count}টি',
-  'settings.providerStatus.today':
-    'আজ: {attempts} / {limit} local চেষ্টা (অনুমান, provider-এর নিজের গোনা নয়)',
+  'settings.providerStatus.today': 'আজ: {attempts} / {limit} local চেষ্টা',
   'settings.providerStatus.checked': 'Model তালিকা যাচাই: {time}',
   'settings.providerStatus.dataNote':
-    'আপনি যা পাঠান তা বেছে নেওয়া provider-এর কাছে যায়, তাদের নিজের data নীতি অনুযায়ী। Password বা অন্য গোপন তথ্য পাঠাবেন না।',
+    'এই গোনা app-এর নিজের অনুমান, provider-এর নয়। আপনি যা পাঠান তা বেছে নেওয়া provider-এর কাছে যায়, তাদের data নীতি অনুযায়ী; তাই password বা অন্য গোপন তথ্য পাঠাবেন না।',
   'settings.usage': 'আজ: {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
-  'settings.usageProvider': '{provider}: আজ {limit}টির মধ্যে {attempts}টি স্থানীয় চেষ্টা (আনুমানিক)',
 
   'backup.title': 'ব্যাকআপ',
   'backup.warning': 'ব্যাকআপ ফাইলে আপনার চ্যাট পড়ার মতো লেখা হিসেবে থাকে। নিরাপদ জায়গায় রাখুন।',
@@ -189,8 +192,7 @@ export const bn: Record<MessageKey, string> = {
   'backup.confirmImport': 'Import করুন',
   'backup.settingsIncluded': 'ফাইলের থিম ও ভাষাও প্রয়োগ হবে।',
   'settings.saved': 'সেটিংস সংরক্ষিত হয়েছে।',
-  'settings.logoutNote':
-    'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস পরের sign in-এর জন্য সংরক্ষিত থাকবে।',
+  'settings.logoutNote': 'লগ আউট করলে এই browser-এর session শেষ হবে। আপনার ইতিহাস সংরক্ষিত থাকবে।',
   'settings.account': 'Account',
 
   'update.available': 'RAR-AI-এর নতুন সংস্করণ প্রস্তুত।',
@@ -228,7 +230,7 @@ export const bn: Record<MessageKey, string> = {
 
   'landing.title': 'আপনার ব্যক্তিগত AI workspace',
   'landing.privacy':
-    'শুধু owner sign in করতে পারেন। বার্তা free AI model-এ পাঠানো হয় এবং আপনার ব্যক্তিগত ইতিহাসে সংরক্ষিত থাকে।',
+    'শুধু owner আর আমন্ত্রিত মানুষ sign in করতে পারেন। বার্তা AI model-এ পাঠানো হয় এবং আপনার ব্যক্তিগত ইতিহাসে সংরক্ষিত থাকে।',
   'landing.continue': 'চালিয়ে যান',
   'notFound.title': 'পেজটি পাওয়া যায়নি',
   'notFound.body': 'RAR-AI-তে এই ঠিকানাটি নেই।',
@@ -247,7 +249,7 @@ export const bn: Record<MessageKey, string> = {
   'nav.memory': 'স্মৃতি',
   'memory.title': 'স্মৃতি',
   'memory.intro':
-    'এখানে লেখা তথ্য ও পছন্দ AI প্রতিটি নতুন বার্তার সাথে পাবে, যাতে বারবার বলতে না হয়। AI নিজে থেকে কিছু মনে রাখে না; শুধু আপনি যা save করবেন তা-ই থাকবে।',
+    'এখানে যা save করবেন, AI তা প্রতিটি নতুন বার্তার সাথে পাবে, তাই বারবার বলতে হবে না। AI নিজে থেকে কিছু save করে না।',
   'memory.notice':
     'স্মৃতি চালু থাকলে এই লেখা প্রতিটি বার্তার সাথে বেছে নেওয়া free AI provider-এ যায়। Password বা গোপন তথ্য রাখবেন না।',
   'memory.toggle': 'নতুন বার্তায় স্মৃতি ব্যবহার করুন',
@@ -276,7 +278,7 @@ export const bn: Record<MessageKey, string> = {
   'voice.unavailable':
     'এই উত্তরের ভাষায় ডিভাইসের কণ্ঠ ব্যবহার করা যায়নি। ওই ভাষার ভয়েস ইনস্টল করে আবার চেষ্টা করুন।',
   'knowledge.notice':
-    'নিজের PDF, DOCX, XLSX বা টেক্সট ফাইল এই ডিভাইসেই খুঁজুন। ফাইলের নাম ও লেখা দেখে নোট সেভ করলে তা পরের চ্যাটে ব্যবহার হতে পারে। গোপন তথ্য বা ফাইলের নির্দেশনা সেভ করবেন না।',
+    'PDF, DOCX, XLSX বা টেক্সট ফাইল। ফাইল এই ডিভাইসেই থাকে; শুধু আপনি দেখে save করা নোট পরে ব্যবহার হয়। গোপন তথ্য বা ফাইলের নির্দেশনা save করবেন না।',
   'knowledge.choose': 'ফাইল থেকে তথ্য খুঁজুন',
   'knowledge.clear': 'ফাইল বন্ধ করুন',
   'knowledge.partial': 'ফাইলের কিছু অংশ পড়া গেছে।',
@@ -297,9 +299,6 @@ export const bn: Record<MessageKey, string> = {
   'memory.remember': 'স্মৃতিতে রাখুন',
   'memory.rememberTitle': 'স্মৃতিতে রাখবেন?',
   'memory.rememberBody': 'আপনার বার্তা থেকে নেওয়া। শুধু যে তথ্যটি মনে রাখতে চান তা রেখে বাকিটা মুছে দিন।',
-  'memory.cardTitle': 'স্মৃতি',
-  'memory.cardBody': 'AI যেসব তথ্য ও পছন্দ মনে রাখবে, সেগুলো দেখুন ও বদলান।',
-  'memory.open': 'স্মৃতি খুলুন',
 
   'dictation.start': 'কথা বলে লিখুন',
   'dictation.language': 'কথার ভাষা',
@@ -449,12 +448,9 @@ export const bn: Record<MessageKey, string> = {
   'error.NETWORK': 'Server-এ পৌঁছানো যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
   'error.UNKNOWN': 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।',
   'nav.providers': 'AI provider ও খরচ',
-  'paid.cardTitle': 'AI provider ও খরচ',
-  'paid.cardBody': 'Free model শেষ হলে তবেই paid model, আর শুধু আপনার দেওয়া সীমার মধ্যে।',
-  'paid.open': 'খুলুন',
   'paid.title': 'AI provider ও খরচ',
   'paid.intro':
-    'সবসময় আগে free model চেষ্টা করা হয়। সব free model শেষ বা ব্যস্ত হলে তবেই paid model উত্তর দেয় — শুধু Chat-এ (Agent বা Team-এ কখনো নয়), আর শুধু আপনার মাসিক budget ও দৈনিক সীমার মধ্যে।',
+    'সবসময় আগে free model চেষ্টা করা হয়। সব free model শেষ বা ব্যস্ত হলে তবেই paid model উত্তর দেয়, শুধু Chat-এ (Agent বা Team-এ কখনো নয়), আর আপনার দেওয়া সীমার মধ্যে।',
   'paid.estimateNote':
     'এখানে দেখানো খরচ provider-এর দেওয়া আনুমানিক হিসাব, bill নয়। Provider-এ key-এর যে সীমা দেবেন, সেটাই চূড়ান্ত বাধা।',
   'paid.vaultMissing':
@@ -558,12 +554,9 @@ export const bn: Record<MessageKey, string> = {
   'chat.quotaOtherFree': 'এই model-এর দৈনিক সীমা শেষ, কিন্তু {model}-এ আজ এখনো free উত্তর বাকি আছে।',
   'chat.useModel': '{model} ব্যবহার করুন',
   'members.cardTitle': 'সদস্য',
-  'members.cardBody':
-    'পরিবারের সদস্যদের আমন্ত্রণ দিন, তাঁদের দৈনিক free উত্তরের ভাগ ঠিক করুন, বন্ধ করুন বা সরান। তাঁদের chat আপনি কখনো দেখতে পাবেন না।',
-  'members.open': 'খুলুন',
   'members.title': 'সদস্য',
   'members.accessReminder':
-    'প্রত্যেক আমন্ত্রিত email Cloudflare Access-এর "Family members" policy-তেও যোগ করুন, নইলে তাঁরা login করতে পারবেন না। কাউকে সরালে সেখান থেকেও email মুছে দিন।',
+    'Email-টি Cloudflare Access-এর "Family members" policy-তেও যোগ করুন, নইলে তাঁরা login করতে পারবেন না। কাউকে সরালে সেখান থেকেও মুছে দিন।',
   'members.pool': 'পরিবারের free সীমা: {pool} · সদস্যদের দেওয়া: {assigned} · আপনার জন্য: {reserve}',
   'members.poolTitle': 'দিনে free উত্তর',
   'members.poolLabel': 'সবার জন্য দিনে free উত্তর',
@@ -609,7 +602,6 @@ export const bn: Record<MessageKey, string> = {
   'members.removed': 'সরানো হয়েছে।',
   'members.removedKept': 'Access বন্ধ হয়েছে। Data রাখা হয়েছে।',
   'members.unnamed': '(নাম নেই)',
-  'account.signedInAs': '{name} হিসেবে sign in · {role}',
   'account.role.owner': 'Owner',
   'account.role.member': 'সদস্য',
   'settings.usageShare': 'আজ আপনার free উত্তর: {used} / {limit} (ঢাকা সময় সকাল ৬টায় নতুন হয়)',
@@ -621,7 +613,7 @@ export const bn: Record<MessageKey, string> = {
   'mode.agent': 'Agent',
   'agent.title': 'Agent',
   'agent.intro':
-    'আপনার যুক্ত করা কম্পিউটারকে কাজ দিন। আপনি যে ফোল্ডার আর website-এর অনুমতি দিয়েছেন, শুধু তার মধ্যেই কাজ করবে; বাইরের কিছু হলে আগে আপনাকে জিজ্ঞেস করবে।',
+    'আপনার যুক্ত করা কম্পিউটারকে কাজ দিন। শুধু আপনার অনুমতি দেওয়া ফোল্ডার আর website-এর মধ্যে কাজ করবে; অন্য কিছু হলে আগে জিজ্ঞেস করবে।',
   'agent.composer.heading': 'নতুন কাজ',
   'agent.composer.command': 'কম্পিউটার কী করবে?',
   'agent.composer.commandHint':
@@ -785,7 +777,7 @@ export const bn: Record<MessageKey, string> = {
   'nav.devices': 'কম্পিউটার',
   'devices.title': 'কম্পিউটার',
   'devices.intro':
-    'Windows PC-তে RAR-AI companion যুক্ত করুন, তারপর ঠিক করুন সে কী করতে পারবে। কম্পিউটারের নিজেরও সীমা আছে; এখান থেকে তার বাইরে কিছু দেওয়া যায় না।',
+    'Windows PC-তে RAR-AI companion যুক্ত করুন, তারপর ঠিক করুন সে কী করতে পারবে। কম্পিউটারের নিজেরও সীমা থাকে।',
   'devices.pair.heading': 'কম্পিউটার যুক্ত করুন',
   'devices.pair.handle': 'কম্পিউটারে দেখানো pairing code',
   'devices.pair.handleHint':

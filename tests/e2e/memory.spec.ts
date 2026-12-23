@@ -170,12 +170,12 @@ test.describe('memory UI (T78)', () => {
     expect(store.bodies).toHaveLength(1);
   });
 
-  test('settings card opens the memory page; profile and notes are created, edited and deleted', async ({
+  test('settings tab opens the memory page; profile and notes are created, edited and deleted', async ({
     page,
   }) => {
     const { store } = await setup(page);
     await page.goto('/settings');
-    await main(page).getByRole('link', { name: 'স্মৃতি খুলুন' }).click();
+    await main(page).getByRole('link', { name: 'স্মৃতি', exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/memory$/);
     await expect(page.getByRole('heading', { level: 1, name: 'স্মৃতি' })).toBeVisible();
     await expect(main(page).getByText('এখনো কোনো নোট নেই।')).toBeVisible();

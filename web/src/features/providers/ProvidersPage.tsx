@@ -12,7 +12,9 @@ import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TextInput } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { Note, Page, PageHeader, Section, SectionFooter, UsageBar } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure, apiJson, apiSend } from '../../lib/api';
@@ -23,7 +25,9 @@ import settingsStyles from '../settings/settings.module.css';
 import styles from './providers.module.css';
 
 const MAX_MODELS = 20;
-const SHOWN_MODELS = 50;
+/** The list starts short; Load more or a search shows the rest. */
+const FIRST_MODELS = 8;
+const MORE_MODELS = 20;
 const MODES: readonly PaidMode[] = ['off', 'ask', 'auto'];
 
 interface Problem {
@@ -69,6 +73,7 @@ export function ProvidersPage() {
   const [familyError, setFamilyError] = useState<MessageKey | null>(null);
 
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(FIRST_MODELS);
   const [selected, setSelected] = useState<string[]>([]);
   const [modelsError, setModelsError] = useState<string | null>(null);
 
@@ -211,7 +216,7 @@ export function ProvidersPage() {
             m.label.toLowerCase().includes(needle)),
       )
     : [];
-  const shown = matches.slice(0, SHOWN_MODELS);
+  const shown = matches.slice(0, limit);
   const modelsChanged =
     policy !== null && selected.join('\n') !== policy.approved_models.map((m) => m.model_id).join('\n');
 
@@ -226,8 +231,8 @@ export function ProvidersPage() {
 
   if (!keys || !policy) {
     return (
-      <div className={settingsStyles.settings}>
-        <h1>{t('paid.title')}</h1>
+      <Page>
+        <PageHeader title={t('paid.title')} />
         {problem ? (
           <InlineAlert
             tone="danger"
@@ -238,7 +243,7 @@ export function ProvidersPage() {
         ) : (
           <Skeleton lines={6} />
         )}
-      </div>
+      </Page>
     );
   }
 
@@ -261,14 +266,6 @@ export function ProvidersPage() {
           <span className={styles.modelText}>
             <span className={styles.modelName}>{current?.label ?? id}</span>
             <span className={styles.modelId}>{id}</span>
-            {current ? (
-              <span className={styles.muted}>
-                {t('paid.modelPrice', {
-                  input: usd(current.prompt_price),
-                  output: usd(current.completion_price),
-                })}
-              </span>
-            ) : null}
             {approved ? (
               <span className={styles.muted}>
                 {t('paid.modelApprovedPrice', {
@@ -279,16 +276,25 @@ export function ProvidersPage() {
             ) : null}
             {rose ? <span className={styles.warning}>{t('paid.modelPriceRose')}</span> : null}
           </span>
+          {current ? (
+            <span className={`${styles.muted} ${styles.price}`}>
+              {t('paid.modelPrice', {
+                input: usd(current.prompt_price),
+                output: usd(current.completion_price),
+              })}
+            </span>
+          ) : null}
         </label>
       </li>
     );
   };
 
+  const familySpend = (family: string) =>
+    policy.usage.families.find((f) => f.family === family)?.committed_micro_usd ?? 0;
+
   return (
-    <div className={settingsStyles.settings}>
-      <h1>{t('paid.title')}</h1>
-      <p className={settingsStyles.muted}>{t('paid.intro')}</p>
-      <p className={settingsStyles.muted}>{t('paid.estimateNote')}</p>
+    <Page>
+      <PageHeader title={t('paid.title')} description={t('paid.intro')} />
       {!keys.vault_ready ? <InlineAlert tone="warning" heading={t('paid.vaultMissing')} /> : null}
       {problem ? (
         <InlineAlert
@@ -299,23 +305,82 @@ export function ProvidersPage() {
         />
       ) : null}
 
-      <section className={settingsStyles.card} aria-labelledby="paid-ready-heading">
-        <h2 id="paid-ready-heading" className="visually-hidden">
-          {t('paid.title')}
-        </h2>
+      <Section id="paid-ready-heading" icon="data" title={t('paid.statusTitle')}>
         {policy.ready ? (
-          <p className={styles.ready}>{t('paid.ready')}</p>
+          <p className={styles.ready}>
+            <Icon name="success" size={18} />
+            {t('paid.ready')}
+          </p>
         ) : (
           <p className={settingsStyles.muted}>
             {t('paid.notReady')}{' '}
             {policy.blockers.map((b: PaidBlocker) => t(`paid.blocker.${b}` as MessageKey)).join(', ')}
           </p>
         )}
-      </section>
+        <div className={styles.usage}>
+          <div className={styles.usageWide}>
+            <p className={settingsStyles.muted}>
+              {t('paid.usageMonth', {
+                recorded: formatUsdApprox(locale, policy.usage.month_recorded_micro_usd),
+                committed: usd(policy.usage.month_committed_micro_usd),
+                calls: formatNumber(policy.usage.month_calls),
+              })}
+            </p>
+            <UsageBar used={policy.usage.month_committed_micro_usd} limit={policy.monthly_budget_micro_usd} />
+          </div>
+          <div>
+            <p className={settingsStyles.muted}>
+              {t('paid.usageToday', {
+                calls: formatNumber(policy.usage.day_calls),
+                cap: formatNumber(policy.daily_paid_call_cap),
+              })}
+            </p>
+            <UsageBar used={policy.usage.day_calls} limit={policy.daily_paid_call_cap} />
+          </div>
+          {PANEL_FAMILIES.map((family) => (
+            <div key={family}>
+              <p className={settingsStyles.muted}>
+                {t('paid.usageFamily', {
+                  family: t(family === 'anthropic' ? 'paid.familyAnthropic' : 'paid.familyOpenai'),
+                  committed: usd(familySpend(family)),
+                  cap: usd(policy.provider_caps[family] ?? 0),
+                })}
+              </p>
+              <UsageBar used={familySpend(family)} limit={policy.provider_caps[family] ?? 0} />
+            </div>
+          ))}
+        </div>
+        <Note>{t('paid.estimateNote')}</Note>
+      </Section>
 
-      <section className={settingsStyles.card} aria-labelledby="paid-key-heading">
-        <h2 id="paid-key-heading">{t('paid.keyTitle')}</h2>
-        <p className={styles.chip}>{key ? t('paid.keySaved', { last4: key.last4 }) : t('paid.keyNone')}</p>
+      <Section
+        id="paid-key-heading"
+        icon="key"
+        title={
+          <>
+            {t('paid.keyTitle')}
+            <span className={styles.chip}>
+              {key ? t('paid.keySaved', { last4: key.last4 }) : t('paid.keyNone')}
+            </span>
+          </>
+        }
+        description={key ? t('paid.keyChecked', { time: formatDateTime(key.checked_at) }) : undefined}
+        actions={
+          key && !replacing ? (
+            <>
+              <Button disabled={busy || !keys.vault_ready} onClick={() => void refreshKey()}>
+                {t('paid.refreshKey')}
+              </Button>
+              <Button disabled={busy || !keys.vault_ready} onClick={() => setReplacing(true)}>
+                {t('paid.replaceKey')}
+              </Button>
+              <Button variant="danger" disabled={busy} onClick={() => setConfirm('delete')}>
+                {t('paid.deleteKey')}
+              </Button>
+            </>
+          ) : null
+        }
+      >
         {key && key.limit_usd !== null ? (
           <p className={settingsStyles.muted}>
             {key.limit_remaining_usd !== null
@@ -330,13 +395,7 @@ export function ProvidersPage() {
         {key && key.limit_usd !== null && key.limit_reset === 'daily' ? (
           <InlineAlert tone="warning" heading={t('paid.keyDailyReset')} />
         ) : null}
-        {key ? (
-          <p className={settingsStyles.muted}>
-            {t('paid.keyChecked', { time: formatDateTime(key.checked_at) })}
-          </p>
-        ) : null}
         {key && key.limit_usd === null ? <InlineAlert tone="warning" heading={t('paid.keyNoLimit')} /> : null}
-        {key ? <p className={settingsStyles.muted}>{t('paid.keyNegativeNote')}</p> : null}
         {!key || replacing ? (
           <form
             className={styles.keyForm}
@@ -357,7 +416,7 @@ export function ProvidersPage() {
               disabled={busy || !keys.vault_ready}
               onChange={(e) => setKeyInput(e.target.value)}
             />
-            <div className={settingsStyles.row}>
+            <SectionFooter>
               <Button
                 type="submit"
                 variant="primary"
@@ -375,28 +434,14 @@ export function ProvidersPage() {
                   {t('action.cancel')}
                 </Button>
               ) : null}
-            </div>
+            </SectionFooter>
           </form>
-        ) : (
-          <div className={settingsStyles.row}>
-            <Button disabled={busy || !keys.vault_ready} onClick={() => void refreshKey()}>
-              {t('paid.refreshKey')}
-            </Button>
-            <Button disabled={busy || !keys.vault_ready} onClick={() => setReplacing(true)}>
-              {t('paid.replaceKey')}
-            </Button>
-            <Button variant="danger" disabled={busy} onClick={() => setConfirm('delete')}>
-              {t('paid.deleteKey')}
-            </Button>
-          </div>
-        )}
-      </section>
+        ) : null}
+        {key ? <Note>{t('paid.keyNegativeNote')}</Note> : null}
+      </Section>
 
-      <section className={settingsStyles.card} aria-labelledby="paid-mode-heading">
-        <fieldset className={styles.fieldset} disabled={busy}>
-          <legend id="paid-mode-heading" className={styles.legend}>
-            {t('paid.modeTitle')}
-          </legend>
+      <Section id="paid-mode-heading" icon="settings" title={t('paid.modeTitle')}>
+        <fieldset className={styles.modes} disabled={busy} aria-labelledby="paid-mode-heading">
           {MODES.map((mode) => (
             <label key={mode} className={styles.radioRow}>
               <input
@@ -419,84 +464,62 @@ export function ProvidersPage() {
             </label>
           ))}
         </fieldset>
-      </section>
+      </Section>
 
-      <section className={settingsStyles.card} aria-labelledby="paid-budget-heading">
-        <h2 id="paid-budget-heading">{t('paid.budgetTitle')}</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveBudget();
-          }}
-          className={styles.keyForm}
-        >
-          <div className={settingsStyles.grid}>
+      <Section
+        id="paid-budget-heading"
+        icon="data"
+        title={t('paid.budgetTitle')}
+        onSubmit={(e) => {
+          e.preventDefault();
+          saveBudget();
+        }}
+      >
+        <div className={styles.fields}>
+          <TextInput
+            label={t('paid.budgetLabel')}
+            hint={t('paid.budgetHint')}
+            inputMode="decimal"
+            value={budgetText}
+            disabled={busy}
+            {...(budgetError ? { error: t(budgetError) } : {})}
+            onChange={(e) => setBudgetText(e.target.value)}
+          />
+          <TextInput
+            label={t('paid.capLabel')}
+            hint={t('paid.capHint')}
+            inputMode="numeric"
+            value={capText}
+            disabled={busy}
+            {...(capError ? { error: t(capError) } : {})}
+            onChange={(e) => setCapText(e.target.value)}
+          />
+          {PANEL_FAMILIES.map((family) => (
             <TextInput
-              label={t('paid.budgetLabel')}
-              hint={t('paid.budgetHint')}
+              key={family}
+              label={t(family === 'anthropic' ? 'paid.familyCapAnthropic' : 'paid.familyCapOpenai')}
+              hint={t('paid.familyCapHint')}
               inputMode="decimal"
-              value={budgetText}
+              value={familyText[family] ?? ''}
               disabled={busy}
-              {...(budgetError ? { error: t(budgetError) } : {})}
-              onChange={(e) => setBudgetText(e.target.value)}
+              {...(familyError ? { error: t(familyError) } : {})}
+              onChange={(e) => setFamilyText((prev) => ({ ...prev, [family]: e.target.value }))}
             />
-            <TextInput
-              label={t('paid.capLabel')}
-              hint={t('paid.capHint')}
-              inputMode="numeric"
-              value={capText}
-              disabled={busy}
-              {...(capError ? { error: t(capError) } : {})}
-              onChange={(e) => setCapText(e.target.value)}
-            />
-            {PANEL_FAMILIES.map((family) => (
-              <TextInput
-                key={family}
-                label={t(family === 'anthropic' ? 'paid.familyCapAnthropic' : 'paid.familyCapOpenai')}
-                hint={t('paid.familyCapHint')}
-                inputMode="decimal"
-                value={familyText[family] ?? ''}
-                disabled={busy}
-                {...(familyError ? { error: t(familyError) } : {})}
-                onChange={(e) => setFamilyText((prev) => ({ ...prev, [family]: e.target.value }))}
-              />
-            ))}
-          </div>
-          <div className={settingsStyles.row}>
-            <Button type="submit" variant="primary" disabled={busy}>
-              {t('paid.saveBudget')}
-            </Button>
-          </div>
-        </form>
-        <p className={settingsStyles.muted}>
-          {t('paid.usageMonth', {
-            recorded: formatUsdApprox(locale, policy.usage.month_recorded_micro_usd),
-            committed: usd(policy.usage.month_committed_micro_usd),
-            calls: formatNumber(policy.usage.month_calls),
-          })}
-        </p>
-        <p className={settingsStyles.muted}>
-          {t('paid.usageToday', {
-            calls: formatNumber(policy.usage.day_calls),
-            cap: formatNumber(policy.daily_paid_call_cap),
-          })}
-        </p>
-        {PANEL_FAMILIES.map((family) => (
-          <p key={family} className={settingsStyles.muted}>
-            {t('paid.usageFamily', {
-              family: t(family === 'anthropic' ? 'paid.familyAnthropic' : 'paid.familyOpenai'),
-              committed: usd(
-                policy.usage.families.find((f) => f.family === family)?.committed_micro_usd ?? 0,
-              ),
-              cap: usd(policy.provider_caps[family] ?? 0),
-            })}
-          </p>
-        ))}
-      </section>
+          ))}
+        </div>
+        <SectionFooter>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {t('paid.saveBudget')}
+          </Button>
+        </SectionFooter>
+      </Section>
 
-      <section className={settingsStyles.card} aria-labelledby="paid-models-heading">
-        <h2 id="paid-models-heading">{t('paid.modelsTitle')}</h2>
-        <p className={settingsStyles.muted}>{t('paid.modelsHint')}</p>
+      <Section
+        id="paid-models-heading"
+        icon="agent"
+        title={t('paid.modelsTitle')}
+        description={t('paid.modelsHint')}
+      >
         {selected.length > 0 ? (
           <ul className={styles.modelList} aria-labelledby="paid-models-heading">
             {selected.map((id) => modelRow(id, true))}
@@ -512,7 +535,10 @@ export function ProvidersPage() {
               label={t('paid.modelSearch')}
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setLimit(FIRST_MODELS);
+              }}
             />
             {shown.length === 0 ? <p className={settingsStyles.muted}>{t('paid.modelsNone')}</p> : null}
             {shown.length > 0 ? (
@@ -521,12 +547,14 @@ export function ProvidersPage() {
               </ul>
             ) : null}
             {matches.length > shown.length ? (
-              <p className={settingsStyles.muted}>
-                {t('paid.modelsMore', {
+              <SectionFooter
+                note={t('paid.modelsMore', {
                   shown: formatNumber(shown.length),
                   total: formatNumber(matches.length),
                 })}
-              </p>
+              >
+                <Button onClick={() => setLimit((n) => n + MORE_MODELS)}>{t('action.loadMore')}</Button>
+              </SectionFooter>
             ) : null}
           </>
         )}
@@ -535,7 +563,7 @@ export function ProvidersPage() {
             {modelsError}
           </p>
         ) : null}
-        <div className={settingsStyles.row}>
+        <SectionFooter>
           <Button
             variant="primary"
             disabled={busy || !modelsChanged}
@@ -543,8 +571,8 @@ export function ProvidersPage() {
           >
             {t('paid.saveModels')}
           </Button>
-        </div>
-      </section>
+        </SectionFooter>
+      </Section>
 
       <ConfirmDialog
         open={confirm === 'replace'}
@@ -586,6 +614,6 @@ export function ProvidersPage() {
         }}
       />
       {toast ? <StatusToast message={toast} onDone={() => setToast(null)} /> : null}
-    </div>
+    </Page>
   );
 }

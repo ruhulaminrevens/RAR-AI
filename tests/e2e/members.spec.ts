@@ -154,12 +154,14 @@ async function ownerSetup(page: Page) {
 }
 
 const main = (page: Page) => page.getByRole('main');
+/** T146: suspend, resume and remove live in the row's ⋯ menu. */
+const rahimMenu = (page: Page) => page.getByRole('button', { name: 'রহিম-এর আরও অপশন' }).click();
 
 test.describe('members admin (T91)', () => {
   test('owner reaches the page from Settings and sees counts, never content', async ({ page }) => {
     await ownerSetup(page);
     await page.goto('/settings');
-    await page.getByRole('region', { name: 'সদস্য' }).getByRole('link', { name: 'খুলুন' }).click();
+    await page.getByRole('navigation', { name: 'সেটিংসের অংশ' }).getByRole('link', { name: 'সদস্য' }).click();
     await expect(page).toHaveURL(/\/settings\/members$/);
     await expect(page.getByRole('heading', { level: 1, name: 'সদস্য' })).toBeVisible();
     await expect(main(page)).toContainText('Cloudflare Access-এর "Family members" policy-তেও');
@@ -173,6 +175,24 @@ test.describe('members admin (T91)', () => {
     await expect(karim).toContainText('(নাম নেই)');
     await expect(karim).toContainText('বন্ধ');
     await expect(karim).toContainText('এখনো login করেননি');
+  });
+
+  test('Settings tabs open each page and mark the current one', async ({ page }) => {
+    await ownerSetup(page);
+    await page.goto('/settings');
+    const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
+    await expect(tabs.getByRole('link')).toHaveCount(4);
+    for (const [tab, url] of [
+      ['স্মৃতি', /\/settings\/memory$/],
+      ['AI ও খরচ', /\/settings\/providers$/],
+      ['সদস্য', /\/settings\/members$/],
+      ['সাধারণ', /\/settings$/],
+    ] as const) {
+      await tabs.getByRole('link', { name: tab }).click();
+      await expect(page).toHaveURL(url);
+      await expect(tabs.locator('[aria-current="page"]')).toHaveText(tab);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    }
   });
 
   test('invites with validation and shows server refusals; keeps the form on failure', async ({ page }) => {
@@ -223,7 +243,8 @@ test.describe('members admin (T91)', () => {
       body: { daily_free_limit: 12, expected_revision: 2 },
     });
 
-    await page.getByRole('button', { name: 'বন্ধ করুন: রহিম' }).click();
+    await rahimMenu(page);
+    await main(page).getByRole('button', { name: 'বন্ধ করুন', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'রহিম-কে বন্ধ করবেন?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'বাতিল' })).toBeFocused();
@@ -231,14 +252,16 @@ test.describe('members admin (T91)', () => {
     await expect(page.getByRole('row', { name: /রহিম/ })).toContainText('বন্ধ');
     expect(bodies.at(-1)?.body).toEqual({ status: 'suspended', expected_revision: 3 });
 
-    await page.getByRole('button', { name: 'আবার চালু করুন: রহিম' }).click();
+    await rahimMenu(page);
+    await main(page).getByRole('button', { name: 'আবার চালু করুন', exact: true }).click();
     await expect(page.getByRole('row', { name: /রহিম/ })).toContainText('চালু');
   });
 
   test('remove keeps data unless the separate box is ticked', async ({ page }) => {
     const { bodies } = await ownerSetup(page);
     await page.goto('/settings/members');
-    await page.getByRole('button', { name: 'সরান: রহিম' }).click();
+    await rahimMenu(page);
+    await main(page).getByRole('button', { name: 'সরান', exact: true }).click();
     let dialog = page.getByRole('dialog', { name: 'রহিম-কে সরাবেন?' });
     const box = dialog.getByRole('checkbox', { name: /তাঁদের সব data মুছে দিন/ });
     await expect(box).not.toBeChecked();
@@ -246,7 +269,8 @@ test.describe('members admin (T91)', () => {
     await expect(page.getByText('Data রাখা হয়েছে')).toBeVisible();
     expect(bodies.at(-1)?.body).toEqual({ expected_revision: 2, delete_data: false });
 
-    await page.getByRole('button', { name: 'সরান: রহিম' }).click();
+    await rahimMenu(page);
+    await main(page).getByRole('button', { name: 'সরান', exact: true }).click();
     dialog = page.getByRole('dialog', { name: 'রহিম-কে সরাবেন?' });
     await dialog.getByRole('checkbox', { name: /তাঁদের সব data মুছে দিন/ }).check();
     await dialog.getByRole('button', { name: 'সরান' }).click();
@@ -282,11 +306,17 @@ test.describe('members admin (T91)', () => {
       .analyze();
     const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => v.id)).toEqual([]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-    await page.getByRole('button', { name: 'সরান: রহিম' }).focus();
+    const own = page.viewportSize();
+    for (const size of [own, { width: 768, height: 1024 }, { width: 320, height: 640 }]) {
+      if (size) await page.setViewportSize(size);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${size?.width} px`).toBeLessThanOrEqual(0);
+    }
+    await page.getByRole('button', { name: 'রহিম-এর আরও অপশন' }).focus();
+    await page.keyboard.press('Enter');
+    await main(page).getByRole('button', { name: 'সরান', exact: true }).focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'রহিম-কে সরাবেন?' });
     await expect(dialog).toBeVisible();
@@ -322,10 +352,10 @@ test.describe('member experience (T91)', () => {
     await page.goto('/settings');
     await expect(page.getByRole('heading', { level: 1, name: 'সেটিংস' })).toBeVisible();
     await expect(main(page)).toContainText('আজ আপনার free উত্তর: ৪ / ১০');
-    await expect(main(page)).toContainText('রহিম হিসেবে sign in · সদস্য');
+    await expect(main(page)).toContainText('রহিম · সদস্য');
     await expect(page.getByRole('heading', { name: 'সদস্য', exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'AI provider ও খরচ' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /provider|সদস্য/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /provider|সদস্য|খরচ/ })).toHaveCount(0);
     expect(api.calls.filter((c) => c.includes('/admin/'))).toEqual([]);
   });
 

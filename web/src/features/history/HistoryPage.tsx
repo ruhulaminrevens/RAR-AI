@@ -8,8 +8,10 @@ import { Button } from '../../components/Button';
 import { TextInput } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { Page, PageHeader } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
+import controls from '../../components/controls.module.css';
 import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
@@ -109,17 +111,19 @@ export function HistoryPage() {
   }, [query, loadFirst]);
 
   return (
-    <div className={styles.history}>
-      <div className={styles.headRow}>
-        <h1>{t('history.title')}</h1>
-        <Link className={styles.newChat} to="/chat">
-          {t('action.newChat')}
-        </Link>
-      </div>
+    <Page>
+      <PageHeader
+        title={t('history.title')}
+        actions={
+          <Link className={`${controls.linkButton} ${controls.linkPrimary}`} to="/chat">
+            <Icon name="plus" size={18} />
+            {t('action.newChat')}
+          </Link>
+        }
+      />
       <TextInput
         type="search"
         label={t('history.search')}
-        hint={t('history.searchHint')}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         {...(tooLong ? { error: t('error.VALIDATION') } : {})}
@@ -139,7 +143,7 @@ export function HistoryPage() {
         <div className={styles.empty}>
           <p>{query ? t('history.noResults') : t('history.empty')}</p>
           {!query ? (
-            <Link className={styles.newChat} to="/chat">
+            <Link className={controls.linkButton} to="/chat">
               {t('action.newChat')}
             </Link>
           ) : null}
@@ -199,7 +203,11 @@ export function HistoryPage() {
           ))}
         </ul>
       )}
-      {cursor ? <Button onClick={() => void loadMore()}>{t('action.loadMore')}</Button> : null}
+      {cursor ? (
+        <Button className={styles.more} onClick={() => void loadMore()}>
+          {t('action.loadMore')}
+        </Button>
+      ) : null}
       <RenameDialog
         conversation={renaming}
         onClose={() => setRenaming(null)}
@@ -219,6 +227,6 @@ export function HistoryPage() {
         }}
       />
       <StatusToast message={toast} onDone={() => setToast(null)} />
-    </div>
+    </Page>
   );
 }

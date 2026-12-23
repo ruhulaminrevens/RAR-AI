@@ -6,6 +6,8 @@ import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Select, TextInput } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
+import { OverflowMenu } from '../../components/OverflowMenu';
+import { Page, PageHeader, Section, SectionFooter } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
 import controls from '../../components/controls.module.css';
@@ -68,6 +70,7 @@ export function MembersPage() {
 
   const [limits, setLimits] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<Pending | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [deleteData, setDeleteData] = useState(false);
 
   const adoptAccount = useCallback((a: AccountSettingsDto) => {
@@ -209,30 +212,29 @@ export function MembersPage() {
 
   if (loadProblem) {
     return (
-      <div className={settingsStyles.settings}>
-        <h1>{t('members.title')}</h1>
+      <Page>
+        <PageHeader title={t('members.title')} />
         <InlineAlert
           tone="danger"
           heading={t(loadProblem.key)}
           {...(loadProblem.requestId ? { requestId: loadProblem.requestId } : {})}
           action={{ label: t('action.retry'), onClick: () => void load() }}
         />
-      </div>
+      </Page>
     );
   }
   if (!list || !account) {
     return (
-      <div className={settingsStyles.settings}>
-        <h1>{t('members.title')}</h1>
+      <Page>
+        <PageHeader title={t('members.title')} />
         <Skeleton lines={4} />
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className={settingsStyles.settings}>
-      <h1>{t('members.title')}</h1>
-      <InlineAlert tone="info" heading={t('members.accessReminder')} />
+    <Page>
+      <PageHeader title={t('members.title')} />
       {problem ? (
         <InlineAlert
           tone="danger"
@@ -242,118 +244,14 @@ export function MembersPage() {
         />
       ) : null}
 
-      <section className={settingsStyles.card} aria-labelledby="pool-heading">
-        <h2 id="pool-heading">{t('members.poolTitle')}</h2>
-        <p className={styles.summary}>
-          {t('members.pool', {
-            pool: formatNumber(account.effective_pool),
-            assigned: formatNumber(account.assigned),
-            reserve: formatNumber(account.owner_reserve),
-          })}
-        </p>
-        <form
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            savePool();
-          }}
-        >
-          <div className={settingsStyles.grid}>
-            <TextInput
-              label={t('members.poolLabel')}
-              hint={t('members.poolHint', { max: formatNumber(account.pool_max) })}
-              inputMode="numeric"
-              value={poolText}
-              disabled={busy}
-              {...(poolError
-                ? {
-                    error: t(poolError, {
-                      min: formatNumber(Math.max(1, account.assigned)),
-                      max: formatNumber(account.pool_max),
-                    }),
-                  }
-                : {})}
-              onChange={(e) => setPoolText(e.target.value)}
-            />
-            <Select
-              label={t('members.concurrencyLabel')}
-              hint={t('members.concurrencyHint')}
-              value={concurrency}
-              disabled={busy}
-              onChange={(e) => setConcurrency(e.target.value)}
-            >
-              {['1', '2', '3'].map((n) => (
-                <option key={n} value={n}>
-                  {formatNumber(Number(n))}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className={settingsStyles.row}>
-            <Button type="submit" variant="primary" disabled={busy}>
-              {t('members.savePool')}
-            </Button>
-          </div>
-        </form>
-      </section>
-
-      <section className={settingsStyles.card} aria-labelledby="invite-heading">
-        <h2 id="invite-heading">{t('members.inviteTitle')}</h2>
-        <form
-          className={styles.form}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            invite();
-          }}
-        >
-          <div className={settingsStyles.grid}>
-            <TextInput
-              label={t('members.email')}
-              type="email"
-              autoComplete="off"
-              spellCheck={false}
-              value={email}
-              disabled={busy || list.members.length >= list.pool.max_members}
-              {...(emailError ? { error: t(emailError) } : {})}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <TextInput
-              label={t('members.name')}
-              maxLength={LIMITS.memberNameMaxChars}
-              value={name}
-              disabled={busy || list.members.length >= list.pool.max_members}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <TextInput
-              label={t('members.limit')}
-              hint={t('members.limitHint', { max: formatNumber(account.owner_reserve) })}
-              inputMode="numeric"
-              value={limitText}
-              disabled={busy || list.members.length >= list.pool.max_members}
-              {...(limitError ? { error: t(limitError) } : {})}
-              onChange={(e) => setLimitText(e.target.value)}
-            />
-          </div>
-          <div className={settingsStyles.row}>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={busy || list.members.length >= list.pool.max_members}
-            >
-              {t('members.invite')}
-            </Button>
-          </div>
-        </form>
-      </section>
-
-      <section className={settingsStyles.card} aria-labelledby="list-heading">
-        <h2 id="list-heading">
-          {t('members.listTitle', {
-            count: formatNumber(list.members.length),
-            max: formatNumber(list.pool.max_members),
-          })}
-        </h2>
+      <Section
+        id="list-heading"
+        icon="people"
+        title={t('members.listTitle', {
+          count: formatNumber(list.members.length),
+          max: formatNumber(list.pool.max_members),
+        })}
+      >
         {list.members.length === 0 ? (
           <p className={settingsStyles.muted}>{t('members.empty')}</p>
         ) : (
@@ -396,13 +294,15 @@ export function MembersPage() {
                         disabled={busy}
                         onChange={(e) => setLimits((all) => ({ ...all, [m.id]: e.target.value }))}
                       />
-                      <Button
-                        type="submit"
-                        disabled={busy || limits[m.id] === String(m.daily_free_limit)}
-                        aria-label={`${t('members.saveLimit')}: ${label(m)}`}
-                      >
-                        {t('members.saveLimit')}
-                      </Button>
+                      {limits[m.id] === String(m.daily_free_limit) ? null : (
+                        <Button
+                          type="submit"
+                          disabled={busy}
+                          aria-label={`${t('members.saveLimit')}: ${label(m)}`}
+                        >
+                          {t('action.save')}
+                        </Button>
+                      )}
                     </form>
                   </td>
                   <td data-label={t('members.col.today')} className={styles.nowrap}>
@@ -419,43 +319,148 @@ export function MembersPage() {
                         : t('members.notSignedIn')}
                   </td>
                   <td data-label={t('members.col.actions')}>
-                    <div className={settingsStyles.row}>
-                      {m.status === 'active' ? (
-                        <Button
-                          disabled={busy}
-                          aria-label={`${t('members.suspend')}: ${label(m)}`}
-                          onClick={() => setPending({ kind: 'suspend', member: m })}
-                        >
-                          {t('members.suspend')}
-                        </Button>
-                      ) : (
-                        <Button
-                          disabled={busy}
-                          aria-label={`${t('members.resume')}: ${label(m)}`}
-                          onClick={() => void patch(m, { status: 'active' })}
-                        >
-                          {t('members.resume')}
-                        </Button>
-                      )}
-                      <Button
-                        variant="danger"
-                        disabled={busy}
-                        aria-label={`${t('members.remove')}: ${label(m)}`}
-                        onClick={() => {
-                          setDeleteData(false);
-                          setPending({ kind: 'remove', member: m });
-                        }}
-                      >
-                        {t('members.remove')}
-                      </Button>
-                    </div>
+                    <OverflowMenu
+                      id={`member-menu-${m.id}`}
+                      label={t('members.actionsFor', { name: label(m) })}
+                      open={menuFor === m.id}
+                      onOpenChange={(open) => setMenuFor(open ? m.id : null)}
+                      items={[
+                        m.status === 'active'
+                          ? {
+                              key: 'suspend',
+                              icon: 'stop',
+                              label: t('members.suspend'),
+                              disabled: busy,
+                              onSelect: () => setPending({ kind: 'suspend', member: m }),
+                            }
+                          : {
+                              key: 'resume',
+                              icon: 'refresh',
+                              label: t('members.resume'),
+                              disabled: busy,
+                              onSelect: () => void patch(m, { status: 'active' }),
+                            },
+                        {
+                          key: 'remove',
+                          icon: 'trash',
+                          label: t('members.remove'),
+                          danger: true,
+                          disabled: busy,
+                          onSelect: () => {
+                            setDeleteData(false);
+                            setPending({ kind: 'remove', member: m });
+                          },
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-      </section>
+      </Section>
+
+      <Section
+        id="invite-heading"
+        icon="plus"
+        title={t('members.inviteTitle')}
+        description={t('members.accessReminder')}
+        onSubmit={(e) => {
+          e.preventDefault();
+          invite();
+        }}
+      >
+        <div className={styles.fields}>
+          <TextInput
+            label={t('members.email')}
+            type="email"
+            autoComplete="off"
+            spellCheck={false}
+            value={email}
+            disabled={busy || list.members.length >= list.pool.max_members}
+            {...(emailError ? { error: t(emailError) } : {})}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextInput
+            label={t('members.name')}
+            maxLength={LIMITS.memberNameMaxChars}
+            value={name}
+            disabled={busy || list.members.length >= list.pool.max_members}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <TextInput
+            label={t('members.limit')}
+            hint={t('members.limitHint', { max: formatNumber(account.owner_reserve) })}
+            inputMode="numeric"
+            value={limitText}
+            disabled={busy || list.members.length >= list.pool.max_members}
+            {...(limitError ? { error: t(limitError) } : {})}
+            onChange={(e) => setLimitText(e.target.value)}
+          />
+        </div>
+        <SectionFooter>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || list.members.length >= list.pool.max_members}
+          >
+            {t('members.invite')}
+          </Button>
+        </SectionFooter>
+      </Section>
+
+      <Section
+        id="pool-heading"
+        icon="data"
+        title={t('members.poolTitle')}
+        description={t('members.pool', {
+          pool: formatNumber(account.effective_pool),
+          assigned: formatNumber(account.assigned),
+          reserve: formatNumber(account.owner_reserve),
+        })}
+        onSubmit={(e) => {
+          e.preventDefault();
+          savePool();
+        }}
+      >
+        <div className={styles.fields}>
+          <TextInput
+            label={t('members.poolLabel')}
+            hint={t('members.poolHint', { max: formatNumber(account.pool_max) })}
+            inputMode="numeric"
+            value={poolText}
+            disabled={busy}
+            {...(poolError
+              ? {
+                  error: t(poolError, {
+                    min: formatNumber(Math.max(1, account.assigned)),
+                    max: formatNumber(account.pool_max),
+                  }),
+                }
+              : {})}
+            onChange={(e) => setPoolText(e.target.value)}
+          />
+          <Select
+            label={t('members.concurrencyLabel')}
+            hint={t('members.concurrencyHint')}
+            value={concurrency}
+            disabled={busy}
+            onChange={(e) => setConcurrency(e.target.value)}
+          >
+            {['1', '2', '3'].map((n) => (
+              <option key={n} value={n}>
+                {formatNumber(Number(n))}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <SectionFooter>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {t('members.savePool')}
+          </Button>
+        </SectionFooter>
+      </Section>
 
       <ConfirmDialog
         open={pending !== null}
@@ -487,6 +492,6 @@ export function MembersPage() {
         ) : null}
       </ConfirmDialog>
       <StatusToast message={toast} onDone={() => setToast(null)} />
-    </div>
+    </Page>
   );
 }

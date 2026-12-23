@@ -1,109 +1,68 @@
-/* Settings and backup (docs/03_UI_Spec.md SettingsForm, ImportPreview). Tokens only. */
-.settings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-3);
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
+/* Settings (docs/03_UI_Spec.md SettingsForm, "T146"). Tokens only. */
 .muted {
-  margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
 }
 
-/* Navigation styled like a secondary Button (a link, because it changes the page). */
-.linkButton {
-  display: inline-flex;
+.person {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: var(--layout-touch-min);
-  padding: 0 var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: var(--weight-label);
-  text-decoration: none;
-}
-
-.linkButton:hover {
-  box-shadow: inset 0 0 0 2px var(--color-primary);
-}
-
-.linkButton:focus-visible {
-  outline: var(--focus-ring) solid var(--color-focus);
-  outline-offset: var(--focus-offset);
-}
-
-/* ProviderStatusPanel (T43): one block per provider, existing tokens only. */
-.providerList {
-  display: grid;
   gap: var(--space-3);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--type-sm);
+}
+
+.role {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-body);
+}
+
+/* ProviderStatusPanel (T43): one row per provider, separated by lines instead of boxes. */
+.providerList {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.providerName {
-  margin: 0;
-  font-weight: 600;
-}
-
-.card h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--type-base);
-  line-height: var(--type-base-line);
-}
-
-.card h2 svg {
-  color: var(--color-primary);
-  flex: none;
-}
-.card .row {
-  margin-top: auto;
-}
 .providerList li {
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  border-block-start: var(--border-width) solid var(--color-border-subtle);
 }
 
-@media (min-width: 1000px) {
-  .settings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .settings > * {
-    grid-column: 1 / -1;
-  }
-  .settings > .card:has(.linkButton),
-  .settings > .card[aria-labelledby='backup-heading'] {
-    grid-column: auto;
-  }
-  .settings > .card {
-    padding: var(--space-6);
-  }
+.providerList li:last-child {
+  padding-block-end: 0;
+}
+
+.providerTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+
+.providerName {
+  font-weight: var(--weight-label);
+}
+
+.ready {
+  color: var(--color-success);
+}
+
+.quota,
+.unavailable {
+  color: var(--color-warning);
 }

@@ -6,7 +6,9 @@ import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TextArea, TextInput } from '../../components/Field';
+import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
+import { Note, Page, PageHeader, Section, SectionFooter, UsageBar } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure, apiJson, apiSend } from '../../lib/api';
@@ -160,21 +162,24 @@ export function MemoryPage() {
     ) ?? [];
 
   return (
-    <div className={styles.page}>
-      <h1>{t('memory.title')}</h1>
-      <div className={styles.noteActions}>
-        <Button
-          disabled={paused || refreshing || (!data && !problem)}
-          loading={refreshing && !paused}
-          onClick={() => setRefresh((n) => n + 1)}
-        >
-          {t('memory.refresh')}
-        </Button>
-        {paused && !busy && <span className={styles.muted}>{t('memory.draft')}</span>}
-      </div>
+    <Page>
+      <PageHeader
+        title={t('memory.title')}
+        description={t('memory.intro')}
+        actions={
+          <Button
+            iconOnly
+            aria-label={t('memory.refresh')}
+            disabled={paused || refreshing || (!data && !problem)}
+            loading={refreshing && !paused}
+            onClick={() => setRefresh((n) => n + 1)}
+          >
+            {refreshing && !paused ? null : <Icon name="refresh" />}
+          </Button>
+        }
+      />
+      {paused && !busy ? <p className={styles.muted}>{t('memory.draft')}</p> : null}
       {refreshFailed && <p role="alert">{t('memory.refreshFailed')}</p>}
-      <p className={styles.intro}>{t('memory.intro')}</p>
-      <InlineAlert tone="info" heading={t('memory.notice')} />
       {problem ? (
         <InlineAlert
           tone="danger"
@@ -184,39 +189,43 @@ export function MemoryPage() {
         />
       ) : null}
 
-      <section className={styles.card} aria-labelledby="memory-switch-heading">
-        <h2 id="memory-switch-heading" className="visually-hidden">
-          {t('memory.toggle')}
-        </h2>
-        <label className={styles.switchRow}>
-          <input
-            type="checkbox"
-            checked={enabled}
-            disabled={busy}
-            onChange={(e) => void toggle(e.target.checked)}
-          />
-          <span>{t('memory.toggle')}</span>
-        </label>
+      <Section
+        id="memory-switch-heading"
+        icon="bookmark"
+        title={<label htmlFor="memory-switch">{t('memory.toggle')}</label>}
+        actions={
+          <span className={styles.switch}>
+            <input
+              id="memory-switch"
+              type="checkbox"
+              checked={enabled}
+              disabled={busy}
+              onChange={(e) => void toggle(e.target.checked)}
+            />
+          </span>
+        }
+      >
         {data ? (
-          <p className={styles.muted}>
-            {t('memory.usage', {
-              chars: formatNumber(data.usage.chars),
-              maxChars: formatNumber(data.usage.limits.total_chars),
-              count: formatNumber(data.usage.count),
-              maxNotes: formatNumber(data.usage.limits.notes),
-            })}
-          </p>
+          <div className={styles.usage}>
+            <p className={styles.muted}>
+              {t('memory.usage', {
+                chars: formatNumber(data.usage.chars),
+                maxChars: formatNumber(data.usage.limits.total_chars),
+                count: formatNumber(data.usage.count),
+                maxNotes: formatNumber(data.usage.limits.notes),
+              })}
+            </p>
+            <UsageBar used={data.usage.chars} limit={data.usage.limits.total_chars} />
+          </div>
         ) : null}
-      </section>
+        <Note>{t('memory.notice')}</Note>
+      </Section>
 
       {data === null && !problem ? (
         <Skeleton lines={4} />
       ) : data ? (
         <>
-          <section className={styles.card} aria-labelledby="memory-profile-heading">
-            <h2 id="memory-profile-heading" className="visually-hidden">
-              {t('memory.profileLabel')}
-            </h2>
+          <Section id="memory-profile-heading" icon="people" title={t('memory.profileTitle')}>
             <TextArea
               label={t('memory.profileLabel')}
               hint={t('memory.profileHint', { max: formatNumber(LIMITS.memoryProfileMaxChars) })}
@@ -228,18 +237,18 @@ export function MemoryPage() {
               onChange={(e) => profileGuard.update(e.target.value)}
             />
             {profileGuard.panel}
-            {draft !== null && (
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  profileGuard.clear();
-                  setProfile(null);
-                }}
-              >
-                {t('action.cancel')}
-              </Button>
-            )}
-            <div className={styles.actions}>
+            <SectionFooter>
+              {draft !== null && (
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    profileGuard.clear();
+                    setProfile(null);
+                  }}
+                >
+                  {t('action.cancel')}
+                </Button>
+              )}
               <Button
                 variant="primary"
                 disabled={busy || profile.trim() === (data.profile?.text ?? '')}
@@ -253,18 +262,10 @@ export function MemoryPage() {
               >
                 {t('memory.saveProfile')}
               </Button>
-            </div>
-          </section>
+            </SectionFooter>
+          </Section>
 
-          <section className={styles.card} aria-labelledby="memory-notes-heading">
-            <h2 id="memory-notes-heading">{t('memory.notes')}</h2>
-            <DocumentNotes
-              canDraft={!busy && newNote.length === 0}
-              onDraft={(value) => {
-                noteGuard.update(value);
-                noteGuard.ref.current?.focus();
-              }}
-            />
+          <Section id="memory-notes-heading" icon="summary" title={t('memory.notes')}>
             <form
               className={styles.addForm}
               onSubmit={(e) => {
@@ -296,6 +297,13 @@ export function MemoryPage() {
                 </Button>
               </div>
             </form>
+            <DocumentNotes
+              canDraft={!busy && newNote.length === 0}
+              onDraft={(value) => {
+                noteGuard.update(value);
+                noteGuard.ref.current?.focus();
+              }}
+            />
             {(data.notes.length > 0 || query) && (
               <TextInput
                 type="search"
@@ -354,11 +362,15 @@ export function MemoryPage() {
                       <>
                         <p className={styles.noteText}>{note.text}</p>
                         <div className={styles.noteActions}>
-                          <Button onClick={() => setEditing({ id: note.id, text: note.text })}>
-                            {t('memory.editLabel')}
+                          <Button
+                            iconOnly
+                            aria-label={t('memory.editLabel')}
+                            onClick={() => setEditing({ id: note.id, text: note.text })}
+                          >
+                            <Icon name="edit" size={18} />
                           </Button>
-                          <Button variant="danger" onClick={() => setDeleting(note)}>
-                            {t('action.delete')}
+                          <Button iconOnly aria-label={t('action.delete')} onClick={() => setDeleting(note)}>
+                            <Icon name="trash" size={18} />
                           </Button>
                         </div>
                       </>
@@ -367,7 +379,7 @@ export function MemoryPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </Section>
         </>
       ) : null}
 
@@ -389,6 +401,6 @@ export function MemoryPage() {
         }}
       />
       <StatusToast message={toast} onDone={() => setToast(null)} />
-    </div>
+    </Page>
   );
 }

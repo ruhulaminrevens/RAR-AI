@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { TaskReportV1 } from '../../../../shared/agent/report';
 import { useSession } from '../../app/session';
 import { Button } from '../../components/Button';
 import { InlineAlert } from '../../components/InlineAlert';
+import { Page, PageHeader } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
+import controls from '../../components/controls.module.css';
 import { ApiFailure } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { errorKey, type MessageKey } from '../../locales';
@@ -156,7 +158,7 @@ export function TaskReportView({ report }: { report: TaskReportV1 }) {
         })}
       </p>
       <div className={styles.row}>
-        <a className={styles.link} href={reportDownloadPath(report.task_id)} download>
+        <a className={controls.linkButton} href={reportDownloadPath(report.task_id)} download>
           {t('agent.report.download')}
         </a>
         <Button onClick={() => void copy()}>{t('agent.report.copy')}</Button>
@@ -210,13 +212,11 @@ export function TaskReportPage() {
   useCatchUp(load, report === null);
 
   return (
-    <div className={styles.page}>
-      <p>
-        <Link className={styles.link} to={`/agent/tasks/${id}`}>
-          {t('agent.report.back')}
-        </Link>
-      </p>
-      <h1>{t('agent.report.heading')}</h1>
+    <Page>
+      <PageHeader
+        back={{ to: `/agent/tasks/${id}`, label: t('agent.report.back') }}
+        title={t('agent.report.heading')}
+      />
       <section className={styles.card}>
         {report ? (
           <TaskReportView report={report} />
@@ -230,6 +230,6 @@ export function TaskReportPage() {
           <Skeleton lines={4} />
         )}
       </section>
-    </div>
+    </Page>
   );
 }

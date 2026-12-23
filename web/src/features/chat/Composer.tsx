@@ -39,6 +39,8 @@ interface Props {
   topSlot?: ReactNode;
   /** T127: floats just above the docked composer (the "latest message" button). */
   aboveSlot?: ReactNode;
+  /** Quiet line under the text pill: model, Free badge and memory state. */
+  belowSlot?: ReactNode;
 }
 
 /** Shorter presses are taps. */
@@ -68,6 +70,7 @@ export function Composer({
   attachSlot,
   topSlot,
   aboveSlot,
+  belowSlot,
 }: Props) {
   const { t, formatNumber } = useI18n();
   const inputId = useId();
@@ -242,6 +245,23 @@ export function Composer({
 
   return (
     <>
+      {showStarters && !listening && !generating ? (
+        <div className={styles.starters} hidden={value !== ''} role="group" aria-label={t('starter.title')}>
+          {(['excel', 'data', 'email', 'summary'] as const).map((key) => (
+            <button
+              type="button"
+              key={key}
+              onClick={() => {
+                onChange(key === 'excel' && starterDraft ? starterDraft : t(`starter.${key}Text`));
+                inputRef.current?.focus();
+              }}
+            >
+              <Icon name={key === 'excel' && starterDraft ? 'edit' : key} size={18} />
+              {key === 'excel' && starterDraft ? t('launch.prepare') : t(`starter.${key}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <form
         className={styles.composer}
         onSubmit={(event) => {
@@ -342,24 +362,8 @@ export function Composer({
           </p>
         ) : null}
         {dictationError === 'language' && !listening ? languages : null}
+        {belowSlot ? <div className={styles.modelRow}>{belowSlot}</div> : null}
       </form>
-      {showStarters && !listening && !generating ? (
-        <div className={styles.starters} hidden={value !== ''} role="group" aria-label={t('starter.title')}>
-          {(['excel', 'data', 'email', 'summary'] as const).map((key) => (
-            <button
-              type="button"
-              key={key}
-              onClick={() => {
-                onChange(key === 'excel' && starterDraft ? starterDraft : t(`starter.${key}Text`));
-                inputRef.current?.focus();
-              }}
-            >
-              <Icon name={key === 'excel' && starterDraft ? 'edit' : key} size={18} />
-              {key === 'excel' && starterDraft ? t('launch.prepare') : t(`starter.${key}`)}
-            </button>
-          ))}
-        </div>
-      ) : null}
       <ConfirmDialog
         open={noticeOpen}
         heading={t('dictation.noticeTitle')}

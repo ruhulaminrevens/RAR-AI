@@ -100,9 +100,12 @@ test.describe('redesign accessibility and responsive Bengali rendering (T22)', (
       .locator('form')
       .filter({ has: page.getByRole('textbox', { name: 'বার্তা' }) })
       .boundingBox();
-    expect(form?.height ?? 999).toBeLessThanOrEqual(64);
+    // T146: plus the 44px model line under it.
+    expect(form?.height ?? 999).toBeLessThanOrEqual(64 + 44);
     const composer = page.getByRole('textbox', { name: 'বার্তা' });
     const box = await composer.boundingBox();
+    const model = await page.getByRole('combobox', { name: 'Model', exact: true }).boundingBox();
+    expect(box && model && model.y).toBeGreaterThanOrEqual(box ? box.y + box.height : 0);
     const viewport = page.viewportSize();
     expect(box && viewport && box.y + box.height).toBeLessThanOrEqual(viewport?.height ?? 0);
     await expect(page.getByRole('button', { name: 'কথা বলে লিখুন' })).toBeVisible();

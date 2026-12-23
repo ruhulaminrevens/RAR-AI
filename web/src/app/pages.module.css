@@ -1,16 +1,29 @@
+/* Landing, access denied, not found: one centred message with the robot. */
 .centered {
-  max-width: var(--layout-content-max);
-  margin: 0 auto;
-  padding: var(--space-12) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  max-inline-size: 480px;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.centered p {
+  margin: 0;
+}
+
+.mascot {
+  inline-size: 88px;
 }
 
 .lead {
   font-size: var(--type-lg);
   line-height: var(--type-lg-line);
-  margin: 0;
 }
 
 .muted {
@@ -19,25 +32,17 @@
   line-height: var(--type-sm-line);
 }
 
-.primaryLink {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--layout-touch-min);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+.online,
+.offline {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
   font-weight: var(--weight-label);
-  text-decoration: none;
 }
 
-.primaryLink:hover {
-  text-decoration: underline;
+.online {
+  color: var(--color-success);
 }
 
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.offline {
+  color: var(--color-warning);
 }

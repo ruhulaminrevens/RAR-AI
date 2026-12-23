@@ -1,4 +1,4 @@
-import { useId, useSyncExternalStore } from 'react';
+import { useId } from 'react';
 import type { ModelEntry, PaidModelEntry } from '../../../../shared/contracts/models';
 import { Button } from '../../components/Button';
 import { useI18n } from '../../lib/i18n';
@@ -11,13 +11,6 @@ const PROVIDER_NAMES = {
   cloudflare: 'Cloudflare Workers AI',
 } as const;
 const PROVIDER_SHORT = { gemini: 'Google', groq: 'Groq', cloudflare: 'Cloudflare' } as const;
-
-const narrow = () => window.matchMedia('(max-width: 480px)');
-function watchWidth(notify: () => void) {
-  const media = narrow();
-  media.addEventListener('change', notify);
-  return () => media.removeEventListener('change', notify);
-}
 
 interface Props {
   models: ModelEntry[] | null;
@@ -32,7 +25,7 @@ interface Props {
 }
 
 /**
- * Compact model chip in the chat's top bar (T144): one selected verified-free model
+ * Compact model chip under the text box (T146): one selected verified-free model
  * (native select with an accessible label) plus the Free badge; the full model
  * ID stays in the option text and the select's title.
  */
@@ -48,11 +41,6 @@ export function ModelPicker({
 }: Props) {
   const { t } = useI18n();
   const id = useId();
-  const compact = useSyncExternalStore(
-    watchWidth,
-    () => narrow().matches,
-    () => false,
-  );
   if (loading) {
     // Plain text, not a live region: the composer's status line is the one place a screen
     // reader hears "loading", so it is announced once.
@@ -93,11 +81,7 @@ export function ModelPicker({
       >
         {(models ?? []).map((m) => (
           <option key={m.id} value={m.id}>
-            {compact && m.id === 'openrouter/free'
-              ? 'Router'
-              : m.provider_id === 'openrouter'
-                ? m.label
-                : `${m.label} · ${PROVIDER_SHORT[m.provider_id]}`}
+            {m.provider_id === 'openrouter' ? m.label : `${m.label} · ${PROVIDER_SHORT[m.provider_id]}`}
           </option>
         ))}
         {paidModels.length > 0 ? (

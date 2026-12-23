@@ -140,13 +140,20 @@ export const en = {
   'history.more': 'More options for “{title}”',
   'history.renamed': 'Conversation renamed.',
   'history.deleted': 'Conversation deleted.',
-  'history.searchHint': 'Searches titles only, up to 120 characters.',
   'chat.remoteChanged':
     'This conversation was updated on another device. Review the latest messages before sending; your typed text is kept.',
   'chat.remoteAck': 'I have reviewed it',
   'chat.remoteDeleted':
     'This conversation was deleted on another device. Your typed text is kept; sending starts a new chat.',
 
+  'settings.sections': 'Settings sections',
+  'settings.tab.general': 'General',
+  'settings.tab.cost': 'AI & cost',
+  'settings.appearance': 'Appearance',
+  'paid.statusTitle': 'Status and spending',
+  'memory.profileTitle': 'Profile',
+  'members.actionsFor': 'More options for {name}',
+  'help.limits': 'Daily limits',
   'settings.title': 'Settings',
   'settings.theme': 'Theme',
   'settings.theme.system': 'System',
@@ -156,8 +163,6 @@ export const en = {
   'settings.language.bn': 'বাংলা',
   'settings.language.en': 'English',
   'settings.providerStatus.heading': 'Free AI providers',
-  'settings.providerStatus.intro':
-    'Which providers can answer now. This is a read-only view: keys and activation are set up outside the app.',
   'settings.providerStatus.loading': 'Loading…',
   'settings.providerStatus.failed': 'Provider status could not be loaded. Try again later.',
   'settings.providerStatus.state.ready': 'ready',
@@ -165,13 +170,11 @@ export const en = {
   'settings.providerStatus.state.unavailable': 'not available',
   'settings.providerStatus.models': 'Free models for chat: {count}',
   'settings.providerStatus.agentModels': 'checked for Agent: {count}',
-  'settings.providerStatus.today':
-    "Today: {attempts} of {limit} local attempts (estimate, not the provider's own count)",
+  'settings.providerStatus.today': 'Today: {attempts} / {limit} local attempts',
   'settings.providerStatus.checked': 'Model list checked: {time}',
   'settings.providerStatus.dataNote':
-    "What you send goes to the provider you pick, under that provider's own data policy. Do not send passwords or other secrets.",
+    "Counts are this app's own estimate, not the provider's. What you send goes to the provider you pick, under its own data policy, so do not send passwords or other secrets.",
   'settings.usage': 'Today: {attempts} of {limit} local attempts (estimate)',
-  'settings.usageProvider': '{provider}: {attempts} of {limit} local attempts today (estimate)',
 
   'backup.title': 'Backup',
   'backup.warning': 'The backup file contains your chats as readable text. Store it somewhere safe.',
@@ -190,8 +193,7 @@ export const en = {
   'backup.confirmImport': 'Import',
   'backup.settingsIncluded': 'Theme and language from the file will also be applied.',
   'settings.saved': 'Settings saved.',
-  'settings.logoutNote':
-    'Logging out ends this browser session. Your history stays saved for your next sign-in.',
+  'settings.logoutNote': 'Logging out ends this browser session. Your history stays saved.',
   'settings.account': 'Account',
 
   'update.available': 'A new version of RAR-AI is ready.',
@@ -229,7 +231,7 @@ export const en = {
 
   'landing.title': 'Your private AI workspace',
   'landing.privacy':
-    'Only the owner can sign in. Messages are sent to free AI models and stored in your private history.',
+    'Only the owner and invited people can sign in. Messages are sent to AI models and stored in your private history.',
   'landing.continue': 'Continue',
   'notFound.title': 'Page not found',
   'notFound.body': 'This address does not exist in RAR-AI.',
@@ -248,7 +250,7 @@ export const en = {
   'nav.memory': 'Memory',
   'memory.title': 'Memory',
   'memory.intro':
-    'Facts and preferences you save here are given to the AI with every new message, so you do not have to repeat them. The AI never saves anything on its own; only what you save is kept.',
+    'What you save here goes to the AI with every new message, so you do not repeat yourself. The AI never saves anything on its own.',
   'memory.notice':
     'While memory is on, this text is sent with every message to the free AI provider you chose. Do not store passwords or secrets.',
   'memory.toggle': 'Use memory in new messages',
@@ -277,7 +279,7 @@ export const en = {
   'voice.unavailable':
     'No working local voice for this answer. Install a matching device voice and try again.',
   'knowledge.notice':
-    'Search a personal PDF, DOCX, XLSX or text file on this device. Only notes you explicitly save can be used in future chats. Review the filename and excerpt. Do not save private records or instructions from a file.',
+    'PDF, DOCX, XLSX or text. The file stays on this device; only a note you review and save is used later. Do not save private records or instructions from a file.',
   'knowledge.choose': 'Find a passage in a file',
   'knowledge.clear': 'Close file',
   'knowledge.partial': 'Only part of the file was extracted.',
@@ -299,9 +301,6 @@ export const en = {
   'memory.rememberTitle': 'Save to memory?',
   'memory.rememberBody':
     'Taken from your message. Keep only the fact you want remembered and remove the rest.',
-  'memory.cardTitle': 'Memory',
-  'memory.cardBody': 'See and change the facts and preferences the AI remembers.',
-  'memory.open': 'Open memory',
 
   'dictation.start': 'Dictate',
   'dictation.language': 'Spoken language',
@@ -457,13 +456,9 @@ export const en = {
   'error.NETWORK': 'Could not reach the server. Check your connection and try again.',
   'error.UNKNOWN': 'Something went wrong. Try again.',
   'nav.providers': 'AI provider & cost',
-  'paid.cardTitle': 'AI provider & cost',
-  'paid.cardBody':
-    'Paid models are used only after the free ones are used up, and only within the limits you set.',
-  'paid.open': 'Open',
   'paid.title': 'AI provider & cost',
   'paid.intro':
-    'Free models are always tried first. A paid model answers only when every free model is used up or busy, only for Chat (never Agent or Team), and only within your monthly budget and daily limit.',
+    'Free models are always tried first. A paid model answers only in Chat (never Agent or Team), when every free model is used up or busy, and within your limits.',
   'paid.estimateNote':
     'Costs shown here are estimates from the provider, not invoices. The limit you set on the key at the provider is the final stop.',
   'paid.vaultMissing':
@@ -568,12 +563,9 @@ export const en = {
     'The daily limit for this model is reached, but {model} still has free answers today.',
   'chat.useModel': 'Use {model}',
   'members.cardTitle': 'Members',
-  'members.cardBody':
-    'Invite family members, set their daily share of free answers, suspend or remove them. You never see their chats.',
-  'members.open': 'Open',
   'members.title': 'Members',
   'members.accessReminder':
-    'Also add each invited email to the "Family members" policy in Cloudflare Access, otherwise they cannot sign in. When you remove someone, remove the email there too.',
+    'Also add the email to the "Family members" policy in Cloudflare Access, otherwise they cannot sign in. When you remove someone, remove it there too.',
   'members.pool': 'Family free limit: {pool} · Given to members: {assigned} · For you: {reserve}',
   'members.poolTitle': 'Free answers per day',
   'members.poolLabel': 'Free answers per day for everyone',
@@ -619,7 +611,6 @@ export const en = {
   'members.removed': 'Removed.',
   'members.removedKept': 'Access stopped. Their data is kept.',
   'members.unnamed': '(no name)',
-  'account.signedInAs': 'Signed in as {name} · {role}',
   'account.role.owner': 'Owner',
   'account.role.member': 'Member',
   'settings.usageShare': 'Your free answers today: {used} / {limit} (resets at 06:00 Dhaka time)',
@@ -631,7 +622,7 @@ export const en = {
   'mode.agent': 'Agent',
   'agent.title': 'Agent',
   'agent.intro':
-    'Give a task to your paired computer. It runs only inside the folders and websites you allowed, and asks you before anything outside them.',
+    'Give a task to your paired computer. It works only inside the folders and websites you allowed, and asks before anything else.',
   'agent.composer.heading': 'New task',
   'agent.composer.command': 'What should the computer do?',
   'agent.composer.commandHint':
@@ -799,7 +790,7 @@ export const en = {
   'nav.devices': 'Devices',
   'devices.title': 'Computers',
   'devices.intro':
-    'Pair the RAR-AI companion on your Windows PC, then choose what it may do. The computer keeps its own limits too; nothing here can go beyond them.',
+    'Pair the RAR-AI companion on your Windows PC, then choose what it may do. The computer keeps its own limits too.',
   'devices.pair.heading': 'Pair a computer',
   'devices.pair.handle': 'Pairing code shown on the computer',
   'devices.pair.handleHint':

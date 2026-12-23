@@ -49,6 +49,8 @@ const LINES = {
   email: 'M5 5h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 7l9 6 9-6',
   summary: 'M5 5h14M5 10h10M5 15h14M5 20h7',
   up: 'M12 20V4m-7 7 7-7 7 7',
+  back: 'M15 5l-7 7 7 7',
+  key: 'M12 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM11 12l9-9m-4 4 3 3',
   agent: 'M3 12q7-1 8-9 1 8 8 9-7 1-8 9-1-8-8-9ZM19 3v4m-2-2h4',
   chat: 'M4 15a9 8 0 1 1 4 3L3 21Z',
 } as const;

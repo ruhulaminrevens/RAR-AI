@@ -82,7 +82,6 @@ export function DocumentNotes({ canDraft, onDraft }: { canDraft: boolean; onDraf
   };
   return (
     <div className={styles.document}>
-      <p className={styles.muted}>{t('knowledge.notice')}</p>
       <input
         hidden
         type="file"
@@ -95,14 +94,18 @@ export function DocumentNotes({ canDraft, onDraft }: { canDraft: boolean; onDraf
         }}
       />
       {!source ? (
-        <Button disabled={busy} loading={busy} onClick={() => picker.current?.click()}>
-          <Icon name="file" />
-          {busy ? t('attach.extracting') : t('knowledge.choose')}
-        </Button>
+        <div className={styles.pick}>
+          <Button disabled={busy} loading={busy} onClick={() => picker.current?.click()}>
+            <Icon name="file" />
+            {busy ? t('attach.extracting') : t('knowledge.choose')}
+          </Button>
+          <p className={styles.muted}>{t('knowledge.notice')}</p>
+        </div>
       ) : null}
       {error && <p role="alert">{t(`attach.error.${error}`)}</p>}
       {source && (
         <>
+          <p className={styles.muted}>{t('knowledge.notice')}</p>
           <div className={styles.noteActions}>
             <bdi>{source.name}</bdi>
             <Button
