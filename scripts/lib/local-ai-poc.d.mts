@@ -1,4 +1,4 @@
-import type { EvalItem, EvalSet, ItemResult } from '../../shared/router/evals';
+import type { EvalSet, ItemResult, runEvaluation } from '../../shared/router/evals';
 
 type FetchImpl = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -86,21 +86,7 @@ export interface ModelRow {
 }
 export function measureModel(o: {
   fetchImpl: FetchImpl;
-  runEvaluation: (input: {
-    set: EvalSet;
-    provider_id: string;
-    model_id: string;
-    approval: unknown;
-    now: () => number;
-    dispatch: (item: EvalItem) => Promise<{ ok: boolean; text: string }>;
-  }) => Promise<
-    | {
-        ok: true;
-        results: ItemResult[];
-        summary: { score: number; p50_ms: number | null; p95_ms: number | null; failedItemIds: string[] };
-      }
-    | { ok: false; refusal: string }
-  >;
+  runEvaluation: typeof runEvaluation;
   sets: EvalSet[];
   model: string;
   numCtx: number;
