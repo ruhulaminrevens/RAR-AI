@@ -4,6 +4,8 @@ export interface KnowledgeNoteDto {
   title: string;
   body: string;
   updated_at: number;
+  /** T152: the owner's site bots may answer from this note. Always false for a member. */
+  shared: boolean;
 }
 
 export interface KnowledgeListDto {

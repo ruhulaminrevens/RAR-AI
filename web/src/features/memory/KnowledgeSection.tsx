@@ -13,6 +13,7 @@ import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Section } from '../../components/Page';
 import { Skeleton } from '../../components/Skeleton';
+import { Switch } from '../../components/Switch';
 import { StatusToast } from '../../components/StatusToast';
 import { ApiFailure, apiJson, apiSend } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -29,7 +30,8 @@ const FILE_MAX_BYTES = 1024 * 1024;
 export function KnowledgeSection() {
   const { t } = useI18n();
   const k = useKnowledgeText();
-  const { reportFailure } = useSession();
+  const { state, reportFailure } = useSession();
+  const isOwner = state.kind === 'ready' && state.role === 'owner';
   const [data, setData] = useState<KnowledgeListDto | null>(null);
   const [problem, setProblem] = useState<{ text: string; requestId?: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -228,9 +230,32 @@ export function KnowledgeSection() {
                       editor
                     ) : (
                       <details>
-                        <summary>{note.title}</summary>
+                        <summary>
+                          {note.title}
+                          {isOwner && note.shared ? (
+                            <span className={styles.badge}>{k('shared')}</span>
+                          ) : null}
+                        </summary>
                         <p className={styles.noteText}>{note.body}</p>
                         <div className={styles.actions}>
+                          {isOwner ? (
+                            <span className={styles.share}>
+                              <Switch
+                                id={`share-${note.id}`}
+                                checked={note.shared}
+                                disabled={busy}
+                                onChange={(shared) =>
+                                  void run(async () => {
+                                    await apiSend(`${PATH}/${encodeURIComponent(note.id)}`, 'PATCH', {
+                                      shared,
+                                    });
+                                    return k(shared ? 'sharedOn' : 'sharedOff');
+                                  })
+                                }
+                              />
+                              <label htmlFor={`share-${note.id}`}>{k('share')}</label>
+                            </span>
+                          ) : null}
                           <Button
                             disabled={busy || !!draft}
                             onClick={() => setDraft({ id: note.id, title: note.title, body: note.body })}

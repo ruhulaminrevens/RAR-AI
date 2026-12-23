@@ -2061,6 +2061,14 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T152 — Site bots ask RAR-AI (children of RAR-AI)
+
+- Phase / priority / status: R31c / P2 / DONE for the RAR-AI code and automated checks (2026-12-24); nothing is live. Owner request 2026-12-24 (RAR-AI is the mother, the bots and next projects are its children); plan approved by card the same day for a test copy only.
+- Changes: migration 0026; POST /api/v1/children/ask with its own Access audience (ADR17); GET/PATCH /api/v1/admin/children; PATCH /api/v1/knowledge/:id; "যুক্ত bot" in Settings; "Bot-কে দেখাও" on a note; shared `Switch`; release 1.152.
+- Files: migrations/0026_children.sql; shared contracts children.ts and knowledge.ts, privateData.ts, autoModel.ts (moved from web), limits; worker api/repository children.ts, childAnswer.ts, machine.ts auth, router, knowledge, models, env, log, index; web BotsSection, KnowledgeSection, Switch; wrangler configs; docs; tests.
+- Verification: (2026-12-24, this container) lint, typecheck, unit 520, secret scan and bundle budget passed; the full Playwright run passed (544 passed, 6 skipped). Integration: 628 of 629 at first, one table list in members.test.ts did not know the new tables; it passed after the fix together with children.test.ts.
+- Needs separate owner approval: merge, migration 0026, the Access application and token, the Supabase function and secrets, every deployment. NOT_RUN: a live AI answer to a site bot.
+
 #### T151 — Knowledge about the owner's projects, websites and work rules
 
 - Phase / priority / status: R31b / P1 / DONE for code and automated checks (2026-12-23). Owner request 2026-12-23 (RAR-AI should know all existing projects, office work and websites), owner decision by card the same day: general notes first, no customer or money data, free AI only.
@@ -2068,7 +2076,7 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - The notes themselves are private: the owner adds them in the app from a file. They are never part of this public repository.
 - Files: migrations/0025_knowledge.sql; shared contracts and limits; worker api, repository, service and validation knowledge.ts, context.ts, generation.ts, router.ts; web memory (KnowledgeSection, knowledgeFile, knowledgeText, MemoryPage); docs/01, 03, 04, 05, 06, RUNBOOK, AAB mapping; tests.
 - Verification: (2026-12-23, this container) lint, typecheck, unit 492, integration 613, secret scan and the full Playwright run (534 passed, 6 skipped) passed; initial JavaScript stays within 200 KiB. A draft of the owner's real notes (kept outside the repository) was tried with 15 Bangla, English and mixed questions: the right note was sent for each question the notes cover, first in all but one.
-- Migration 0025 and the deployment need their own owner approval. NOT_RUN: a live AI answer using these notes, a real phone.
+- Migration 0025 is live on staging since 2026-12-24 with the owner's approval. NOT_RUN: a live AI answer using these notes, a real phone.
 
 #### T150 — Auto model choice, compact model list and waiting instead of the busy error
 

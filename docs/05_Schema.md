@@ -610,13 +610,21 @@ turns.secret_override TEXT DEFAULT NULL, CHECK NULL or a JSON array of 1–3 ite
 
 profile_photos: owner_id TEXT PK, FK owners ON DELETE CASCADE; jpeg BLOB, 4 to 65,536 bytes; updated_at INTEGER ≥ 0, which only grows and serves as photo_version. One 256px square JPEG per person, redrawn on the device so location and other metadata are dropped. Readable only by that person. New table only: no rebuild, no existing row changes, older code ignores it. The personal JSON export does not contain it; the operator backup does. The name uses the existing owners.display_name.
 
-## Knowledge notes (T151, migration 0025; not applied to staging yet)
+## Knowledge notes (T151, migration 0025; on staging since 2026-12-24)
 
 knowledge_notes: id TEXT(36) PK; owner_id FK owners ON DELETE CASCADE; title TEXT 1–120; body TEXT 1–2,000; updated_at INTEGER ≥ 0; UNIQUE(owner_id, title), which is also the owner index. Caps in the guarded write: 200 notes and 200,000 characters of titles and texts per person. New table only: no rebuild, no existing row changes, older code ignores it. The personal JSON export does not contain these notes; the page downloads them as .md.
 
+## Site bots (T152, migration 0026; not applied to staging yet)
+
+- children: id TEXT PK, 2–40 characters (ids are listed in shared/contracts/children.ts); enabled 0/1 default 0; daily_limit 1–200 default 30; revision; updated_at. A child without a row is off.
+- child_usage: child_id FK children ON DELETE CASCADE; day (UTC day start in ms); attempts ≥ 0; PK(child_id, day). Rows older than 30 days are removed when the child asks.
+- knowledge_notes.shared INTEGER NOT NULL DEFAULT 0 (0/1): the site bots may use this note. Replacing a note's text keeps it.
+
+Additive: two new tables and one column, no rebuild; older code ignores them. Not in the personal JSON export.
+
 ## Revision9 extension (R44–R51) — proposed, not migrated
 
-Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0026 (0023 is used by T128a, 0024 by T149, 0025 by T151); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
+Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0027 (0023 is used by T128a, 0024 by T149, 0025 by T151, 0026 by T152); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
 
 | Table | Key columns and constraints | Notes |
 |---|---|---|

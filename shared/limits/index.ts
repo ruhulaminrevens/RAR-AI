@@ -54,6 +54,12 @@ export const LIMITS = {
   knowledgeBodyMaxBytes: 256 * 1024,
   knowledgeContextNotes: 5,
   knowledgeContextMaxChars: 8_000,
+  /** T152: questions from the owner's site bots (children). */
+  childQuestionMaxChars: 500,
+  childAnswerMaxChars: 4_000,
+  childDailyDefault: 30,
+  childDailyMax: 200,
+  childDeadlineMs: 45_000,
   /** Revision 5 (R29): prompt plus attachment text per turn, in code points. */
   turnInputMaxChars: 32_000,
   attachmentsPerTurn: 3,

@@ -11,6 +11,10 @@ export interface Env {
   ACCESS_MACHINE_AUD?: string;
   /** T44a: comma-separated Client IDs of the per-PC service tokens allowed on machine routes; empty = machine routes closed. */
   MACHINE_SERVICE_TOKEN_IDS?: string;
+  /** T152: AUD tag of the Access application for /api/v1/children/* (Service Auth). Must differ from the other two; missing = closed. */
+  ACCESS_CHILD_AUD?: string;
+  /** T152: "child=client-id" pairs, comma-separated: which service token is which child; empty = closed. */
+  CHILD_SERVICE_TOKENS?: string;
   APP_ORIGIN: string;
   FREE_MODEL_ALLOWLIST: string;
   DAILY_ATTEMPT_LIMIT: string;

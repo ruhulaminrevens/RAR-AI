@@ -11,54 +11,6 @@
   gap: var(--space-1);
 }
 
-/* The on/off control is a checkbox drawn as a switch: the knob side and the tick-coloured track show the state. */
-.switch {
-  display: grid;
-  place-items: center;
-  min-inline-size: var(--layout-touch-min);
-  min-block-size: var(--layout-touch-min);
-}
-
-.switch input {
-  appearance: none;
-  position: relative;
-  inline-size: 40px;
-  block-size: 22px;
-  margin: 0;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-muted);
-  cursor: pointer;
-  transition: background-color var(--motion-fast);
-}
-
-.switch input::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 3px;
-  inset-inline-start: 3px;
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 50%;
-  background: var(--color-border);
-  transition: transform var(--motion-fast);
-}
-
-.switch input:checked {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-}
-
-.switch input:checked::before {
-  background: var(--color-on-primary);
-  transform: translateX(18px);
-}
-
-.switch input:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -190,4 +142,23 @@
 
 .knowledgeNote details > div {
   padding-block: var(--space-2);
+}
+
+/* T152: the owner's "show to the bots" switch, on the line of the note's buttons. */
+.share {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-line);
+}
+
+.badge {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-2);
+  color: var(--color-primary);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
 }

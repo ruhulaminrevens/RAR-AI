@@ -1,4 +1,5 @@
 import { jwtVerify } from 'jose';
+import { isChildId, type ChildId } from '../../../shared/contracts/children';
 import type { Env } from '../env';
 import { accessConfig, ACCESS_JWT_HEADER, type AuthDeps } from './access';
 
@@ -40,12 +41,47 @@ export function tokenIdTail(id: string): string {
   return id.replace(/\.access$/, '').slice(-4);
 }
 
-export async function authenticateMachine(
+/**
+ * T152: the site bots' own Access application. Every child has its own service token, so one can be
+ * revoked without the others. Any malformed, unknown or repeated entry closes the route.
+ */
+export function childAccessConfig(
+  env: Env,
+): { teamDomain: string; aud: string; ids: Set<string>; childOf: Map<string, ChildId> } | null {
+  const base = accessConfig(env);
+  const aud = env.ACCESS_CHILD_AUD?.trim();
+  if (!base || !aud || aud === base.aud || aud === env.ACCESS_MACHINE_AUD?.trim()) return null;
+  const childOf = new Map<string, ChildId>();
+  const entries = (env.CHILD_SERVICE_TOKENS ?? '').split(',').filter((e) => e.trim().length > 0);
+  for (const entry of entries) {
+    const [child, id, ...rest] = entry.split('=').map((s) => s.trim());
+    if (rest.length > 0 || !isChildId(child) || !id || !TOKEN_ID_RE.test(id) || childOf.has(id)) return null;
+    childOf.set(id, child);
+  }
+  if (childOf.size === 0) return null;
+  return { teamDomain: base.teamDomain, aud, ids: new Set(childOf.keys()), childOf };
+}
+
+export function authenticateMachine(request: Request, env: Env, deps: AuthDeps): Promise<MachineAuthResult> {
+  return verifyServiceToken(request, machineAccessConfig(env), deps);
+}
+
+export async function authenticateChild(
   request: Request,
   env: Env,
   deps: AuthDeps,
+): Promise<{ ok: true; tokenId: string; child: ChildId } | { ok: false }> {
+  const config = childAccessConfig(env);
+  const auth = await verifyServiceToken(request, config, deps);
+  const child = auth.ok ? config?.childOf.get(auth.tokenId) : undefined;
+  return auth.ok && child ? { ...auth, child } : { ok: false };
+}
+
+async function verifyServiceToken(
+  request: Request,
+  config: { teamDomain: string; aud: string; ids: Set<string> } | null,
+  deps: AuthDeps,
 ): Promise<MachineAuthResult> {
-  const config = machineAccessConfig(env);
   if (!config) return { ok: false };
   const token = request.headers.get(ACCESS_JWT_HEADER);
   if (!token || token.length > 8_192) return { ok: false };

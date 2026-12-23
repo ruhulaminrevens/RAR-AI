@@ -11,6 +11,22 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.152',
+    date: '2026-12-24',
+    notes: {
+      bn: [
+        'সেটিংসে “যুক্ত bot”: নিজের site-এর bot RAR-AI-কে প্রশ্ন করতে পারে।',
+        'কোন note bot দেখবে, স্মৃতি page-এ আপনি ঠিক করেন।',
+        'প্রতিটি bot-এর আলাদা switch আর দিনের সীমা।',
+      ],
+      en: [
+        'Connected bots in Settings: the bots of your own sites can ask RAR-AI.',
+        'You choose on the Memory page which notes the bots may use.',
+        'Each bot has its own switch and daily limit.',
+      ],
+    },
+  },
+  {
     version: '1.151',
     date: '2026-12-23',
     notes: {
@@ -39,22 +55,6 @@ export const RELEASES: readonly [Release, ...Release[]] = [
         'Auto picks the AI for each question, a stronger one for hard questions.',
         'A message waits and goes by itself while another answer finishes.',
         'New compact model list.',
-      ],
-    },
-  },
-  {
-    version: '1.149',
-    date: '2026-12-23',
-    notes: {
-      bn: [
-        'Profile-এ নিজের ছবি আর নাম বদলানো যায়।',
-        'সেটিংস থেকেই app install, link copy আর app-এর তথ্য।',
-        'Update এলে নিচে ছোট popup।',
-      ],
-      en: [
-        'Change your own photo and name in Profile.',
-        'Install the app, copy its link and see app information in Settings.',
-        'Updates show as a small popup at the bottom.',
       ],
     },
   },

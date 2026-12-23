@@ -26,7 +26,7 @@ import { postHeartbeat, postPairingExchange, postPairingStart, type MachineConte
  */
 export interface MachineResult {
   response: Response;
-  role: 'device' | 'anonymous';
+  role: 'device' | 'child' | 'anonymous';
   code?: ErrorCode;
   /** Last four characters of the verified service token's Client ID (never the secret). */
   token?: string;

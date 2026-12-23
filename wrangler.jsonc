@@ -41,6 +41,10 @@
     // service-token Client IDs. Local placeholders only; empty values close the machine routes.
     "ACCESS_MACHINE_AUD": "local-development-machine-audience",
     "MACHINE_SERVICE_TOKEN_IDS": "local-test-token.access",
+    // T152: Access application for /api/v1/children/* and which service token is which site bot.
+    // Local placeholders only; empty values close the route.
+    "ACCESS_CHILD_AUD": "local-development-child-audience",
+    "CHILD_SERVICE_TOKENS": "finance=local-test-child.access",
     "APP_ORIGIN": "http://localhost:8787",
     "FREE_MODEL_ALLOWLIST": "openrouter/free",
     "DAILY_ATTEMPT_LIMIT": "45",

@@ -2,13 +2,33 @@ import { cloudflareModels } from '../services/providers/cloudflare';
 import type { ModelEntry, ModelList, PaidModelEntry } from '../../../shared/contracts/models';
 import { hasProviderKey, readPaidPolicy } from '../repositories/paidPolicy';
 import { choosePaidModelById, paidConsidered } from '../services/paid/routing';
+import type { Env } from '../env';
 import { ApiError } from '../errors';
 import { json } from '../http';
 import { geminiModels } from '../services/providers/gemini';
 import { groqModels } from '../services/providers/groq';
 import { agentRegistry, findAgentModel } from '../services/providers/agentRegistry';
 import type { RegistrySnapshot } from '../services/providers/model-policy';
+import type { ModelRegistry } from '../services/providers/openrouter';
 import type { RouteHandler } from './router';
+
+/** Every verified-free model; a null snapshot means the OpenRouter registry failed and the others stand alone. */
+export async function freeModels(
+  env: Env,
+  registry: ModelRegistry,
+  now: number,
+): Promise<{ free: ModelEntry[]; snapshot: RegistrySnapshot | null }> {
+  let snapshot: RegistrySnapshot | null = null;
+  try {
+    snapshot = await registry.get(env, now);
+  } catch {
+    // Gemini, Groq and Workers AI may still be available on their own.
+  }
+  return {
+    free: [...(snapshot?.models ?? []), ...geminiModels(env), ...groqModels(env), ...cloudflareModels(env)],
+    snapshot,
+  };
+}
 
 /**
  * GET /api/v1/models -> the verified-free OpenRouter registry subset followed by
@@ -17,28 +37,16 @@ import type { RouteHandler } from './router';
  */
 export const getModels: RouteHandler = async (ctx) => {
   const { env, registry, now } = ctx;
-  let openrouter: ModelEntry[] = [];
-  let checkedAt = now();
-  let registryFailed = false;
-  let snapshot: RegistrySnapshot | null = null;
-  try {
-    snapshot = await registry.get(env, now());
-    openrouter = snapshot.models;
-    checkedAt = snapshot.fetchedAt;
-  } catch {
-    // Gemini may still be available on its own.
-    registryFailed = true;
-  }
+  const { free, snapshot } = await freeModels(env, registry, now());
+  const checkedAt = snapshot?.fetchedAt ?? now();
   const agent = agentRegistry(env, snapshot, now());
-  const models = [...openrouter, ...geminiModels(env), ...groqModels(env), ...cloudflareModels(env)].map(
-    (m) => ({
-      ...m,
-      modes: findAgentModel(agent, m.provider_id, m.id)
-        ? (['chat', 'agent'] as ('chat' | 'agent')[])
-        : (['chat'] as ('chat' | 'agent')[]),
-    }),
-  );
-  if (registryFailed && models.length === 0) throw new ApiError('MODEL_UNAVAILABLE');
+  const models = free.map((m) => ({
+    ...m,
+    modes: findAgentModel(agent, m.provider_id, m.id)
+      ? (['chat', 'agent'] as ('chat' | 'agent')[])
+      : (['chat'] as ('chat' | 'agent')[]),
+  }));
+  if (!snapshot && models.length === 0) throw new ApiError('MODEL_UNAVAILABLE');
   const paid = await paidModelsFor(ctx);
   const body: ModelList = {
     models,
