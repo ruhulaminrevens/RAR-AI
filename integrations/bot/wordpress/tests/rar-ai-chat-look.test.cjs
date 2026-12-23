@@ -42,6 +42,10 @@ const R = fn => `(() => { const r = document.getElementById("rarbot").shadowRoot
       ok(await page.evaluate(R(r => r.querySelectorAll("#log .m.end").length >= 2)), `${tag}: the last bubble of a turn has a tail`);
       ok(await page.evaluate(R(r => !!r.querySelector("#log .pc"))), `${tag}: product cards still show`);
       if (SHOTS) { await page.waitForTimeout(900); await page.screenshot({ path: path.join(SHOTS, `look-${tag}.png`) }); }
+      /* the glass header and dock: thin border, no ring round the robot, and no message hidden behind them at rest */
+      const gl = await page.evaluate(R(r => { const q = r.getElementById("q"); q.focus(); const f = getComputedStyle(r.getElementById("f")), hd = getComputedStyle(r.querySelector(".hd")), log = r.getElementById("log"); log.scrollTop = log.scrollHeight; const last = [...log.children].pop().getBoundingClientRect().bottom, dock = r.getElementById("ft").getBoundingClientRect().top; log.scrollTop = 0; const first = log.firstElementChild.getBoundingClientRect().top, head = r.querySelector(".hd").getBoundingClientRect().bottom; log.scrollTop = log.scrollHeight; return { o: f.outlineStyle, b: f.borderTopWidth, g: hd.backdropFilter, end: last <= dock, start: first >= head }; }));
+      ok(gl.o === "none" && gl.b === "1px" && /blur/.test(gl.g) && gl.end && gl.start, `${tag}: glass header and text box, a thin border, first and last message in full view`, gl);
+      ok(await page.evaluate(R(r => { const b = r.getElementById("bot"); b.focus({ focusVisible: true }); return getComputedStyle(b).outlineStyle; })) === "none", `${tag}: no ring round the robot`);
       /* the arrow to the last message */
       await page.waitForTimeout(1000);   /* the smooth scroll to the answer is over */
       await page.evaluate(R(r => { r.getElementById("log").scrollTop = 0; }));

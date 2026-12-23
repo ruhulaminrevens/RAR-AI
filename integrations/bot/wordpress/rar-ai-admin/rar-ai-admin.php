@@ -2,14 +2,14 @@
 /**
  * Plugin Name: RAR-AI Admin Launcher
  * Description: RAR-AI bot for signed-in shop staff (a draggable robot with a small chat and a voice mode), an optional sales helper for shoppers (off until turned on), and a link to RAR-AI in the Tools menu.
- * Version: 2.4.0
+ * Version: 2.4.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'RAR_AI_BOT_VERSION', '2.4.0' );
+define( 'RAR_AI_BOT_VERSION', '2.4.1' );
 define( 'RAR_AI_BOT_FILE', __FILE__ );
 require_once __DIR__ . '/includes/class-rar-ai-bot-store.php';
 require_once __DIR__ . '/includes/class-rar-ai-bot-answers.php';
