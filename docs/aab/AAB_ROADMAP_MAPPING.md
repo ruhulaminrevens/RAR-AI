@@ -64,3 +64,13 @@ Rule for this track: existing task IDs (Txxx) stay the source of truth for anyth
 4. First business pilot: Revision 9 (AAB-012, WooCommerce test store) or Inbox integration (AAB-011), chosen after steps 1–3.
 
 No runtime code, migration, dashboard change or deployment is part of this document.
+
+## 5. Candidate ideas from outside reviews
+
+Ideas the owner sent for review. Each is input only: none is approved, none changes a locked decision, and each needs its own owner decision before any task is created.
+
+| Idea | Source | Fits | Limits that stay |
+|---|---|---|---|
+| Learned skills: the agent drafts a reusable step list after a task; the owner approves it before it is used again | Hermes Agent (reviewed 2026-11-09 and 2026-12-24, [PAID_API_FEASIBILITY.md §6](../PAID_API_FEASIBILITY.md#6-hermes-asked-on-2026-11-09)) | AAB-009 / AAB-014, REVISION9_PROPOSAL question 12 | ADR06 typed tools only; a skill never adds a tool, scope or permission |
+| Notify-only Telegram channel for task results | Hermes Agent video, 2026-12-24 | AAB-015 or a later notification task | No commands from Telegram, no external-message tool (CLAUDE.md rule 16); P2/P3 content never sent |
+| Scheduled jobs in plain words | Hermes Agent video, 2026-12-24 | AAB-013 | D-AAB-04 stays deferred until after the first business pilot |

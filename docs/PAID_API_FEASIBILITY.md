@@ -68,6 +68,14 @@ Owner setup for option A (only after the owner decides to spend):
 - `nousresearch/hermes-3-llama-3.1-405b:free` is listed as Free on its OpenRouter model page (read 2026-11-09; live availability not proven, not in EU in-region routing). It can join the free list by adding the ID to FREE_MODEL_ALLOWLIST in the private staging config — an operator change, no code, no cost; it would then go through the existing free-model checks.
 - Hermes Agent (Nous Research's self-hosted agent with its own shell, memory and channels) is not connected: it would bypass ADR06 tool registry, approvals and the no-unrestricted-shell rule. Its ideas (learned skills with approval, Telegram commands) are candidate input for Revision 9.
 
+### 6a. Second look (2026-12-24, owner sent a Hermes setup video)
+
+The video shows Hermes Agent on a rented VPS, a free SenseNova API key as a custom model provider, a Telegram bot and a natural-language cron job. Sources read 2026-12-24: the Hermes README (v0.23.2), the Hermes API server documentation, and SenseTime's Token Plan announcement. The 2026-11-09 decision above stays unchanged.
+
+- Hermes API server (`API_SERVER_ENABLED`, `127.0.0.1:8642`, `/v1/chat/completions`): every request runs with the agent's full toolset, terminal included, and its own documentation calls it a privileged interface. It therefore cannot be a Router provider or an Agent model backend (ADR06, CLAUDE.md rules 15–16, 26).
+- SenseNova Token Plan: limited-time free offer (1,500 calls per five hours in the first month per SenseTime), sign-up at sensenova.cn. No data-retention or training policy was found, so it is not eligible for P2 data (catalogPolicy `no_retention_policy`). It may only be considered as a free P1 candidate after the T97 register verifies its API, terms and sign-up from Bangladesh; until then it stays disabled.
+- Ideas kept as candidates, none approved: learned skills that the owner approves before use (REVISION9_PROPOSAL question 12); a notify-only Telegram channel for task results (new scope, never a command or external-message tool); scheduled jobs, which belong to D-AAB-04. See [AAB_ROADMAP_MAPPING.md §5](aab/AAB_ROADMAP_MAPPING.md#5-candidate-ideas-from-outside-reviews).
+
 ## 7. Risks
 
 - Prices change; ADR10 re-reads the price at approval and refuses a rise.
