@@ -127,7 +127,7 @@ test.describe('chat composer and streamed messages (T17)', () => {
     await composer(page).fill('Gemini দিয়ে প্রশ্ন');
     await page.getByRole('button', { name: 'পাঠান' }).click();
     const dialog = page.getByRole('dialog', { name: 'প্রথম বার্তার আগে' });
-    await expect(dialog).toContainText('Google');
+    await expect(dialog).toContainText('বাইরের AI provider');
     await acceptNotice(page);
     await expect.poll(() => ctx.posts.filter((p) => p.kind === 'turn').length).toBe(1);
     expect(ctx.posts.at(-1)).toMatchObject({ model_id: 'gemini-3.8-flash', provider_id: 'gemini' });

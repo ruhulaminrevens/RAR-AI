@@ -11,6 +11,14 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.154',
+    date: '2026-12-24',
+    notes: {
+      bn: ['প্রথম message-এর আগের notice এখন ছোট।'],
+      en: ['The notice before the first message is now short.'],
+    },
+  },
+  {
     version: '1.153',
     date: '2026-12-24',
     notes: {
@@ -31,22 +39,6 @@ export const RELEASES: readonly [Release, ...Release[]] = [
         'Connected bots in Settings: the bots of your own sites can ask RAR-AI.',
         'You choose on the Memory page which notes the bots may use.',
         'Each bot has its own switch and daily limit.',
-      ],
-    },
-  },
-  {
-    version: '1.151',
-    date: '2026-12-23',
-    notes: {
-      bn: [
-        'স্মৃতি page-এ কাজের knowledge: project, website আর নিয়মের note।',
-        '.md বা .txt file থেকে একবারে অনেক note যোগ হয়।',
-        'প্রশ্নের সঙ্গে যে note মেলে, উত্তর সেটা দেখে আসে।',
-      ],
-      en: [
-        'Knowledge on the Memory page: notes about projects, websites and rules.',
-        'Add many notes at once from a .md or .txt file.',
-        'Answers use the notes that match the question.',
       ],
     },
   },

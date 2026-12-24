@@ -2061,6 +2061,14 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T154 — Short notices in the app and the site bots
+
+- Phase / priority / status: UI01 follow-up / P2 / DONE for code and automated checks (2026-12-24); not merged or deployed. Owner request with screenshots 2026-12-24 ("such a big notice is not needed").
+- Changes: the first-message notice is three short sentences (what is sent, that providers may keep and use it, no passwords or bank details); the bots' microphone, AI and "I do not know" texts are one or two short lines; the Finance bot says when RAR-AI is not switched on for a person; `.gitattributes` keeps LF line endings, because CRLF files made the build on the owner's PC larger than the one CI checks. voice: a bot says so when the site itself turns the microphone off, and voice mode keeps the words already shown when the phone ends without a final result. Release 1.154. No migration, route or token change.
+- Files: web locales, releases; integrations/bot finance and wordpress; .gitattributes; docs/03, 05, 06, RUNBOOK.
+- Verification: 2026-12-24, in the cloud container: lint, typecheck, unit tests, web and worker dry-run build, bundle budget 199.8 of 200 KiB and secret-scan passed. Playwright: 154 of 158 passed first; the 4 failures (2 tests on desktop and mobile) asserted the old long notice; after the two assertions followed the new text, their two files passed (40 of 40). Bots: nabiad `rarbot-test`, `rarbot-live-test` and size budget passed; the shop bot's voice passed a throwaway browser check with the microphone header off and on, phone and PC width. The WordPress suites were not run (no WordPress site in the container). Cause of the shop bot's silent microphone: nabiad.com's `.htaccess` sent `Permissions-Policy: microphone=()`; set to `microphone=(self)` on the live site 2026-12-24 after the owner's yes (backup `~/rar-ai-backups/htaccess-before-mic-20261224`).
+- Needs separate owner approval: merge and every deployment.
+
 #### T153 — Auto skips a provider that was just rate-limited
 
 - Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-24); nothing is live. Owner pick 2026-12-24 ("Auto fix build করুন") after a review of FreeLLMAPI (one of its ideas: cool a provider after a 429 and route to the next).
@@ -2070,12 +2078,12 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 #### T152 — Site bots ask RAR-AI (children of RAR-AI)
 
-- Phase / priority / status: R31c / P2 / DONE for the RAR-AI code and automated checks (2026-12-24); nothing is live. Owner request 2026-12-24 (RAR-AI is the mother, the bots and next projects are its children); plan approved by card the same day for a test copy only.
+- Phase / priority / status: R31c / P2 / DONE for the RAR-AI code and automated checks (2026-12-24); live since 2026-12-24. Owner request 2026-12-24 (RAR-AI is the mother, the bots and next projects are its children); plan approved by card the same day for a test copy only.
 - Changes: migration 0026; POST /api/v1/children/ask with its own Access audience (ADR17); GET/PATCH /api/v1/admin/children; PATCH /api/v1/knowledge/:id; "যুক্ত bot" in Settings; "Bot-কে দেখাও" on a note; shared `Switch`; release 1.152.
 - Files: migrations/0026_children.sql; shared contracts children.ts and knowledge.ts, privateData.ts, autoModel.ts (moved from web), limits; worker api/repository children.ts, childAnswer.ts, machine.ts auth, router, knowledge, models, env, log, index; web BotsSection, KnowledgeSection, Switch; wrangler configs; docs; tests.
 - Verification: (2026-12-24, this container) lint, typecheck, unit 520, secret scan and bundle budget passed; the full Playwright run passed (544 passed, 6 skipped). Integration: 628 of 629 at first, one table list in members.test.ts did not know the new tables; it passed after the fix together with children.test.ts. CI then failed one mobile test on a slow run: a menu opened while the app was loading closed when sign-in finished (older bug in AppShell). Fixed, with a test that failed before the fix.
 - Finance Suite side: `integrations/bot/finance` (bot, Edge Function `rar-ai-ask`), synced to the nabiad repository as v6.277 (draft). Test copy (2026-12-24): the real Worker with a fresh local D1, the real function and the real Finance page answered from a shared note, kept an amount with a party name in, asked no AI without a matching note, and stored one count and no turn. Stand-ins: Access, Supabase, the AI and all data.
-- Needs separate owner approval: merge, migration 0026, the Access application and token, the Supabase function and secrets, every deployment. NOT_RUN: a live AI answer to a site bot.
+- Live 2026-12-24, each step with the owner's approval: migration 0026, the Access application and token, the Worker settings, the Supabase function and settings (role admin only), Finance Suite v6.277. The switch in Settings and every note start off. NOT_RUN: a live AI answer to a site bot.
 
 #### T151 — Knowledge about the owner's projects, websites and work rules
 

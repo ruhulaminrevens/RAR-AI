@@ -285,16 +285,16 @@
   /* RAR-AI answers from the notes Ruhul shared with the bots. Its text is shown as text; it never opens, saves or drafts anything. */
   const okKey = () => "nabiad_bot_ai_" + uid;
   async function askAI(raw) {
-    const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), none = () => no("এই প্রশ্নের উত্তর এখনো জানি না।\n" + canDo(), "I cannot answer that yet.\n" + canDo());
+    const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), none = () => no("এটা এখনো জানি না। কী কী পারি জানতে \"সাহায্য\" লিখুন।", "I cannot answer that yet. Type \"help\" to see what I can do.");
     if (DEMO || S.viewAs || !["admin", "boss", "staff"].includes(S.me.role) || [...raw].length > 500) return none();
-    if (!store.get("localStorage", okKey())) return { t: T("এটা আমার জানা নেই। RAR-AI-কে জিজ্ঞেস করব? প্রশ্নটা একটা AI-এর কাছে যাবে। টাকা, নম্বর বা party-র নাম থাকলে যাবে না।", "I do not know this. Shall I ask RAR-AI? The question goes to an AI, but never with amounts, numbers or party names."), ask: raw };
+    if (!store.get("localStorage", okKey())) return { t: T("জানি না। RAR-AI-কে জিজ্ঞেস করব? প্রশ্নটা বাইরের AI-এর কাছে যাবে।", "I do not know. Ask RAR-AI? The question goes to an outside AI."), ask: raw };
     let r = null; try { r = (await sb.functions.invoke("rar-ai-ask", { body: { question: raw, lang: lg } })).data; } catch { }
     if (r?.status === "answer" && r.answer) return { t: String(r.answer).slice(0, 4000), src: "RAR-AI · note: " + r.note };
     if (r?.status === "private") return no("এই প্রশ্নে টাকা, নম্বর বা party-র নাম আছে, তাই AI-এর কাছে পাঠাইনি।", "This question has an amount, a number or a party name, so I did not send it to the AI.");
     if (r?.status === "busy") return { t: T("RAR-AI এখন ব্যস্ত। একটু পরে আবার জিজ্ঞেস করুন।", "RAR-AI is busy. Please ask again in a moment."), mood: "sad" };
     if (r?.status === "limit") return no("RAR-AI-এর আজকের প্রশ্নের সীমা শেষ। কাল আবার পারব।", "RAR-AI has reached today's limit. I can ask again tomorrow.");
     if (r?.status === "unknown") return no("RAR-AI-এর note-এও এর উত্তর নেই।", "RAR-AI's notes do not answer this either.");
-    return none();
+    return r?.status === "off" ? no("RAR-AI আপনার জন্য এখনো চালু হয়নি।", "RAR-AI is not switched on for you yet.") : none();
   }
 
   async function answer(raw) {
@@ -506,24 +506,26 @@ ${LOOK.CSS}
   const V = {
     on: false, run: 0, rec: null, lang: store.get("localStorage", "nabiad_bot_lang") === "en" ? "en" : "bn", heard: 0,
     can: () => !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+    shut: () => document.featurePolicy?.allowsFeature?.("microphone") === false,   /* the site's own Permissions-Policy header turns the mic off: no browser setting helps */
     show(st, cap) { el("st").textContent = st; el("cap").textContent = cap; el("cap").lang = isBn(cap) ? "bn" : "en"; place(); },
     start() {
       this.stop(); mode = "voice"; unread = 0;
       if (!this.can()) { this.show(bi("Voice নেই", "No voice"), bi("এই browser কথা শুনতে পারে না। Chrome বা Edge-এ চেষ্টা করুন, অথবা chat-এ লিখুন।", "This browser cannot listen. Try Chrome or Edge, or type in the chat.")); return draw(); }
+      if (this.shut()) { this.show(bi("Mic বন্ধ", "Mic is off"), bi("এই site-এ mic বন্ধ আছে। Chat-এ লিখুন।", "The mic is off on this site. Type in the chat.")); return draw(); }
       this.on = true; this.heard = Date.now(); draw(); this.listen(++this.run);
     },
     stop() { Hold.drop(); this.on = false; this.run++; const r = this.rec; this.rec = null; try { r?.abort(); } catch { } try { window.speechSynthesis?.cancel(); window.RARBOT_TTS?.stop(); } catch { } bot.classList.remove("say"); look(); },
     pause(cap) { this.stop(); this.show(bi("Mic বন্ধ আছে", "Mic is off"), cap); draw(); },
     listen(id) {
       if (id !== this.run) return;
-      const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); let fin = "", err = "";
+      const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); let fin = "", part = "", err = "";
       r.lang = this.lang === "bn" ? "bn-BD" : "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-      this.show(bi("শুনছি…", "Listening…"), bi("বলুন। কথা লেখায় বদলাতে browser-এর voice service ব্যবহার হয়।", "Speak now. Your browser's voice service turns speech into text."));
-      r.onresult = e => { if (id !== this.run) return; let t = ""; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) fin = t; } this.show(bi("আপনি বলছেন…", "You are saying…"), t); };
+      this.show(bi("শুনছি…", "Listening…"), bi("বলুন। কথা browser-এর voice service-এ যায়।", "Speak now. Your browser's voice service hears it."));
+      r.onresult = e => { if (id !== this.run) return; let t = ""; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) fin = t; } part = t; this.show(bi("আপনি বলছেন…", "You are saying…"), t); };
       r.onerror = e => { err = e.error; };
       r.onend = async () => {
         if (id !== this.run) return;
-        fin = fin.trim();
+        fin = (fin || (err ? "" : part)).trim();   /* some phones end without a final result: keep the words already shown */
         if (fin) { this.heard = Date.now(); this.show(bi("ভাবছি…", "Thinking…"), fin); const a = await send(fin, true); if (id !== this.run || !a) return; await this.speak(a.t, id); if (id !== this.run) return; this.heard = Date.now(); return this.listen(id); }
         if (["not-allowed", "service-not-allowed"].includes(err)) return this.pause(bi("Mic-এর অনুমতি পাওয়া যায়নি। Browser-এর address bar থেকে mic চালু করুন, অথবা chat-এ লিখুন।", "The mic is not allowed. Allow it from the browser's address bar, or type in the chat."));
         if (err === "audio-capture") return this.pause(bi("কোনো mic পাওয়া যায়নি।", "No mic was found."));
@@ -559,7 +561,8 @@ ${LOOK.CSS}
     start() {
       this.drop(true);
       if (!V.can()) return this.hint(bi("এই browser কথা শুনতে পারে না। Chrome-এ চেষ্টা করুন।", "This browser cannot listen. Try Chrome."), 6000);
-      this.live = true; this.face(); this.hint(bi("শুনছি… ছেড়ে দিলে থামবে। কথা লেখায় বদলাতে browser-এর voice service ব্যবহার হয়।", "Listening… let go to stop. Your browser's voice service turns speech into text.")); this.listen(this.id);
+      if (V.shut()) return this.hint(bi("এই site-এ mic বন্ধ আছে। এখানে লিখুন।", "The mic is off on this site. Type here."), 6000);
+      this.live = true; this.face(); this.hint(bi("শুনছি (browser-এর service)… ছাড়লে থামবে।", "Listening (browser's service)… let go to stop.")); this.listen(this.id);
     },
     listen(id) {
       const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(), before = el("q").value.trim(); let err = "";
@@ -578,7 +581,7 @@ ${LOOK.CSS}
       this.live = false; this.rec = null; this.id++; this.face(); const full = !!el("q").value.trim();
       this.hint(["not-allowed", "service-not-allowed"].includes(err) ? bi("Mic-এর অনুমতি নেই। Browser-এর settings থেকে এই site-এর mic চালু করে আবার চেপে ধরুন।", "The mic is not allowed. Allow it for this site in the browser, then hold again.")
         : err === "audio-capture" ? bi("কোনো mic পাওয়া যায়নি।", "No mic was found.") : err && !["no-speech", "aborted"].includes(err) ? bi("Voice service কাজ করছে না। একটু পরে চেষ্টা করুন।", "The voice service is not working. Try again later.")
-        : full ? bi("লেখাটা দেখে নিন, তারপর চাপলে যাবে।", "Check the text, then tap to send.") : bi("কিছু শুনিনি। চেপে ধরে রেখে কথা বলুন।", "I heard nothing. Keep holding while you speak."), 6000);
+        : full ? bi("লেখাটা দেখে নিন, তারপর চাপলে যাবে।", "Check the text, then tap to send.") : bi("শুনিনি। চেপে ধরে বলুন।", "Heard nothing. Hold and speak."), 6000);
     },
     /* true when this release ended a recording (or a hold), so it is not a tap */
     release() {

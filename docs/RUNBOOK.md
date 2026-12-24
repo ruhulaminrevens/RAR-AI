@@ -82,7 +82,7 @@ Migrations after 0011, the commit that added each, and what it does (from `migra
 | 0023 turn secret override (live status unverified) | 7b8b85b, merged in 466adfd (#59) | Adds nullable `turns.secret_override`. Old code can ignore the column but loses newer secret checks. Prefer a verified 0023 build and suspend affected paths until protection is restored. |
 | 0024 profile photos (live since 2026-12-23) | T149 | New table `profile_photos` only. Older code ignores it, so a code rollback to a 0023 build is safe. |
 | 0025 knowledge notes (live since 2026-12-24) | T151 | New table `knowledge_notes` only. Older code ignores it, so a code rollback to a 0024 build is safe. |
-| 0026 site bots (not live yet) | T152 | New tables `children`, `child_usage` and the column `knowledge_notes.shared` (default 0). Older code ignores them, so a code rollback to a 0025 build is safe; site bots then get no answer from RAR-AI. |
+| 0026 site bots (live since 2026-12-24) | T152 | New tables `children`, `child_usage` and the column `knowledge_notes.shared` (default 0). Older code ignores them, so a code rollback to a 0025 build is safe; site bots then get no answer from RAR-AI. |
 
 Before a deploy that adds migration 0027 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 

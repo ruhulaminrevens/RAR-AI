@@ -614,7 +614,7 @@ profile_photos: owner_id TEXT PK, FK owners ON DELETE CASCADE; jpeg BLOB, 4 to 6
 
 knowledge_notes: id TEXT(36) PK; owner_id FK owners ON DELETE CASCADE; title TEXT 1–120; body TEXT 1–2,000; updated_at INTEGER ≥ 0; UNIQUE(owner_id, title), which is also the owner index. Caps in the guarded write: 200 notes and 200,000 characters of titles and texts per person. New table only: no rebuild, no existing row changes, older code ignores it. The personal JSON export does not contain these notes; the page downloads them as .md.
 
-## Site bots (T152, migration 0026; not applied to staging yet)
+## Site bots (T152, migration 0026; live on staging since 2026-12-24)
 
 - children: id TEXT PK, 2–40 characters (ids are listed in shared/contracts/children.ts); enabled 0/1 default 0; daily_limit 1–200 default 30; revision; updated_at. A child without a row is off.
 - child_usage: child_id FK children ON DELETE CASCADE; day (UTC day start in ms); attempts ≥ 0; PK(child_id, day). Rows older than 30 days are removed when the child asks.
