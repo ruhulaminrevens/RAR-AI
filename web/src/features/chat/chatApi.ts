@@ -37,6 +37,8 @@ export interface TurnBody {
   paid_confirmation?: string;
   /** T128b: "not a secret — send", bound to the exact text and attachment texts (T128a). */
   secret_override?: { kinds: string[]; text_sha256: string };
+  /** T153: Auto picked this model; the server refuses a cooling provider before acceptance. */
+  auto?: true;
 }
 
 /** Paid answer cost as the server reports it (micro-USD estimates, not invoices). */

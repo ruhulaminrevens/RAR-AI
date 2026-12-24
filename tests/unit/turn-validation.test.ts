@@ -26,6 +26,16 @@ describe('turn request validation (T10)', () => {
     });
   });
 
+  it('keeps the Auto flag (T153) only as true and never together with a paid pick', () => {
+    const parsed = parseTurnRequest({ ...BASE, auto: true });
+    expect(parsed.ok && parsed.value.auto).toBe(true);
+    expect(parseTurnRequest({ ...BASE, auto: false })).toEqual({ ok: false });
+    expect(parseTurnRequest({ ...BASE, auto: 'yes' })).toEqual({ ok: false });
+    expect(parseTurnRequest({ ...BASE, auto: true, paid_on_request: true })).toEqual({ ok: false });
+    const plain = parseTurnRequest(BASE);
+    expect(plain.ok && 'auto' in plain.value).toBe(false);
+  });
+
   it.each([
     ['blank text', { ...BASE, text: ' \n\t ' }],
     ['12,001 code points', { ...BASE, text: 'অ'.repeat(12_001) }],

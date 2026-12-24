@@ -25,6 +25,7 @@ import {
   minuteCapReached,
   otherFreeAvailable,
   paidConsidered,
+  providerCooling,
   unlockPaidKey,
   type PaidDispatch,
   type PaidPlan,
@@ -312,6 +313,11 @@ export const postTurn: RouteHandler = async (ctx) => {
     }
   }
   if (!paid && (freeError || freeKey === null)) throw freeError ?? new ApiError('MODEL_UNAVAILABLE');
+  // T153 Auto: a provider that answered 429 within the last minute is refused here, before anything is
+  // reserved or sent, so the person's device moves on to its next Auto choice. Picked models are unchanged.
+  if (!paid && turnReq.auto && (await providerCooling(env.DB, ownerId, turnReq.providerId, now()))) {
+    throw new ApiError('PROVIDER_RATE_LIMIT');
+  }
 
   const acceptance = await reserveTurn(env.DB, ownerId, conversationId, turnReq, {
     now: now(),

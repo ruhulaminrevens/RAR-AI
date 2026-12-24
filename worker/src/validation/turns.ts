@@ -23,6 +23,8 @@ export interface TurnRequest {
   paidOnRequest?: boolean;
   /** T128a: "not a secret — send" for Confirm-tier kinds, bound to the exact text hash. */
   secretOverride?: SecretOverride;
+  /** T153: the person picked Auto in Chat; a provider that is cooling is refused before acceptance. */
+  auto?: boolean;
 }
 
 const KEYS = [
@@ -36,6 +38,7 @@ const KEYS = [
   'paid_confirmation',
   'paid_on_request',
   'secret_override',
+  'auto',
 ] as const;
 
 /** {kinds: 1–3 distinct Confirm-tier kinds, text_sha256: 64 lowercase hex}; anything else is invalid. */
@@ -67,10 +70,13 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
     paid_confirmation,
     paid_on_request,
     secret_override,
+    auto,
   } = body;
   const secretOverride = parseSecretOverride(secret_override);
   if (secretOverride === null) return { ok: false };
   if (paid_on_request !== undefined && paid_on_request !== true) return { ok: false };
+  if (auto !== undefined && auto !== true) return { ok: false };
+  if (auto === true && paid_on_request === true) return { ok: false };
   if (paid_on_request === true && provider_id !== undefined && provider_id !== 'openrouter')
     return { ok: false };
   if (!isUuid(request_id) || !isRevision(expected_revision)) return { ok: false };
@@ -107,6 +113,7 @@ export function parseTurnRequest(body: unknown): Parsed<TurnRequest> {
       ...(typeof paid_confirmation === 'string' ? { paidConfirmation: paid_confirmation } : {}),
       ...(paid_on_request === true ? { paidOnRequest: true } : {}),
       ...(secretOverride ? { secretOverride } : {}),
+      ...(auto === true ? { auto: true } : {}),
     },
   };
 }

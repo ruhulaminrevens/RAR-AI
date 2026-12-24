@@ -60,7 +60,11 @@ export function paidConsidered(policy: PaidPolicy, hasImage: boolean): boolean {
   );
 }
 
-async function cooling(
+/**
+ * True when this provider answered 429 to one of this owner's free turns within FREE_COOLING_MS.
+ * Also used by Auto (T153) to skip such a provider before anything is reserved or sent.
+ */
+export async function providerCooling(
   db: D1Database,
   ownerId: string,
   provider: FreeProvider,
@@ -112,7 +116,7 @@ export async function freeProviderStates(
     } else if (allowance.providers[provider].remaining <= 0) {
       out[provider] = 'cap';
     } else {
-      out[provider] = (await cooling(env.DB, ownerId, provider, now)) ? 'cooling' : 'available';
+      out[provider] = (await providerCooling(env.DB, ownerId, provider, now)) ? 'cooling' : 'available';
     }
   }
   return out;

@@ -11,6 +11,14 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.153',
+    date: '2026-12-24',
+    notes: {
+      bn: ['Auto এইমাত্র ব্যস্ত AI বাদ দিয়ে পরেরটা নেয়।'],
+      en: ['Auto skips an AI that was just busy and takes the next one.'],
+    },
+  },
+  {
     version: '1.152',
     date: '2026-12-24',
     notes: {
@@ -39,22 +47,6 @@ export const RELEASES: readonly [Release, ...Release[]] = [
         'Knowledge on the Memory page: notes about projects, websites and rules.',
         'Add many notes at once from a .md or .txt file.',
         'Answers use the notes that match the question.',
-      ],
-    },
-  },
-  {
-    version: '1.150',
-    date: '2026-12-23',
-    notes: {
-      bn: [
-        'Auto: প্রশ্ন বুঝে নিজে AI বাছে, কঠিন প্রশ্নে বড় AI।',
-        'আগের উত্তর চললে নতুন message অপেক্ষা করে নিজে যায়।',
-        'Model বাছার নতুন ছোট তালিকা।',
-      ],
-      en: [
-        'Auto picks the AI for each question, a stronger one for hard questions.',
-        'A message waits and goes by itself while another answer finishes.',
-        'New compact model list.',
       ],
     },
   },
