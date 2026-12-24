@@ -21,6 +21,8 @@ const LOOK = "  /* RAR-AI shared look: integrations/bot/look.js in ruhulaminreve
   .replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map(l => l.trim()).filter(Boolean).join("\n") + "\n";
 /* comments on lines of their own stay in the source only: the Finance Suite has a size budget for this file */
 const OWN_LINES = /^[ \t]*\/\*(?!.*Built from|.*shared look)[^\n]*?(?:\*\/[ \t]*\n|\n(?:(?!\*\/)[\s\S])*?\*\/[ \t]*\n)/gm;
+/* and so do comments at the end of a line, set off by three spaces */
+const TAILS = /[ ]{3}\/\*(?!.*Built from)[^\n]*?\*\/[ \t]*$/gm;
 const STAMP = "/* Built from ruhulaminrevens/RAR-AI integrations/bot. Edit it there. */\n";
 
 /* one marker line, kept with its indent; a source without it is an error */
@@ -42,7 +44,7 @@ function privateData() {
 /* [target repo, path in it, content] */
 function build() {
   const out = [];
-  out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js").replace(OWN_LINES, "")]);
+  out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js").replace(OWN_LINES, "").replace(TAILS, "")]);
   const ask = "supabase/functions/rar-ai-ask/";
   for (const f of ["index.ts", "handler.js"]) out.push(["nabiad", ask + f, STAMP + readFileSync(join(HERE, "finance/rar-ai-ask", f), "utf8")]);
   out.push(["nabiad", ask + "private-data.js", STAMP + privateData()]);

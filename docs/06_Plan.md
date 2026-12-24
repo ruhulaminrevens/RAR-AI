@@ -2061,9 +2061,17 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T156 — Finance bot repeats an answer and clears the chat
+
+- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-24); not merged or live. Owner request with a screenshot 2026-12-24: "ekon bolen" and "chat clear koren" both got only "RAR-AI's notes do not answer this".
+- Changes: "say it now" words answer the user's last real question again; a request to clear the chat asks first and deletes only the signed-in user's own rows (existing grant and row policy of `bot_messages`, no database change); the reply when nothing matches points to "help"; the consent text says that later unanswered questions may go straight to an outside AI (behaviour unchanged since T152: one yes per user and device). The build drops end-of-line comments from the Finance copy to stay inside its size budget.
+- Files: integrations/bot/finance/rarbot.js, integrations/bot/build.mjs; docs/06. Finance Suite release v6.280.
+- Verification (2026-12-24, cloud container): in the Finance Suite clone `rarbot-test` and `rarbot-live-test` passed with new checks (repeat; ask first; "no"; server down; other users' rows untouched); `rarbot.js` 34,880 of 35,000 B gzip.
+- Needs separate owner approval: merge and every deployment.
+
 #### T155 — Finance bot names what needs a look
 
-- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-24); not merged or live. Owner request with screenshots 2026-12-24: the greeting said two things need a look, but "kon dui taa bisoy?" was answered with "I do not know" and an offer to ask RAR-AI.
+- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks; live since 2026-12-24 (Finance v6.279). Owner request with screenshots 2026-12-24: the greeting said two things need a look, but "kon dui taa bisoy?" was answered with "I do not know" and an offer to ask RAR-AI.
 - Changes: the greeting for Admin and Boss lists the items (three at most, then a count); a short question about "which ones" is answered from the app's own alerts when the bot said it in its last three messages, in Bangla, romanized Bangla and English, and does not leave the app. No change to the RAR-AI app, its routes or data.
 - Files: integrations/bot/finance/rarbot.js; docs/06. Finance Suite release v6.279.
 - Verification (2026-12-24, cloud container): in the Finance Suite clone `rarbot-test` (with new checks for the greeting, five wordings and one unrelated question, PC and phone width) and `rarbot-live-test` passed; `rarbot.js` 34,599 of 35,000 B gzip.
