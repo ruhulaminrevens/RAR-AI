@@ -100,7 +100,7 @@ export const bn: Record<MessageKey, string> = {
 
   'chat.notice.title': 'প্রথম বার্তার আগে',
   'chat.notice.body':
-    'আপনার বার্তা, সাম্প্রতিক কথোপকথন, যুক্ত file-এর লেখা ও ছবি, আর চালু থাকলে স্মৃতি — সবই বেছে নেওয়া free AI provider-এ (OpenRouter, অথবা Gemini বেছে নিলে Google-এ, Groq বেছে নিলে Groq-এ) পাঠানো হয়; আর শুধু Settings-এ paid উত্তর চালু করলে ও free model শেষ হলে, আপনার অনুমোদিত OpenRouter-এর paid model-এ। Provider এগুলো সংরক্ষণ বা নিজের service উন্নত করতে ব্যবহার করতে পারে। Password, ব্যাংক বা অন্য গোপন তথ্য পাঠাবেন না।',
+    'বার্তা, ছবি, file আর চালু থাকলে স্মৃতি বাইরের AI provider-এ যায়। তারা এগুলো রাখতে বা নিজেদের কাজে লাগাতে পারে। Password বা ব্যাংকের তথ্য দেবেন না।',
   'chat.notice.accept': 'বুঝেছি, পাঠান',
   'chat.disabled.noModel': 'আগে একটি free model বেছে নিন।',
   'chat.disabled.blank': 'পাঠাতে একটি বার্তা লিখুন।',

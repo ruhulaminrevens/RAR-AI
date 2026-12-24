@@ -49,6 +49,7 @@ Nothing deploys by itself. Each step below needs the owner's yes for that releas
 1. Back up first: a database dump and a `tar` of `wp-content/plugins/rar-ai-admin`, kept outside the web folder (`~/rar-ai-backups/`).
 2. Copy the built `rar-ai-admin` folder next to the live one, check every file's sha256 against the build, then swap the folders (the old one goes into the backup folder).
 3. Purge LiteSpeed Cache (`wp litespeed-purge all`, with `/opt/alt/php83/usr/bin/php` on that host) and the Hostinger cache.
+   The site's `.htaccess` (NABIAD SECURITY HARDENING) must send `microphone=(self)` in Permissions-Policy; `microphone=()` silences the voice for everyone.
 4. Open the shop on a PC and a phone width and ask the bot something.
 
 Undo: swap the backed-up folder back and purge the caches again. `rar_ai_shop_on = no` hides the customer bot at once.

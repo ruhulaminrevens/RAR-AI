@@ -1,0 +1,2 @@
+# The same line endings everywhere: with CRLF the build is larger than the one CI checks.
+* text=auto eol=lf

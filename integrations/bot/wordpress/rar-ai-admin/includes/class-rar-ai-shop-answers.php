@@ -354,7 +354,7 @@ class RAR_AI_Shop_Answers {
 		if ( self::has( $q, '^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)' ) ) {
 			return $this->show( $this->t( 'আপনাকেও ধন্যবাদ! আর কিছু লাগলে বলুন।', 'You are welcome! Anything else?' ), array() );
 		}
-		return $this->show( $this->t( "এটা ঠিক বুঝতে পারিনি। আমি product খুঁজে দিতে, দাম আর offer বলতে, delivery আর payment-এর নিয়ম জানাতে পারি।\nযেমন লিখুন: \"500 টাকার মধ্যে perfume\"", "I did not get that. I can find products, tell you prices and offers, and explain delivery and payment.\nTry: \"perfume under 500\"" ), array(), $this->contact( array( $this->shop() ) ) );
+		return $this->show( $this->t( "এটা ঠিক বুঝতে পারিনি। যেমন লিখুন: \"500 টাকার মধ্যে perfume\"", "I did not get that. Try: \"perfume under 500\"" ), array(), $this->contact( array( $this->shop() ) ) );
 	}
 
 	private function found( $min, $max, $sale, $n ) {

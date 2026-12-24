@@ -96,7 +96,7 @@ test.describe('revision5 regression (T82)', () => {
     await page.getByRole('textbox', { name: 'বার্তা' }).fill('প্রথম বার্তা');
     await page.getByRole('button', { name: 'পাঠান' }).click();
     const dialog = page.getByRole('dialog', { name: 'প্রথম বার্তার আগে' });
-    await expect(dialog).toContainText('যুক্ত file-এর লেখা ও ছবি');
+    await expect(dialog).toContainText('ছবি, file');
     await expect(dialog).toContainText('স্মৃতি');
     expect(bodies).toHaveLength(0);
     await dialog.getByRole('button', { name: 'বাতিল' }).click();

@@ -100,7 +100,7 @@ export const en = {
 
   'chat.notice.title': 'Before your first message',
   'chat.notice.body':
-    'Your messages, recent conversation history, text from attached files, photos and, when it is on, your memory are sent to the free AI provider you chose (OpenRouter, or Google for a Gemini model, or Groq for a Groq model) and, only if you turned on paid answers in Settings and the free models are used up, to the paid OpenRouter model you approved. Providers may keep them or use them to improve their services. Do not send passwords, bank details or other secrets.',
+    'Messages, photos, files and, when on, memory go to outside AI providers. They may keep and use them. Never send passwords or bank details.',
   'chat.notice.accept': 'I understand, send',
   'chat.disabled.noModel': 'Choose an available free model first.',
   'chat.disabled.blank': 'Type a message to send.',

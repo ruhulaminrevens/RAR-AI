@@ -280,24 +280,26 @@ ${LOOK.CSS}
   const V = {
     on: false, run: 0, rec: null, lang: store.get("localStorage", "rar_ai_bot_lang") === "en" ? "en" : "bn", heard: 0,
     can: () => !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+    shut: () => document.featurePolicy?.allowsFeature?.("microphone") === false,   /* the site's own Permissions-Policy header turns the mic off: no browser setting helps */
     show(st, cap) { el("st").textContent = st; el("cap").textContent = cap; el("cap").lang = isBn(cap) ? "bn" : "en"; place(); },
     start() {
       this.stop(); mode = "voice"; unread = 0;
       if (!this.can()) { this.show("Voice নেই", "এই browser কথা শুনতে পারে না। Chrome বা Edge-এ চেষ্টা করুন, অথবা chat-এ লিখুন।"); return draw(); }
+      if (this.shut()) { this.show("Mic বন্ধ", "এই site-এ mic বন্ধ আছে। Chat-এ লিখুন।"); return draw(); }
       this.on = true; this.heard = Date.now(); draw(); this.listen(++this.run);
     },
     stop() { Hold.drop(); this.on = false; this.run++; const r = this.rec; this.rec = null; try { r?.abort(); } catch { } try { window.speechSynthesis?.cancel(); window.RARBOT_TTS?.stop(); } catch { } bot.classList.remove("say"); },
     pause(cap) { this.stop(); this.show("Mic বন্ধ আছে", cap); draw(); },
     listen(id) {
       if (id !== this.run) return;
-      const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); let fin = "", err = "";
+      const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); let fin = "", part = "", err = "";
       r.lang = this.lang === "bn" ? "bn-BD" : "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-      this.show("শুনছি…", "বলুন। কথা লেখায় বদলাতে browser-এর voice service ব্যবহার হয়।");
-      r.onresult = e => { if (id !== this.run) return; let t = ""; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) fin = t; } this.show("আপনি বলছেন…", t); };
+      this.show("শুনছি…", "বলুন। কথা browser-এর voice service-এ যায়।");
+      r.onresult = e => { if (id !== this.run) return; let t = ""; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) fin = t; } part = t; this.show("আপনি বলছেন…", t); };
       r.onerror = e => { err = e.error; };
       r.onend = async () => {
         if (id !== this.run) return;
-        fin = fin.trim();
+        fin = (fin || (err ? "" : part)).trim();   /* some phones end without a final result: keep the words already shown */
         if (fin) { this.heard = Date.now(); this.show("ভাবছি…", fin); const a = await send(fin, true); if (id !== this.run) return; if (!a) return this.pause(msgs.at(-1)?.t || GONE); await this.speak(a.t, id); if (id !== this.run) return; this.heard = Date.now(); return this.listen(id); }
         if (["not-allowed", "service-not-allowed"].includes(err)) return this.pause("Mic-এর অনুমতি পাওয়া যায়নি। Browser-এর address bar থেকে mic চালু করুন, অথবা chat-এ লিখুন।");
         if (err === "audio-capture") return this.pause("কোনো mic পাওয়া যায়নি।");
@@ -332,7 +334,8 @@ ${LOOK.CSS}
     start() {
       this.drop(true);
       if (!V.can()) return this.hint("এই browser কথা শুনতে পারে না। Chrome-এ চেষ্টা করুন।", 6000);
-      this.live = true; this.face(); this.hint("শুনছি… ছেড়ে দিলে থামবে। কথা লেখায় বদলাতে browser-এর voice service ব্যবহার হয়।"); this.listen(this.id);
+      if (V.shut()) return this.hint("এই site-এ mic বন্ধ আছে। এখানে লিখুন।", 6000);
+      this.live = true; this.face(); this.hint("শুনছি (browser-এর service)… ছাড়লে থামবে।"); this.listen(this.id);
     },
     listen(id) {
       const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(), before = el("q").value.trim(); let err = "";
@@ -351,7 +354,7 @@ ${LOOK.CSS}
       this.live = false; this.rec = null; this.id++; this.face(); const full = !!el("q").value.trim();
       this.hint(["not-allowed", "service-not-allowed"].includes(err) ? "Mic-এর অনুমতি নেই। Browser-এর settings থেকে এই site-এর mic চালু করে আবার চেপে ধরুন।"
         : err === "audio-capture" ? "কোনো mic পাওয়া যায়নি।" : err && !["no-speech", "aborted"].includes(err) ? "Voice service কাজ করছে না। একটু পরে চেষ্টা করুন।"
-        : full ? "লেখাটা দেখে নিন, তারপর চাপলে যাবে।" : "কিছু শুনিনি। চেপে ধরে রেখে কথা বলুন।", 6000);
+        : full ? "লেখাটা দেখে নিন, তারপর চাপলে যাবে।" : "শুনিনি। চেপে ধরে বলুন।", 6000);
     },
     /* true when this release ended a recording (or a hold), so it is not a tap */
     release() {

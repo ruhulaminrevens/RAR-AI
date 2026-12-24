@@ -341,3 +341,9 @@ The owner asked for Apple-like smooth scrolling, premium polish and smooth scree
 - States: `installed` (running standalone, or `appinstalled` fired) shows a success status line and no button; `available` (Chromium fired `beforeinstallprompt`, captured once at startup by web/src/lib/installPrompt.ts) shows a primary **Install app / App install করুন** Button that opens the browser's own dialog once; `manual` shows steps only. A dismissed dialog shows a muted status line and keeps the steps.
 - Manual steps are always visible for three platforms, the detected one first with an **This device / এই device** pill: Android (Chrome, Edge, Samsung Internet), Windows/Mac/Linux (Chrome or Edge; Safari 17+ File → Add to Dock), iPhone/iPad (Safari Share → Add to Home Screen). Platform detection only orders the list. Footer note: Firefox cannot install; sign in once in the app window; updates use the existing update notice.
 - Accessibility: section labelled by its h2, h3 per platform, ordered lists, status lines use role=status; no serious axe violations in light and dark at 360 px and no sideways scroll.
+
+## T154 — Short notices (owner request 2026-12-24)
+
+- The first-message dialog has at most three short sentences: what goes to outside AI providers, that they may keep and use it, and what never to send. Provider names and paid use stay in Settings.
+- Bot notices are one or two short lines: microphone hints name the browser's service, the AI question says it goes to an outside AI, and "I do not know" does not list everything the bot can do.
+- When the site's own Permissions-Policy turns the microphone off, the bot says that the microphone is off on this site and asks to type; it does not pretend to listen.
