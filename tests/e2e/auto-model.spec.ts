@@ -22,7 +22,7 @@ const TURN_ID = '00000000-0000-4000-8000-0000000000a1';
 
 async function setup(page: Page, refusals: { status: number; code: string }[] = []) {
   const api = await mockApi(page);
-  const bodies: { model_id: string; request_id: string }[] = [];
+  const bodies: { model_id: string; request_id: string; auto?: boolean }[] = [];
   api.handlers.set('GET /api/v1/models', (route) => ok(route, LIST));
   api.handlers.set('GET /api/v1/conversations', (route) => ok(route, { items: [], next_cursor: null }));
   api.handlers.set('POST /api/v1/conversations', (route) => {
@@ -30,7 +30,7 @@ async function setup(page: Page, refusals: { status: number; code: string }[] = 
     return ok(route, { id: body.id, title: body.title, revision: 0, created_at: 1, updated_at: 1 });
   });
   await page.route('**/api/v1/conversations/*/turns', (route) => {
-    const body = route.request().postDataJSON() as { model_id: string; request_id: string };
+    const body = route.request().postDataJSON() as { model_id: string; request_id: string; auto?: boolean };
     bodies.push(body);
     const refused = refusals.shift();
     if (refused) return fail(route, refused.status, refused.code, true);
@@ -96,6 +96,28 @@ test.describe('model list and Auto (T150)', () => {
     expect(bodies.map((b) => b.model_id)).toEqual(['gemini-3.5-flash', 'openai/gpt-oss-120b']);
     expect(new Set(bodies.map((b) => b.request_id)).size).toBe(1);
     await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('a provider that answered 429 a moment ago is skipped with all its models (T153)', async ({
+    page,
+  }) => {
+    const bodies = await setup(page, [{ status: 429, code: 'PROVIDER_RATE_LIMIT' }]);
+    await send(page, 'লাস্ট কত বছর আগে শীতের মধ্যে রোজা হয়েছিল');
+    await expect(page.getByText('উত্তর এসেছে')).toBeVisible();
+    // Gemini is skipped as a whole: its Flash Lite model is not tried either.
+    expect(bodies.map((b) => b.model_id)).toEqual(['gemini-3.5-flash', 'openai/gpt-oss-120b']);
+    expect(bodies.every((b) => b.auto === true)).toBe(true);
+    expect(new Set(bodies.map((b) => b.request_id)).size).toBe(1);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('a model picked by hand does not send the Auto flag', async ({ page }) => {
+    const bodies = await setup(page);
+    await modelPicker(page).click();
+    await page.getByRole('option', { name: /GPT OSS 120B/ }).click();
+    await send(page, 'কেমন আছেন');
+    await expect(page.getByText('উত্তর এসেছে')).toBeVisible();
+    expect(bodies.map((b) => [b.model_id, b.auto])).toEqual([['openai/gpt-oss-120b', undefined]]);
   });
 
   test('while another answer is running the message waits and then goes by itself', async ({ page }) => {

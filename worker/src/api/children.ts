@@ -32,6 +32,7 @@ import { dayAttempts } from '../repositories/usage';
 import { childPrompt } from '../services/childAnswer';
 import { ADAPTERS, callProvider } from '../services/providers/adapter';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
+import { providerCooling } from '../services/paid/routing';
 import { dailyLimit, providerDailyLimit } from '../services/quota';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision, type Parsed } from '../validation/common';
 import { normalizeMemoryText } from '../validation/memory';
@@ -136,14 +137,24 @@ async function ask(
   const { free } = await freeModels(env, services.registry, now());
   let model = null;
   let apiKey = '';
+  // T153: a provider that answered 429 within the last minute is tried only when no other can answer.
+  let cooled: { m: (typeof free)[number]; key: string } | null = null;
   for (const m of autoOrder(free, { text: question, hasFiles: false, hasImage: false })) {
     const key = keyFor(env, m.provider_id);
     if (!key) continue;
     if ((await dayAttempts(db, ownerId, now(), m.provider_id)) >= providerDailyLimit(env, m.provider_id))
       continue;
+    if (await providerCooling(db, ownerId, m.provider_id, now())) {
+      cooled ??= { m, key };
+      continue;
+    }
     model = m;
     apiKey = key;
     break;
+  }
+  if (!model && cooled) {
+    model = cooled.m;
+    apiKey = cooled.key;
   }
   if (!model) throw new ApiError(free.length > 0 ? 'LOCAL_QUOTA' : 'MODEL_UNAVAILABLE');
 

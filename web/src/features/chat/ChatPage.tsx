@@ -476,7 +476,8 @@ export function ChatPage() {
       const busyUntil = Date.now() + BUSY_WAIT_MS;
       /**
        * Refusals before acceptance reached no AI and stored nothing, so the same request may be sent
-       * again: BUSY waits for the other answer, and Auto moves on when a free limit is used up.
+       * again: BUSY waits for the other answer, and Auto moves on when a free limit is used up or (T153)
+       * the provider answered 429 a moment ago.
        */
       const send = async function* () {
         for (;;) {
@@ -488,6 +489,7 @@ export function ChatPage() {
                 model_id: usedModel(),
                 provider_id: queue[0]?.provider_id ?? 'openrouter',
                 ...(paidModels.some((m) => m.id === modelId) ? { paid_on_request: true } : {}),
+                ...(auto && { auto }),
               },
               controller.signal,
             );
@@ -501,8 +503,10 @@ export function ChatPage() {
             }
             const refused = queue[0];
             const rest =
-              err.code === 'LOCAL_QUOTA'
-                ? queue.filter((m) => m.provider_id !== refused?.provider_id) // limits are per provider
+              // 429 before acceptance (LOCAL_QUOTA, T153 PROVIDER_RATE_LIMIT, PAID_DAILY_CAP) is per
+              // provider, so its other models are skipped too; the last refusal is shown as before.
+              err.status === 429
+                ? queue.filter((m) => m.provider_id !== refused?.provider_id)
                 : err.code === 'MODEL_UNAVAILABLE'
                   ? queue.slice(1)
                   : [];

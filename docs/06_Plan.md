@@ -2061,6 +2061,13 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T153 — Auto skips a provider that was just rate-limited
+
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-24); nothing is live. Owner pick 2026-12-24 ("Auto fix build করুন") after a review of FreeLLMAPI (one of its ideas: cool a provider after a 429 and route to the next).
+- Changes: turn body `auto: true`; POST /turns refuses an Auto turn to a cooling provider with PROVIDER_RATE_LIMIT before acceptance (docs/04_TRD.md, Auto model choice); ChatPage skips that provider's models; site bots prefer a provider that is not cooling; release 1.153. No migration, no new route, no second AI call.
+- Files: worker validation/turns.ts, api/turns.ts, api/children.ts, services/paid/routing.ts (providerCooling exported); web chatApi.ts, ChatPage.tsx, settings/releases.ts; docs/04, 06; tests unit turn-validation, integration auto-cooling (new), e2e auto-model.
+- Verification (2026-12-24, this container): lint, typecheck, unit 538, integration 633, build and bundle budget (199.99 of 200 KiB; ChatPage uses the HTTP status for the per-provider skip to stay inside it) passed. Playwright could not start here (its browser is not installed in this container), so the e2e run is left to CI.
+
 #### T152 — Site bots ask RAR-AI (children of RAR-AI)
 
 - Phase / priority / status: R31c / P2 / DONE for the RAR-AI code and automated checks (2026-12-24); nothing is live. Owner request 2026-12-24 (RAR-AI is the mother, the bots and next projects are its children); plan approved by card the same day for a test copy only.
