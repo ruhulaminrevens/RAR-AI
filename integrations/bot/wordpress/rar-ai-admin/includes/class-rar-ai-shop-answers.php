@@ -15,8 +15,29 @@ class RAR_AI_Shop_Answers {
 	private $seen;
 	/** @var bool Answer in Bangla? */
 	private $bn = true;
+	/** @var RAR_AI_Talk */
+	private $talk;
+	/** @var string The search before this question, as about() wrote it. */
+	private $last;
+	/** @var int[] Products already shown in this chat; left out when more is asked for. */
+	private $shown;
+	/** @var bool Is this question asking for more of the same? */
+	private $more = false;
+	/** @var string The search this answer made, for the next question. */
+	private $about = '';
 
-	public function __construct( $here, array $seen, $lang = 'bn' ) {
+	/** From the shop's own contact page (read 2026-12-24). Change them with the rar_ai_shop_facts filter. */
+	const FACTS = array(
+		'phone' => '01788-609529',
+		'mail'  => 'nabiadoffice@gmail.com',
+		'addr'  => 'Golden Super Market (3rd Floor), 19/25 Begum Bazar, Dhaka-1211',
+		'hours' => array( 'শনি থেকে বৃহস্পতিবার সকাল 10টা থেকে রাত 8টা, শুক্রবার বন্ধ', 'Saturday to Thursday 10 am to 8 pm, closed on Friday' ),
+	);
+
+	public function __construct( $here, array $seen, $lang = 'bn', $last = '', array $shown = array() ) {
+		$this->talk  = new RAR_AI_Talk( 'shop' );
+		$this->last  = RAR_AI_Bot_Answers::clean( $last );
+		$this->shown = array_filter( array_map( 'intval', array_slice( $shown, 0, 60 ) ) );
 		$this->bn   = 'en' !== $lang;
 		$this->here = $this->visible( $here ) ? (int) $here : 0;
 		$this->seen = array_values( array_filter( array_map( 'intval', array_slice( $seen, 0, self::MAX ) ), array( $this, 'visible' ) ) );
@@ -101,7 +122,7 @@ class RAR_AI_Shop_Answers {
 			// Kinds of product.
 			'বডি স্প্রে' => 'body spray', 'বডিস্প্রে' => 'body spray', 'বডি স্প্রেয়' => 'body spray', 'বডি স্প্রেয়ার' => 'body spray', 'স্প্রে' => 'spray', 'bodyspray' => 'body spray',
 			'পারফিউম' => 'perfume', 'পারফিউমের' => 'perfume', 'পারফিউমস' => 'perfume', 'পার্ফিউম' => 'perfume', 'পারফুম' => 'perfume', 'perfum' => 'perfume', 'parfum' => 'perfume',
-			'সেন্ট' => 'perfume', 'সুগন্ধি' => 'perfume', 'ফ্রেগরেন্স' => 'perfume', 'fragrance' => 'perfume', 'সুবাস' => 'perfume',
+			'সেন্ট' => 'perfume', 'sent' => 'perfume', 'সুগন্ধি' => 'perfume', 'ফ্রেগরেন্স' => 'perfume', 'fragrance' => 'perfume', 'সুবাস' => 'perfume',
 			'ইডিটি' => 'edt', 'ইডিপি' => 'edp', 'ইউ ডি টয়লেট' => 'eau de toilette', 'ও দে টয়লেট' => 'eau de toilette',
 			'খাবার' => 'food', 'খাদ্য' => 'food', 'চকলেট' => 'candy', 'ক্যান্ডি' => 'candy', 'চকোলেট' => 'candy', 'লজেন্স' => 'candy', 'মার্শম্যালো' => 'marshmallow', 'মার্শমেলো' => 'marshmallow',
 			'ওটস' => 'oats', 'ওট' => 'oats', 'খেজুর' => 'dates', 'বাদাম' => 'nuts', 'নাটস' => 'nuts', 'দুবাই' => 'dubai', 'দুবাইয়ের' => 'dubai',
@@ -115,7 +136,7 @@ class RAR_AI_Shop_Answers {
 			// Colours in product names.
 			'কালো' => 'black', 'ব্ল্যাক' => 'black', 'লাল' => 'red', 'সবুজ' => 'green', 'নীল' => 'blue', 'ব্লু' => 'blue',
 			// Who it is for (handled as a filter, see gender()).
-			'ছেলেদের' => 'men', 'পুরুষদের' => 'men', 'পুরুষের' => 'men', 'জেন্টস' => 'men', 'বয়দের' => 'men', 'স্বামীর' => 'men', 'gents' => 'men',
+			'ছেলেদের' => 'men', 'পুরুষদের' => 'men', 'পুরুষের' => 'men', 'জেন্টস' => 'men', 'বয়দের' => 'men', 'স্বামীর' => 'men', 'gents' => 'men', 'husband' => 'men', 'boyfriend' => 'men', 'স্বামী' => 'men', 'ভাইয়ের' => 'men', 'বাবা' => 'men', 'আব্বু' => 'men', 'wife' => 'women', 'girlfriend' => 'women', 'বউ' => 'women', 'স্ত্রী' => 'women', 'বোন' => 'women', 'মায়ের' => 'women', 'আম্মু' => 'women', 'বান্ধবী' => 'women',
 			'মেয়েদের' => 'women', 'মহিলাদের' => 'women', 'নারীদের' => 'women', 'লেডিস' => 'women', 'বউয়ের' => 'women', 'স্ত্রীর' => 'women', 'ladies' => 'women', 'lady' => 'women',
 			'ইউনিসেক্স' => 'unisex', 'সবার' => 'unisex',
 		);
@@ -153,7 +174,7 @@ class RAR_AI_Shop_Answers {
 		return ( 'men' === $g ) === (bool) $men ? 1 : -1;
 	}
 
-	private static function tokens( $q ) {
+	private function tokens( $q ) {
 		$w = self::words();
 		uksort( $w, static function ( $a, $b ) {
 			return mb_strlen( $b ) - mb_strlen( $a ); // Longest first, so "বডি স্প্রে" wins over "স্প্রে".
@@ -163,13 +184,22 @@ class RAR_AI_Shop_Answers {
 			$q = preg_replace( '/(?<![\p{L}\p{M}])' . preg_quote( mb_strtolower( RAR_AI_Bot_Answers::nc( $bn ), 'UTF-8' ), '/' ) . '(?:' . RAR_AI_Bot_Answers::nc( 'গুলোর|গুলো|টার|টা|টি|এর|ের|র|য়|তে|ে' ) . ')?(?![\p{L}\p{M}])/u', " $en ", $q );
 		}
 		$stop = 'কোনটায় কোনটার কোনগুলো কোনগুলোতে কিসে চলছে চলে আমি আমার আমাকে আপনি আপনার আপনাদের একটা একটি কিছু কোন কোনো কোনটা কী কি কত কেমন আছে আছেন নেই নাই হবে এর এই এটা এটার ওটা সেটা দাম টাকা টাকার মধ্যে নিচে কম বেশি থেকে দেখান দেখাও দেখি দিন দাও চাই লাগবে কিনতে কিনব কিনবো ভালো ভাল সেরা নতুন সস্তা জন্য প্রোডাক্ট প্রডাক্ট পণ্য জিনিস স্টক অফার ছাড় আর ও না হলে করে দিয়ে নিতে পারি বলুন হাই হ্যালো ভাই ভাইয়া আপু জনপ্রিয় একটু সব ভিতরে মতো রকম আরও আরো অন্য কার্ট কার্টে যোগ করুন করো'
-			. ' the and for with what which how much many have has are you your some any show need want buy price stock product products item items under below above over between than less more taka tk bdt best new cheap good popular offer offers sale discount please this that one can get find looking from about nabiad cart add there similar other';
+			. ' the and for with what which how much many have has are you your some any show need want buy price stock product products item items under below above over between than less more taka tk bdt best new cheap good popular offer offers sale discount please this that one can get find looking from about nabiad cart add there similar other is are on do we me my it at so or an a i to in of by all any no yes ok please would could will'
+			. ' দেব দিব দেওয়া যায় যাবে পাব পাওয়া নিব নেব নিবেন আনেন রাখেন পরব পরবো কার কাকে জন্যে দরকার আছি নাকি তো হয় হয়েছে সবচেয়ে সবচাইতে বিক্রি মোটামুটি রাখুন দেখাবেন দেখতে দেখব দেখবো এখন আজ প্লিজ বাজেট দামে দামের দামি টা টি এক দুই তিন কেমন ভিতর বা সাথে নিয়ে হতে পারে মানুষ';
 		$stop = explode( ' ', RAR_AI_Bot_Answers::nc( $stop ) );
 		$out  = array();
 		foreach ( explode( ' ', $q ) as $w ) {
 			$w = preg_replace( '/-?(' . RAR_AI_Bot_Answers::nc( 'গুলোর|গুলো|এর|টার|টা|টি' ) . ')$/u', '', $w );
 			if ( mb_strlen( $w ) >= 2 && ! in_array( $w, $stop, true ) && ! preg_match( '/^\d{1,2}$/', $w ) ) {
-				$out[] = $w;
+				if ( mb_strlen( $w ) >= 5 && preg_match( '/^[\x{0980}-\x{09FF}]+$/u', $w ) ) { // "জাগুয়র": one letter off a word in the list.
+					foreach ( self::words() as $bn => $en ) {
+						if ( mb_strlen( $bn ) >= 5 && RAR_AI_Talk::near( $w, RAR_AI_Bot_Answers::nc( $bn ) ) ) {
+							$w = $en;
+							break;
+						}
+					}
+				}
+				array_push( $out, ...explode( ' ', $w ) );
 			}
 		}
 		return array_slice( array_values( array_unique( $out ) ), 0, 6 );
@@ -213,6 +243,9 @@ class RAR_AI_Shop_Answers {
 			$like    = '%' . $wpdb->esc_like( $w ) . '%';
 			$score[] = "2 * (p.post_title LIKE %s OR l.sku = %s) + EXISTS( SELECT 1 FROM {$wpdb->term_relationships} r JOIN {$wpdb->term_taxonomy} x ON x.term_taxonomy_id = r.term_taxonomy_id AND x.taxonomy IN ('product_cat','product_tag') JOIN {$wpdb->terms} t ON t.term_id = x.term_id WHERE r.object_id = p.ID AND t.name LIKE %s )";
 			array_push( $args, $like, $w, $like );
+			if ( 'perfume' === $w ) { // Many perfumes are only called "EDT" or "EDP" in their name.
+				$score[] = "2 * (p.post_title NOT LIKE '%%perfume%%' AND (p.post_title LIKE '%% edt%%' OR p.post_title LIKE '%% edp%%' OR p.post_title LIKE '%%eau de %%'))";
+			}
 		}
 		$ids    = wc_get_product_visibility_term_ids();
 		$where  = "p.post_type = 'product' AND p.post_status = 'publish' AND p.post_password = '' AND NOT EXISTS( SELECT 1 FROM {$wpdb->term_relationships} h WHERE h.object_id = p.ID AND h.term_taxonomy_id = %d )";
@@ -228,6 +261,9 @@ class RAR_AI_Shop_Answers {
 		if ( $sale ) {
 			$on     = array_map( 'intval', wc_get_product_ids_on_sale() );
 			$where .= ' AND p.ID IN (' . implode( ',', $on ? $on : array( 0 ) ) . ')';
+		}
+		if ( $this->more && $this->shown ) {
+			$where .= ' AND p.ID NOT IN (' . implode( ',', $this->shown ) . ')';
 		}
 		if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
 			$where .= " AND l.stock_status <> 'outofstock'";
@@ -270,13 +306,65 @@ class RAR_AI_Shop_Answers {
 
 	/* ---------- answers ---------- */
 
-	/** @return array { t, cards, links } */
+	const MORE = '^(?=.*(আরও|আরো|অন্য|বাকি|(^| )আর |\bmore\b|\bothers?\b|\banother\b|\bnext\b))((আরও?|আরো|অন্য|অন্যগুলো|বাকিগুলো|আর কিছু|আর|show|more|others?|another|next|see|কিছু|কী|কি|একটু|কোনো|product|perfume|পারফিউম)( |$))+((দেখাও|দেখান|দেখি|দাও|দিন|আছে|নেই|চাই|please|products?)( |$))*$';
+
+	/** Occasions: what suits them, and the words to search for. */
+	private function advice( $q ) {
+		$all = array(
+			array( 'গরম|summer|গ্রীষ্ম|রোদ|\bhot\b|দিনের বেলা|daytime', 'গরমে হালকা, সতেজ ঘ্রাণ ভালো: body spray বা EDT। ভারী মিষ্টি ঘ্রাণ গরমে বেশি লাগে।', 'In hot weather go for something light and fresh: a body spray or an EDT.', array( 'body', 'spray', 'edt' ) ),
+			array( 'অফিস|office|ক্লাস|class|কলেজ|college|university|প্রতিদিন|daily|রোজ', 'অফিস বা প্রতিদিনের জন্য হালকা ঘ্রাণ মানায়, ১ থেকে ২ স্প্রে-ই যথেষ্ট। এগুলো দেখতে পারেন:', 'For the office or every day choose something light; one or two sprays are enough.', array( 'edt', 'body', 'spray' ) ),
+			array( 'হালকা|মিষ্টি (ঘ্রাণ|গন্ধ)|fresh|light (scent|smell)|ফ্রেশ', 'হালকা ঘ্রাণের জন্য body spray বা EDT দেখুন। কোনটার ঘ্রাণ ঠিক কেমন, product পেজে লেখা থাকলে সেখানে পাবেন।', 'For a light scent look at a body spray or an EDT. The product page tells more about each scent.', array( 'edt', 'body', 'spray' ) ),
+			array( 'বিয়ে|wedding|পার্টি|party|অনুষ্ঠান|দাওয়াত|রাতের|night|শীত|winter|\bdate\b|special', 'বিয়ে, দাওয়াত বা শীতের জন্য গাঢ়, বেশিক্ষণ থাকা ঘ্রাণ (EDP) মানায়। এগুলো দেখুন:', 'For weddings, evenings or winter a deeper, longer lasting scent (EDP) suits best.', array( 'edp', 'perfume' ) ),
+			array( 'গিফট|উপহার|\bgifts?\b|জন্মদিন|birthday|anniversary', 'Gift-এর জন্য gift box বা perfume সবচেয়ে নিরাপদ। কার জন্য আর বাজেট কত বললে আরও ঠিক করে দেখাতে পারব।', 'A gift box or a perfume is a safe gift. Tell me who it is for and your budget and I can choose better.', array( 'gift' ) ),
+		);
+		foreach ( $all as $x ) {
+			if ( RAR_AI_Bot_Answers::has( $q, $x[0] ) ) {
+				return $x;
+			}
+		}
+		return null;
+	}
+
+	/** Ready answers: what an administrator taught, sums, the date, advice and small talk. */
+	private function ready( $raw, $asked, $q ) {
+		$own = $this->talk->taught( $asked, $q );
+		if ( '' !== $own ) {
+			return $this->show( $own, array() );
+		}
+		$sum = $this->talk->calc( $raw );
+		$sum = null === $sum ? $this->talk->clock( $q, $this->bn ) : $sum;
+		if ( null !== $sum ) {
+			return $this->show( $sum, array() );
+		}
+		$e = $this->talk->find( $asked, $q );
+		if ( ! $e ) {
+			return null;
+		}
+		if ( '@offers' === $e[2] ) {
+			$ids = $this->search( array(), null, null, 'popular', true );
+			return $this->show( $this->t( $ids ? 'বাজেট বলুন, সেই দামের মধ্যে দেখাচ্ছি। এগুলোতে এখন offer চলছে:' : 'বাজেট বলুন, সেই দামের মধ্যে কম দামের product দেখাচ্ছি।', $ids ? 'Tell me your budget and I will stay within it. On offer now:' : 'Tell me your budget and I will stay within it.' ), $ids );
+		}
+		$f     = (array) apply_filters( 'rar_ai_shop_facts', self::FACTS );
+		$links = empty( $e[3]['c'] ) ? array() : $this->contact( array() );
+		if ( isset( $e[3]['p'] ) ) {
+			$links[] = $this->page( 'My account খুলুন', 'Open My account', wc_get_page_permalink( $e[3]['p'] ) );
+		}
+		return $this->show( $this->talk->say( $e, $this->bn, array( 'n' => '', 'b' => self::plain( get_bloginfo( 'name' ) ), 'phone' => $f['phone'], 'mail' => $f['mail'], 'addr' => $f['addr'], 'hours' => $f['hours'][ $this->bn ? 0 : 1 ] ) ), array(), $links );
+	}
+
+	/** @return array { t, cards, links, about? }; about goes back with the next question. */
 	public function answer( $raw ) {
-		$q    = RAR_AI_Bot_Answers::clean( $raw );
-		$want = RAR_AI_Bot_Answers::tongue( $q ); // Bangla answers unless the shopper asks for English in words.
+		$a = $this->reply( $raw );
+		return '' === $this->about ? $a : $a + array( 'about' => $this->about );
+	}
+
+	private function reply( $raw ) {
+		$asked = $this->talk->lead( RAR_AI_Bot_Answers::clean( $raw ) );
+		$q     = $this->talk->lead( RAR_AI_Bot_Answers::clean( $this->talk->norm( $raw ) ) );
+		$want  = RAR_AI_Bot_Answers::tongue( $asked ); // Bangla answers unless the shopper asks for English in words.
 		if ( $want ) {
 			$this->bn = 'bn' === $want;
-			if ( RAR_AI_Bot_Answers::only_tongue( $q ) ) {
+			if ( RAR_AI_Bot_Answers::only_tongue( $asked ) ) {
 				return $this->show( RAR_AI_Bot_Answers::tongue_set( $want ), array() );
 			}
 		}
@@ -286,8 +374,18 @@ class RAR_AI_Shop_Answers {
 		if ( self::phone( $raw ) || self::has( $q, '(আমার|\\bmy\\b|delivery|ডেলিভারি|shipping|শিপিং|পাঠাবেন|পাঠান|পাঠিয়ে|পৌঁছে) ?(ঠিকানা|\\baddress)|(ঠিকানা|\\baddress\\b) ?(হলো|হল|\\bis\\b|দিচ্ছি|দিলাম|দিতে চাই|দেব|দিব|লিখে|বসিয়ে|বসান|বসাও|সেভ|save)|\\b(ship|deliver|send) (it )?to\\b|এই ঠিকানায়' ) ) {
 			return $this->address( $raw );
 		}
-		if ( self::has( $q, '(order|অর্ডার|পার্সেল|parcel).*(কোথায়|অবস্থা|স্ট্যাটাস|status|track|ট্র্যাক|আসে|পাইনি|পেলাম না|cancel|বাতিল|where)|(where|track|status|cancel).*(order|parcel)|রিফান্ড|\brefund\b' ) ) {
+		$ready = $this->ready( $raw, $asked, $q );
+		if ( $ready ) {
+			return $ready;
+		}
+		if ( self::has( $q, '(order|অর্ডার|পার্সেল|parcel).*(কোথায়|কই|অবস্থা|স্ট্যাটাস|status|track|ট্র্যাক|আসে|পাইনি|পেলাম না|cancel|বাতিল|where)|(where|track|status|cancel).*(order|parcel)|রিফান্ড|\brefund\b' ) ) {
 			return $this->show( $this->t( 'আপনার order-এর তথ্য নিরাপত্তার জন্য এই chat-এ দেখাই না। "My account" পেজে login করলে নিজের order আর তার অবস্থা দেখতে পাবেন। সমস্যা হলে আমাদের সাথে যোগাযোগ করুন।', 'To keep your order private I do not show it in this chat. Sign in on "My account" to see your orders and their status, or contact us.' ), array(), $this->contact( array( $this->page( 'My account খুলুন', 'Open My account', wc_get_page_permalink( 'myaccount' ) ) ) ) );
+		}
+		if ( self::has( $q, 'ক্যাশ অন|cash on|\bcod\b' ) ) {
+			return $this->payment();
+		}
+		if ( self::has( $q, 'পাঠাবেন|পাঠান( |$)|পাঠানো (যায়|যাবে)|ঢাকার বাইরে|সারা দেশে|(' . implode( '|', array_merge( array_keys( self::DISTRICTS ), array_unique( array_values( self::DISTRICTS ) ) ) ) . ')(ে|তে| এ| তে)?( কি)? (পাঠা|পাব|হবে|দেন|দিবেন|যাবে|আসবে|দেওয়া)' ) ) {
+			return $this->delivery();
 		}
 		if ( self::has( $q, 'ডেলিভারি|ডেলিভারী|\bdelivery\b|\bshipping\b|শিপিং|কুরিয়ার|courier|হোম ডেলিভারি' ) ) {
 			return $this->delivery();
@@ -295,7 +393,7 @@ class RAR_AI_Shop_Answers {
 		if ( self::has( $q, 'পেমেন্ট|\bpayments?\b|\bpay\b|বিকাশ|নগদ|bkash|nagad|ক্যাশ অন|cash on|\bcod\b|কিভাবে টাকা|টাকা (কিভাবে|কীভাবে)' ) ) {
 			return $this->payment();
 		}
-		if ( self::has( $q, 'ফেরত|রিটার্ন|\breturns?\b|\bexchange\b|এক্সচেঞ্জ|বদলে|warranty|ওয়ারেন্টি' ) ) {
+		if ( self::has( $q, 'ফেরত|রিটার্ন|\breturns?\b|\bexchange\b|এক্সচেঞ্জ|বদলে|বদলানো|size (change|বদল)|change করা|warranty|ওয়ারেন্টি|guarantee|গ্যারান্টি' ) ) {
 			$url = $this->find_page( array( 'return', 'refund', 'exchange', 'ফেরত' ) );
 			return $this->show( $url ? $this->t( 'ফেরত আর বদলের নিয়ম এই পেজে লেখা আছে।', 'Our return and exchange rules are on this page.' ) : $this->t( 'ফেরত বা বদলের নিয়ম আমার জানা নেই। ভুল কিছু না বলে আপনাকে সরাসরি জেনে নিতে বলছি।', 'I do not have the return rules, so please ask us directly.' ), array(), $this->contact( $url ? array( $this->page( 'নিয়ম দেখুন', 'Read the rules', $url ) ) : array() ) );
 		}
@@ -303,7 +401,7 @@ class RAR_AI_Shop_Answers {
 			$c = $this->contact( array() );
 			return $this->show( $c ? $this->t( 'এখান থেকে আমাদের সাথে যোগাযোগ করতে পারবেন।', 'You can reach us here.' ) : $this->t( 'যোগাযোগের পেজটা খুঁজে পাইনি। Site-এর নিচের অংশে দেখুন।', 'I could not find the contact page. Please look at the bottom of the site.' ), array(), $c );
 		}
-		if ( self::has( $q, '(কিভাবে|কীভাবে|how).*(order|অর্ডার|কিনব|কিনবো|buy)|(order|অর্ডার) (করব|করবো|করতে চাই|দিব|দিতে চাই)' ) ) {
+		if ( self::has( $q, '(কিভাবে|কীভাবে|how).*(order|অর্ডার|কিনব|কিনবো|buy)|(order|অর্ডার).*(কিভাবে|কীভাবে|নিয়ম|how)|(order|অর্ডার) (করব|করবো|করতে চাই|দিব|দিতে চাই)' ) ) {
 			return $this->show( $this->t( "Order করা সহজ:\n1. Product-এর নিচে \"Cart-এ দিন\" চাপুন\n2. Checkout-এ নাম, phone আর ঠিকানা লিখুন\n3. Payment বেছে order confirm করুন\nকী খুঁজছেন বলুন, আমি বের করে দিচ্ছি।", "Ordering is easy:\n1. Press \"Add to cart\" under a product\n2. Fill in your name, phone and address at checkout\n3. Choose a payment method and confirm\nTell me what you are looking for and I will find it." ), array(), array( $this->page( 'Checkout-এ যান', 'Go to checkout', wc_get_checkout_url() ) ) );
 		}
 		if ( self::has( $q, 'দাম (একটু )?(কমান|কমাও|কমানো|কম রাখ|কমে দ)|কম রাখ|last price|লাস্ট প্রাইস|দরদাম|\bbargain|কিছু কম হবে' ) ) {
@@ -312,7 +410,24 @@ class RAR_AI_Shop_Answers {
 		}
 
 		list( $min, $max, $rest ) = self::budget( $q );
-		$tok   = self::tokens( $rest );
+		$tok   = $this->tokens( $rest );
+		$g     = self::gender( $tok );
+		$last  = null;
+		$this->more = self::has( $q, self::MORE );
+		if ( '' !== $this->last && ( $this->more || ( ! $g[1] && ( $g[0] || null !== $min || null !== $max || ( count( explode( ' ', $q ) ) <= 4 && self::has( $q, 'সস্তা|কম দাম|দামি|নতুন|cheap|expensive|new' ) ) ) ) ) ) { // "1000-এর মধ্যে", "cheleder", "aro dekhan": the search before, narrowed.
+			$last = self::budget( $this->last );
+			$old  = self::gender( $this->tokens( $last[2] ) );
+			$tok  = array_merge( $old[1], $this->more ? array() : $g[1] );
+			$who  = $g[0] ? $g[0] : $old[0];
+			if ( $who ) {
+				$tok[] = $who;
+			}
+			if ( null === $min && null === $max ) {
+				list( $min, $max ) = $last;
+			}
+		} elseif ( $this->more ) {
+			$tok = array_values( array_diff( $tok, array( 'perfume' ) ) );
+		}
 		$sale  = self::has( $q, 'অফার|ছাড়|ডিসকাউন্ট|\boffers?\b|\bsale\b|\bdiscount' );
 		$about = $this->meant( $q );
 		$cart  = self::has( $q, '(cart|কার্ট|কার্টে).*(দাও|দিন|যোগ|রাখ|add)|\badd\b.*\bcart\b|(এটা|এইটা|ওটা|this) ?(নিব|নেব|নিবো|কিনব|কিনবো|চাই|order)|(নিব|নেব|কিনব|কিনবো)$' );
@@ -329,7 +444,19 @@ class RAR_AI_Shop_Answers {
 			return $this->one( $about, $cart );
 		}
 		$order = self::has( $q, 'সস্তা|কম দাম|\bcheap' ) ? 'cheap' : ( self::has( $q, 'দামি|প্রিমিয়াম|premium|expensive' ) ? 'dear' : ( self::has( $q, 'নতুন|\bnew\b|latest' ) ? 'new' : 'popular' ) );
-		$wants = $sale || null !== $min || null !== $max || 'popular' !== $order || self::has( $q, 'জনপ্রিয়|বেশি বিক্রি|সেরা|popular|best|product|প্রোডাক্ট|প্রডাক্ট|পণ্য|কী কী আছে|কি কি আছে|suggest|সাজেস্ট|recommend|কোনটা ভালো|কোনটা নেব' );
+		$tip = $last ? null : $this->advice( $q );
+		if ( $tip ) {
+			$g   = self::gender( $tok );
+			$add = $g[0] ? array( $g[0] ) : array();
+			$ids = $this->search( array_merge( $tip[3], $add ), $min, $max, $order, $sale );
+			$ids = $ids ? $ids : $this->search( $add, $min, $max );
+			$this->about = $this->about( array_merge( $tip[3], $add ), $min, $max );
+			return $this->show( $this->t( $tip[1], $tip[2] ), $ids );
+		}
+		$wants = $this->more || $last || self::has( $q, 'সবচেয়ে ভালো|ভালো (কোনটা|কী|কি)|(কোনটা|কী|কি) ভালো|বেশি চলে|বেস্ট' ) || $sale || null !== $min || null !== $max || 'popular' !== $order || self::has( $q, 'জনপ্রিয়|বেশি বিক্রি|সেরা|popular|best|product|প্রোডাক্ট|প্রডাক্ট|পণ্য|কী কী আছে|কি কি আছে|suggest|সাজেস্ট|recommend|কোনটা ভালো|কোনটা নেব' );
+		if ( $tok || $wants ) {
+			$this->about = $this->about( $tok, $min, $max );
+		}
 		if ( $tok ) {
 			$ids = $this->search( $tok, $min, $max, $order, $sale );
 			if ( $ids ) {
@@ -341,6 +468,10 @@ class RAR_AI_Shop_Answers {
 				return $this->show( $this->t( 'হ্যালো! কী খুঁজছেন বলুন। যেমন: "500 টাকার মধ্যে perfume"।', 'Hello! What are you looking for? For example: "perfume under 500".' ), array() );
 			}
 			if ( $wants ) {
+				if ( $this->more && ! $this->search( $tok, $min, $max, $order, $sale ) ) {
+					$this->more = false;
+					return $this->show( $this->t( 'এরকম আর নেই, সবগুলো দেখানো হয়ে গেছে। বাজেট বা ব্র্যান্ড বদলে দেখতে পারেন।', 'That was all of them. Try another budget or brand.' ), array(), array( $this->shop() ) );
+				}
 				$known = $tok && $this->search( $tok, null, null );
 				$ids   = $known ? array() : $this->search( array(), $min, $max, $order, $sale );
 				if ( $ids ) {
@@ -351,10 +482,17 @@ class RAR_AI_Shop_Answers {
 				return $this->show( $sale && null === $min && null === $max ? $this->t( 'এখন এমন কোনো offer নেই। এগুলো দেখতে পারেন:', 'There is no such offer right now. You could look at:' ) : $this->t( 'ঠিক এমন কিছু পাইনি। কাছাকাছি এগুলো দেখুন:', 'I found nothing exactly like that. These come close:' ), $ids, array( $this->shop() ) );
 			}
 		}
-		if ( self::has( $q, '^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)' ) ) {
-			return $this->show( $this->t( 'আপনাকেও ধন্যবাদ! আর কিছু লাগলে বলুন।', 'You are welcome! Anything else?' ), array() );
+		if ( $tok && count( $tok ) <= 3 && self::has( $q, 'আছে|নেই|চাই|লাগবে|দেখা|দাম|বিক্রি|পাওয়া|\bhave\b|\bsell\b|\bprice\b|\bneed\b|\bwant\b' ) ) {
+			$this->about = '';
+			return $this->show( $this->t( 'এই নামে কিছু পাইনি। আমাদের বেশি চলা product এগুলো:', 'I found nothing by that name. Our popular products:' ), $this->search( array(), null, null ), array( $this->shop() ) );
 		}
-		return $this->show( $this->t( "এটা ঠিক বুঝতে পারিনি। যেমন লিখুন: \"500 টাকার মধ্যে perfume\"", "I did not get that. Try: \"perfume under 500\"" ), array(), $this->contact( array( $this->shop() ) ) );
+		return $this->show( $this->t( 'এটা ঠিক বুঝতে পারিনি। যেমন লিখতে পারেন:' . $this->talk->hint( $asked, $q ), 'I did not get that. Try: "perfume under 500"' ), array(), $this->contact( array( $this->shop() ) ) );
+	}
+
+	/** The search in plain words, short enough to come back with the next question. */
+	private function about( array $tok, $min, $max ) {
+		$b = null !== $min && null !== $max ? (int) $min . ' to ' . (int) $max : ( null !== $max ? 'under ' . (int) $max : ( null !== $min ? 'over ' . (int) $min : '' ) );
+		return mb_substr( trim( implode( ' ', $tok ) . ' ' . $b ), 0, 300 );
 	}
 
 	private function found( $min, $max, $sale, $n ) {
@@ -465,7 +603,8 @@ class RAR_AI_Shop_Answers {
 				$lines[] = '• ' . $z['zone_name'] . ': ' . self::plain( $m->get_title() ) . ( is_numeric( $cost ) ? ', ' . self::tk( $cost ) : '' ) . ( $min ? $this->t( ', ' . self::tk( $min ) . ' বা তার বেশি order-এ', ', on orders of ' . self::tk( $min ) . ' or more' ) : '' );
 			}
 		}
-		return $this->show( $lines ? $this->t( "Delivery:\n", "Delivery:\n" ) . implode( "\n", array_slice( $lines, 0, 8 ) ) . $this->t( "\nশেষ হিসাব checkout-এ ঠিকানা দিলে দেখাবে। কত দিন লাগবে সেটা আমার জানা নেই।", "\nThe checkout shows the final charge for your address. I do not know how many days it takes." ) : $this->t( 'Delivery charge checkout-এ ঠিকানা দিলে দেখাবে।', 'The checkout shows the delivery charge for your address.' ), array(), $this->contact( array() ) );
+		$f = (array) apply_filters( 'rar_ai_shop_facts', self::FACTS );
+		return $this->show( $lines ? $this->t( "Delivery:\n", "Delivery:\n" ) . implode( "\n", array_slice( $lines, 0, 8 ) ) . str_replace( '{phone}', $f['phone'], $this->t( "\nশেষ হিসাব checkout-এ ঠিকানা দিলে দেখাবে। কত দিন লাগবে জানতে ফোন করুন: {phone}।", "\nThe checkout shows the final charge for your address. For the number of days please call {phone}." ) ) : $this->t( 'Delivery charge checkout-এ ঠিকানা দিলে দেখাবে।', 'The checkout shows the delivery charge for your address.' ), array(), $this->contact( array() ) );
 	}
 
 	private function payment() {
