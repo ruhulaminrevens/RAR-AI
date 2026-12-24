@@ -29,7 +29,7 @@ Rule for this track: existing task IDs (Txxx) stay the source of truth for anyth
 | AAB-002 | Blueprint/task mapping | this PR | owner review | D-AAB-01 |
 | AAB-003 | Existing P0 closure | T128a–c, T130–T133 | Code and automated checks in #59, #61 and #62. Verify live schema and deployment separately. | T128a staging migration and deployment |
 | AAB-004 | Windows Companion live acceptance | T44a G-A1–G-A6, T44 Part B, T45–T47 | owner dashboard step (RUNBOOK §6) | owner-attended live configuration |
-| AAB-005 | Offline AI proof of concept | new (after D-AAB-02); spec: [AAB-005_OFFLINE_AI_POC_SPEC.md](AAB-005_OFFLINE_AI_POC_SPEC.md) | harness code and run on the owner's PC after Release A P0s | harness approval, the owner's own Ollama install |
+| AAB-005 | Offline AI proof of concept | new (after D-AAB-02); spec: [AAB-005_OFFLINE_AI_POC_SPEC.md](AAB-005_OFFLINE_AI_POC_SPEC.md) | harness code written 2026-12-24 (owner's "Build here"); run on the owner's PC after Release A P0s or the owner's earlier OK | the owner's own Ollama install and the run |
 | AAB-006 | Local runtime integration | new | — | D-AAB-02 |
 | AAB-007 | Hybrid router | T99–T111 + local engine extension | continue Milestone R after Release A | D-AAB-02 for the local part |
 | AAB-008 | Local memory and secure sync | new | — | D-AAB-03 |
