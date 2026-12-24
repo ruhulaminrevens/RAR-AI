@@ -220,8 +220,8 @@
     try {
       if (S.me.role === "staff") t += "\n" + (await aMine()).t;
       else {
-        const y = addDays(today(), -1), two = await API.dcolRange(y, today()), rows = two.filter(r => r.date === today()), prev = two.filter(r => r.date === y && r.status === "approved"), ok = rows.filter(r => r.status === "approved"), wait = rows.filter(r => r.status === "pending"), pe = S.cheques.filter(c => c.status === "Pending"), n = dueList().length + sysAlerts().length;
-        t += "\n" + (rows.length ? "" : T(`আজ এখনো কোনো কালেকশন এন্ট্রি হয়নি, গতকাল Approved ছিল ${tk(sumAmt(prev))}। `, `No collection entered yet today; approved yesterday: ${tk(sumAmt(prev))}. `)) + T(`${rows.length ? `আজ Approved কালেকশন ${tk(sumAmt(ok))}` : ""}${wait.length ? `, Approve বাকি ${wait.length}টা` : ""}${rows.length ? "। " : ""}Pending চেক ${pe.length}টা।`, `${rows.length ? `Approved collection today: ${tk(sumAmt(ok))}` : ""}${wait.length ? `, ${wait.length} waiting for approval` : ""}${rows.length ? ". " : ""}Pending cheques: ${pe.length}.`) + (n ? T(` ${n}টা বিষয় দেখা দরকার।`, ` ${n} thing${n > 1 ? "s need" : " needs"} a look.`) : "");
+        const y = addDays(today(), -1), two = await API.dcolRange(y, today()), rows = two.filter(r => r.date === today()), prev = two.filter(r => r.date === y && r.status === "approved"), ok = rows.filter(r => r.status === "approved"), wait = rows.filter(r => r.status === "pending"), pe = S.cheques.filter(c => c.status === "Pending"), o = [...dueList().map(r => r.title), ...alerts()], n = o.length;
+        t += "\n" + (rows.length ? "" : T(`আজ এখনো কোনো কালেকশন এন্ট্রি হয়নি, গতকাল Approved ছিল ${tk(sumAmt(prev))}। `, `No collection entered yet today; approved yesterday: ${tk(sumAmt(prev))}. `)) + T(`${rows.length ? `আজ Approved কালেকশন ${tk(sumAmt(ok))}` : ""}${wait.length ? `, Approve বাকি ${wait.length}টা` : ""}${rows.length ? "। " : ""}Pending চেক ${pe.length}টা।`, `${rows.length ? `Approved collection today: ${tk(sumAmt(ok))}` : ""}${wait.length ? `, ${wait.length} waiting for approval` : ""}${rows.length ? ". " : ""}Pending cheques: ${pe.length}.`) + (n ? T(` ${n}টা বিষয় দেখা দরকার:`, ` ${n} thing${n > 1 ? "s need" : " needs"} a look:`) + "\n" + o.slice(0, 3).map(x => "• " + x).join("\n") + (n > 3 ? T(`\nআরও ${n - 3}টা আছে।`, `\nand ${n - 3} more.`) : "") : "");
       }
     } catch (e) { console.warn("rarbot brief", e); }
     return t;
@@ -297,6 +297,15 @@
     return r?.status === "off" ? no("RAR-AI আপনার জন্য এখনো চালু হয়নি।", "RAR-AI is not switched on for you yet.") : none();
   }
 
+  /* "কোন দুইটা বিষয়?" / "kon dui ta bisoy?" asks about the bot's own "needs a look", so it counts only while that is among the bot's latest messages */
+  function whichOnes(q) {
+    if (q.split(" ").length > 8) return false;
+    const N = "( (দুই|দুইটা|দুটো|দুটা|dui|duita|duto|two|ta+|টা|গুলো|গুলা|gulo|gula|\\d+ ?(টা|টি|ta+|ti)?))*", ASK = "(^| )(কোন|কোনটা|কোনগুলো|কোনগুলা|কী কী|কি কি|kon|konta|kongulo|kongula|ki ki|which|what)" + N;
+    if (rx(ASK + "( |$)").test(q) && rx("দেখা দরকার|dekha dorkar|needs? (a look|attention)").test(q)) return true;
+    return rx(ASK + "( (বিষয়|bis+h?[oa]?[iy]|bishoy)(গুলো|গুলা|টা|gulo|gula|ta)?| (things?|ones?|items?))?( (সেগুলো|ওগুলো|segulo|ogulo|are they|are those|বলো|বলুন|bolo|bolun))?$").test(q)
+      && msgs.filter(m => !m.me).slice(-3).some(m => rx("দেখা দরকার|a look|need attention").test(NC(m.t)));
+  }
+
   async function answer(raw) {
     const q = clean(raw), want = tongue(q); if (want) reply(want); lg = reply();
     if (want && !more(q)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
@@ -324,7 +333,7 @@
     if (rx("আমার (আজকের )?(কাজ|এন্ট্রি|entry|kaj)|আমি আজ|আজ আমি|\\bmy (work|entries|tasks?|day)\\b|what did i|amar (ajker )?(kaj|entry)").test(q)) return aMine();
     let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col" : rx("ক্যাশ|নগদ|\\bcash\\b").test(q) ? "cash"
       : rx("ব্যাংক|ব্যালেন্স|ব্যালান্স|\\bbank|\\bbalance|ক্লোজিং|\\bclosing").test(q) || BANKS.some(([p]) => rx(p).test(q)) || S.accounts.some(a => q.replace(/[\s-]/g, "").includes(a.code.toLowerCase().replace(/[\s-]/g, ""))) ? "bank"
-      : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : rx("জরুরি|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null;
+      : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : whichOnes(q) || rx("জরুরি|\\bjoruri|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null;
     if (!k && topic && q.split(" ").length <= 8 && (when(q) || CST.some(([, p]) => rx(p).test(q)))) k = topic;
     if (k) { topic = k; return RUN[k](q); }
     const face = q.split(" ").length <= 6 && Object.keys(FACES).reverse().find(k => rx(FACES[k][2]).test(q));
