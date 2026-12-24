@@ -1,5 +1,9 @@
 # RAR-AI — agent execution instructions
 
+@AGENTS.md
+
+The import above loads the shared RAR AI Project OS rules (v3.3.0). The numbered rules below and `docs/01_PRD.md` to `docs/06_Plan.md` stay authoritative: where they are stricter or differ, follow them and report the conflict. Task status lives in `docs/06_Plan.md`; `.rar-ai/PROJECT_STATE.md` only points to it.
+
 The owner authorized application implementation on 2026-10-30; follow docs/06_Plan.md task order (T00-T04 done; T00b/T05 need the owner's Cloudflare account). Deployment to staging/production still requires separate explicit authorization. Planning publication is already authorized; do not ask again to upload these documents.
 
 1. Read docs/01_PRD.md through docs/06_Plan.md in full before any development task. These are the architectural source of truth. Read current code and applicable repository instructions before editing.
