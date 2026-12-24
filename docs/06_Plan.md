@@ -2061,9 +2061,17 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T155 — Finance bot names what needs a look
+
+- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-24); not merged or live. Owner request with screenshots 2026-12-24: the greeting said two things need a look, but "kon dui taa bisoy?" was answered with "I do not know" and an offer to ask RAR-AI.
+- Changes: the greeting for Admin and Boss lists the items (three at most, then a count); a short question about "which ones" is answered from the app's own alerts when the bot said it in its last three messages, in Bangla, romanized Bangla and English, and does not leave the app. No change to the RAR-AI app, its routes or data.
+- Files: integrations/bot/finance/rarbot.js; docs/06. Finance Suite release v6.279.
+- Verification (2026-12-24, cloud container): in the Finance Suite clone `rarbot-test` (with new checks for the greeting, five wordings and one unrelated question, PC and phone width) and `rarbot-live-test` passed; `rarbot.js` 34,599 of 35,000 B gzip.
+- Needs separate owner approval: merge and every deployment.
+
 #### T154 — Short notices in the app and the site bots
 
-- Phase / priority / status: UI01 follow-up / P2 / DONE for code and automated checks (2026-12-24); not merged or deployed. Owner request with screenshots 2026-12-24 ("such a big notice is not needed").
+- Phase / priority / status: UI01 follow-up / P2 / DONE for code and automated checks (2026-12-24); live since 2026-12-24 (commit 6d26d1e). Owner request with screenshots 2026-12-24 ("such a big notice is not needed").
 - Changes: the first-message notice is three short sentences (what is sent, that providers may keep and use it, no passwords or bank details); the bots' microphone, AI and "I do not know" texts are one or two short lines; the Finance bot says when RAR-AI is not switched on for a person; `.gitattributes` keeps LF line endings, because CRLF files made the build on the owner's PC larger than the one CI checks. voice: a bot says so when the site itself turns the microphone off, and voice mode keeps the words already shown when the phone ends without a final result. Release 1.154. No migration, route or token change.
 - Files: web locales, releases; integrations/bot finance and wordpress; .gitattributes; docs/03, 05, 06, RUNBOOK.
 - Verification: 2026-12-24, in the cloud container: lint, typecheck, unit tests, web and worker dry-run build, bundle budget 199.8 of 200 KiB and secret-scan passed. Playwright: 154 of 158 passed first; the 4 failures (2 tests on desktop and mobile) asserted the old long notice; after the two assertions followed the new text, their two files passed (40 of 40). Bots: nabiad `rarbot-test`, `rarbot-live-test` and size budget passed; the shop bot's voice passed a throwaway browser check with the microphone header off and on, phone and PC width. The WordPress suites were not run (no WordPress site in the container). Cause of the shop bot's silent microphone: nabiad.com's `.htaccess` sent `Permissions-Policy: microphone=()`; set to `microphone=(self)` on the live site 2026-12-24 after the owner's yes (backup `~/rar-ai-backups/htaccess-before-mic-20261224`).
@@ -2071,7 +2079,7 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 #### T153 — Auto skips a provider that was just rate-limited
 
-- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-24); nothing is live. Owner pick 2026-12-24 ("Auto fix build করুন") after a review of FreeLLMAPI (one of its ideas: cool a provider after a 429 and route to the next).
+- Phase / priority / status: UI01 follow-up / P1 / DONE for code and automated checks (2026-12-24); live since 2026-12-24 (commit 6d26d1e). Owner pick 2026-12-24 ("Auto fix build করুন") after a review of FreeLLMAPI (one of its ideas: cool a provider after a 429 and route to the next).
 - Changes: turn body `auto: true`; POST /turns refuses an Auto turn to a cooling provider with PROVIDER_RATE_LIMIT before acceptance (docs/04_TRD.md, Auto model choice); ChatPage skips that provider's models; site bots prefer a provider that is not cooling; release 1.153. No migration, no new route, no second AI call.
 - Files: worker validation/turns.ts, api/turns.ts, api/children.ts, services/paid/routing.ts (providerCooling exported); web chatApi.ts, ChatPage.tsx, settings/releases.ts; docs/04, 06; tests unit turn-validation, integration auto-cooling (new), e2e auto-model.
 - Verification (2026-12-24, this container): lint, typecheck, unit 538, integration 633, build and bundle budget (199.99 of 200 KiB; ChatPage uses the HTTP status for the per-provider skip to stay inside it) passed. Playwright could not start here (its browser is not installed in this container), so the e2e run is left to CI.
