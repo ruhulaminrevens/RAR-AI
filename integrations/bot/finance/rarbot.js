@@ -287,13 +287,13 @@
   async function askAI(raw) {
     const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), none = () => no("এটা এখনো জানি না। কী কী পারি জানতে \"সাহায্য\" লিখুন।", "I cannot answer that yet. Type \"help\" to see what I can do.");
     if (DEMO || S.viewAs || !["admin", "boss", "staff"].includes(S.me.role) || [...raw].length > 500) return none();
-    if (!store.get("localStorage", okKey())) return { t: T("জানি না। RAR-AI-কে জিজ্ঞেস করব? প্রশ্নটা বাইরের AI-এর কাছে যাবে।", "I do not know. Ask RAR-AI? The question goes to an outside AI."), ask: raw };
+    if (!store.get("localStorage", okKey())) return { t: T("জানি না। RAR-AI-কে জিজ্ঞেস করব? হ্যাঁ বললে এখন থেকে না-জানা প্রশ্ন সরাসরি বাইরের AI-এর কাছে যেতে পারে।", "I do not know. Ask RAR-AI? If yes, from now on questions I cannot answer may go straight to an outside AI."), ask: raw };
     let r = null; try { r = (await sb.functions.invoke("rar-ai-ask", { body: { question: raw, lang: lg } })).data; } catch { }
     if (r?.status === "answer" && r.answer) return { t: String(r.answer).slice(0, 4000), src: "RAR-AI · note: " + r.note };
     if (r?.status === "private") return no("এই প্রশ্নে টাকা, নম্বর বা party-র নাম আছে, তাই AI-এর কাছে পাঠাইনি।", "This question has an amount, a number or a party name, so I did not send it to the AI.");
     if (r?.status === "busy") return { t: T("RAR-AI এখন ব্যস্ত। একটু পরে আবার জিজ্ঞেস করুন।", "RAR-AI is busy. Please ask again in a moment."), mood: "sad" };
     if (r?.status === "limit") return no("RAR-AI-এর আজকের প্রশ্নের সীমা শেষ। কাল আবার পারব।", "RAR-AI has reached today's limit. I can ask again tomorrow.");
-    if (r?.status === "unknown") return no("RAR-AI-এর note-এও এর উত্তর নেই।", "RAR-AI's notes do not answer this either.");
+    if (r?.status === "unknown") return no("এটা আমার জানা নেই, RAR-AI-এর note-এও নেই। কী কী পারি জানতে \"সাহায্য\" লিখুন।", "I do not know this, and RAR-AI's notes do not have it either. Type \"help\" to see what I can do.");
     return r?.status === "off" ? no("RAR-AI আপনার জন্য এখনো চালু হয়নি।", "RAR-AI is not switched on for you yet.") : none();
   }
 
@@ -303,10 +303,18 @@
     const N = "( (দুই|দুইটা|দুটো|দুটা|dui|duita|duto|two|ta+|টা|গুলো|গুলা|gulo|gula|\\d+ ?(টা|টি|ta+|ti)?))*", ASK = "(^| )(কোন|কোনটা|কোনগুলো|কোনগুলা|কী কী|কি কি|kon|konta|kongulo|kongula|ki ki|which|what)" + N;
     if (rx(ASK + "( |$)").test(q) && rx("দেখা দরকার|dekha dorkar|needs? (a look|attention)").test(q)) return true;
     return rx(ASK + "( (বিষয়|bis+h?[oa]?[iy]|bishoy)(গুলো|গুলা|টা|gulo|gula|ta)?| (things?|ones?|items?))?( (সেগুলো|ওগুলো|segulo|ogulo|are they|are those|বলো|বলুন|bolo|bolun))?$").test(q)
-      && msgs.filter(m => !m.me).slice(-3).some(m => rx("দেখা দরকার|a look|need attention").test(NC(m.t)));
+      && msgs.filter(m => !m.me).slice(-6).some(m => rx("দেখা দরকার|a look|need attention").test(NC(m.t)));
   }
 
+  /* "ekon bolen", "আবার বলো": the last real question once more */
+  const REDO = "^((এখন|এবার|আবার|তাহলে|ekh?on|ebar|abar|tahole|now|ok) )*(বলেন|বলুন|বলো|বল|bolen|bolun|bolo|bol|tell me|say it|answer)( (এখন|এবার|আবার|ekh?on|ebar|abar|now|again))*$";
+  const WIPE = "(chat|চ্যাট|আলাপ|history).*(clear|ক্লিয়ার|মুছ|\\bmuch[eo]|delete|ডিলিট)|(clear|delete|মুছ|\\bmuch[eo]).*(chat|চ্যাট|আলাপ|history)";
   async function answer(raw) {
+    if (rx(REDO).test(clean(raw))) {
+      const m = msgs.filter(m => m.me && !rx(REDO + "|" + WIPE).test(clean(m.t))).pop();
+      if (!m) return { t: T("কী বলব, একটু লিখে দিন।", "Tell me what you would like to know.") };
+      raw = m.t;
+    }
     const q = clean(raw), want = tongue(q); if (want) reply(want); lg = reply();
     if (want && !more(q)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
     if (rx("মনে করিয়ে|মনে করাবে|মনে করিও|স্মরণ করিয়ে|\\bremind me|mone kor|(রিমাইন্ডার|reminder) ?(দাও|দিন|দিও|সেট|লাগাও|যোগ|বানাও|dao|dio)|(set|add) a reminder").test(q)) {
@@ -321,6 +329,7 @@
       if (k && !allowed().includes(k)) return { t: T("এই পেজ দেখার অনুমতি আপনার নেই।", "You do not have access to this page.") };
       if (k) return { t: T(`${pname(k)} পেজ খুলছি।`, `Opening ${pname(k)}.`), go: k };
     }
+    if (q.split(" ").length <= 7 && rx(WIPE).test(q)) return { t: T("আপনার এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in your chat with me? It cannot be brought back."), wipe: 1 };
     const plan = planned(raw); if (plan) return plan;
     const here = rx("এই (পেজ|পাতা|পৃষ্ঠা|page)|এখানে|কোথায় আছি|this page|where am i|what.?s here").test(q);
     if (here) {
@@ -413,6 +422,11 @@ ${LOOK.CSS}
         }
       }).catch(e => console.warn("rarbot chat", e.message || e)).then(() => { if (uid === who) draw(); });
     },
+    /* after the lines still on their way, so that none of them arrives late */
+    clear(who) {
+      if (DEMO) return Promise.resolve(true);
+      return this.tail = this.tail.then(async () => { if (uid !== who) return false; const { error } = await sb.from("bot_messages").delete().eq("user_id", who); if (error) throw error; return true; }).catch(e => { console.warn("rarbot chat", e.message || e); return false; });
+    },
     /* a draft was approved or discarded */
     mark(m) {
       if (DEMO || m.un || !m.id) return; const who = uid;
@@ -449,6 +463,7 @@ ${LOOK.CSS}
       else { btn("Approve", () => approve(m), "pri"); btn(say("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
     }
     if (m.ask && m === msgs.at(-1)) btn(say("RAR-AI-কে জিজ্ঞেস করুন", "Ask RAR-AI"), () => { const q = m.ask; delete m.ask; store.set("localStorage", okKey(), 1); again(q); }, "pri");
+    if (m.wipe && m === msgs.at(-1)) { btn(say("মুছে দিন", "Delete"), () => wipe(m), "pri"); btn(say("না", "No"), () => { delete m.wipe; draw(); }); }
     const to = m.draft && m.done === "ok" ? "rem" : m.link;
     if (to && ROUTES[to] && allowed().includes(to)) btn(say(`${ROUTES[to].t} খুলুন`, `Open ${eng(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
     if (ac.childNodes.length) d.append(ac);
@@ -497,6 +512,13 @@ ${LOOK.CSS}
     const { go: to, mood: fm, ...m } = r; feel(fm || "happy"); add({ ...m, v: byVoice ? 1 : 0 });
     if (to) { if (DIRTY) add({ t: bi("এই পেজে সেভ না করা লেখা আছে, তাই আমি পেজ বদলাইনি।", "This page has unsaved changes, so I did not leave it."), link: to }); else location.hash = "#/" + to; }
     return r;
+  }
+
+  /* the whole chat of the signed-in user, only after the press; the server allows only the user's own rows. hi: no second welcome today */
+  async function wipe(m) {
+    const who = uid; delete m.wipe; busy++; draw(); const ok = await Keep.clear(who); busy--; if (uid !== who) return;
+    if (ok) { msgs = []; topic = null; List.reset(); drawnKey = ""; }
+    add(ok ? { t: bi("Chat মুছে দিয়েছি। বলুন, কী দেখব?", "Chat deleted. What shall I look at?"), hi: 1 } : { t: bi("Chat মোছা যায়নি। Internet দেখে আবার চেষ্টা করুন।", "The chat was not deleted. Check the internet and try again.") });
   }
 
   async function approve(m) {
