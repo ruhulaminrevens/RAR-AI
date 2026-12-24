@@ -1,0 +1,21 @@
+/* A second set, written after the rules and not used to write them: the honest measure of what an unseen question gets.
+   When one of these is fixed it becomes a normal regression question; write fresh ones to measure again. */
+"use strict";
+const { NOT } = require("./questions.cjs");
+const finance = [
+  ["ajk er collection ta bolen to", "1,87,000"], ["kalke koto taka collection uthse", "99,000"], ["Beta Store ei mase koto dise", "Beta Store"], ["alpha traders er taka asche?", "Alpha Traders"], ["bank er balance ta ektu janan", "ব্যালেন্স ৳"], ["আমাদের কোন ব্যাংকে কত টাকা আছে দেখান", "ব্যালেন্স ৳"], ["kon check gula ekhono pass hoy nai", "চেক"], ["shob theke boro dealer ke amader", "Beta Store|Alpha Traders"], ["গত সপ্তাহের তুলনায় এই সপ্তাহে কালেকশন কেমন?", "বেশি|কম"], ["is collection better than yesterday?", "more|less|বেশি|কম"],
+  ["check bounce hoise ki korbo", "চেক স্ট্যাটাস"], ["কালেকশন ভুল দিয়ে ফেলেছি, ঠিক করব কীভাবে", "Admin"], ["how can i download the report in excel", "Export|Excel"], ["app ta mobile e namabo kemne", "Install|Home Screen"], ["amar password change korte chai", "সেটিংস"], ["bank closing dite vule gesi", "ক্লোজিং"], ["cash mile na ken", "Cash|নগদ"], ["internet chole gele entry harabe?", "sync"], ["naya staff ke account dibo kemne", "Admin"], ["boss ki entry dite pare", "Boss"],
+  ["ki khobor vai", "ভালো"], ["tumi to onek smart", "ধন্যবাদ"], ["ami onek tension e achi", "খারাপ লাগছে|বিরতি"], ["accha pore kotha hobe", "."], ["tomar kaj ki", "পারি|RAR-AI"], ["10% of 45000", "4,500"], ["450*12+300", "5,700"], ["aj koto tarikh", "\\d\\d-\\d\\d-\\d{4}"], ["কাল সকাল ১১টায় ব্যাংকে যাওয়ার কথা মনে করিয়ে দিও", "11:00 am"], ["agamikal kon check ache", "চেক"], ["cricket e ke jitlo", null]
+];
+const shop = [
+  ["800 takar vitore kichu dekhan", "৳"], ["amar bouer jonno akta valo sent lagbe", "Women|Perfume"], ["gents perfume ache ki", "Men|Perfume"], ["body sprey", "Body Spray"], ["sobcheye kom damer perfume konta", "Perfume"], ["best perfume for summer", "হালকা|light"], ["jaguar perfume koto kore", "Jaguar"], ["kono offer nai?", "Perfume B"], ["attar ache", "Attar"], ["gift box dekhao", "Gift"],
+  ["chittagong e delivery hobe?", "Delivery|01788"], ["koydin lagbe pete", "01788"], ["taka ki age dite hoy", "checkout"], ["nagad e dewa jay?", "Cash on delivery"], ["product valo na lagle ferot nen?", "নিয়ম"], ["order diyechi ekhono pai nai", "order|Order|01788"], ["dokane eshe kinte parbo?", "Begum Bazar"], ["apnader number ta den", "01788"], ["eta ki original", "01788"], ["bulk e nile kom hobe?", "01788"], ["perfume kothay lagate hoy", "কবজি"], ["edp mane ki", "EDP"], ["smell koto khon thakbe", "ঘণ্টা"],
+  ["perfume dekhao", "Perfume"], ["arektu kom damer", "৳", 1], ["meyeder ta dekhao", "Women|Perfume", 1], ["ar ki ache", "৳|আর নেই", 1],
+  ["hi vai", "বলুন|হ্যালো"], ["apnar nam ki", "RAR-AI"], ["ektu help lagbe", "."], ["onek dhonnobad", "ধন্যবাদ|স্বাগতম"], ["thik ache pore nibo", "."], ["laptop ache?", "পাইনি"]
+];
+const staff = [
+  ["ajke koyta order ashche", "order"], ["ei soptahe bikri kemon", "৳"], ["kon jinis beshi chole", "Demo"], ["goto maser sale dekhan", "গত মাসে"], ["hold e koyta order ache", "On hold"], ["aj ki kono order cancel hoise", "order"], ["shesh 3 ta order dekhan", "#"], ["amader mot product koto gula", "6"], ["ki ki stock out", "Body Spray C"], ["attar er dam koto", "250"], ["gift box koyta ache", "Stock"], ["sobcheye kom damer product", "250"], ["ajker income koto", "৳"],
+  ["notun coupon kivabe khulbo", "Coupons"], ["pathao te parcel dibo kivabe", "Book Parcels"], ["customer er taka ferot dibo kivabe", "Refund"], ["product er chobi change korbo kemne", "Product image"], ["slip print hoy kivabe", "invoice"], ["site e purono dam dekhacche", "Purge All"], ["ei customer fake mone hocche", "RAR Checkout"], ["trxid check korbo kothay", "Advance Payments"], ["phone e order nibo kivabe", "staff app"], ["bikrir report excel e lagbe", "Excel"], ["discount dibo kemne", "Sale price"], ["login hocche na", "Lost your password"],
+  ["ki obostha", "ভালো"], ["apni ki robot", "মানুষ নই"], ["valo laglo", "."], ["kaj shesh, gelam", "হাফেজ|ভালো"], ["15000/12", "1,250"], ["world cup kobe", null]
+];
+module.exports = { NOT, finance, shop, staff };

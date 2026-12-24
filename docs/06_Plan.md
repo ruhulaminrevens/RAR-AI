@@ -2061,9 +2061,18 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T157 — The site bots understand more everyday questions
+
+- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-24); not merged or live. Owner request 2026-12-24: train all bots so that they answer as many human questions and dialogues as possible, about Finance Suite, the nabiad.com shop, and staff and admin work.
+- Changes: one shared set of words, small talk and ready answers (`integrations/bot/talk/`) for the Finance bot (JavaScript) and the nabiad.com bots (PHP); romanized Bangla, small typing mistakes, sums, dates and follow-ups; comparisons, best and slow sellers, averages and status counts from the site's own data; an answer that finds nothing offers two questions it can answer; an administrator can teach the nabiad.com bots on Tools → RAR-AI. Still rules only: no AI model, no new route, no change to the RAR-AI app, its database or its data rules. The customer bot still gives no orders, customers, stock counts, cost or sales.
+- Files: integrations/bot (talk, finance, wordpress, look.js, build.mjs, tests, README). Finance Suite release v6.281, plugin rar-ai-admin 2.6.0.
+- Verification (2026-12-24, cloud container, demo data): useful answers before the change: Finance 31 of 95, shop 17 of 70, staff 14 of 57. A fourth list written after the rules, first run: Finance 20 of 25, shop 23 of 25, staff 23 of 25 (two of its misses were then judged as correct answers or mended). The same author wrote rules and lists, so real users will do worse than these numbers.
+- NOT_RUN: a real phone, the live WordPress with its theme and other plugins.
+- Needs separate owner approval: merge and every deployment.
+
 #### T156 — Finance bot repeats an answer and clears the chat
 
-- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-24); not merged or live. Owner request with a screenshot 2026-12-24: "ekon bolen" and "chat clear koren" both got only "RAR-AI's notes do not answer this".
+- Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks; live since 2026-12-24 (Finance v6.280). Owner request with a screenshot 2026-12-24: "ekon bolen" and "chat clear koren" both got only "RAR-AI's notes do not answer this".
 - Changes: "say it now" words answer the user's last real question again; a request to clear the chat asks first and deletes only the signed-in user's own rows (existing grant and row policy of `bot_messages`, no database change); the reply when nothing matches points to "help"; the consent text says that later unanswered questions may go straight to an outside AI (behaviour unchanged since T152: one yes per user and device). The build drops end-of-line comments from the Finance copy to stay inside its size budget.
 - Files: integrations/bot/finance/rarbot.js, integrations/bot/build.mjs; docs/06. Finance Suite release v6.280.
 - Verification (2026-12-24, cloud container): in the Finance Suite clone `rarbot-test` and `rarbot-live-test` passed with new checks (repeat; ask first; "no"; server down; other users' rows untouched); `rarbot.js` 34,880 of 35,000 B gzip.

@@ -7,9 +7,14 @@ The RAR-AI robot that lives inside the sites is edited **only here**. Each site'
 | NABIAD Smart Finance Suite | `finance/rarbot.js` | `ruhulaminrevens/nabiad` → `src/rarbot.js` | merged to that repo's `main`, published by its GitHub Pages |
 | Finance Suite's door to RAR-AI | `finance/rar-ai-ask/` and `shared/privateData.ts` | `ruhulaminrevens/nabiad` → `supabase/functions/rar-ai-ask/` | deployed to Supabase by hand (that repo's `docs/guides/rar-ai-ask.md`) |
 | nabiad.com (WordPress) | `wordpress/rar-ai-admin/` | `ruhulaminrevens/nabiad.com` → `wp-content/plugins/rar-ai-admin/` | installed on the live WordPress (steps below) |
+| both | `talk/*.json` | built into `src/rarbot-talk.js` (Finance Suite) and `includes/talk-shop.php`, `includes/talk-staff.php` (nabiad.com) | |
 | both | `look.js` | copied into each bot at its `/* @look */` line | |
 
 `look.js` is the one UI file: the robot, its 16 faces, the colour choice, and the chat screen (coloured bubbles with a tail, new messages moving in, typing dots, the time between messages, the arrow to the last message, the bot's face in the header, suggestions a mouse can drag). A change there reaches both sites at their next build. What a bot says and which data it reads stay in that site's own bot file.
+
+`talk/` holds what the bots understand and say, for both sites: `words.json` turns romanized Bangla ("ajker collection koto") and small typing mistakes into the words the rules know; `common.json` is small talk; `finance.json`, `shop.json` and `staff.json` are ready answers about that site's work. `finance/rarbot-talk.js` and `class-rar-ai-talk.php` read them the same way, and also do sums and dates. An entry is `[ [patterns, all must be in the question], [Bangla answers], "English answer", options ]`; the entry with the most patterns wins. Figures never go into `talk/`; they come from the site's own data. The shop file is public: no private fact goes in it.
+
+An administrator can teach the nabiad.com bots without a release: Tools → RAR-AI, one line per answer (`word, word = answer`), kept apart for the customer bot and the staff bot.
 
 ## Change a bot
 
@@ -26,6 +31,7 @@ The built copy of `look.js` has no comments or indents, and Finance Suite's own 
 
 ## Tests
 
+- **Understanding:** `node integrations/bot/tests/talk.test.cjs` (needs `php`): the JavaScript and the PHP bot read every sentence alike. `node integrations/bot/tests/measure.cjs finance ../nabiad --set questions.cjs`, or `shop` / `staff` with BASE and WP_LOAD as below, asks a list of everyday questions and prints which got no useful answer. A list that was used to mend a rule no longer measures anything; write a fresh one for an honest number.
 - **Finance Suite:** in the `nabiad` clone, `node tests/ui/rarbot-test.js` and `node tests/ui/rarbot-live-test.js` (its CI runs them too). The Edge Function: `node tests/unit/rar-ai-ask-test.mjs`.
 - **WordPress:** on a throwaway local WordPress with WooCommerce whose `wp-content/plugins/rar-ai-admin` is the built folder (`dist/nabiad.com/wp-content/plugins/rar-ai-admin`):
 
@@ -35,6 +41,7 @@ node integrations/bot/wordpress/tests/rar-ai-bot.test.cjs [screenshot folder]   
 node integrations/bot/wordpress/tests/rar-ai-shop-bot.test.cjs [screenshot folder]   # customer bot
 node integrations/bot/wordpress/tests/rar-ai-staff-app.test.cjs [screenshot folder]  # the bot inside /staff (a stand-in app is copied into mu-plugins for the run)
 node integrations/bot/wordpress/tests/rar-ai-chat-look.test.cjs [screenshot folder]  # the chat screen
+node integrations/bot/wordpress/tests/rar-ai-talk.test.cjs                          # follow-ups, private figures, taught answers
 ```
 
 Never point these at a live site; they refuse a BASE that is not local.
@@ -43,7 +50,7 @@ Never point these at a live site; they refuse a BASE that is not local.
 
 Nothing deploys by itself. Each step below needs the owner's yes for that release.
 
-**Finance Suite.** Open a pull request in `ruhulaminrevens/nabiad` with the synced `src/rarbot.js`. Merging it to `main` publishes it through that repo's Pages workflow, as for any Finance Suite change.
+**Finance Suite.** Open a pull request in `ruhulaminrevens/nabiad` with the synced `src/rarbot.js` and `src/rarbot-talk.js`. Merging it to `main` publishes it through that repo's Pages workflow, as for any Finance Suite change.
 
 **nabiad.com.** On the hosting account, in this order:
 1. Back up first: a database dump and a `tar` of `wp-content/plugins/rar-ai-admin`, kept outside the web folder (`~/rar-ai-backups/`).

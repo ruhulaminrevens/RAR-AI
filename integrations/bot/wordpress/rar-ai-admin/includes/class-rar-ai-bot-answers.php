@@ -18,7 +18,24 @@ class RAR_AI_Bot_Answers {
 	/** @var bool Staff of the /staff app without shop-manager rights: products, prices and stock only. */
 	private $limited;
 
-	public function __construct( array $where, $limited = false ) {
+	/** @var RAR_AI_Talk|null */
+	private $talk;
+	/** @var string[] What this user asked before, oldest first; "and yesterday?" goes on from there. */
+	private $before = array();
+	/** @var bool "Show all": lists are not cut short. */
+	private $wide = false;
+	/** @var bool Is a draft waiting for Approve? */
+	private $waiting = false;
+
+	/** @param array $log Earlier messages of this user, as RAR_AI_Bot_Store::recent() gives them. */
+	public function __construct( array $where, $limited = false, array $log = array() ) {
+		foreach ( $log as $m ) {
+			if ( $m['me'] ) {
+				$this->before[] = $m['t'];
+			} elseif ( 'new' === $m['state'] ) {
+				$this->waiting = true;
+			}
+		}
 		$this->where   = $where + array( 'title' => '', 'product' => 0, 'order' => 0 );
 		$this->limited = (bool) $limited;
 		$this->bn      = 'bn' === self::lang();
@@ -186,24 +203,47 @@ class RAR_AI_Bot_Answers {
 		if ( $this->limited ) {
 			return $this->t( "আমি এগুলো পারি:\n• কোন product-এর stock শেষ বা কম\n• কোন product-এর দাম আর stock কত", "I can tell you:\n• what is out of stock or running low\n• a product's price and stock" );
 		}
-		return $this->t( "আমি এগুলো পারি:\n• আজকের বা যেকোনো দিনের order আর বিক্রির হিসাব\n• কোন product-এর stock শেষ বা কম\n• কোন product-এর দাম, stock বা description কেমন\n• description-এর খসড়া, আপনি Approve করলে site-এ যায়\n• order বা product-এর পেজ খুলে দেওয়া", "I can tell you:\n• orders and sales for any day\n• what is out of stock or running low\n• a product's price, stock and description\nI can also draft a product description, saved once you press Approve, and open the orders or products page." );
+		return $this->t( "আমি এগুলো পারি:\n• আজকের বা যেকোনো দিনের order আর বিক্রির হিসাব, দুই মাসের তুলনা\n• কোন product বেশি বা কম বিক্রি হয়\n• কোন product-এর stock শেষ বা কম\n• কোন product-এর দাম, stock বা description কেমন\n• description-এর খসড়া, আপনি Approve করলে site-এ যায়\n• order বা product-এর পেজ খুলে দেওয়া\n• কাজের নিয়ম: offer, coupon, refund, invoice, courier, stock বদলানো", "I can tell you:\n• orders and sales for any day, and this month against the last\n• what sells most and least\n• how to do things here: offers, coupons, refunds, invoices, courier\n• what is out of stock or running low\n• a product's price, stock and description\nI can also draft a product description, saved once you press Approve, and open the orders or products page." );
 	}
+
+	/** "ekon bolen", "আবার বলো": the last question once more. */
+	const REDO = '^((এখন|এবার|আবার|তাহলে|now|ok) )*(বলেন|বলুন|বলো|বল|tell me|say it|answer)( (এখন|এবার|আবার|now|again))*$';
+	const MORE = '^((আরও?|আরো|সব|সবগুলো|সবটা|পুরো|বাকিগুলো|বাকি|show|all|more|full|details?|বিস্তারিত|একটু|the|me|list|লিস্ট|তালিকা|rest|see)( |$))+((দেখাও|দেখান|বলো|বলুন|বলেন|দাও|দিন|দেন|চাই|দেখি|আছে|please)( |$))*$';
 
 	/** @return array { t, src?, link?, draft?, go? } */
 	public function answer( $raw ) {
-		$q    = self::clean( $raw );
-		$want = self::tongue( $q );
+		$this->talk = $this->talk ? $this->talk : new RAR_AI_Talk( 'staff' );
+		if ( self::has( self::clean( $this->talk->norm( $raw ) ), self::REDO ) ) {
+			do {
+				$raw = (string) array_pop( $this->before );
+			} while ( '' !== $raw && self::has( self::clean( $this->talk->norm( $raw ) ), self::REDO ) );
+			if ( '' === $raw ) {
+				return array( 't' => $this->t( 'কী বলব, একটু লিখে দিন।', 'Tell me what you would like to know.' ) );
+			}
+		}
+		$asked = $this->talk->lead( self::clean( $raw ) );
+		$want  = self::tongue( $asked );
 		if ( $want ) {
 			update_user_meta( get_current_user_id(), 'rar_ai_bot_lang', $want );
 			$this->bn = 'bn' === $want;
-			if ( self::only_tongue( $q ) ) {
+			if ( self::only_tongue( $asked ) ) {
 				return array( 't' => self::tongue_set( $want ) );
 			}
+		}
+		$raw = $this->talk->norm( $raw );
+		$q   = $this->talk->lead( self::clean( $raw ) );
+		$own = $this->talk->taught( $asked, $q );
+		if ( '' !== $own ) {
+			return array( 't' => $own );
+		}
+		$ready = $this->ready( $raw, $asked, $q );
+		if ( $ready ) {
+			return $ready;
 		}
 		if ( self::has( $q, '^(approve|অ্যাপ্রুভ|এপ্রুভ|অনুমোদন|ok|okay|হ্যাঁ|yes)( (করো|করুন|কর|দাও|it))?$' ) ) {
 			return array( 't' => $this->t( 'সেভ করতে chat-এ খসড়ার নিচের Approve বাটন চাপুন। কথায় বা লিখে Approve হয় না।', 'To save, press Approve under the draft in the chat. Approval by voice or text is not accepted.' ) );
 		}
-		if ( self::has( $q, 'মুছে|মুছুন|ডিলিট|delete|refund|রিফান্ড|বাতিল কর|cancel (the |this )?order|দাম (বদল|কমা|কমি|বাড়া|বাড়ি|কর)|change (the )?price|(sms|message|মেসেজ|email) (পাঠাও|পাঠান|send)|send (an? )?(sms|message|email)' ) ) {
+		if ( self::has( $q, 'মুছে|মুছুন|ডিলিট|delete|refund|রিফান্ড|বাতিল কর|cancel (the |this )?order|দাম (বদল|কমা|কমি|বাড়া|বাড়ি|কর)|change (the )?price|(sms|message|মেসেজ|email) (পাঠাও|পাঠান|pathao|send)|send (an? )?(sms|message|email)' ) ) {
 			return array( 't' => $this->t( 'এটা আমি করি না। দাম বদল, order বাতিল, refund, message পাঠানো আর মোছা আপনাকে নিজে করতে হবে।', 'I do not do that. Price changes, cancellations, refunds, messages and deleting stay with you.' ) );
 		}
 		if ( $this->limited && self::has( $q, 'অর্ডার|\borders?\b|বিক্রি|\bsales?\b|sold|\bbikri\b|লাভ|profit|cost|কেনা দাম|ক্রেতা|customer|description|ডেসক্রিপশন|ডিসক্রিপশন|বর্ণনা|বিবরণ|খোলো|খুলে|খুলুন|\bopen\b' ) ) {
@@ -234,8 +274,20 @@ class RAR_AI_Bot_Answers {
 			return $this->missing_descriptions();
 		}
 		$this_one = self::has( $q, '(এই|এটা|এটার|এর|this) ?(product|প্রোডাক্ট|প্রডাক্ট|পণ্য)?' ) && $this->where['product'];
-		if ( self::has( $q, 'অর্ডার|\borders?\b|বিক্রি|\bsales?\b|sold today|\bbikri\b' ) ) {
-			return $this->order_answer( $q );
+		$kind = $this->kind( $q );
+		if ( ! $kind && $this->before && count( explode( ' ', $q ) ) <= 6 && ( $this->period( $q ) || self::has( $q, self::MORE ) ) ) { // "আর গতকাল?" goes on with the last subject.
+			$this->wide = self::has( $q, self::MORE );
+			foreach ( array_reverse( $this->before ) as $old ) {
+				$old  = self::clean( $this->talk->norm( $old ) );
+				$kind = $this->kind( $old );
+				if ( $kind ) {
+					$q = $this->wide ? $old : $q;
+					break;
+				}
+			}
+		}
+		if ( $kind && ! ( $this->limited && ! in_array( $kind, array( 'stock', 'count', 'dear', 'cheap' ), true ) ) ) {
+			return $this->run( $kind, $q );
 		}
 		if ( ! $this_one ) {
 			$found = $this->find( $q );
@@ -259,10 +311,224 @@ class RAR_AI_Bot_Answers {
 		if ( self::has( $q, '^(hi|hello|hey|হাই|হ্যালো|সালাম|আসসালামু|assalam|salam)' ) ) {
 			return array( 't' => $this->daypart() . ', ' . $this->name() . '! ' . $this->t( 'বলুন, কী দেখব?', 'What shall I look at?' ) );
 		}
-		if ( self::has( $q, 'কী পারো|কি পারো|কী পারেন|সাহায্য|\bhelp\b|what can you do' ) ) {
+		if ( self::has( $q, '(কী|কি) (কী |কি )?(করতে )?পার(ো|েন)|সাহায্য|\bhelp\b|what can you do' ) ) {
 			return array( 't' => $this->help() );
 		}
-		return array( 't' => $this->t( "এই প্রশ্নের উত্তর এখনো জানি না। এটা test version, RAR-AI-এর আসল AI এখানে যোগ হয়নি।\n", "I cannot answer that yet. This is the test version, without RAR-AI's own AI model.\n" ) . $this->help() );
+		return array( 't' => $this->t( 'এটা এখনো জানি না। এগুলো পারি:' . ( $this->limited ? "\n• কোন product-এর stock শেষ?\n• Product-এর নাম লিখে দাম কত?" : $this->talk->hint( $asked, $q ) ) . "\nসব দেখতে \"সাহায্য\" লিখুন।", 'I cannot answer that yet. Type "help" to see what I can do.' ) );
+	}
+
+	/** Sums, the date, how-to answers and small talk; null when the question is about something else. */
+	private function ready( $raw, $asked, $q ) {
+		$sum = $this->talk->calc( $raw );
+		$sum = null === $sum ? $this->talk->clock( $q, $this->bn ) : $sum;
+		if ( null !== $sum ) {
+			return array( 't' => $sum );
+		}
+		if ( $this->waiting && self::has( $q, '^(ok|okay|হ্যাঁ|yes|approve)' ) ) {
+			return null;
+		}
+		$e = $this->talk->find( $asked, $q );
+		if ( ! $e ) {
+			return null;
+		}
+		if ( '@help' === $e[2] ) {
+			return array( 't' => $this->help() );
+		}
+		$out = array( 't' => $this->talk->say( $e, $this->bn, array( 'n' => $this->name(), 'b' => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ), 'site' => untrailingslashit( home_url() ) ) ) );
+		$url = isset( $e[3]['u'] ) ? $e[3]['u'] : '';
+		if ( '' !== $url && ! $this->limited ) {
+			$out['link'] = '@orders' === $url ? $this->orders_link() : $this->link( 'পেজটা খুলুন', 'Open the page', $url );
+		}
+		return $out;
+	}
+
+	private function orders_link() {
+		return $this->link( 'Orders খুলুন', 'Open Orders', \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'admin.php?page=wc-orders' : 'edit.php?post_type=shop_order' );
+	}
+
+	/** Which figure a question asks for, or ''. */
+	private function kind( $q ) {
+		$sell  = self::has( $q, 'বিক্রি|\bsales?\b|\bsell|\bsold\b|\bsellers?\b' );
+		$order = self::has( $q, 'অর্ডার|\borders?\b' );
+		if ( self::has( $q, '(চেয়ে|তুলনা|\bcompared?\b|\bvs\b|\bthan\b|থেকে).*(বেশি|কম|গত|আগের|\blast|\bmore|\bless|month|week|মাস|সপ্তাহ|গতকাল)|(বেশি|কম) (না|নাকি) (কম|বেশি)' ) && self::has( $q, 'মাস|সপ্তাহ|গতকাল|\bmonth|\bweek|\byesterday' ) && ( $sell || $order ) ) {
+			return 'cmp';
+		}
+		if ( self::has( $q, '(বিক্রি|চলে|\bsell(ing)?\b).*( না( |$)|নি( |$)|নেই)|হয় না.*বিক্রি|সবচেয়ে কম.*বিক্রি|বিক্রি.*সবচেয়ে কম|not sell|unsold|slow (moving|sell)|worst sell|least sold' ) ) {
+			return 'slow';
+		}
+		if ( self::has( $q, '(বেশি|সেরা|জনপ্রিয়|\btop\b|\bbest\b|\bmost\b).*(বিক্রি|চলে|\bsell|\bsold|product|প্রোডাক্ট|পণ্য)|(বিক্রি|চলে).*(বেশি|সেরা)|(জিনিস|product|পণ্য).*(বেশি|ভালো) চলে|best ?sell' ) ) {
+			return 'top';
+		}
+		if ( self::has( $q, 'গড়|\baverage|\baov\b' ) && ( $sell || $order ) ) {
+			return 'avg';
+		}
+		if ( $order && self::has( $q, '(শেষ|সর্বশেষ|নতুন|\blast|\blatest|\brecent|\bnew\b)( \d+)?( ?(টা|টি))? (order|অর্ডার)|(order|অর্ডার) (গুলো |list|তালিকা|লিস্ট)' ) && ! self::has( $q, 'মাস|সপ্তাহ|\bmonth|\bweek' ) ) {
+			return 'last';
+		}
+		if ( $this->status( $q ) && ! $this->period( $q ) && ( $order || self::has( $q, 'processing|on.?hold|pending|পাঠা' ) ) ) {
+			return 'status';
+		}
+		if ( $order || $sell || self::has( $q, 'আয় কত|\brevenue|\bincome' ) ) {
+			return 'orders';
+		}
+		$product = self::has( $q, 'product|প্রোডাক্ট|প্রডাক্ট|পণ্য|জিনিস|আইটেম|\bitems?\b' );
+		if ( self::has( $q, 'সবচেয়ে দামি|দামি (কোন|product|প্রো)|(most )?expensive|highest price' ) ) {
+			return 'dear';
+		}
+		if ( self::has( $q, 'সবচেয়ে (সস্তা|কম দাম)|\bcheapest|lowest price' ) ) {
+			return 'cheap';
+		}
+		if ( $product && self::has( $q, 'কয়টা|কতটা|মোট|how many|কতগুলো|total' ) && ! self::has( $q, 'স্টক|\bstock\b|শেষ|ফুরি|description' ) ) {
+			return 'count';
+		}
+		if ( self::has( $q, '(কোন|কী|কি|what|which).*(স্টক|\bstock\b|শেষ|ফুরি|কমে)|(স্টক|\bstock\b) (শেষ|কম|out|low|নেই)|(low|out of) stock' ) && ! $this->where['product'] ) {
+			return 'stock';
+		}
+		if ( $product && self::has( $q, '(সবচেয়ে|সব(ার)? থেকে) (ভালো|বড়)|ভালো (কোনটা|চলে)|সেরা' ) ) {
+			return 'top';
+		}
+		return self::has( $q, '(ক্রেতা|কাস্টমার|\bcustomers?\b|\bbuyers?\b)' ) ? 'buyers' : '';
+	}
+
+	private function run( $kind, $q ) {
+		switch ( $kind ) {
+			case 'cmp':
+				return $this->compare( $q );
+			case 'top':
+			case 'slow':
+				return $this->sellers( $q, 'slow' === $kind );
+			case 'avg':
+			case 'orders':
+				return $this->order_answer( $q, 'avg' === $kind );
+			case 'last':
+				return $this->last_orders( $q );
+			case 'status':
+				return $this->by_status( $q );
+			case 'stock':
+				return $this->stock();
+			case 'buyers':
+				return array( 't' => $this->t( 'ক্রেতার নাম, phone বা ঠিকানা আমি পড়ি না। Order খুললে বা WooCommerce-এর Customers পেজে পাবেন।', 'I do not read buyers\' names, phones or addresses. Open the order or the Customers page in WooCommerce.' ), 'link' => $this->link( 'Customers খুলুন', 'Open Customers', 'admin.php?page=wc-admin&path=/customers' ) );
+			case 'count':
+				$n = wp_count_posts( 'product' );
+				return array( 't' => $this->t( sprintf( 'Site-এ এখন product %d টা', (int) $n->publish ), sprintf( '%d products are on the site', (int) $n->publish ) ) . ( $this->limited ? '' : $this->t( sprintf( ', খসড়া %d টা, private %d টা', (int) $n->draft, (int) $n->private ), sprintf( ', %d drafts, %d private', (int) $n->draft, (int) $n->private ) ) ) . $this->t( '।', '.' ), 'src' => 'WooCommerce products' );
+		}
+		global $wpdb; // dear, cheap.
+		$dir  = 'dear' === $kind ? 'DESC' : 'ASC';
+		$rows = $wpdb->get_results( "SELECT p.post_title, l.max_price, l.min_price FROM {$wpdb->prefix}wc_product_meta_lookup l JOIN {$wpdb->posts} p ON p.ID = l.product_id WHERE p.post_type = 'product' AND p.post_status = 'publish' AND l.max_price > 0 ORDER BY l.max_price $dir, p.post_title LIMIT 5" ); // phpcs:ignore WordPress.DB.PreparedSQL -- $dir is one of two fixed words.
+		return array( 't' => $this->t( 'dear' === $kind ? "সবচেয়ে দামি:\n" : "সবচেয়ে কম দামের:\n", 'dear' === $kind ? "Highest prices:\n" : "Lowest prices:\n" ) . implode( "\n", array_map( static function ( $r ) {
+			return '• ' . $r->post_title . ': ' . self::tk( $r->max_price );
+		}, $rows ) ), 'src' => 'WooCommerce products' );
+	}
+
+	/** The order status a question names, as [ slug, ... ], or an empty array. */
+	private function status( $q ) {
+		$all = array_map( static function ( $k ) {
+			return preg_replace( '/^wc-/', '', $k );
+		}, array_keys( wc_get_order_statuses() ) );
+		$say = array(
+			'processing|প্রসেসিং|প্রসেস|(পাঠানো|পাঠাই|delivery|ডেলিভারি) ?(হয়|হয়)? ?(নি|নাই|না|নেই|বাকি)|(হয়নি|বাকি).*পাঠা|পাঠানো বাকি|not (sent|shipped)' => array( 'processing', 'confirmed' ),
+			'\bhold\b|অন ?হোল্ড|হোল্ড' => array( 'on-hold' ),
+			'pending|পেন্ডিং|বাকি|waiting' => array( 'pending', 'on-hold', 'processing' ),
+			'complete|কমপ্লিট|সম্পন্ন' => array( 'completed' ),
+			'cancel|বাতিল|ক্যানসেল' => array( 'cancelled' ),
+			'refund|রিফান্ড' => array( 'refunded' ),
+			'\bfailed|ফেইল' => array( 'failed' ),
+			'return|রিটার্ন|ফেরত' => array( 'returned' ),
+			'shipped|শিপড' => array( 'shipped' ),
+			'confirmed|কনফার্ম' => array( 'confirmed' ),
+		);
+		foreach ( $say as $p => $l ) {
+			if ( self::has( $q, $p ) ) {
+				return array_values( array_intersect( $l, $all ) );
+			}
+		}
+		return array();
+	}
+
+	private function by_status( $q ) {
+		$l = array();
+		$n = 0;
+		foreach ( $this->status( $q ) as $st ) {
+			$c   = (int) wc_orders_count( $st );
+			$n  += $c;
+			$l[] = '• ' . wc_get_order_status_name( $st ) . ': ' . $c;
+		}
+		return array( 't' => $this->t( "এখন এমন order $n টা:\n", "Such orders now: $n\n" ) . implode( "\n", $l ), 'src' => 'WooCommerce orders', 'link' => $this->orders_link() );
+	}
+
+	/** The newest orders by number, status and total; never the buyer. */
+	private function last_orders( $q ) {
+		$n = preg_match( '/(?:^| )(\d{1,2}) ?(?:টা|টি|order|অর্ডার)/u', $q, $m ) ? max( 1, min( 20, (int) $m[1] ) ) : ( $this->wide ? 20 : 5 );
+		$l = array_map( static function ( $o ) {
+			return '• #' . $o->get_order_number() . ': ' . wc_get_order_status_name( $o->get_status() ) . ', ' . self::tk( $o->get_total() ) . ( $o->get_date_created() ? ', ' . $o->get_date_created()->date_i18n( 'd-m-Y g:i A' ) : '' );
+		}, wc_get_orders( array( 'limit' => $n, 'type' => 'shop_order', 'orderby' => 'date', 'order' => 'DESC', 'status' => array_keys( wc_get_order_statuses() ) ) ) );
+		return array( 't' => $l ? $this->t( "শেষের order:\n", "Latest orders:\n" ) . implode( "\n", $l ) : $this->t( 'এখনো কোনো order নেই।', 'No orders yet.' ), 'src' => $this->t( 'ক্রেতার নাম বা phone আমি পড়ি না', 'I do not read the buyer\'s name or phone' ), 'link' => $this->orders_link() );
+	}
+
+	/** Orders that count as a sale: not cancelled, failed, refunded, returned or unpaid drafts. */
+	private static function sold( array $by ) {
+		$out = array( 0, 0.0 );
+		foreach ( $by as $st => $x ) {
+			if ( in_array( $st, wc_get_is_paid_statuses(), true ) ) {
+				$out[0] += $x[0];
+				$out[1] += $x[1];
+			}
+		}
+		return $out;
+	}
+
+	/** This period against the one before it, up to the same day, so that half a month is not held against a whole one. */
+	private function compare( $q ) {
+		$t   = current_time( 'Y-m-d' );
+		$day = static function ( $n ) use ( $t ) {
+			return gmdate( 'Y-m-d', strtotime( "$t -$n days" ) );
+		};
+		if ( self::has( $q, 'সপ্তাহ|\bweek' ) ) {
+			$x = array( $day( 6 ), $t, $day( 13 ), $day( 7 ), 'গত ৭ দিনে', 'তার আগের ৭ দিনে', 'The last 7 days', 'the 7 days before' );
+		} elseif ( self::has( $q, 'মাস|\bmonth' ) ) {
+			$end = gmdate( 'Y-m-d', strtotime( substr( $t, 0, 7 ) . '-01 -1 day' ) );
+			$x   = array( substr( $t, 0, 7 ) . '-01', $t, substr( $end, 0, 7 ) . '-01', min( $end, substr( $end, 0, 8 ) . substr( $t, 8 ) ), 'এই মাসে', 'গত মাসের একই সময়ে', 'This month', 'the same days last month' );
+		} else {
+			$x = array( $t, $t, $day( 1 ), $day( 1 ), 'আজ', 'গতকাল', 'Today', 'yesterday' );
+		}
+		$a = self::sold( $this->orders( $x[0], $x[1] ) );
+		$b = self::sold( $this->orders( $x[2], $x[3] ) );
+		$d = $a[1] - $b[1];
+		$p = $b[1] > 0 ? ' (' . round( abs( $d ) / $b[1] * 100 ) . '%)' : '';
+		return array(
+			't'    => $this->t( sprintf( '%s বিক্রি %s (%d টা order), %s %s (%d টা)। ', $x[4], self::tk( $a[1] ), $a[0], $x[5], self::tk( $b[1] ), $b[0] ), sprintf( '%s: %s (%d orders); %s: %s (%d). ', $x[6], self::tk( $a[1] ), $a[0], $x[7], self::tk( $b[1] ), $b[0] ) ) . ( 0.0 === (float) $d ? $this->t( 'দুটোই সমান।', 'They are equal.' ) : $this->t( 'অর্থাৎ ' . self::tk( abs( $d ) ) . ( $d > 0 ? ' বেশি' : ' কম' ) . $p . '।', 'That is ' . self::tk( abs( $d ) ) . ( $d > 0 ? ' more' : ' less' ) . $p . '.' ) ),
+			'src'  => 'WooCommerce orders ' . $x[2] . ' – ' . $x[1] . $this->t( ', Processing আর Completed', ', processing and completed' ),
+			'link' => $this->orders_link(),
+		);
+	}
+
+	/** Products by pieces sold in the period (30 days unless another is asked for), or those with stock that did not sell. */
+	private function sellers( $q, $slow ) {
+		global $wpdb;
+		$t    = current_time( 'Y-m-d' );
+		$w    = $this->period( $q );
+		$w    = $w ? $w : array( gmdate( 'Y-m-d', strtotime( "$t -29 days" ) ), $t, 'গত ৩০ দিনে', 'in the last 30 days' );
+		$a    = get_gmt_from_date( $w[0] . ' 00:00:00' );
+		$b    = get_gmt_from_date( gmdate( 'Y-m-d', strtotime( $w[1] . ' +1 day' ) ) . ' 00:00:00' );
+		$hpos = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		$not  = $hpos ? 'o.status' : 'o.post_status';
+		$from = $hpos ? "{$wpdb->prefix}wc_orders o ON o.id = i.order_id AND o.type = 'shop_order' AND o.date_created_gmt >= %s AND o.date_created_gmt < %s" : "{$wpdb->posts} o ON o.ID = i.order_id AND o.post_type = 'shop_order' AND o.post_date_gmt >= %s AND o.post_date_gmt < %s";
+		// phpcs:disable WordPress.DB.PreparedSQL -- table names and fixed strings; the days are placeholders.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT p.ID, p.post_title, SUM(n.meta_value + 0) AS qty FROM {$wpdb->prefix}woocommerce_order_items i JOIN $from JOIN {$wpdb->prefix}woocommerce_order_itemmeta x ON x.order_item_id = i.order_item_id AND x.meta_key = '_product_id' JOIN {$wpdb->prefix}woocommerce_order_itemmeta n ON n.order_item_id = i.order_item_id AND n.meta_key = '_qty' JOIN {$wpdb->posts} p ON p.ID = x.meta_value WHERE i.order_item_type = 'line_item' AND $not NOT IN ('wc-cancelled','wc-failed','wc-refunded','wc-returned','wc-pending','wc-checkout-draft','trash','auto-draft') GROUP BY p.ID, p.post_title ORDER BY qty DESC, p.post_title", $a, $b ) );
+		$out  = array( 'src' => 'WooCommerce orders ' . $w[0] . ' – ' . $w[1] );
+		if ( ! $slow ) {
+			$l = array_map( static function ( $r ) {
+				return '• ' . $r->post_title . ': ' . (int) $r->qty;
+			}, array_slice( $rows, 0, $this->wide ? 30 : 5 ) );
+			return array( 't' => $l ? $this->t( $w[2] . " বেশি বিক্রি হওয়া product (পিস):\n", 'Best sellers ' . $w[3] . " (pieces):\n" ) . implode( "\n", $l ) : $this->t( $w[2] . ' কোনো product বিক্রি হয়নি।', 'Nothing was sold ' . $w[3] . '.' ) ) + $out;
+		}
+		$ids  = implode( ',', array_merge( array( 0 ), array_map( 'intval', wp_list_pluck( $rows, 'ID' ) ) ) );
+		$cond = "p.post_type = 'product' AND l.stock_status = 'instock' AND p.ID NOT IN ($ids)";
+		// phpcs:enable
+		list( $n, $l ) = $this->stock_rows( $cond, $this->wide ? 40 : 6 );
+		return array( 't' => $n ? $this->t( $w[2] . " stock থাকলেও একটাও বিক্রি হয়নি $n টা product:\n", "$n products in stock did not sell " . $w[3] . ":\n" ) . self::lines( $l, $n, $this->t( 'আরও %d টা আছে।', 'and %d more.' ), static function ( $r ) {
+			return '• ' . $r->post_title;
+		} ) : $this->t( $w[2] . ' stock-এ থাকা সব product কিছু না কিছু বিক্রি হয়েছে।', 'Every product in stock sold something ' . $w[3] . '.' ) ) + $out;
 	}
 
 	private function here() {
@@ -302,10 +568,8 @@ class RAR_AI_Bot_Answers {
 		return array( 't' => $t, 'src' => 'Products', 'link' => $this->link( 'Products খুলুন', 'Open Products', 'edit.php?post_type=product' ) );
 	}
 
-	private function order_answer( $q ) {
-		if ( preg_match( '/\b(\d{1,10})\b/', preg_replace( '/\b\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}\b|\b7 (দিন|days?)/u', '', $q ), $m ) ) {
-			return $this->one_order( (int) $m[1] );
-		}
+	/** @return array|null [ from, to, name in Bangla, name in English ] of the days a question names. */
+	private function period( $q ) {
 		$today = current_time( 'Y-m-d' );
 		$back  = static function ( $d ) use ( $today ) {
 			return gmdate( 'Y-m-d', strtotime( "$today -$d days" ) );
@@ -322,14 +586,32 @@ class RAR_AI_Bot_Answers {
 			$range = array( substr( $end, 0, 7 ) . '-01', $end, 'গত মাসে', 'last month' );
 		} elseif ( self::has( $q, 'মাস|\bmonth\b' ) ) {
 			$range = array( substr( $today, 0, 7 ) . '-01', $today, 'এই মাসে', 'this month' );
-		} else {
+		} elseif ( self::has( $q, 'আজ|\btoday\b' ) ) {
 			$range = array( $today, $today, 'আজ', 'today' );
+		} else {
+			$range = null;
 		}
-		$link = $this->link( 'Orders খুলুন', 'Open Orders', \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'admin.php?page=wc-orders' : 'edit.php?post_type=shop_order' );
+		return $range;
+	}
+
+	private function order_answer( $q, $average = false ) {
+		if ( ! $average && preg_match( '/\b(\d{1,10})\b/', preg_replace( '/\b\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}\b|\b7 (দিন|days?)/u', '', $q ), $m ) ) {
+			return $this->one_order( (int) $m[1] );
+		}
+		$range = $this->period( $q );
+		$today = current_time( 'Y-m-d' );
+		if ( ! $range ) {
+			$range = $average ? array( gmdate( 'Y-m-d', strtotime( "$today -29 days" ) ), $today, 'গত ৩০ দিনে', 'in the last 30 days' ) : array( $today, $today, 'আজ', 'today' );
+		}
+		$link = $this->orders_link();
 		$src  = 'WooCommerce orders ' . ( $range[0] === $range[1] ? $range[0] : $range[0] . ' – ' . $range[1] );
 		$by   = $this->orders( $range[0], $range[1] );
 		if ( ! $by ) {
 			return array( 't' => $this->t( $range[2] . ' কোনো order নেই।', 'No orders ' . $range[3] . '.' ), 'src' => $src, 'link' => $link );
+		}
+		if ( $average ) {
+			list( $n, $sum ) = self::sold( $by );
+			return array( 't' => $n ? $this->t( sprintf( '%s গড়ে একটা order %s (%d টা order, মোট %s)।', $range[2], self::tk( $sum / $n ), $n, self::tk( $sum ) ), sprintf( 'The average order %s is %s (%d orders, %s).', $range[3], self::tk( $sum / $n ), $n, self::tk( $sum ) ) ) : $this->t( $range[2] . ' গড় হিসাব করার মতো order নেই।', 'No orders to average ' . $range[3] . '.' ), 'src' => $src, 'link' => $link );
 		}
 		$n    = 0;
 		$paid = 0;

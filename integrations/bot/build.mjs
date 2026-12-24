@@ -7,7 +7,7 @@
      node integrations/bot/build.mjs --sync A B       writes the built files into those clones (for a pull request there)
 
    Outputs:
-     finance   -> nabiad:      src/rarbot.js                                  (Finance Suite, published by that repo's Pages)
+     finance   -> nabiad:      src/rarbot.js, src/rarbot-talk.js             (Finance Suite, published by that repo's Pages)
                               supabase/functions/rar-ai-ask/**               (its server part, deployed to Supabase by hand)
      wordpress -> nabiad.com:  wp-content/plugins/rar-ai-admin/** (bot.js built)  (installed on the WordPress site, see README.md) */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync } from "node:fs";
@@ -41,10 +41,27 @@ function privateData() {
   return src.replace(typed, "hasPrivateData(text) {");
 }
 
+/* talk/*.json: the words and answers the bots share. For one bot: its own entries first, then the common ones, macros (@how) written out */
+const nfc = s => s.normalize("NFC");
+function talk(bot) {
+  const read = f => JSON.parse(readFileSync(join(HERE, "talk", f + ".json"), "utf8")), words = read("words"), common = read("common"), own = read(bot);
+  const open = p => nfc(p).replace(/@(how|bot)\b/g, (_, m) => nfc(common.macros[m]));
+  const list = [...own.talk, ...common.talk.filter(e => bot === "finance" || e[3]?.only !== "bot")].map(([k, bn, en, o = {}]) => {
+    if (!Array.isArray(k) || !Array.isArray(bn) || !bn.length || typeof en !== "string") throw new Error(`talk/${bot}: bad entry ${JSON.stringify(k)}`);
+    const { only, ...rest } = o, opt = { ...rest, ...(o.not && { not: open(o.not) }), ...(k.some(p => p.includes("@how")) && { how: 1 }) };
+    k.map(open).forEach(p => new RegExp(p, "i"));
+    return [k.map(open), bn.map(nfc), en, opt];
+  });
+  words.lead = nfc(words.lead); words.bn = Object.fromEntries(Object.entries(words.bn).map(([a, b]) => [nfc(a), b])); words.ends = Object.fromEntries(Object.entries(words.ends).map(([a, b]) => [a, nfc(b)]));
+  return { words, who: own.who, priv: own.priv, hints: own.hints.map(h => h.map(nfc)), talk: list };
+}
+
 /* [target repo, path in it, content] */
 function build() {
   const out = [];
   out.push(["nabiad", "src/rarbot.js", STAMP + withLook(readFileSync(join(HERE, "finance/rarbot.js"), "utf8"), "finance/rarbot.js").replace(OWN_LINES, "").replace(TAILS, "")]);
+  const say = readFileSync(join(HERE, "finance/rarbot-talk.js"), "utf8"); if (say.split("/* @talk */null").length !== 2) throw new Error("finance/rarbot-talk.js: needs one /* @talk */null");
+  out.push(["nabiad", "src/rarbot-talk.js", STAMP + say.replace("/* @talk */null", () => JSON.stringify(talk("finance"))).replace(OWN_LINES, "").replace(TAILS, "")]);
   const ask = "supabase/functions/rar-ai-ask/";
   for (const f of ["index.ts", "handler.js"]) out.push(["nabiad", ask + f, STAMP + readFileSync(join(HERE, "finance/rar-ai-ask", f), "utf8")]);
   out.push(["nabiad", ask + "private-data.js", STAMP + privateData()]);
@@ -54,6 +71,8 @@ function build() {
     if (f === "assets/bot.js") c = STAMP + withLook(c, "wordpress/rar-ai-admin/assets/bot.js");
     out.push(["nabiad.com", "wp-content/plugins/rar-ai-admin/" + f.split("\\").join("/"), c]);
   }
+  /* as PHP, so that a browser asking for the file gets nothing */
+  for (const b of ["shop", "staff"]) out.push(["nabiad.com", `wp-content/plugins/rar-ai-admin/includes/talk-${b}.php`, `<?php\n${STAMP}defined( 'ABSPATH' ) || exit;\nreturn json_decode( <<<'RARTALK'\n${JSON.stringify(talk(b))}\nRARTALK\n, true );\n`]);
   return out;
 }
 

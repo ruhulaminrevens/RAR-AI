@@ -170,7 +170,7 @@ class RAR_AI_Bot {
 		if ( '' === $text ) {
 			return new WP_Error( 'rar_ai_empty', 'Empty message.', array( 'status' => 400 ) );
 		}
-		$answers = new RAR_AI_Bot_Answers( array( 'title' => sanitize_text_field( $req['title'] ), 'product' => (int) $req['product'], 'order' => (int) $req['order'] ), self::limited() );
+		$answers = new RAR_AI_Bot_Answers( array( 'title' => sanitize_text_field( $req['title'] ), 'product' => (int) $req['product'], 'order' => (int) $req['order'] ), self::limited(), RAR_AI_Bot_Store::recent( 24 ) );
 		$me      = RAR_AI_Bot_Store::add( 'me', $text, $req['voice'] );
 		$a       = $answers->answer( $text );
 		$meta    = array_intersect_key( $a, array_flip( array( 'src', 'link', 'draft' ) ) );

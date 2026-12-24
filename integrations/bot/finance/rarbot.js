@@ -22,6 +22,10 @@
   };
 
   /* ---------- 1. answers ---------- */
+  /* rarbot-talk.js: more ways of asking, how-to answers, small talk, sums and comparisons. Without that file the bot still gives its figures */
+  const X = window.RARBOT_TALK, norm = s => X ? X.norm(s) : s;
+  let wide = false, lastQ = "";              /* "show all" lifts the cuts in the lists; lastQ is the question it repeats */
+  const cut = n => wide ? 200 : n;
   let lg = "bn", topic = null;               // language of the current answer; subject of the last one ("and yesterday?")
   const T = (bn, en) => lg === "en" ? en : bn;
   /* Answers are in Bangla (with the usual English terms) whatever language a question or the app's menu is in. Asked for in words
@@ -93,7 +97,7 @@
       const prev = await API.prevBalances(d);
       if (prev.date) { const df = sum - rows.reduce((s, a) => s + (prev.map[a.code]?.total || 0), 0); t += T(` আগের ক্লোজিং (${dmy(prev.date)}) থেকে ${tk(Math.abs(df))} ${df < 0 ? "কম" : "বেশি"}।`, ` That is ${tk(Math.abs(df))} ${df < 0 ? "less" : "more"} than the closing before it (${dmy(prev.date)}).`); }
     }
-    if (rows.length > 1) t += "\n" + [...rows].sort((a, b) => map[b.code].total - map[a.code].total).slice(0, 4).map(a => `${a.code}: ${tk(map[a.code].total)}`).join("\n") + (rows.length > 4 ? T(`\nআরও ${rows.length - 4}টা অ্যাকাউন্ট আছে।`, `\nand ${rows.length - 4} more accounts.`) : "");
+    if (rows.length > 1) t += "\n" + [...rows].sort((a, b) => map[b.code].total - map[a.code].total).slice(0, cut(4)).map(a => `${a.code}: ${tk(map[a.code].total)}`).join("\n") + (rows.length > cut(4) ? T(`\nআরও ${rows.length - 4}টা অ্যাকাউন্ট আছে।`, `\nand ${rows.length - 4} more accounts.`) : "");
     return { t, src: T(`ব্যাংক ক্লোজিং ${dmy(d)}`, `Bank closing ${dmy(d)}`), link };
   }
 
@@ -142,7 +146,7 @@
     const list = Object.entries(by).sort((a, b) => b[1].s - a[1].s), pe = rows.filter(r => r.status === "pending");
     let t = name + T(`${w.label} কালেকশনের জমা ${tk(sumAmt(rows))} (${rows.length}টা)।`, `collection deposits ${w.label}: ${tk(sumAmt(rows))} (${rows.length}).`);
     if (pe.length) t += T(` এর মধ্যে Approve বাকি ${tk(sumAmt(pe))}।`, ` Of this, ${tk(sumAmt(pe))} waits for approval.`);
-    return { t: t + "\n" + list.slice(0, 12).map(([a, x]) => `${a}: ${tk(x.s)} (${x.n}${T("টা", "")})`).join("\n") + (list.length > 12 ? T(`\nআরও ${list.length - 12}টা অ্যাকাউন্ট আছে।`, `\nand ${list.length - 12} more accounts.`) : ""), src, link };
+    return { t: t + "\n" + list.slice(0, cut(12)).map(([a, x]) => `${a}: ${tk(x.s)} (${x.n}${T("টা", "")})`).join("\n") + (list.length > cut(12) ? T(`\nআরও ${list.length - 12}টা অ্যাকাউন্ট আছে।`, `\nand ${list.length - 12} more accounts.`) : ""), src, link };
   }
   /* Collection Entry shows one day at a time: a question without a date is about that day */
   function shownDay() { const d = CUR === "dcol" && document.querySelector("#view input[type=date]")?.value; return d && /^\d{4}-\d\d-\d\d$/.test(d) ? { from: d, to: d, label: d === today() ? T("আজ", "today") : dmy(d) } : null; }
@@ -165,7 +169,7 @@
     const old = list.filter(c => pendingOld().includes(c)).length;
     if (old) t += T(` এর মধ্যে ${old}টা পুরনো, ${CFG.PENDING_ALERT_DAYS ?? 3} দিনের বেশি হয়ে গেছে।`, ` ${old} of them ${old > 1 ? "are" : "is"} more than ${CFG.PENDING_ALERT_DAYS ?? 3} days old.`);
     list = [...list].sort((a, b) => a.date.localeCompare(b.date));
-    return { t: t + "\n" + list.slice(0, 4).map(row).join("\n") + (list.length > 4 ? T(`\nআরও ${list.length - 4}টা আছে।`, `\nand ${list.length - 4} more.`) : ""), src, link };
+    return { t: t + "\n" + list.slice(0, cut(4)).map(row).join("\n") + (list.length > cut(4) ? T(`\nআরও ${list.length - 4}টা আছে।`, `\nand ${list.length - 4} more.`) : ""), src, link };
   }
 
   async function aCollection(q) {
@@ -180,7 +184,7 @@
     if (pe.length) t += T(` Approve বাকি ${pe.length}টা, মোট ${tk(sumAmt(pe))}।`, ` ${pe.length} still wait for approval, ${tk(sumAmt(pe))} in total.`);
     if (!party) {
       const by = {}; ok.forEach(r => by[r.party] = (by[r.party] || 0) + r.amount);
-      const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3); if (top.length > 1) t += "\n" + top.map(([p, n]) => `${p}: ${tk(n)}`).join("\n");
+      const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, cut(3)); if (top.length > 1) t += "\n" + top.map(([p, n]) => `${p}: ${tk(n)}`).join("\n");
     }
     return { t, src, link };
   }
@@ -189,7 +193,7 @@
   function aReminders() {
     const l = (S.reminders || []).filter(r => !r.done).sort((a, b) => remDue(a) - remDue(b)), due = dueList().length, link = page("rem"), src = T("রিমাইন্ডার", "Reminders");
     if (!l.length) return { t: T("কোনো রিমাইন্ডার বাকি নেই।", "No open reminders."), src, link };
-    return { t: T(`${l.length}টা রিমাইন্ডার আছে${due ? `, ${due}টার সময় হয়ে গেছে` : ""}।`, `${l.length} open reminder${l.length > 1 ? "s" : ""}${due ? `, ${due} due now` : ""}.`) + "\n" + l.slice(0, 5).map(r => `${at(remDue(r))}: ${r.title}`).join("\n"), src, link };
+    return { t: T(`${l.length}টা রিমাইন্ডার আছে${due ? `, ${due}টার সময় হয়ে গেছে` : ""}।`, `${l.length} open reminder${l.length > 1 ? "s" : ""}${due ? `, ${due} due now` : ""}.`) + "\n" + l.slice(0, cut(5)).map(r => `${at(remDue(r))}: ${r.title}`).join("\n"), src, link };
   }
 
   /* the app words its alerts in the interface language: ask for them in the language of the answer */
@@ -203,7 +207,7 @@
   }
   function aAttention() {
     const o = [...dueList().map(r => r.title), ...alerts()];
-    return { mood: o.length ? "worried" : "cool", t: o.length ? T("এগুলো দেখা দরকার:", "These need attention:") + "\n" + o.slice(0, 6).map(x => "• " + x).join("\n") : T("জরুরি কিছু নেই, সব ঠিক আছে।", "Nothing urgent. All good."), src: T("সতর্কতা ও রিমাইন্ডার", "Alerts and reminders"), link: page("rem") };
+    return { mood: o.length ? "worried" : "cool", t: o.length ? T("এগুলো দেখা দরকার:", "These need attention:") + "\n" + o.slice(0, cut(6)).map(x => "• " + x).join("\n") : T("জরুরি কিছু নেই, সব ঠিক আছে।", "Nothing urgent. All good."), src: T("সতর্কতা ও রিমাইন্ডার", "Alerts and reminders"), link: page("rem") };
   }
 
   const ROLE = { admin: ["অ্যাডমিন", "Admin"], boss: ["বস", "Boss"], staff: ["স্টাফ", "Staff"] };
@@ -241,7 +245,7 @@
     const part = [["ভোর|সকাল|\\bsokal|\\bmorning|\\d ?am\\b", 0], ["দুপুর|\\bdupur|\\bnoon", 2], ["বিকেল|বিকাল|\\bbikel|\\bafternoon", 1], ["সন্ধ্যা|\\bevening", 1], ["রাত|\\brat\\b|\\bnight|\\d ?pm\\b", 1]].find(([p]) => rx(p).test(q));
     if ((m = words.match(rx("(\\d{1,2})(?::(\\d{2}))? ?(?:টা|ta\\b|am\\b|pm\\b|o'?clock)"))) || (m = words.match(/\bat (\d{1,2})(?::(\d{2}))?\b/)) || (m = words.match(/\b(\d{1,2}):(\d{2})\b/))) {
       h = +m[1]; mi = +(m[2] || 0);
-      if (part && part[1] === 1 && h < 12) h += 12; else if (part && part[1] === 2 && h < 6) h += 12; else if (part && part[1] === 0 && h === 12) h = 0;
+      if (part ? part[1] === 1 && h < 12 : h < 8 && !m[2] && h > 0) h += 12; else if (part && part[1] === 2 && h < 6) h += 12; else if (part && part[1] === 0 && h === 12) h = 0;
       if (rx("রাত|night").test(q) && +m[1] === 12) h = 0;
       if (h > 23 || mi > 59) h = null;
     } else if (part) h = [9, 16, 13][part[1]] + (rx("সন্ধ্যা|evening").test(q) ? 2 : rx("রাত|night").test(q) ? 4 : 0);
@@ -251,7 +255,7 @@
     const W = "(?=$|[\\s,।.!?])", B = "(?:^|(?<=[\\s,।]))";
     const title = NC(raw).replace(rx("(করা|ওয়া|ানো)র\\s+কথা"), "$1 ").replace(rx("^\\s*(please\\s+)?(remind me|set a reminder|add a reminder)( to\\b| for\\b| about\\b)?"), " ")
       .replace(new RegExp(NC(`${B}(আমাকে|আমারে|একটা|একটি|দয়া করে|প্লিজ|please)${W}`), "gi"), " ")
-      .replace(new RegExp(NC(`(কথা\\s+)?(মনে করিয়ে|মনে করায়ে|মনে করাবে|মনে করিও|স্মরণ করিয়ে)(\\s*(দিও|দেবে|দিবে|দিয়ো|দিন|দাও|দেবেন|দিবেন))?|(রিমাইন্ডার|reminder)(\\s*(দিও|দাও|দিন|সেট|set|লাগাও|রাখো|করো|কর|যোগ|বানাও|dao|dio|den))*|mone (koriye|korie) (dio|dao|den|diben)`), "gi"), " ")
+      .replace(new RegExp(NC(`(কথা\\s+)?(মনে করিয়ে|মনে করায়ে|মনে করাবে|মনে করিও|স্মরণ করিয়ে)(\\s*(দিও|দেবেন|দিবেন|দেবে|দিবে|দিয়ো|দিন|দাও))?|(রিমাইন্ডার|reminder)(\\s*(দিও|দাও|দিন|সেট|set|লাগাও|রাখো|করো|কর|যোগ|বানাও|dao|dio|den))*|mone (koriye|korie) (dio|dao|den|diben)`), "gi"), " ")
       .replace(new RegExp(NC(`${B}(আগামীকাল|আজকে|আজ|কালকে|কাল|পরশু|tomorrow|today|agamikal|kalke|kal)${W}`), "gi"), " ")
       .replace(new RegExp(NC(`${B}(ভোর|সকাল|দুপুর|বিকেল|বিকাল|সন্ধ্যা|সন্ধ্যে|রাত|sokal|bikel|dupur)(ে|বেলা|বেলায়|e)?${W}|\\b(in the )?(morning|afternoon|evening)\\b`), "gi"), " ")
       .replace(new RegExp(NC(`${B}(at\\s+)?([\\d০-৯]{1,2}([:.][\\d০-৯]{2})?|${Object.keys(NUMW).join("|")})\\s*(টায়|টার|টা|য়|ta|tay|am|pm|o'?clock)${W}|\\bat\\s+\\d{1,2}(:\\d{2})?\\b`), "gi"), " ")
@@ -265,6 +269,9 @@
   const NAV = [["rem", "রিমাইন্ডার|\\breminder"], ["dcol", "কালেকশন এন্ট্রি|collection entry"], ["drep", "কালেকশন রিপোর্ট|collection report"], ["dsum", "কালেকশন|\\bcollection"], ["closing", "ক্লোজিং|\\bclosing"], ["entry", "চেক পোস্টিং|চেক এন্ট্রি|cheque (posting|entry)"], ["books", "চেক বই|cheque book"], ["status", "চেক স্ট্যাটাস|cheque status"], ["cheques", "চেক|\\bcheque|\\bcheck"], ["crep", "ব্যাংক|\\bbank"], ["cashsum", "ক্যাশ সামারি|cash summary"], ["cash", "ক্যাশ|\\bcash"], ["accounts", "অ্যাকাউন্ট|একাউন্ট|\\baccounts?"], ["dparty", "পার্টি|\\bpart(y|ies)"], ["pl", "লাভ|\\bprofit"], ["settings", "সেটিং|\\bsetting"], ["dash", "ড্যাশবোর্ড|হোম|\\bdashboard|\\bhome"]];
   const TOPIC = { dash: "att", closing: "bank", crep: "bank", reports: "bank", accounts: "bank", entry: "chq", status: "chq", cheques: "chq", books: "chq", dcol: "col", dsum: "col", drep: "col", rem: "rem", cash: "cash", cashchk: "cash", cashsum: "cash", cashrep: "cash" };
   const RUN = { cash: aCash, dep: aDeposit, bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention, todo: aTodo };
+  /* what rarbot-talk.js may use of this file */
+  const ctx = { T, when, tk, page, alerts, en: () => lg === "en", wide: () => wide };
+  for (const k in X?.run) RUN[k] = q => X.run[k](q, ctx);
   const canDo = () => T("আমি এগুলো পারি:\n• ব্যাংক ব্যালেন্স, Cash খাতা, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলা\n• কোনো পেজ খুলে দেওয়া\n• রিমাইন্ডারের খসড়া করা, আপনি Approve করলে সেভ হয়", "I can:\n• tell you bank balances, the Cash Book, cheques, collections and reminders\n• open a page\n• draft a reminder, saved once you press Approve");
 
   /* "আমি collection টা বিকেলে update করবো" tells a plan, it asks nothing: agree and offer a reminder. The draft is saved only on Approve. */
@@ -285,7 +292,7 @@
   /* RAR-AI answers from the notes Ruhul shared with the bots. Its text is shown as text; it never opens, saves or drafts anything. */
   const okKey = () => "nabiad_bot_ai_" + uid;
   async function askAI(raw) {
-    const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), none = () => no("এটা এখনো জানি না। কী কী পারি জানতে \"সাহায্য\" লিখুন।", "I cannot answer that yet. Type \"help\" to see what I can do.");
+    const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), near = X?.hint(clean(raw), clean(norm(raw))).map(h => "\n• " + h).join(""), none = () => no("এটা এখনো জানি না। " + (near ? "এগুলো পারি:" + near : "\"সাহায্য\" লিখুন।"), "I cannot answer that yet. Type \"help\" to see what I can do.");
     if (DEMO || S.viewAs || !["admin", "boss", "staff"].includes(S.me.role) || [...raw].length > 500) return none();
     if (!store.get("localStorage", okKey())) return { t: T("জানি না। RAR-AI-কে জিজ্ঞেস করব? হ্যাঁ বললে এখন থেকে না-জানা প্রশ্ন সরাসরি বাইরের AI-এর কাছে যেতে পারে।", "I do not know. Ask RAR-AI? If yes, from now on questions I cannot answer may go straight to an outside AI."), ask: raw };
     let r = null; try { r = (await sb.functions.invoke("rar-ai-ask", { body: { question: raw, lang: lg } })).data; } catch { }
@@ -310,50 +317,50 @@
   const REDO = "^((এখন|এবার|আবার|তাহলে|ekh?on|ebar|abar|tahole|now|ok) )*(বলেন|বলুন|বলো|বল|bolen|bolun|bolo|bol|tell me|say it|answer)( (এখন|এবার|আবার|ekh?on|ebar|abar|now|again))*$";
   const WIPE = "(chat|চ্যাট|আলাপ|history).*(clear|ক্লিয়ার|মুছ|\\bmuch[eo]|delete|ডিলিট)|(clear|delete|মুছ|\\bmuch[eo]).*(chat|চ্যাট|আলাপ|history)";
   async function answer(raw) {
+    wide = false;
     if (rx(REDO).test(clean(raw))) {
       const m = msgs.filter(m => m.me && !rx(REDO + "|" + WIPE).test(clean(m.t))).pop();
       if (!m) return { t: T("কী বলব, একটু লিখে দিন।", "Tell me what you would like to know.") };
       raw = m.t;
     }
-    const q = clean(raw), want = tongue(q); if (want) reply(want); lg = reply();
-    if (want && !more(q)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
+    const asked = raw, q0 = clean(raw), want = tongue(q0); raw = norm(raw); const q = X ? X.lead(clean(raw)) : clean(raw); if (want) reply(want); lg = reply();
+    if (want && !more(q0)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
     if (rx("মনে করিয়ে|মনে করাবে|মনে করিও|স্মরণ করিয়ে|\\bremind me|mone kor|(রিমাইন্ডার|reminder) ?(দাও|দিন|দিও|সেট|লাগাও|যোগ|বানাও|dao|dio)|(set|add) a reminder").test(q)) {
       const r = parseReminder(raw);
       if (!r.title) return { t: T("কী মনে করাতে হবে সেটাও বলুন। যেমন: কাল সকাল ১০টায় চেক জমা দেওয়ার কথা মনে করিয়ে দিও।", "Tell me what to remind you about. For example: remind me tomorrow at 10 am to deposit the cheque.") };
       if (new Date(r.due) <= new Date()) return { t: T(`${at(r.due)} পেরিয়ে গেছে। নতুন সময় দিয়ে আবার বলুন।`, `${at(r.due)} has already passed. Please ask again with a new time.`) };
       return { t: T(`রিমাইন্ডারের খসড়া:\n${r.title}\n${at(r.due)}\nApprove চাপলে সেভ হবে।`, `Reminder draft:\n${r.title}\n${at(r.due)}\nPress Approve to save it.`), draft: r };
     }
-    if (rx("^(approve|অ্যাপ্রুভ|এপ্রুভ|অনুমোদন|ok|okay|হ্যাঁ|yes)( (করো|করুন|কর|দাও|it))?$").test(q)) return { t: T("সেভ করতে chat-এ খসড়ার নিচের Approve বাটন চাপুন। কথায় বা লিখে Approve হয় না।", "To save, press the Approve button under the draft in the chat. Approval by voice or text is not accepted.") };
+    if (rx(`^(approve|অ্যাপ্রুভ|এপ্রুভ|অনুমোদন${!X || msgs.some(m => m.draft && !m.done) ? "|ok|okay|হ্যাঁ|yes" : ""})( (করো|করুন|কর|দাও|it))?$`).test(q)) return { t: T("সেভ করতে chat-এ খসড়ার নিচের Approve বাটন চাপুন। কথায় বা লিখে Approve হয় না।", "To save, press the Approve button under the draft in the chat. Approval by voice or text is not accepted.") };
+    if (X) {
+      const n = X.calc(asked) || X.clock(q, ctx); if (n) return { t: n };
+      if (topic && lastQ && X.more(q)) { wide = true; return RUN[topic](lastQ); }
+      const e = !whichOnes(q) && X.find(X.lead(q0), q); if (e) return { t: X.say(e, lg === "en", S.me.name), mood: e[3]?.m, link: page(e[3]?.l) };
+    }
     if (rx("খোলো|খুলে|খুলুন|নিয়ে যাও|নিয়ে চলো|যেতে চাই|\\bopen\\b|\\bgo to\\b|\\bkholo\\b|\\bkhulo\\b").test(q)) {
       const k = (NAV.find(([k, p]) => rx(p).test(q)) || [])[0];
       if (k && !allowed().includes(k)) return { t: T("এই পেজ দেখার অনুমতি আপনার নেই।", "You do not have access to this page.") };
       if (k) return { t: T(`${pname(k)} পেজ খুলছি।`, `Opening ${pname(k)}.`), go: k };
     }
     if (q.split(" ").length <= 7 && rx(WIPE).test(q)) return { t: T("আপনার এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in your chat with me? It cannot be brought back."), wipe: 1 };
-    const plan = planned(raw); if (plan) return plan;
+    const plan = planned(asked) || planned(raw); if (plan) return plan;
     const here = rx("এই (পেজ|পাতা|পৃষ্ঠা|page)|এখানে|কোথায় আছি|this page|where am i|what.?s here").test(q);
     if (here) {
       const k = TOPIC[CUR], r = k ? await RUN[k](k === "chq" || k === "cash" ? "pending" : "") : { t: T("এই পেজের হিসাব আমি এখনো পড়তে শিখিনি।", "I cannot read this page's figures yet.") };
       topic = k || topic; return { ...r, t: T(`আপনি ${pname(CUR)} পেজে আছেন।`, `You are on ${pname(CUR)}.`) + "\n" + r.t, link: null };
     }
     if (rx("আমি কে|আমার নাম|আমাকে চেনো|আমাকে চিনো|\\bwho am i\\b|\\bmy name\\b").test(q)) return { t: T(`আপনি ${S.me.name}, এই app-এ আপনার role ${roleName()}। আমি শুধু আপনার নিজের chat দেখি, অন্য কারও না।`, `You are ${S.me.name}, signed in as ${roleName()}. I only see your own chat, nobody else's.`) };
-    if (rx("^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)").test(q)) return { t: T(`আপনাকেও ধন্যবাদ, ${S.me.name}। আর কিছু লাগলে বলুন।`, `You are welcome, ${S.me.name}. Anything else?`), mood: "love" };
-    if (rx("(কেমন|kemon) (আছ|ach)|how are you").test(q)) return { t: T(`ভালো আছি, ${S.me.name}। বলুন, কোন কাজটা আগে দেখব?`, `I am fine, ${S.me.name}. What shall we look at first?`) };
     if (rx("আমার (আজকের )?(কাজ|এন্ট্রি|entry|kaj)|আমি আজ|আজ আমি|\\bmy (work|entries|tasks?|day)\\b|what did i|amar (ajker )?(kaj|entry)").test(q)) return aMine();
-    let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col" : rx("ক্যাশ|নগদ|\\bcash\\b").test(q) ? "cash"
+    let k = X && await X.kind(q0, q) || (rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col" : rx("ক্যাশ|নগদ|\\bcash\\b").test(q) ? "cash"
       : rx("ব্যাংক|ব্যালেন্স|ব্যালান্স|\\bbank|\\bbalance|ক্লোজিং|\\bclosing").test(q) || BANKS.some(([p]) => rx(p).test(q)) || S.accounts.some(a => q.replace(/[\s-]/g, "").includes(a.code.toLowerCase().replace(/[\s-]/g, ""))) ? "bank"
-      : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : whichOnes(q) || rx("জরুরি|\\bjoruri|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null;
+      : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : whichOnes(q) || rx("জরুরি|\\bjoruri|সতর্কতা|আজকের কাজ|(কী|কি) (কি |কী )?(কাজ|করতে হবে|করা লাগবে)|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null);
     if (!k && topic && q.split(" ").length <= 8 && (when(q) || CST.some(([, p]) => rx(p).test(q)))) k = topic;
-    if (k) { topic = k; return RUN[k](q); }
+    if (k) { topic = k; return RUN[k](lastQ = q === q0 ? q : q + " " + q0); }
     const face = q.split(" ").length <= 6 && Object.keys(FACES).reverse().find(k => rx(FACES[k][2]).test(q));
     if (face && rx("(^| )(মুখ|ফেস|চেহারা|দেখাও|দেখান|করো|করে|দাও|হও|হাসো|face|show|make|be|look|expression|এক্সপ্রেশন)( |$)").test(q)) return { t: T(`এই যে দেখুন: ${FACES[face][0]}।`, `Here you go: ${FACES[face][1]}.`), mood: face };
-    if (rx("মন খারাপ|মন ভালো (নেই|না)|\\bi am sad").test(q)) return { t: T(`শুনে খারাপ লাগছে, ${S.me.name}। একটু বিরতি নিন। কোন কাজ বাকি জানতে চাইলে আমাকে বলুন।`, `Sorry to hear that, ${S.me.name}. Take a short break; ask me when you want to see what is left to do.`), mood: "sad" };
-    if (rx("^(হা ?হা|হে ?হে|ha ?ha|he ?he|lol|😂|🤣)").test(q)) return { t: T("হা হা!", "Ha ha!"), mood: "laugh" };
-    if (rx("বাজে|ফালতু|বোকা|গাধা|\\bstupid|\\buseless|\\bidiot|bad bot").test(q)) return { t: T(`দুঃখিত, ${S.me.name}। কোথায় ভুল হয়েছে বলুন, আবার দেখছি।`, `Sorry, ${S.me.name}. Tell me what went wrong and I will look again.`), mood: "sad" };
-    if (q.split(" ").length <= 8 && rx("ভালোবাসি|ভালবাসি|সুন্দর|দারুণ|চমৎকার|সাবাস|শাবাশ|কিউট|^বাহ|love you|good (job|bot)|well done|\\b(great|awesome|cute|nice)\\b").test(q)) return { t: T(`ধন্যবাদ, ${S.me.name}! শুনে ভালো লাগল।`, `Thank you, ${S.me.name}! That is nice to hear.`), mood: "love" };
     if (rx("^(hi|hello|hey|হাই|হ্যালো|হেলো|সালাম|আসসালামু|assalam|salam)").test(q)) return { t: `${daypart()}, ${S.me.name}! ` + T("বলুন, কী দেখব?", "What shall I look at?") };
     if (rx("কী পারো|কি পারো|কী পারেন|সাহায্য|\\bhelp\\b|what can you do").test(q)) return { t: canDo() };
-    return askAI(raw);
+    return askAI(asked);
   }
 
   /* ---------- 2. view ---------- */
