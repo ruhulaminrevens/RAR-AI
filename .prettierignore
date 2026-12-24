@@ -6,3 +6,5 @@ docs/
 *.md
 dist-companion/
 integrations/bot/
+# Managed by RAR AI Project OS; reformatting breaks its sync hashes
+.rar-ai/

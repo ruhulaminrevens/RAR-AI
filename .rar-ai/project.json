@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "RAR-AI",
+  "profile": "node",
+  "risk": "high",
+  "production_auto": false
+}

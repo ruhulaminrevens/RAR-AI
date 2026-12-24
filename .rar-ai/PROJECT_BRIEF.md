@@ -1,0 +1,11 @@
+# Project brief
+- Repository: `ruhulaminrevens/RAR-AI` (public). Default branch: `main`.
+- **Binding project rules: root `CLAUDE.md`. Every AI agent must read it, not only Claude.**
+- Purpose / users: private AI workspace (Chat, Personal Agent, Team Workflow) for the owner and invited members.
+- Requirements and architecture: `docs/01_PRD.md`, `docs/02_AppFlow.md`, `docs/03_UI_Spec.md`, `docs/04_TRD.md`, `docs/05_Schema.md`. Tasks and status: `docs/06_Plan.md`.
+- Stack: React and Vite web app, Cloudflare Worker with D1, Windows companion (Node). Exact versions: `package.json`, `.nvmrc`.
+- Build / tests: the commands in `.github/workflows/ci.yml`. CI uses mocked providers only.
+- Critical data / security: provider keys stay in Worker secrets or encrypted storage. No real chats, credentials or account identifiers in this public repository. See `CLAUDE.md` rules 7, 8 and 27.
+- Release: staging and production deployment, remote migrations and paid activation each need separate owner approval, recorded in `docs/APPROVAL_REGISTER.md`. Procedures: `docs/RUNBOOK.md`.
+- Acceptance criteria: per task in `docs/06_Plan.md`.
+- Protocol revision pinned: 1.1 (Project OS v3.3.0)
