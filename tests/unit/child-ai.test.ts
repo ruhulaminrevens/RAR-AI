@@ -1,7 +1,7 @@
 /** T163 (ADR18): the site bots' paid model, its configuration, worst-case cost and answer checks. Synthetic values. */
 import { describe, expect, it } from 'vitest';
-import type { Env } from '../../worker/src/env';
 import {
+  type ChildAiEnv,
   childAiConfig,
   childAiPrompt,
   readChildAiAnswer,
@@ -17,7 +17,7 @@ const base = {
   CHILD_AI_PRICE: '0.25/1.50@2026-12-25',
   CHILD_AI_MONTHLY_USD: '5',
   CHILD_AI_DATA_POLICY: 'gemini@2026-03-23',
-} as unknown as Env;
+} satisfies ChildAiEnv;
 
 describe('childAiConfig', () => {
   it('reads a complete configuration', () => {
@@ -43,7 +43,7 @@ describe('childAiConfig', () => {
     ['no cap', { CHILD_AI_MONTHLY_USD: '' }],
     ['a cap above the ceiling', { CHILD_AI_MONTHLY_USD: '51' }],
   ])('is closed with %s', (_, over) => {
-    expect(childAiConfig({ ...base, ...over } as Env, NOW)).toBeNull();
+    expect(childAiConfig({ ...base, ...over }, NOW)).toBeNull();
   });
 });
 

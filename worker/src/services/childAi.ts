@@ -13,11 +13,20 @@ import {
   PUBLIC_CHILDREN,
 } from '../../../shared/contracts/children';
 import { LIMITS } from '../../../shared/limits';
-import type { Env } from '../env';
 import { codePointLength } from '../validation/text';
 import type { KnowledgeNote } from './knowledge';
 import { isGeminiModelId } from './providers/gemini';
 import type { ChatMessage } from './providers/openrouter';
+
+/** The Worker settings this module reads (a subset of Env, so that it type-checks without Worker types). */
+export interface ChildAiEnv {
+  GEMINI_API_KEY?: string;
+  GEMINI_CHILD_API_KEY?: string;
+  CHILD_AI_MODEL?: string;
+  CHILD_AI_PRICE?: string;
+  CHILD_AI_MONTHLY_USD?: string;
+  CHILD_AI_DATA_POLICY?: string;
+}
 
 export interface ChildAiConfig {
   apiKey: string;
@@ -46,7 +55,7 @@ function checkedDate(raw: string, now: number, maxDays: number): number | null {
  * USD per 1M input/output tokens and the day they were read), CHILD_AI_MONTHLY_USD ("5") and CHILD_AI_DATA_POLICY
  * ("gemini@2026-03-23": the version of the paid terms the owner accepted). Null unless all are valid.
  */
-export function childAiConfig(env: Env, now: number): ChildAiConfig | null {
+export function childAiConfig(env: ChildAiEnv, now: number): ChildAiConfig | null {
   const apiKey = env.GEMINI_CHILD_API_KEY?.trim();
   const model = env.CHILD_AI_MODEL?.trim() ?? '';
   if (!apiKey || !isGeminiModelId(model)) return null;
