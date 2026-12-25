@@ -267,7 +267,14 @@ describe('free pool, member shares and the owner remainder (T90)', () => {
 });
 
 describe('account settings API and usage (T90)', () => {
-  async function call(method: string, path: string, sub = OWNER_SUB, body?: unknown, email?: string) {
+  async function call(
+    method: string,
+    path: string,
+    sub = OWNER_SUB,
+    body?: unknown,
+    email?: string,
+    workerEnv: typeof env = env,
+  ) {
     const h = new Headers({
       'cf-access-jwt-assertion': await signer.sign(email ? { email } : {}, { subject: sub }),
     });
@@ -277,12 +284,48 @@ describe('account settings API and usage (T90)', () => {
     }
     const init: RequestInit = { method, headers: h };
     if (body !== undefined) init.body = JSON.stringify(body);
-    const res = await handleRequest(new Request(`${HOST}${path}`, init), env, { getKey: signer.getKey });
+    const res = await handleRequest(new Request(`${HOST}${path}`, init), workerEnv, {
+      getKey: signer.getKey,
+    });
     const json = (await res.json()) as { data?: Record<string, unknown>; error?: { code: string } };
     return { status: res.status, data: json.data, code: json.error?.code };
   }
 
   beforeEach(() => seed([10, 5]));
+
+  it('T158: a raised DAILY_ATTEMPT_LIMIT lets the pool grow up to 1,000 and no further', async () => {
+    const raised = { ...env, DAILY_ATTEMPT_LIMIT: '950' };
+    const got = await call('GET', '/api/v1/admin/account-settings', OWNER_SUB, undefined, undefined, raised);
+    expect(got.data?.pool_max).toBe(950);
+    expect(
+      (
+        await call(
+          'PATCH',
+          '/api/v1/admin/account-settings',
+          OWNER_SUB,
+          { free_daily_pool: 951, expected_revision: 0 },
+          undefined,
+          raised,
+        )
+      ).code,
+    ).toBe('VALIDATION');
+    const saved = await call(
+      'PATCH',
+      '/api/v1/admin/account-settings',
+      OWNER_SUB,
+      { free_daily_pool: 800, expected_revision: 0 },
+      undefined,
+      raised,
+    );
+    expect(saved.data?.free_daily_pool).toBe(800);
+    expect(saved.data?.owner_reserve).toBe(785);
+    // Above the schema's 1,000 the configuration is clamped, never trusted.
+    const huge = { ...env, DAILY_ATTEMPT_LIMIT: '5000' };
+    expect(
+      (await call('GET', '/api/v1/admin/account-settings', OWNER_SUB, undefined, undefined, huge)).data
+        ?.pool_max,
+    ).toBe(1_000);
+  });
 
   it('reports and edits the pool and the concurrency cap with revisions and bounds', async () => {
     const got = await call('GET', '/api/v1/admin/account-settings');
@@ -344,7 +387,7 @@ describe('account settings API and usage (T90)', () => {
     });
     expect(invite.code).toBe('POOL_EXCEEDED');
     const list = await call('GET', '/api/v1/admin/members');
-    expect(list.data?.pool).toEqual({ daily_pool: 20, assigned: 15, owner_reserve: 5, max_members: 10 });
+    expect(list.data?.pool).toEqual({ daily_pool: 20, assigned: 15, owner_reserve: 5, max_members: 25 });
   });
 
   it('is owner-only', async () => {

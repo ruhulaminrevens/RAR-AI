@@ -87,13 +87,13 @@ describe('Gemini model policy (T95)', () => {
     ).toBe(false);
   });
 
-  it('caps the Gemini daily limit (default 20, max 250) and keeps OpenRouter at <= 45', () => {
+  it('caps the Gemini daily limit (default 20, max 250) and keeps the OpenRouter cap at <= 1,000', () => {
     expect(geminiDailyLimit(undefined)).toBe(20);
     expect(geminiDailyLimit('abc')).toBe(20);
     expect(geminiDailyLimit('100')).toBe(100);
     expect(geminiDailyLimit('100000')).toBe(250);
-    expect(providerDailyLimit({ DAILY_ATTEMPT_LIMIT: '500', GEMINI_DAILY_LIMIT: '30' }, 'openrouter')).toBe(
-      45,
+    expect(providerDailyLimit({ DAILY_ATTEMPT_LIMIT: '5000', GEMINI_DAILY_LIMIT: '30' }, 'openrouter')).toBe(
+      1_000,
     );
     expect(providerDailyLimit({ DAILY_ATTEMPT_LIMIT: '500', GEMINI_DAILY_LIMIT: '30' }, 'gemini')).toBe(30);
   });

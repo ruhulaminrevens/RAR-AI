@@ -49,19 +49,31 @@
     "APP_ORIGIN": "https://rar-ai.<workers-subdomain>.workers.dev",
     // T150 (read 2026-12-23): named ":free" models first; the Worker drops any that the live registry no
     // longer lists at zero price. openrouter/free picks a random model, so Auto uses it last.
-    "FREE_MODEL_ALLOWLIST": "z-ai/glm-5.3:free,nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free",
+    // T158: "*:free" adds every other model the live registry lists as ":free" at zero price (at most 30,
+    // by name), so new free models appear without editing this file. Keep the OpenRouter privacy setting
+    // "free endpoints that may train on inputs" OFF: endpoints that train are then refused by OpenRouter.
+    "FREE_MODEL_ALLOWLIST": "z-ai/glm-5.3:free,nvidia/nemotron-3-ultra-550b-a55b:free,*:free,openrouter/free",
+    // OpenRouter free answers a day for the whole family. 45 keeps below 50, the free limit of an account
+    // that bought fewer than 10 credits. T158: an account that bought at least 10 credits (ever) may set up
+    // to 1,000 (OpenRouter's limit then, https://openrouter.ai/docs/api-reference/limits, read 2026-12-25).
+    // The Members page pool and the members' daily limits must fit inside this number.
     "DAILY_ATTEMPT_LIMIT": "45",
     "MAX_OUTPUT_TOKENS": "2048",
     // Gemini free tier (T95). Only models the official pricing page marks "Free of charge"
     // on the Free Tier, with GEMINI_API_KEY from an AI Studio project WITHOUT billing,
     // stored as a Worker secret. Keep the daily limit at or below what AI Studio shows.
-    "GEMINI_FREE_MODELS": "gemini-3.1-flash-lite,gemini-3.5-flash",
+    // T158 (https://aistudio.google.com/docs/pricing read 2026-12-25): these Flash models are "Free of
+    // charge" on the Free Tier; gemini-3.5-flash was not on that list. The Free Tier says "Used to improve
+    // our products: Yes", so business or customer data must not go to Gemini.
+    "GEMINI_FREE_MODELS": "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite",
     "GEMINI_DAILY_LIMIT": "20",
     // Image input (T81): only models whose official page lists image input; must also be in GEMINI_FREE_MODELS.
-    "GEMINI_IMAGE_MODELS": "gemini-3.1-flash-lite,gemini-3.5-flash",
+    "GEMINI_IMAGE_MODELS": "gemini-3.1-flash-lite",
     // Groq free plan (T96): models from the official models/rate-limit pages; key from a free-plan
     // organization (no paid Developer plan), stored as Worker secret GROQ_API_KEY.
-    "GROQ_FREE_MODELS": "openai/gpt-oss-120b,qwen/qwen3.8-27b",
+    // T158 (https://console.groq.com/docs/rate-limits read 2026-12-25): each of these chat models allows
+    // 100 requests a day; the app's limit counts all Groq models together.
+    "GROQ_FREE_MODELS": "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b",
     "GROQ_DAILY_LIMIT": "50",
     // Cloudflare Workers AI free allocation (T96b): empty disables it. Models must have verified
     // neuron prices (worker/src/services/providers/cloudflare.ts); WORKERS_AI_API_TOKEN is a Worker

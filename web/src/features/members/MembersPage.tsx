@@ -82,6 +82,10 @@ export function MembersPage() {
   const adoptList = useCallback((l: MemberList) => {
     setList(l);
     setLimits(Object.fromEntries(l.members.map((m) => [m.id, String(m.daily_free_limit)])));
+    // T158: suggest a daily limit for the next invitation, never more than the pool still has.
+    setLimitText(
+      String(Math.min(LIMITS.memberDailyLimitDefault, Math.max(0, l.pool.daily_pool - l.pool.assigned))),
+    );
   }, []);
 
   const load = useCallback(async () => {
@@ -159,7 +163,6 @@ export function MembersPage() {
       setInviteId(crypto.randomUUID());
       setEmail('');
       setName('');
-      setLimitText('0');
       adoptList(await apiJson<MemberList>('/api/v1/admin/members'));
       await refreshPool();
     }, t('members.invited'));

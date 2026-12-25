@@ -23,6 +23,7 @@ const KEK = btoa(String.fromCharCode(...Array.from({ length: 32 }, (_, i) => (i 
 const OWNER_PAID_KEY = 'owner-paid-fixture-not-a-real-key-0001';
 const PAID = 'vendor/paid-model';
 const PAID_2 = 'vendor/backup-model';
+const UNCENSORED = 'other-lab/dolphin-24b-venice-edition';
 const PRICE = { prompt: 3_000_000, completion: 15_000_000 }; // micro-USD per million tokens
 const ESTIMATE = worstCaseEstimate(PRICE);
 const enc = new TextEncoder();
@@ -53,6 +54,13 @@ function models(paidPrompt = '0.000003') {
         name: 'Priced Search',
         architecture: { input_modalities: ['text'], output_modalities: ['text'] },
         pricing: { prompt: '0.000001', completion: '0.000002', web_search: '0.01' },
+      },
+      {
+        // T158: approvable by price, but never offered.
+        id: UNCENSORED,
+        name: 'Venice: Uncensored',
+        architecture: { input_modalities: ['text'], output_modalities: ['text'] },
+        pricing: { prompt: '0.0000001', completion: '0.00000045' },
       },
     ],
   };
@@ -305,6 +313,15 @@ describe('paid policy, budget reservation and free-first routing (T85)', () => {
         [PAID_2, 1_000_000],
         [PAID, 3_000_000],
       ]);
+    });
+
+    it('T158: never offers or newly approves an uncensored model, but keeps an earlier approval listed', async () => {
+      const patch = (body: Record<string, unknown>) => call('PATCH', '/api/v1/admin/paid-policy', body);
+      expect((await patch({ approved_models: [UNCENSORED], expected_revision: 0 })).status).toBe(400);
+      await seedPolicy({ models: [UNCENSORED] });
+      const res = await call('GET', '/api/v1/admin/paid-models');
+      const { data } = (await res.json()) as { data: { models: { model_id: string }[] } };
+      expect(data.models.map((m) => m.model_id)).toEqual([UNCENSORED, PAID_2, PAID]);
     });
 
     it('refuses free, unknown or unapprovable models, bad fields and stale revisions', async () => {

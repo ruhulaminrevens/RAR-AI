@@ -63,7 +63,7 @@ function state() {
       daily_pool: account.free_daily_pool,
       assigned: assigned(),
       owner_reserve: account.free_daily_pool - assigned(),
-      max_members: 10,
+      max_members: 25,
     },
   });
   return { members, account, accountDto, listDto };
@@ -166,7 +166,7 @@ test.describe('members admin (T91)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'সদস্য' })).toBeVisible();
     await expect(main(page)).toContainText('Cloudflare Access-এর "Family members" policy-তেও');
     await expect(main(page)).toContainText('পরিবারের free সীমা: ৪৫ · সদস্যদের দেওয়া: ১৫ · আপনার জন্য: ৩০');
-    const table = page.getByRole('table', { name: 'সদস্য (২ / ১০)' });
+    const table = page.getByRole('table', { name: 'সদস্য (২ / ২৫)' });
     const rahim = table.getByRole('row', { name: /রহিম/ });
     await expect(rahim).toContainText('rahim@example.com');
     await expect(rahim).toContainText('চালু');

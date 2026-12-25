@@ -21,6 +21,8 @@ export interface PaidPrice {
 export interface PaidRegistryEntry extends PaidPrice {
   id: string;
   label: string;
+  /** Registry `created` (Unix seconds) when it is a plain number; used only to rank the shortlist (T158). */
+  created?: number;
 }
 
 // No ':' variant suffix (T87): variants such as :online, :nitro or :batch change routing or add costs.
@@ -116,9 +118,76 @@ export function buildPaidPrices(payload: unknown): Map<string, PaidRegistryEntry
     if (!textInOut(item.architecture)) continue;
     const price = approvablePrice(item.pricing);
     if (!price) continue;
-    out.set(item.id, { id: item.id, label: cleanLabel(item.name, item.id), ...price });
+    const created =
+      typeof item.created === 'number' && Number.isSafeInteger(item.created) && item.created > 0
+        ? { created: item.created }
+        : {};
+    out.set(item.id, { id: item.id, label: cleanLabel(item.name, item.id), ...price, ...created });
   }
   return out;
+}
+
+/** T158: at most this many paid models are offered for approval. */
+export const PAID_SHORTLIST_MAX = 15;
+
+/**
+ * T158 (owner request 2026-12-25): well-known model makers, most familiar first. Their models are
+ * offered before any other maker's; each maker's own terms still apply (docs/04_TRD.md ADR10).
+ */
+export const PAID_PREFERRED_FAMILIES: readonly string[] = Object.freeze([
+  'openai',
+  'anthropic',
+  'google',
+  'deepseek',
+  'mistralai',
+  'qwen',
+  'x-ai',
+  'meta-llama',
+  'meta',
+  'amazon',
+  'cohere',
+  'moonshotai',
+  'z-ai',
+  'minimax',
+]);
+
+/** Models made or tuned to drop safety behaviour, or for role-play, are never offered (T158). */
+const NOT_OFFERED_RE = /uncensored|venice|dolphin|abliterated|nsfw|role-?play|(?:^|[-/ ])rp(?:$|[-/ ])/i;
+
+export function isOfferablePaidModel(entry: PaidRegistryEntry): boolean {
+  return !NOT_OFFERED_RE.test(entry.id) && !NOT_OFFERED_RE.test(entry.label);
+}
+
+/**
+ * T158: the short list of paid models the owner may approve, from the live approvable set.
+ * Per maker: its newest model (latest), then the cheapest of its other models (cost efficient).
+ * Preferred makers come first in PAID_PREFERRED_FAMILIES order, newest picks before cheapest
+ * picks; other makers only fill what is left. At most PAID_SHORTLIST_MAX, in that order.
+ * Pure and deterministic; it decides only what is offered, never what an approved model may do.
+ */
+export function paidShortlist(entries: Iterable<PaidRegistryEntry>): PaidRegistryEntry[] {
+  const byFamily = new Map<string, PaidRegistryEntry[]>();
+  for (const e of entries) {
+    if (!isOfferablePaidModel(e)) continue;
+    const family = modelFamily(e.id);
+    byFamily.set(family, [...(byFamily.get(family) ?? []), e]);
+  }
+  const newest = (list: PaidRegistryEntry[]) =>
+    [...list].sort((a, b) => (b.created ?? 0) - (a.created ?? 0) || (a.id < b.id ? -1 : 1))[0];
+  const cheapest = (list: PaidRegistryEntry[]) =>
+    [...list].sort((a, b) => worstCaseEstimate(a) - worstCaseEstimate(b) || (a.id < b.id ? -1 : 1))[0];
+  const preferred = PAID_PREFERRED_FAMILIES.filter((f) => byFamily.has(f));
+  const others = [...byFamily.keys()].filter((f) => !PAID_PREFERRED_FAMILIES.includes(f)).sort();
+  const picks: PaidRegistryEntry[] = [];
+  const add = (e: PaidRegistryEntry | undefined) => {
+    if (e && !picks.some((p) => p.id === e.id)) picks.push(e);
+  };
+  for (const group of [preferred, others]) {
+    const first = group.map((f) => newest(byFamily.get(f) ?? []));
+    first.forEach(add);
+    group.forEach((f, i) => add(cheapest((byFamily.get(f) ?? []).filter((e) => e !== first[i]))));
+  }
+  return picks.slice(0, PAID_SHORTLIST_MAX);
 }
 
 /**

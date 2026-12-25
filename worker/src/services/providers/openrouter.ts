@@ -5,7 +5,7 @@
 import { LIMITS } from '../../../../shared/limits';
 import { ApiError } from '../../errors';
 import { buildPaidPrices, type PaidPrice } from '../paid/pricing';
-import { buildRegistry, parseAllowlist, type RegistrySnapshot } from './model-policy';
+import { allowsAllFree, buildRegistry, parseAllowlist, type RegistrySnapshot } from './model-policy';
 
 export const OPENROUTER_API_BASE = 'https://openrouter.ai/api/v1';
 const MODELS_URL = `${OPENROUTER_API_BASE}/models?output_modalities=text`;
@@ -47,6 +47,7 @@ async function fetchRegistry(
   apiKey: string,
   allowlist: string[],
   now: number,
+  allFree = false,
 ): Promise<RegistrySnapshot> {
   const res = await fetcher(
     new Request(MODELS_URL, {
@@ -58,7 +59,7 @@ async function fetchRegistry(
   );
   if (!res.ok) throw new Error('registry http error');
   const payload = await readBoundedJson(res, REGISTRY_MAX_BYTES);
-  const models = buildRegistry(payload, allowlist);
+  const models = buildRegistry(payload, allowlist, allFree);
   if (models === null) throw new Error('registry malformed');
   return { models, fetchedAt: now, paidPrices: buildPaidPrices(payload) };
 }
@@ -87,7 +88,8 @@ export class ModelRegistry {
     const apiKey = env.OPENROUTER_API_KEY;
     if (!apiKey) throw new ApiError('MODEL_UNAVAILABLE');
     const allowlist = parseAllowlist(env.FREE_MODEL_ALLOWLIST);
-    this.inflight ??= fetchRegistry(this.fetcher, apiKey, allowlist, now).finally(() => {
+    const allFree = allowsAllFree(env.FREE_MODEL_ALLOWLIST);
+    this.inflight ??= fetchRegistry(this.fetcher, apiKey, allowlist, now, allFree).finally(() => {
       this.inflight = null;
     });
     try {

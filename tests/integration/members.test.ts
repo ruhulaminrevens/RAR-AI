@@ -674,7 +674,7 @@ describe('member admin API (T89)', () => {
     const list = await call('GET', '/api/v1/admin/members', ownerId);
     expect(list.status).toBe(200);
     expect(list.data).toMatchObject({
-      pool: { daily_pool: 45, assigned: 5, owner_reserve: 40, max_members: 10 },
+      pool: { daily_pool: 45, assigned: 5, owner_reserve: 40, max_members: 25 },
       members: [{ id: MEMBER, bound: true, used_today: 2, last_active_at: expect.any(Number) }],
     });
     expect(list.text).not.toContain('সদস্যের গোপন শিরোনাম');
@@ -728,14 +728,14 @@ describe('member admin API (T89)', () => {
     ).toBe(404);
   });
 
-  it('holds the 10-member cap and the free pool under concurrent invitations', async () => {
-    const ids = Array.from({ length: 14 }, () => crypto.randomUUID());
+  it('holds the 25-member cap (T158) and the free pool under concurrent invitations', async () => {
+    const ids = Array.from({ length: 29 }, () => crypto.randomUUID());
     const results = await Promise.all(ids.map((id, i) => invite(id, `m${i}@example.com`, 1)));
     const statuses = results.map((r) => r.status);
-    expect(statuses.filter((s) => s === 201)).toHaveLength(10);
+    expect(statuses.filter((s) => s === 201)).toHaveLength(25);
     expect(results.filter((r) => r.json.error?.code === 'MEMBER_LIMIT')).toHaveLength(4);
-    expect(await count("SELECT COUNT(*) AS n FROM owners WHERE role = 'member'")).toBe(10);
-    expect(await count('SELECT COUNT(*) AS n FROM settings')).toBe(11);
+    expect(await count("SELECT COUNT(*) AS n FROM owners WHERE role = 'member'")).toBe(25);
+    expect(await count('SELECT COUNT(*) AS n FROM settings')).toBe(26);
 
     await resetDb(env.DB);
     await seedOwnerOnly();

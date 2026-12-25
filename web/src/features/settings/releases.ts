@@ -11,6 +11,14 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.158',
+    date: '2026-12-25',
+    notes: {
+      bn: ['এখন ২৫ জন সদস্য, আরও free AI, আর ছোট paid list।'],
+      en: ['Up to 25 members, more free AI and a short paid list.'],
+    },
+  },
+  {
     version: '1.154',
     date: '2026-12-24',
     notes: {
@@ -24,22 +32,6 @@ export const RELEASES: readonly [Release, ...Release[]] = [
     notes: {
       bn: ['Auto এইমাত্র ব্যস্ত AI বাদ দিয়ে পরেরটা নেয়।'],
       en: ['Auto skips an AI that was just busy and takes the next one.'],
-    },
-  },
-  {
-    version: '1.152',
-    date: '2026-12-24',
-    notes: {
-      bn: [
-        'সেটিংসে “যুক্ত bot”: নিজের site-এর bot RAR-AI-কে প্রশ্ন করতে পারে।',
-        'কোন note bot দেখবে, স্মৃতি page-এ আপনি ঠিক করেন।',
-        'প্রতিটি bot-এর আলাদা switch আর দিনের সীমা।',
-      ],
-      en: [
-        'Connected bots in Settings: the bots of your own sites can ask RAR-AI.',
-        'You choose on the Memory page which notes the bots may use.',
-        'Each bot has its own switch and daily limit.',
-      ],
     },
   },
 ];

@@ -37,6 +37,8 @@ import {
   MAX_PROVIDER_CAP_FAMILIES,
   MAX_DAILY_PAID_CALLS,
   MAX_MONTHLY_BUDGET_MICRO_USD,
+  paidShortlist,
+  type PaidRegistryEntry,
 } from '../services/paid/pricing';
 import { hasOnlyKeys, isOneOf, isPlainObject, isRevision } from '../validation/common';
 import { readJsonBody } from './guards';
@@ -251,11 +253,14 @@ export const patchPaidPolicy: RouteHandler = async ({ request, env, ownerId, reg
     const kept = new Map(current.approved.map((m) => [m.model_id, m]));
     const fresh = ids.filter((id) => !kept.has(id));
     const prices = fresh.length > 0 ? (await registry.get(env, t)).paidPrices : undefined;
+    // T158: a new approval must be on the current short list; earlier approvals stay as they are.
+    const offered = new Set(paidShortlist(prices?.values() ?? []).map((m) => m.id));
     approved = ids.map((id) => {
       const existing = kept.get(id);
       if (existing) return existing;
       const price = prices?.get(id);
       if (!price) throw new ApiError('MODEL_UNAVAILABLE');
+      if (!offered.has(id)) throw new ApiError('VALIDATION');
       return {
         provider_id: 'openrouter' as const,
         model_id: id,
@@ -286,19 +291,25 @@ export const patchPaidPolicy: RouteHandler = async ({ request, env, ownerId, reg
 /**
  * GET /api/v1/admin/paid-models -> the approvable paid models (text in/out, only
  * prompt and completion priced, no overrides) from the live registry snapshot,
- * sorted by ID, so the owner can choose which to approve (T86 PaidModelList).
+ * so the owner can choose which to approve (T86 PaidModelList). T158: only the short list
+ * (paidShortlist, newest and cheapest per well-known maker, at most 15) plus already approved models.
  * Read-only; no registry = MODEL_UNAVAILABLE.
  */
-export const getPaidModels: RouteHandler = async ({ env, registry, now }) => {
-  const snapshot = await registry.get(env, now());
-  const models = [...(snapshot.paidPrices?.values() ?? [])]
-    .map((m) => ({
-      model_id: m.id,
-      label: m.label,
-      prompt_price: m.prompt,
-      completion_price: m.completion,
-    }))
-    .sort((a, b) => (a.model_id < b.model_id ? -1 : a.model_id > b.model_id ? 1 : 0));
+export const getPaidModels: RouteHandler = async ({ env, ownerId, registry, now }) => {
+  const t = now();
+  const snapshot = await registry.get(env, t);
+  const all = snapshot.paidPrices ?? new Map<string, PaidRegistryEntry>();
+  // T158: the short list (at most 15), plus any model already approved so it stays visible and checked.
+  const shortlist = paidShortlist(all.values());
+  const approved = (await readPaidPolicy(env.DB, ownerId)).approved
+    .map((m) => all.get(m.model_id))
+    .filter((m): m is PaidRegistryEntry => m !== undefined && !shortlist.some((s) => s.id === m.id));
+  const models = [...approved, ...shortlist].map((m) => ({
+    model_id: m.id,
+    label: m.label,
+    prompt_price: m.prompt,
+    completion_price: m.completion,
+  }));
   const body: PaidModelList = { models, checked_at: snapshot.fetchedAt };
   return json(body);
 };
