@@ -2061,6 +2061,14 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T160 — Today's free usage ring beside the account row
+
+- Phase / priority / status: UI01 follow-up / P2 / IN_PROGRESS (2026-12-25): code, unit and e2e tests written; waiting for CI. Not merged or live. Owner request 2026-12-25 with a sketch: a dynamic coloured usage-limit icon beside the Owner row at the bottom of the sidebar (red and green were only to explain; any colours are fine).
+- Changes: a 20px ring and the share left as text beside the account row (docs/03_UI_Spec.md "T160"); the numbers are its tooltip and the row's accessible description. A member's ring uses their daily share; the owner's uses the OpenRouter line of GET /api/v1/usage, whose limit is what the family pool still leaves the owner. Read on open, when the tab becomes visible and after every answer (a window event from the chat page). Success, warning and danger tokens at 40% and 15% left; release 1.160. No new route, limit system, schema, permission or token; no Worker change.
+- Files: web/src/features/usage (todayUsage.ts, UsageRing.tsx, usage.module.css); web/src/app/AppShell.tsx; web/src/features/chat/ChatPage.tsx; bn/en dictionaries; web/src/features/settings/releases.ts; docs/03, docs/06; tests unit ui/usage-ring, e2e usage-ring.
+- Verification: left to CI on the draft PR (dependencies were not installed in this container).
+- Needs separate owner approval: merge and every deployment.
+
 #### T158 — More free models and room for 20 to 25 users
 
 - Phase / priority / status: ADR11 / free-model follow-up / P1 / DONE for code and automated checks (2026-12-25); not merged or live. Owner request 2026-12-25 with two Settings screenshots: many paid models were listed but no free models were added; set things up so that about 20 to 25 users can be added with somewhat higher limits.

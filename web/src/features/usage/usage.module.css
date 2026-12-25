@@ -1,0 +1,45 @@
+/* T160: today's free usage ring beside the account row. Existing colour tokens only. */
+.ring {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  --usage-tone: var(--color-success);
+}
+
+.ring[data-tone='low'] {
+  --usage-tone: var(--color-warning);
+}
+
+.ring[data-tone='empty'] {
+  --usage-tone: var(--color-danger);
+}
+
+.ring svg {
+  display: block;
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke-width: 3;
+}
+
+.track {
+  stroke: var(--color-border-subtle);
+}
+
+.arc {
+  stroke: var(--usage-tone);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--motion-normal);
+}
+
+.percent {
+  min-width: 3ch;
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  font-weight: var(--weight-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--usage-tone);
+}

@@ -606,6 +606,7 @@ export const bn: Record<MessageKey, string> = {
   'account.role.owner': 'Owner',
   'account.role.member': 'সদস্য',
   'settings.usageShare': 'আজ আপনার free উত্তর: {used} / {limit} (ঢাকা সময় সকাল ৬টায় নতুন হয়)',
+  'usage.ringLabel': 'আজ free উত্তর: {used} / {limit} ব্যবহার, বাকি {left} (সকাল ৬টায় নতুন হয়)',
   'ownerOnly.title': 'পাওয়া যাচ্ছে না',
   'ownerOnly.body': 'এই পাতা শুধু owner খুলতে পারেন।',
   'nav.agent': 'Agent',

@@ -26,6 +26,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { CONVERSATION_RENAMED } from '../history/historyApi';
+import { notifyUsageChanged } from '../usage/todayUsage';
 import { Mascot } from '../../components/Mascot';
 import { useReadAloud } from './useReadAloud';
 import { useChatScroll } from './useChatScroll';
@@ -600,11 +601,14 @@ export function ChatPage() {
         }
       }
       pendingRef.current = null;
+      // T160: an answer (or a refusal after acceptance) changes today's count beside the account row.
+      notifyUsageChanged();
       if (!terminal && liveTurnId.current) await reconcile(liveTurnId.current);
       else if (terminal && !keepLocal) void refreshAfterTerminal(conv.id);
     } catch (err) {
       let other: { id: string; label: string } | null;
       if (err instanceof DOMException && err.name === 'AbortError') return;
+      notifyUsageChanged();
       reportFailure(err);
       const code = err instanceof ApiFailure ? err.code : 'UNKNOWN';
       if (code === 'PAID_CONFIRMATION_REQUIRED' && err instanceof ApiFailure && err.details) {

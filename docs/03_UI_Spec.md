@@ -227,6 +227,13 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - When another answer is still running, the sent message appears at once with one line saying it goes next; Stop cancels the wait and keeps the draft. No red alert.
 - InlineAlert: Dismiss is an icon button at the end of the first line, paragraphs have no outer margin. A quote in an answer has a thin start line instead of a wide indent.
 
+### T160 — today's usage ring beside the account row (owner request 2026-12-25)
+
+- Owner sketch 2026-12-25: a small pie/ring next to the Owner row at the bottom of the sidebar showing today's free answers used and left; any colours are fine.
+- **UsageRing** (web/src/features/usage): a 20px decorative ring between the name and the unfold icon, then the share left as type.xs text with tabular digits ("৭০%"). The coloured arc is what is left; the rest is the borderSubtle track. Colour by share left: 40% or more color.success, 15% to 39% color.warning, under 15% or nothing left color.danger. Existing tokens only; the arc eases with motion.normal and stays still under reduced motion.
+- Numbers come only from GET /api/v1/usage: a member's daily share, otherwise the owner's OpenRouter line (what the family pool leaves the owner). The tooltip and the account row's accessible description read "আজ free উত্তর: {used} / {limit} ব্যবহার, বাকি {left} (সকাল ৬টায় নতুন হয়)" (06:00 Dhaka time is the UTC day start); the row's accessible name is unchanged. Colour is never the only signal.
+- It is read when the app opens, when the tab becomes visible again and after every answer. A failed read shows no ring and no alert. No new route, limit or token.
+
 ### T149 — profile, app and update popup (owner request 2026-12-23)
 
 - **Profile** is the first Section on Settings: the role beside the title and Log out in the header; then one line with Avatar 3rem, "Your name" with Save (enabled only after a change), Upload photo and Remove. On phones the photo buttons take a second line. Helper text on Settings is at most one short line per item (owner comments 2026-12-23). The Avatar (photo or initial) is also in the sidebar's account row and follows at once. The photo's middle square is used.

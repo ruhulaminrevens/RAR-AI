@@ -11,6 +11,14 @@ export interface Release {
 /** Newest first, at most three. Add one with every change people can see (docs/03_UI_Spec.md "T149"). */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: '1.160',
+    date: '2026-12-25',
+    notes: {
+      bn: ['নিচে নামের পাশে রঙিন গোল চিহ্ন: আজকের free উত্তর কত বাকি।'],
+      en: ['A coloured ring beside your name shows how many free answers are left today.'],
+    },
+  },
+  {
     version: '1.158',
     date: '2026-12-25',
     notes: {
@@ -24,14 +32,6 @@ export const RELEASES: readonly [Release, ...Release[]] = [
     notes: {
       bn: ['প্রথম message-এর আগের notice এখন ছোট।'],
       en: ['The notice before the first message is now short.'],
-    },
-  },
-  {
-    version: '1.153',
-    date: '2026-12-24',
-    notes: {
-      bn: ['Auto এইমাত্র ব্যস্ত AI বাদ দিয়ে পরেরটা নেয়।'],
-      en: ['Auto skips an AI that was just busy and takes the next one.'],
     },
   },
 ];

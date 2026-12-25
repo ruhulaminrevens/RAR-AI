@@ -615,6 +615,7 @@ export const en = {
   'account.role.owner': 'Owner',
   'account.role.member': 'Member',
   'settings.usageShare': 'Your free answers today: {used} / {limit} (resets at 06:00 Dhaka time)',
+  'usage.ringLabel': 'Free answers today: {used} / {limit} used, {left} left (resets 06:00 Dhaka time)',
   'ownerOnly.title': 'Not available',
   'ownerOnly.body': 'Only the owner can open this page.',
   'nav.agent': 'Agent',
