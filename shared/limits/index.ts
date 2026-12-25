@@ -13,7 +13,16 @@ export const LIMITS = {
   contextMaxTurns: 12,
   contextMaxChars: 48_000,
   maxOutputTokens: 2_048,
+  /** OpenRouter free answers per UTC day when DAILY_ATTEMPT_LIMIT is unset (45 < 50, the free limit without credits). */
   dailyAttemptLimit: 45,
+  /**
+   * T158: the highest DAILY_ATTEMPT_LIMIT the Worker accepts. OpenRouter allows 1,000 free requests a
+   * day once at least 10 credits were purchased (https://openrouter.ai/docs/api-reference/limits,
+   * read 2026-12-25); the operator raises the limit above 50 only for such an account.
+   */
+  openrouterDailyAttemptMax: 1_000,
+  /** T158: at most this many free OpenRouter models are taken from the live list when FREE_MODEL_ALLOWLIST holds `*:free`. */
+  autoFreeModelsMax: 30,
   geminiDailyAttemptDefault: 20,
   geminiDailyAttemptMax: 250,
   groqDailyAttemptDefault: 50,
@@ -21,9 +30,11 @@ export const LIMITS = {
   /** Workers AI account-wide calls per UTC day before the neuron ceiling (T96b). */
   workersAiDailyAttemptDefault: 20,
   minuteAttemptLimit: 10,
-  /** ADR11 invited members (R33): at most 10 besides the owner. */
-  maxMembers: 10,
+  /** ADR11 invited members (R33): at most 25 besides the owner (T158; was 10). */
+  maxMembers: 25,
   memberDailyLimitMax: 1_000,
+  /** T158: the daily limit the invite form suggests, lowered to what the pool still has. */
+  memberDailyLimitDefault: 20,
   memberNameMaxChars: 60,
   /** Profile photo (T149): a square JPEG made on the device, and its stored size cap. */
   profilePhotoSidePx: 256,

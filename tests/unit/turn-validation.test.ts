@@ -119,9 +119,12 @@ describe('UTC quota buckets (T10)', () => {
     expect(utcDayLabel(t)).toBe('2026-10-31');
   });
 
-  it('never raises the daily cap above 45', () => {
+  it('defaults the daily cap to 45 and never raises it above 1,000 (T158)', () => {
     expect(dailyLimit('45')).toBe(45);
-    expect(dailyLimit('100')).toBe(45);
+    expect(dailyLimit('100')).toBe(100);
+    expect(dailyLimit('950')).toBe(950);
+    expect(dailyLimit('5000')).toBe(1_000);
+    expect(dailyLimit('')).toBe(45);
     expect(dailyLimit('10')).toBe(10);
     expect(dailyLimit('0')).toBe(45);
     expect(dailyLimit('abc')).toBe(45);

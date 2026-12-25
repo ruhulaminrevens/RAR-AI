@@ -63,7 +63,7 @@ function state() {
       daily_pool: account.free_daily_pool,
       assigned: assigned(),
       owner_reserve: account.free_daily_pool - assigned(),
-      max_members: 10,
+      max_members: 25,
     },
   });
   return { members, account, accountDto, listDto };

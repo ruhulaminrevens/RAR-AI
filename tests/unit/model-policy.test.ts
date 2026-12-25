@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ALL_FREE_TOKEN,
+  allowsAllFree,
   buildRegistry,
   FREE_ROUTER_ID,
   isFreeModelId,
@@ -121,7 +123,33 @@ describe('model policy (T09)', () => {
     ]);
   });
 
+  it('T158: `*:free` adds every live zero-priced :free model after the listed ones, never paid or the router', () => {
+    expect(allowsAllFree('vendor/good:free, *:free')).toBe(true);
+    expect(allowsAllFree('vendor/good:free')).toBe(false);
+    expect(allowsAllFree(undefined)).toBe(false);
+    // The token itself is not a model ID.
+    expect(parseAllowlist(`${ALL_FREE_TOKEN},vendor/good:free`)).toEqual(['vendor/good:free']);
+    const payload = {
+      data: [
+        ...PAYLOAD.data,
+        model('aaa/first:free', { name: 'A first' }),
+        model('zzz/listed:free', { name: 'Z listed' }),
+        model('~vendor/alias:free'),
+      ],
+    };
+    const ids = (buildRegistry(payload, ['zzz/listed:free'], true) ?? []).map((m) => m.id);
+    expect(ids).toEqual(['zzz/listed:free', 'aaa/first:free', 'vendor/good:free']);
+    // Without the token nothing unlisted is added.
+    expect((buildRegistry(payload, ['zzz/listed:free']) ?? []).map((m) => m.id)).toEqual(['zzz/listed:free']);
+  });
+
+  it('T158: caps the automatic free list', () => {
+    const many = Array.from({ length: 40 }, (_, i) => model(`v/m${String(i).padStart(2, '0')}:free`));
+    expect(buildRegistry({ data: many }, [], true)).toHaveLength(30);
+  });
+
   it('never treats a malformed payload as "all allowed"', () => {
+    expect(buildRegistry(null, [], true)).toBeNull();
     expect(buildRegistry(null, ['openrouter/free'])).toBeNull();
     expect(buildRegistry({ data: 'x' }, ['openrouter/free'])).toBeNull();
     expect(buildRegistry({ data: [{ id: 'openrouter/free' }] }, ['openrouter/free'])).toEqual([]);

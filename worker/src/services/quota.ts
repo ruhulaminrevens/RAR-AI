@@ -17,14 +17,15 @@ export function utcDayLabel(now: number): string {
 }
 
 /**
- * Operator DAILY_ATTEMPT_LIMIT, never above the documented safe default (45 < 50
- * OpenRouter free/day). Invalid values fall back to the default; the cap can only
- * be lowered by configuration.
+ * Operator DAILY_ATTEMPT_LIMIT for OpenRouter free answers. Unset or invalid values give the safe
+ * default (45 < 50, OpenRouter's free limit without purchased credits). T158: the operator may raise
+ * it up to 1,000, OpenRouter's free limit for an account that bought at least 10 credits. A free
+ * model never costs money, so a limit set too high only ends in OpenRouter refusing (429), never a bill.
  */
 export function dailyLimit(raw: string | undefined): number {
   const n = Number(raw);
-  if (!Number.isSafeInteger(n) || n < 1) return LIMITS.dailyAttemptLimit;
-  return Math.min(n, LIMITS.dailyAttemptLimit);
+  if (raw === undefined || raw === '' || !Number.isSafeInteger(n) || n < 1) return LIMITS.dailyAttemptLimit;
+  return Math.min(n, LIMITS.openrouterDailyAttemptMax);
 }
 
 /**

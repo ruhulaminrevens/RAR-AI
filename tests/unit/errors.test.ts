@@ -20,4 +20,10 @@ describe('product limits', () => {
   it('keeps the local daily cap within the documented OpenRouter free daily cap (50)', () => {
     expect(LIMITS.dailyAttemptLimit).toBeLessThanOrEqual(50);
   });
+  it('keeps the raised OpenRouter cap within its free limit for accounts with credits (1,000)', () => {
+    expect(LIMITS.openrouterDailyAttemptMax).toBeLessThanOrEqual(1_000);
+  });
+  it('keeps owner plus members within the Zero Trust Free seats (50)', () => {
+    expect(LIMITS.maxMembers + 1).toBeLessThanOrEqual(50);
+  });
 });

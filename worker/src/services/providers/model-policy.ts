@@ -4,7 +4,9 @@
  * be influenced by request data.
  *
  * A model is usable only when ALL hold:
- *  - the operator listed it in FREE_MODEL_ALLOWLIST;
+ *  - the operator listed it in FREE_MODEL_ALLOWLIST, or listed `*:free` there (T158: every
+ *    `vendor/model:free` the live registry lists, up to LIMITS.autoFreeModelsMax, after the
+ *    listed ones; `openrouter/free` only when listed by name);
  *  - it is the documented free router `openrouter/free` or an ID ending `:free`;
  *  - the live /models registry lists it with text input and text output;
  *  - every string price field present is exactly zero (prompt and completion
@@ -16,6 +18,8 @@ import { LIMITS } from '../../../../shared/limits';
 import type { PaidRegistryEntry } from '../paid/pricing';
 
 export const FREE_ROUTER_ID = 'openrouter/free';
+/** T158: this FREE_MODEL_ALLOWLIST entry takes every zero-priced `:free` model of the live registry. */
+export const ALL_FREE_TOKEN = '*:free';
 
 const MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*(?::free)?$/;
 const ZERO_PRICE_RE = /^0+(?:\.0+)?$/;
@@ -37,6 +41,11 @@ export function parseAllowlist(raw: string | undefined): string[] {
     .map((s) => s.trim())
     .filter((s) => s !== '' && isFreeModelId(s));
   return [...new Set(ids)];
+}
+
+/** True when the operator allowlist holds `*:free` (T158). */
+export function allowsAllFree(raw: string | undefined): boolean {
+  return Boolean(raw?.split(',').some((s) => s.trim() === ALL_FREE_TOKEN));
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -99,24 +108,38 @@ function sanitizeLabel(name: unknown, fallback: string): string {
  * Returns entries in allowlist order. A malformed payload yields null
  * (callers treat it as an unavailable registry, never as "all allowed").
  */
-export function buildRegistry(payload: unknown, allowlist: string[]): ModelEntry[] | null {
+export function buildRegistry(payload: unknown, allowlist: string[], allFree = false): ModelEntry[] | null {
   if (!isObject(payload) || !Array.isArray(payload.data)) return null;
   const byId = new Map<string, Record<string, unknown>>();
   for (const item of payload.data) {
     if (isObject(item) && typeof item.id === 'string' && !byId.has(item.id)) byId.set(item.id, item);
   }
+  const usable = (id: string, model: Record<string, unknown> | undefined): model is Record<string, unknown> =>
+    model !== undefined &&
+    isFreeModelId(id) &&
+    hasTextOnlyCapability(model.architecture) &&
+    isZeroPricing(model.pricing);
+  const entry = (id: string, model: Record<string, unknown>): ModelEntry => ({
+    id,
+    label: sanitizeLabel(model.name, id),
+    provider_id: 'openrouter',
+    input_modalities: acceptsImages(model.architecture) ? ['text', 'image'] : ['text'],
+    free: true,
+  });
   const entries: ModelEntry[] = [];
   for (const id of allowlist) {
     const model = byId.get(id);
-    if (!model || !isFreeModelId(id)) continue;
-    if (!hasTextOnlyCapability(model.architecture) || !isZeroPricing(model.pricing)) continue;
-    entries.push({
-      id,
-      label: sanitizeLabel(model.name, id),
-      provider_id: 'openrouter',
-      input_modalities: acceptsImages(model.architecture) ? ['text', 'image'] : ['text'],
-      free: true,
-    });
+    if (usable(id, model)) entries.push(entry(id, model));
+  }
+  if (allFree) {
+    // T158: the rest of the live `:free` models, by label, never the free router unless listed by name.
+    const listed = new Set(entries.map((e) => e.id));
+    const extra = [...byId.entries()]
+      .filter(([id, model]) => id !== FREE_ROUTER_ID && !listed.has(id) && usable(id, model))
+      .map(([id, model]) => entry(id, model))
+      .sort((a, b) => a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id, 'en'))
+      .slice(0, LIMITS.autoFreeModelsMax);
+    entries.push(...extra);
   }
   return entries;
 }
