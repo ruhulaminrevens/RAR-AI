@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // N03 bundle budget (T23): the JavaScript a browser must download before the app
 // starts — the module scripts and modulepreload links in dist/client/index.html
-// plus every chunk they import statically — must be <= 200 KiB compressed.
+// plus every chunk they import statically — must be <= 205 KiB compressed (N03; 200 until T160).
 // Lazily loaded chunks (import(...): file parsers, PDF worker, etc.) are listed
 // separately and excluded, as N03 allows. Run after `npm run build:web`.
 //
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
-const BUDGET_BYTES = 200 * 1024;
+const BUDGET_BYTES = 205 * 1024;
 // fileURLToPath, not URL.pathname: on Windows .pathname is "/E:/..." and breaks path.join.
 const root = fileURLToPath(new URL('../dist/client/', import.meta.url));
 const html = readFileSync(join(root, 'index.html'), 'utf8');

@@ -227,6 +227,14 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - When another answer is still running, the sent message appears at once with one line saying it goes next; Stop cancels the wait and keeps the draft. No red alert.
 - InlineAlert: Dismiss is an icon button at the end of the first line, paragraphs have no outer margin. A quote in an answer has a thin start line instead of a wide indent.
 
+### T160 — today's usage ring and composer line (owner requests 2026-12-25)
+
+- Owner sketch 2026-12-25: a small pie/ring next to the Owner row at the bottom of the sidebar showing today's free answers used and left; any colours are fine. Second request the same day: a usage line under the composer beside "Auto · Free · Memory on", like "Session: 3% · resets in 1h 22m".
+- **UsageRing** (web/src/features/usage): a 20px decorative ring between the name and the unfold icon, then today's used share as type.xs text with tabular digits ("৩০%"). The coloured arc is what is used; the rest is the borderSubtle track. Colour by share left: 40% or more color.success, 15% to 39% color.warning, under 15% or nothing left color.danger. Existing tokens only; the arc eases with motion.normal and stays still under reduced motion.
+- **ComposerUsage**: in the model row after the memory chip, a 14px ring with "আজ ৩০%" and "· ৫ঘ ২০মি পরে নতুন" (the time until the daily count starts again at UTC midnight, 06:00 Dhaka, refreshed every minute). Below 420px only the ring and the share show. Not a control.
+- Numbers come only from GET /api/v1/usage, read once for both: a member's daily share, otherwise the owner's OpenRouter line (what the family pool leaves the owner). The tooltip and the account row's accessible description read "আজ free উত্তর: {used} / {limit} ব্যবহার, বাকি {left}।"; the composer line adds "{time} পরে নতুন হবে।" for screen readers. The account row's accessible name is unchanged. Colour is never the only signal.
+- It is read when the app opens, when the tab becomes visible again and after every answer. A failed read shows nothing and no alert. No new route, limit or token.
+
 ### T149 — profile, app and update popup (owner request 2026-12-23)
 
 - **Profile** is the first Section on Settings: the role beside the title and Log out in the header; then one line with Avatar 3rem, "Your name" with Save (enabled only after a change), Upload photo and Remove. On phones the photo buttons take a second line. Helper text on Settings is at most one short line per item (owner comments 2026-12-23). The Avatar (photo or initial) is also in the sidebar's account row and follows at once. The photo's middle square is used.
