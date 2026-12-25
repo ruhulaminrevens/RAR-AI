@@ -8,7 +8,6 @@ import { InlineAlert } from '../components/InlineAlert';
 import { OverflowMenu, type OverflowItem } from '../components/OverflowMenu';
 import { Skeleton } from '../components/Skeleton';
 import { DeleteDialog, RenameDialog } from '../features/history/ConversationDialogs';
-import { UsageRing, useTodayUsage } from '../features/usage/UsageRing';
 import {
   CONVERSATIONS_CHANGED,
   listConversations,
@@ -22,6 +21,8 @@ import { UpdatePopup } from './UpdatePopup';
 import styles from './AppShell.module.css';
 
 const QuickFind = lazy(() => import('./QuickFind'));
+// T160: the usage ring is not needed for the first paint, so it stays out of the N03 budget.
+const AccountUsage = lazy(() => import('../features/usage/AccountUsage'));
 
 const AGENT_NAV = [
   { to: '/agent', key: 'nav.agent', icon: 'agent' },
@@ -45,13 +46,13 @@ const RECENT_MAX = 12;
  * out. Escape or a click outside closes it and returns focus to the row; navigating closes it.
  */
 function AccountMenu() {
-  const { t, formatNumber } = useI18n();
+  const { t } = useI18n();
   const session = useSession();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const usage = useTodayUsage(session.state.kind === 'ready');
+  const [usageShown, setUsageShown] = useState(false);
 
   useEffect(() => {
     setOpen(false);
@@ -82,14 +83,6 @@ function AccountMenu() {
   const isOwner = session.state.role === 'owner';
   const name = session.state.displayName || (isOwner ? 'Owner' : t('members.unnamed'));
   const role = t(isOwner ? 'account.role.owner' : 'account.role.member');
-  // T160: today's free answers; the exact numbers are the ring's tooltip and the row's description.
-  const usageLabel = usage
-    ? t('usage.ringLabel', {
-        used: formatNumber(usage.used),
-        limit: formatNumber(usage.limit),
-        left: formatNumber(usage.left),
-      })
-    : '';
 
   return (
     <div className={styles.account} ref={rootRef}>
@@ -100,7 +93,7 @@ function AccountMenu() {
         aria-expanded={open}
         aria-controls="account-menu"
         aria-label={t('nav.accountLabel', { name, role })}
-        aria-describedby={usage ? 'account-usage' : undefined}
+        aria-describedby={usageShown ? 'account-usage' : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         <Avatar name={name} photoVersion={session.state.photoVersion} />
@@ -108,14 +101,10 @@ function AccountMenu() {
           <span className={styles.accountName}>{name}</span>
           <span className={styles.accountRole}>{role}</span>
         </span>
-        {usage ? (
-          <>
-            <UsageRing state={usage} label={usageLabel} percent={`${formatNumber(usage.leftPercent)}%`} />
-            <span id="account-usage" className="visually-hidden">
-              {usageLabel}
-            </span>
-          </>
-        ) : null}
+        {/* T160: today's free answers; the exact numbers are its tooltip and this row's description. */}
+        <Suspense fallback={null}>
+          <AccountUsage onShown={setUsageShown} />
+        </Suspense>
         <Icon name="unfold" size={18} />
       </button>
       {/* After the row in the DOM, so Tab moves from the row into the open menu; drawn above it. */}

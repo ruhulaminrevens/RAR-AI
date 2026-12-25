@@ -232,7 +232,7 @@ The owner found the revision5 screens cluttered and asked for a ChatGPT-like lay
 - Owner sketch 2026-12-25: a small pie/ring next to the Owner row at the bottom of the sidebar showing today's free answers used and left; any colours are fine.
 - **UsageRing** (web/src/features/usage): a 20px decorative ring between the name and the unfold icon, then the share left as type.xs text with tabular digits ("৭০%"). The coloured arc is what is left; the rest is the borderSubtle track. Colour by share left: 40% or more color.success, 15% to 39% color.warning, under 15% or nothing left color.danger. Existing tokens only; the arc eases with motion.normal and stays still under reduced motion.
 - Numbers come only from GET /api/v1/usage: a member's daily share, otherwise the owner's OpenRouter line (what the family pool leaves the owner). The tooltip and the account row's accessible description read "আজ free উত্তর: {used} / {limit} ব্যবহার, বাকি {left} (সকাল ৬টায় নতুন হয়)" (06:00 Dhaka time is the UTC day start); the row's accessible name is unchanged. Colour is never the only signal.
-- It is read when the app opens, when the tab becomes visible again and after every answer. A failed read shows no ring and no alert. No new route, limit or token.
+- It is read when the app opens, when the tab becomes visible again and after every answer. A failed read shows no ring and no alert. The ring and its two strings load lazily (N03). No new route, limit or token.
 
 ### T149 — profile, app and update popup (owner request 2026-12-23)
 

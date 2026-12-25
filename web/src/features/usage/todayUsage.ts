@@ -2,16 +2,9 @@ import type { UsageDto } from '../../../../shared/contracts/usage';
 
 /**
  * T160: the small ring beside the account row that shows how much of today's free answers the
- * signed-in person has used. Pure helpers here; the hook and the drawing live in UsageRing.tsx.
+ * signed-in person has used. Pure helpers here; the lazily loaded drawing lives in AccountUsage.tsx.
  * The numbers come only from GET /api/v1/usage (no new limit system).
  */
-
-/** Window event that asks the ring to read GET /api/v1/usage again (after an answer). */
-export const USAGE_CHANGED = 'rar:usage-changed';
-
-export function notifyUsageChanged(): void {
-  window.dispatchEvent(new Event(USAGE_CHANGED));
-}
 
 /** Plenty left, getting low, or (nearly) used up. Colour is never the only signal: text says the numbers. */
 export type UsageTone = 'plenty' | 'low' | 'empty';

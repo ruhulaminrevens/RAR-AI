@@ -2065,7 +2065,8 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 
 - Phase / priority / status: UI01 follow-up / P2 / IN_PROGRESS (2026-12-25): code, unit and e2e tests written; waiting for CI. Not merged or live. Owner request 2026-12-25 with a sketch: a dynamic coloured usage-limit icon beside the Owner row at the bottom of the sidebar (red and green were only to explain; any colours are fine).
 - Changes: a 20px ring and the share left as text beside the account row (docs/03_UI_Spec.md "T160"); the numbers are its tooltip and the row's accessible description. A member's ring uses their daily share; the owner's uses the OpenRouter line of GET /api/v1/usage, whose limit is what the family pool still leaves the owner. Read on open, when the tab becomes visible and after every answer (a window event from the chat page). Success, warning and danger tokens at 40% and 15% left; release 1.160. No new route, limit system, schema, permission or token; no Worker change.
-- Files: web/src/features/usage (todayUsage.ts, UsageRing.tsx, usage.module.css); web/src/app/AppShell.tsx; web/src/features/chat/ChatPage.tsx; bn/en dictionaries; web/src/features/settings/releases.ts; docs/03, docs/06; tests unit ui/usage-ring, e2e usage-ring.
+- Files: web/src/features/usage (todayUsage.ts, usageEvents.ts, AccountUsage.tsx with its own bn/en strings, usage.module.css); web/src/app/AppShell.tsx; web/src/features/chat/ChatPage.tsx; web/src/features/settings/releases.ts; docs/03, docs/06; tests unit ui/usage-ring, e2e usage-ring.
+- N03: the first CI run measured 200.5 KiB of the 200 KiB first download (main 199.8 KiB), so the ring is a lazily loaded chunk and its strings live beside it, like settings/text.ts (T149).
 - Verification: left to CI on the draft PR (dependencies were not installed in this container).
 - Needs separate owner approval: merge and every deployment.
 

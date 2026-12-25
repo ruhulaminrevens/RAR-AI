@@ -26,7 +26,7 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { DeleteDialog, RenameDialog } from '../history/ConversationDialogs';
 import { CONVERSATION_RENAMED } from '../history/historyApi';
-import { notifyUsageChanged } from '../usage/todayUsage';
+import { notifyUsageChanged } from '../usage/usageEvents';
 import { Mascot } from '../../components/Mascot';
 import { useReadAloud } from './useReadAloud';
 import { useChatScroll } from './useChatScroll';
