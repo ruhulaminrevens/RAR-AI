@@ -8,7 +8,9 @@ import {
   approvablePrice,
   buildPaidPrices,
   isPaidModelId,
+  PAID_SHORTLIST_MAX,
   paidPeriods,
+  paidShortlist,
   priceToMicroUsdPerMillion,
   reportedCostMicroUsd,
   worstCaseEstimate,
@@ -198,5 +200,40 @@ describe('stream usage cost (T85)', () => {
       body: {},
     });
     expect(bad).not.toHaveProperty('cost');
+  });
+});
+
+describe('paid short list (T158)', () => {
+  const e = (id: string, created: number, prompt: number, completion: number, label = id) => ({
+    id,
+    label,
+    created,
+    prompt,
+    completion,
+  });
+
+  it('offers the newest, then the cheapest other model per maker, well-known makers first, at most 15', () => {
+    const list = paidShortlist([
+      e('openai/old', 1, 5, 5),
+      e('openai/new', 3, 9, 9),
+      e('openai/mid', 2, 1, 1),
+      e('aaa-labs/x', 9, 1, 1),
+      e('mistralai/nemo', 1, 1, 1),
+    ]).map((m) => m.id);
+    expect(list).toEqual(['openai/new', 'mistralai/nemo', 'openai/mid', 'aaa-labs/x']);
+
+    const many = Array.from({ length: 40 }, (_, i) => e(`maker${i}/m`, i, 1, 1));
+    expect(paidShortlist(many)).toHaveLength(PAID_SHORTLIST_MAX);
+    expect(PAID_SHORTLIST_MAX).toBeLessThanOrEqual(15);
+  });
+
+  it('never offers uncensored or role-play models', () => {
+    const list = paidShortlist([
+      e('cognitivecomputations/dolphin-mistral-24b-venice-edition', 5, 1, 1, 'Venice: Uncensored'),
+      e('aion-labs/aion-rp-llama-3.1-8b', 5, 1, 1, 'AionLabs: Aion-RP 1.0 (8B)'),
+      e('vendor/plain', 1, 1, 1, 'Something Uncensored'),
+      e('amazon/nova-micro-v1', 1, 1, 1, 'Amazon: Nova Micro 1.0'),
+    ]).map((m) => m.id);
+    expect(list).toEqual(['amazon/nova-micro-v1']);
   });
 });

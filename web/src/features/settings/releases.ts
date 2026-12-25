@@ -14,8 +14,8 @@ export const RELEASES: readonly [Release, ...Release[]] = [
     version: '1.158',
     date: '2026-12-25',
     notes: {
-      bn: ['এখন ২৫ জন সদস্য যোগ করা যায়, আরও বেশি free AI।'],
-      en: ['Up to 25 members now, and more free AI.'],
+      bn: ['এখন ২৫ জন সদস্য, আরও free AI, আর ছোট paid list।'],
+      en: ['Up to 25 members, more free AI and a short paid list.'],
     },
   },
   {
