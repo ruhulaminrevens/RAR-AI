@@ -43,3 +43,28 @@
   font-variant-numeric: tabular-nums;
   color: var(--usage-tone);
 }
+
+/* Under the composer, beside the model and memory chips. */
+.composer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+
+.composerShown {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-line);
+  color: var(--color-text-muted);
+}
+
+/* Narrow phones keep the share and drop the reset time (still in the tooltip and for screen readers). */
+@media (max-width: 420px) {
+  .resets {
+    display: none;
+  }
+}

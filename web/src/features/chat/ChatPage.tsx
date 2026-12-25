@@ -45,6 +45,7 @@ import { canShareFiles, downloadText } from './exportDom';
 import type { ExportLabels, ExportSnapshot } from './exportChat';
 import { PrintableChat } from './PrintableChat';
 import { MemoryIndicator } from '../memory/MemoryIndicator';
+import { ComposerUsage } from '../usage/ComposerUsage';
 import { AUTO_MODEL, autoOrder, shortModelName } from './autoModel';
 import { ModelPicker } from './ModelPicker';
 import { SecretWarning } from './SecretWarningPanel';
@@ -1114,6 +1115,7 @@ export function ChatPage() {
               disabled={generating}
             />
             <MemoryIndicator />
+            <ComposerUsage />
           </>
         }
         topSlot={

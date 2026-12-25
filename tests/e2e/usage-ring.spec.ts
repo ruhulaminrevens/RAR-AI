@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { mockApi, ok } from './fixtures';
 
 /**
- * T160 (owner request 2026-12-25): a small coloured ring beside the account row shows how much
- * of today's free answers is left; the exact numbers are its tooltip and the row's description.
+ * T160 (owner requests 2026-12-25): a small coloured ring beside the account row and a line under
+ * the composer show today's used share of the free answers; the exact numbers are the tooltip and
+ * the row's description.
  */
 
 const usage = (over: Record<string, unknown>) => ({
@@ -31,13 +32,15 @@ test.describe('usage ring beside the account row (T160)', () => {
     const account = await accountRow(page, info.project.name === 'mobile');
     // The row's name stays the same; the numbers are its description.
     await expect(account).toHaveAccessibleName('অ্যাকাউন্ট মেনু: Owner, Owner');
-    await expect(account).toHaveAccessibleDescription(
-      'আজ free উত্তর: ২৮৪ / ৯৪৬ ব্যবহার, বাকি ৬৬২ (সকাল ৬টায় নতুন হয়)',
-    );
+    await expect(account).toHaveAccessibleDescription('আজ free উত্তর: ২৮৪ / ৯৪৬ ব্যবহার, বাকি ৬৬২।');
     const ring = account.locator('[data-tone]');
     await expect(ring).toHaveAttribute('data-tone', 'plenty');
-    await expect(ring).toContainText('৭০%');
+    await expect(ring).toContainText('৩০%');
     await expect(ring).toHaveAttribute('title', /২৮৪ \/ ৯৪৬/);
+    // The same share under the composer, with when the daily count starts again.
+    const composer = page.locator('form [data-tone]');
+    await expect(composer).toContainText('আজ ৩০%');
+    await expect(composer).toHaveAttribute('title', /পরে নতুন হবে।$/);
   });
 
   test('a member near the end of their share sees the danger tone', async ({ page }, info) => {
@@ -52,7 +55,7 @@ test.describe('usage ring beside the account row (T160)', () => {
     const account = await accountRow(page, info.project.name === 'mobile');
     const ring = account.locator('[data-tone]');
     await expect(ring).toHaveAttribute('data-tone', 'empty');
-    await expect(ring).toContainText('১০%');
+    await expect(ring).toContainText('৯০%');
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -65,5 +68,6 @@ test.describe('usage ring beside the account row (T160)', () => {
     const account = await accountRow(page, info.project.name === 'mobile');
     await expect(account).toBeVisible();
     await expect(account.locator('[data-tone]')).toHaveCount(0);
+    await expect(page.locator('form [data-tone]')).toHaveCount(0);
   });
 });

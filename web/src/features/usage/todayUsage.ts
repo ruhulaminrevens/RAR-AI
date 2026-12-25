@@ -2,7 +2,7 @@ import type { UsageDto } from '../../../../shared/contracts/usage';
 
 /**
  * T160: the small ring beside the account row that shows how much of today's free answers the
- * signed-in person has used. Pure helpers here; the lazily loaded drawing lives in AccountUsage.tsx.
+ * signed-in person has used, and the same numbers under the chat composer. Pure helpers here.
  * The numbers come only from GET /api/v1/usage (no new limit system).
  */
 
@@ -15,6 +15,8 @@ export interface UsageRingState {
   left: number;
   /** 0 to 100, whole numbers; 0 only when nothing is left, 100 only when nothing is used. */
   leftPercent: number;
+  /** 100 - leftPercent: what the ring fills and the text shows. */
+  usedPercent: number;
   tone: UsageTone;
 }
 
@@ -40,7 +42,8 @@ export function usageRingState(usedRaw: number, limitRaw: number): UsageRingStat
   // A lowered limit can leave someone above it; the ring never shows more than full.
   const used = Math.min(whole(usedRaw), limit);
   const left = limit - used;
-  if (limit === 0) return { used: whole(usedRaw), limit: 0, left: 0, leftPercent: 0, tone: 'empty' };
+  if (limit === 0)
+    return { used: whole(usedRaw), limit: 0, left: 0, leftPercent: 0, usedPercent: 100, tone: 'empty' };
   let leftPercent = Math.round((left * 100) / limit);
   // Rounding must not claim "0% left" while answers remain, or "100%" after one was used.
   if (left > 0 && leftPercent === 0) leftPercent = 1;
@@ -51,5 +54,16 @@ export function usageRingState(usedRaw: number, limitRaw: number): UsageRingStat
       : leftPercent < LOW_BELOW_PERCENT
         ? 'low'
         : 'plenty';
-  return { used, limit, left, leftPercent, tone };
+  return { used, limit, left, leftPercent, usedPercent: 100 - leftPercent, tone };
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Daily counts start again at the next UTC midnight (06:00 Dhaka), as the server's day buckets do
+ * (worker services/quota.ts utcDayStart). Hours and whole minutes left, rounded up.
+ */
+export function resetsIn(nowMs: number): { hours: number; minutes: number } {
+  const minutes = Math.ceil((DAY_MS - (((nowMs % DAY_MS) + DAY_MS) % DAY_MS)) / 60_000);
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
