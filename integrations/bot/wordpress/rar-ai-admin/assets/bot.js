@@ -64,20 +64,7 @@ ${LOOK.CSS}
     const v = window.visualViewport, w = document.documentElement.clientWidth, bar = document.getElementById("wpadminbar"), t = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
     return v && v.scale === 1 && innerHeight - v.height > 120 ? { w, h: v.height, t: v.offsetTop, kb: true } : { w, h: innerHeight - t, t, kb: false };
   }
-  function place() {
-    const { w, h, t: top, kb } = area(), full = kb && mode === "chat", x = 8 + pos.x * (w - W - 16), y = 8 + pos.y * (h - H - 16);
-    bot.style.visibility = full ? "hidden" : ""; bot.style.left = x + "px"; bot.style.top = top + y + "px";
-    for (const p of [chat, voice, tip]) {
-      if (p.hidden) continue;
-      const small = w < 600;
-      if (p === chat) { p.style.width = (full ? w - 16 : Math.min(352, w - 24)) + "px"; p.style.height = (full ? h - 16 : Math.min(490, small ? Math.max(y, h - y - H) - 16 : h - 24)) + "px"; }
-      if (p === voice) p.style.width = Math.min(270, w - W - 32) + "px";
-      const pw = p.offsetWidth, ph = p.offsetHeight, toRight = x + W / 2 < w / 2; let l, tp;
-      if (p === chat && small) { l = x + W / 2 - pw / 2; tp = y > h - y - H ? y - ph - 8 : y + H + 8; }
-      else { l = toRight ? x + W + 8 : x - pw - 8; tp = y + H / 2 - ph / 2; }
-      p.style.left = clamp(l, 8, Math.max(8, w - pw - 8)) + "px"; p.style.top = top + clamp(tp, 8, Math.max(8, h - ph - 8)) + "px";
-    }
-  }
+  function place() { const a = area(); LOOK.beside(a, pos, a.kb && mode === "chat", bot, chat, [chat, voice, tip]); }
 
   function bubble(m) {
     const d = document.createElement("div"); d.className = "m" + (m.me ? " me" : ""); d.lang = isBn(m.t) ? "bn" : "en";
@@ -91,6 +78,7 @@ ${LOOK.CSS}
     else if (m.state === "no") btn("বাতিল করা হয়েছে");
     else if (m.state === "undone") btn("আগেরটা ফেরত এসেছে");
     if (m.reload) btn("পেজ reload করুন", () => location.reload());
+    if (m.wipe && m === msgs.at(-1)) { btn(say("মুছে দিন", "Delete"), () => wipe(m), "pri"); btn(say("না", "No"), () => { delete m.wipe; keep(); draw(); }); }
     for (const p of m.cards || []) d.append(card(p, m));
     if (m.addr) d.append(addrForm(m));
     if (m.cards?.length || m.addr) d.classList.add("wide");
@@ -227,10 +215,11 @@ ${LOOK.CSS}
   function signedOut() { out = true; msgs = []; unread = 0; drawn = ""; opened = false; V.stop(); if (mode === "voice") mode = "chat"; draw(); }
   function take(j) { if (j.uid !== C.uid) { signedOut(); throw new Error(GONE); } msgs = j.log; }
   const note = t => { msgs.push({ t, at: new Date().toISOString() }); feel("sad"); draw(); };
+  const welcome = () => { msgs.push({ t: `${hi}! আমি ${C.name}-এর স্বয়ংক্রিয় assistant। কী খুঁজছেন, বাজেট কত, বলুন। আমি product খুঁজে দেব, cart-এ দিতেও সাহায্য করব।`, at: new Date().toISOString() }); keep(); feel("wink"); };
   /* first opening on a page: loads this user's own chat; the server adds one greeting per sign-in */
   function load() {
     if (SHOP) {
-      if (!ready) { const old = store.get("sessionStorage", LOG); msgs = Array.isArray(old) ? old : []; ready = Promise.resolve(); if (!msgs.length) { msgs.push({ t: `${hi}! আমি RAR-AI, ${C.name}-এর স্বয়ংক্রিয় sales assistant। কী খুঁজছেন, বাজেট কত, বলুন। আমি product খুঁজে দেব, cart-এ দিতেও সাহায্য করব।`, at: new Date().toISOString() }); keep(); feel("wink"); } }
+      if (!ready) { const old = store.get("sessionStorage", LOG); msgs = Array.isArray(old) ? old : []; ready = Promise.resolve(); if (!msgs.length) welcome(); }
       return ready;
     }
     return ready ||= (async () => {
@@ -254,8 +243,27 @@ ${LOOK.CSS}
     await load(); const t = tongue === "en" ? `Here you go: ${FACES[k][1]}.` : `এই যে দেখুন: ${FACES[k][0]}।`, at = new Date().toISOString();
     msgs.push({ me: true, t: text, v: !!byVoice, at }, { t, at }); feel(k, 6000); keep(); draw(); return { t };
   }
+  /* clearing the chat: the header's button, or "chat clear করুন" in words, first asks; the press on "মুছে দিন" clears it.
+     A shopper's chat is only in this tab; a staff user's is deleted on the server (only their own rows) */
+  const say = (bn, en) => tongue === "en" ? en : bn;
+  const WIPE = "(chat|চ্যাট|আলাপ|history|ইতিহাস).*(clear|ক্লিয়ার|ক্লিয়ার|মুছ|\\bmuch[eo]|delete|ডিলিট|reset)|(clear|ক্লিয়ার|ক্লিয়ার|delete|মুছ|\\bmuch[eo]|reset).*(chat|চ্যাট|আলাপ|history|ইতিহাস)";
+  async function askWipe(text, byVoice) {
+    await load(); if (!SHOP && out) { note(GONE); return null; }
+    msgs = msgs.filter(m => !m.wipe); const at = new Date().toISOString(), t = say("এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in this chat? It cannot be brought back.");
+    if (text) msgs.push({ me: true, t: text, v: !!byVoice, at }); msgs.push({ t, at, wipe: 1 }); keep(); draw(); return { t };
+  }
+  async function wipe(m) {
+    if (busy) return; delete m.wipe;
+    if (!SHOP) { busy++; draw(); try { await api("/log", "DELETE"); } catch (e) { busy--; note(e.message); return; } busy--; }
+    msgs = []; List.reset(); drawn = ""; unread = 0;
+    if (SHOP) welcome(); else msgs.push({ t: say("Chat মুছে দিয়েছি। বলুন, কী দেখব?", "Chat deleted. What shall I look at?"), at: new Date().toISOString() });
+    keep(); feel("happy", 2000); draw();
+  }
+  el("clr").onclick = () => { if (!busy) askWipe(); };
+  el("clr").title = "Chat মুছুন"; el("clr").setAttribute("aria-label", "এই chat মুছে নতুন করে শুরু করুন");
   async function send(text, byVoice) {
     const fk = faceAsk(text); if (fk) return showFace(text, fk, byVoice);
+    { const w = text.toLowerCase().replace(/[!?।.,]+/g, " ").trim(); if (w.split(/\s+/).length <= 7 && rx(WIPE).test(w)) return askWipe(text, byVoice); }
     if (SHOP) return sendShop(text, byVoice);
     await load(); if (out) { note(GONE); return null; }
     const mine = { me: true, t: text, v: !!byVoice, at: new Date().toISOString() }; msgs.push(mine); busy++; draw();
@@ -310,7 +318,7 @@ ${LOOK.CSS}
       try { r.start(); } catch (e) { this.pause(String(e.message || e)); }
     },
     speak(text, id) {
-      this.show("RAR-AI বলছে…", text); bot.classList.add("say");
+      this.show("বলছি…", text); bot.classList.add("say");
       const words = text.replace(/৳\s?/g, "").replace(/•/g, "").replace(/([\d,]+\d)/g, n => n.replace(/,/g, "")).replace(/\n/g, ". ").slice(0, 400), bn = isBn(text);
       return new Promise(res => {
         let end = 0; const done = () => { clearTimeout(end); if (id === this.run) bot.classList.remove("say"); res(); };

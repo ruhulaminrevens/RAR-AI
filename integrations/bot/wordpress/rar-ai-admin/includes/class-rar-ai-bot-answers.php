@@ -187,7 +187,7 @@ class RAR_AI_Bot_Answers {
 	public function welcome( $back ) {
 		if ( $this->limited ) {
 			$out = $this->out_of_stock();
-			return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? $this->t( 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে।', 'Welcome back. Our earlier chat is above.' ) : $this->t( 'আমি RAR-AI, আপনার নিজের assistant।', 'I am RAR-AI, your own assistant.' ) )
+			return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? $this->t( 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে।', 'Welcome back. Our earlier chat is above.' ) : $this->t( 'আমি আপনার নিজের assistant।', 'I am your own assistant.' ) )
 				. "\n" . sprintf( $this->t( 'Product-এর দাম আর stock জিজ্ঞেস করতে পারেন। এখন stock শেষ %d টা product-এর।', 'Ask me about product prices and stock. %d products are out of stock now.' ), $out[0] );
 		}
 		$day = $this->orders( current_time( 'Y-m-d' ), current_time( 'Y-m-d' ) );
@@ -195,7 +195,7 @@ class RAR_AI_Bot_Answers {
 		$new  = array_sum( array_column( $day, 0 ) );
 		$wait = count( wc_get_orders( array( 'status' => 'processing', 'limit' => 100, 'return' => 'ids', 'type' => 'shop_order' ) ) );
 		$out  = $this->out_of_stock();
-		return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? $this->t( 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।', 'Welcome back. Our earlier chat is above, so we can go on from there.' ) : $this->t( 'আমি RAR-AI, আপনার নিজের assistant।', 'I am RAR-AI, your own assistant.' ) )
+		return $this->daypart() . ', ' . $this->name() . '! ' . ( $back ? $this->t( 'আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।', 'Welcome back. Our earlier chat is above, so we can go on from there.' ) : $this->t( 'আমি আপনার নিজের assistant।', 'I am your own assistant.' ) )
 			. "\n" . sprintf( $this->t( 'আজ নতুন order %d টা। Processing-এ আছে %s টা, stock শেষ %d টা product-এর।', 'New orders today: %d. Processing: %s. Out of stock: %d products.' ), $new, 100 === $wait ? '100+' : $wait, $out[0] );
 	}
 

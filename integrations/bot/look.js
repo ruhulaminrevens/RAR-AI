@@ -13,7 +13,7 @@
     const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
     const fit = (c, bg, toward, min) => { let t = 0, o = c; while (con(o, bg) < min && t < 1) { t = Math.min(1, t + .03); o = mix(c, toward, t); } return o; };
 
-    const W = 76, H = 84, IC = { x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
+    const W = 76, H = 84, IC = { x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4", clr: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" };
     const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 
     /* faces: [Bangla name, English name, words that ask for it, eyes, mouth, what floats beside the head] on the 100 x 110 robot; screen = 21..79 x 19..59 */
@@ -128,14 +128,30 @@ box-shadow:inset 0 0 0 1px var(--rim),inset 1px 2px 2px -1px var(--hi),inset -1p
 @media(pointer:coarse){#chips button{min-height:30px}}#f{display:flex;margin:0 8px 7px;border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 80%,transparent),color-mix(in srgb,var(--surface) 80%,transparent));padding:2px 2px 2px 13px;box-shadow:inset 0 2px 4px rgba(17,23,51,.1),0 1px 0 var(--hi);transition:border-color .15s}
 #f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:13px}}#f:focus-within{border-color:var(--pri)}#f button{width:32px;height:32px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 0,#7a73f3,#4f46e5 62%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 8px -2px rgba(55,48,163,.6);color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(pointer:coarse){#f button{width:36px;height:36px}}#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 14px 5px;font-size:12px;color:var(--mut)}
-#voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
+#voice{border-radius:16px;padding:10px 14px;z-index:calc(var(--rbz,55) + 2)}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
 #tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;width:190px;pointer-events:none}
 .still #bot.live .ring{opacity:.8}
 @media(prefers-reduced-motion:reduce){#bot.live .ring{opacity:.8}}`;
+    /* the robot at pos (0..1 of the window's free part a = { w, h, t }), and the open panels: beside it when there is room, else above or
+       below it (the side with more room), so a panel never covers the robot and the robot never covers a panel's buttons.
+       full: the chat takes the whole window (a phone's keyboard is open) and the robot hides */
+    function beside({ w, h, t }, pos, full, bot, chat, ps) {
+      const x = 8 + pos.x * (w - W - 16), y = 8 + pos.y * (h - H - 16), r = x + W / 2 < w / 2, room = r ? w - x - W - 16 : x - 16, s = bot.style;
+      s.visibility = full ? "hidden" : ""; s.left = x + "px"; s.top = t + y + "px";
+      for (const p of ps) {
+        if (p.hidden) continue;
+        const c = p === chat, q = p.style; if (c) q.width = (full ? w - 16 : Math.min(352, w - 24)) + "px"; else if (p.id == "voice") q.width = Math.min(270, w - 16) + "px";
+        const pw = p.offsetWidth, st = room < pw || c && w < 600;
+        if (c) q.height = (full ? h - 16 : Math.min(490, st ? Math.max(y, h - y - H) - 16 : h - 24)) + "px";
+        const ph = p.offsetHeight, l = st ? x + W / 2 - pw / 2 : r ? x + W + 8 : x - pw - 8, tp = st ? (y > h - y - H ? y - ph - 8 : y + H + 8) : y + H / 2 - ph / 2;
+        q.left = Math.max(8, Math.min(l, w - pw - 8)) + "px"; q.top = t + Math.max(8, Math.min(tp, h - ph - 8)) + "px";
+      }
+    }
+
     /* the bot and its two panels; max: longest message; panel: html of a panel under the header (a colour picker), opened by a header button showing panelIcon */
     const html = ({ max = 1000, panel = "", panelIcon = "" } = {}) => `<div id="w"><div id="tip"></div>
-<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
+<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b><button class="ic" id="clr" type="button">${svg(IC.clr)}</button>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
 ${panel ? `<div id="look" hidden>${panel}</div>` : ""}<div id="mid"><div id="log" role="log" aria-live="polite" tabindex="0"></div><button id="down" type="button" hidden>${svg("M6 9l6 6 6-6")}</button></div>
 <div id="ft"><div id="cw"><div id="chips"></div><button class="nx" id="nl" type="button" tabindex="-1" aria-hidden="true">${svg("M15 6l-6 6 6 6")}</button><button class="nx" id="nr" type="button" tabindex="-1" aria-hidden="true">${svg("M9 6l6 6-6 6")}</button></div>
 <div id="hint" role="status" hidden></div>
@@ -195,5 +211,5 @@ ${robot()}<span id="n" hidden></span></button></div>`;
       return ends;
     }
 
-    return { W, H, IC, svg, FACES, robot, wear, COLORS, hex, dye, BOTCSS, PICKCSS, picker, CSS, html, mk, body, chatLog, chips };
+    return { W, H, IC, svg, FACES, robot, wear, COLORS, hex, dye, BOTCSS, PICKCSS, picker, CSS, html, mk, body, chatLog, chips, beside };
   })();
