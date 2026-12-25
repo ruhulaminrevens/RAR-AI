@@ -46,7 +46,7 @@ const RECENT_MAX = 12;
  * out. Escape or a click outside closes it and returns focus to the row; navigating closes it.
  */
 function AccountMenu() {
-  const { t } = useI18n();
+  const { t, locale, formatNumber } = useI18n();
   const session = useSession();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -103,7 +103,7 @@ function AccountMenu() {
         </span>
         {/* T160: today's free answers; the exact numbers are its tooltip and this row's description. */}
         <Suspense fallback={null}>
-          <AccountUsage onShown={setUsageShown} />
+          <AccountUsage bangla={locale === 'bn'} formatNumber={formatNumber} onShown={setUsageShown} />
         </Suspense>
         <Icon name="unfold" size={18} />
       </button>

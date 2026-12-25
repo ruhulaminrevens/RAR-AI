@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { UsageDto } from '../../../../shared/contracts/usage';
 import { apiJson } from '../../lib/api';
-import { useI18n } from '../../lib/i18n';
 import { todayFreeUsage, usageRingState, type UsageRingState } from './todayUsage';
 import { USAGE_CHANGED } from './usageEvents';
 import styles from './usage.module.css';
@@ -28,8 +27,16 @@ const R = 8;
  * answer (USAGE_CHANGED). A failed read keeps the last numbers (or shows nothing), never an alert.
  * The coloured arc is what is left today; the exact numbers are the tooltip and the description.
  */
-export default function AccountUsage({ onShown }: { onShown: (shown: boolean) => void }) {
-  const { locale, formatNumber } = useI18n();
+export default function AccountUsage({
+  bangla,
+  formatNumber,
+  onShown,
+}: {
+  /** Passed in rather than read from useI18n, so this chunk does not reshape the shared i18n chunk. */
+  bangla: boolean;
+  formatNumber: (n: number) => string;
+  onShown: (shown: boolean) => void;
+}) {
   const [state, setState] = useState<UsageRingState | null>(null);
 
   useEffect(() => {
@@ -62,7 +69,7 @@ export default function AccountUsage({ onShown }: { onShown: (shown: boolean) =>
   }, [shown, onShown]);
 
   if (!state) return null;
-  const label = (locale === 'bn' ? USAGE_BN : USAGE_EN).label
+  const label = (bangla ? USAGE_BN : USAGE_EN).label
     .replace('{used}', formatNumber(state.used))
     .replace('{limit}', formatNumber(state.limit))
     .replace('{left}', formatNumber(state.left));
