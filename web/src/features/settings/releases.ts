@@ -19,19 +19,19 @@ export const RELEASES: readonly [Release, ...Release[]] = [
     },
   },
   {
+    version: '1.159',
+    date: '2026-12-25',
+    notes: {
+      bn: ['AI এখন আজকের বাংলা তারিখ ঠিক বলে।'],
+      en: ["The AI now gives today's Bangla date correctly."],
+    },
+  },
+  {
     version: '1.158',
     date: '2026-12-25',
     notes: {
       bn: ['এখন ২৫ জন সদস্য, আরও free AI, আর ছোট paid list।'],
       en: ['Up to 25 members, more free AI and a short paid list.'],
-    },
-  },
-  {
-    version: '1.154',
-    date: '2026-12-24',
-    notes: {
-      bn: ['প্রথম message-এর আগের notice এখন ছোট।'],
-      en: ['The notice before the first message is now short.'],
     },
   },
 ];
