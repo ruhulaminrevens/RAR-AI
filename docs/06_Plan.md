@@ -2061,6 +2061,15 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T159 — The app works out today's Bangla date for the AI
+
+- Phase / priority / status: Chat context follow-up / P1 / DONE for code and automated checks (2026-12-25); not merged or live. Owner report 2026-12-25: asked in Chat for today's Bangla date, Gemini 3.1 Flash Lite and a Nemotron free model said ১১ পৌষ ১৪৩৩; by Bangladesh's calendar it is ১০ পৌষ ১৪৩৩.
+- Cause: the system instruction gave only the Gregorian date (2026-12-25), so each model converted it to Bangla itself and small free models get that wrong.
+- Changes: worker/src/services/banglaDate.ts works out today in Asia/Dhaka with its weekday and the Bangla date by the 2019 Bangla Academy revision (1 Boishakh 14 April; Boishakh to Ashwin 31 days; Kartik, Ogrohayon, Poush, Magh, Chaitra 30; Falgun 29, or 30 when its February is in a Gregorian leap year; year = Gregorian year minus 593 from 14 April, else minus 594). chatSystemInstruction adds it to the existing date line, in Bangla numerals and in Latin letters, and tells the model to use it exactly. Rules checked 2026-12-25 against https://en.wikipedia.org/wiki/Bangladeshi_national_calendar (month starts table) and the Dhaka Tribune report of the revision (https://www.dhakatribune.com/amp/bangladesh/191106/ashshin-in-31-days-in-revised-bangla-calendar). Release 1.159. No route, schema, provider or permission change; Agent and site-bot prompts are unchanged.
+- Files: worker services/banglaDate.ts (new), services/context.ts; web settings/releases.ts; docs/04, 06; tests unit bangla-date (new).
+- Verification (2026-12-25, cloud container): lint, typecheck, unit 553 (new bangla-date: today 10 Poush 1433, Dhaka midnight, all 12 month starts, 14 April new year, Falgun 29 and 30 days, 21 February / 26 March / 16 December, whole-year sweeps), integration 635, build (web and worker dry run), bundle budget and secret scan passed. The owner/present system instruction is 2,983 to 2,988 code points (under 3,000). Whether free models now repeat the given date was not tried against a live model (CI mocks providers).
+- Needs separate owner approval: merge and every deployment.
+
 #### T158 — More free models and room for 20 to 25 users
 
 - Phase / priority / status: ADR11 / free-model follow-up / P1 / DONE for code and automated checks (2026-12-25); not merged or live. Owner request 2026-12-25 with two Settings screenshots: many paid models were listed but no free models were added; set things up so that about 20 to 25 users can be added with somewhat higher limits.
