@@ -11,11 +11,13 @@ import { LIMITS } from '../../../shared/limits';
 import type { ChatMessage } from './providers/openrouter';
 import type { KnowledgeNote } from './knowledge';
 import { codePointLength } from '../validation/text';
+import { dhakaToday } from './banglaDate';
 
 /**
  * Fixed server instruction. Chat has no tools, browsing, files or device
- * access. The current date (Asia/Dhaka) is included so a model never presents
- * its training cutoff as "today"; the instruction is otherwise constant.
+ * access. The current date (Asia/Dhaka), with its weekday and Bangla date
+ * (T159), is included so a model never presents its training cutoff as
+ * "today" or guesses the Bangla date; the instruction is otherwise constant.
  */
 export type ChatRole = 'owner' | 'member';
 /** off = memory disabled; empty = enabled with nothing saved; present = notes are sent. */
@@ -65,16 +67,13 @@ export function chatSystemInstruction(
   role: ChatRole = 'owner',
   memory: MemoryState = 'off',
 ): string {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Dhaka',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  const today = dhakaToday(now);
   return (
     'You are the assistant inside RAR-AI, a private personal app. Reply in the language the user writes in ' +
     '(Bengali or English) and keep technical terms in English when clearer. ' +
-    `Today's date is ${today} (Asia/Dhaka). Your training data ends before today: for events, prices, ` +
+    `Today's date is ${today.iso} (Asia/Dhaka), ${today.weekday}; its Bangla date in Bangladesh is ` +
+    `${today.banglaText} (${today.banglaLatin}), worked out by the app: use it exactly, never another. ` +
+    'Your training data ends before today: for events, prices, ' +
     'versions or rules that may have changed after your training data, say that you may not know the latest ' +
     'information and suggest checking a current source; never present your training cutoff as the current date. ' +
     'Answer the question itself first and directly. Work out dates, sums and history step by step before you ' +
