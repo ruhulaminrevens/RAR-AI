@@ -220,7 +220,7 @@
   const daypart = () => { const h = new Date().getHours(); return h < 5 ? T("হ্যালো", "Hello") : h < 12 ? T("শুভ সকাল", "Good morning") : h < 17 ? T("শুভ দুপুর", "Good afternoon") : h < 20 ? T("শুভ সন্ধ্যা", "Good evening") : T("হ্যালো", "Good evening"); };
   /* first words of a sign-in: the name, then a brief that fits the role */
   async function welcome(back) {
-    lg = reply(); let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি RAR-AI, আপনার নিজের assistant।", "I am RAR-AI, your own assistant."));
+    lg = reply(); let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি আপনার নিজের assistant।", "I am your own assistant."));
     try {
       if (S.me.role === "staff") t += "\n" + (await aMine()).t;
       else {
@@ -316,6 +316,7 @@
   /* "ekon bolen", "আবার বলো": the last real question once more */
   const REDO = "^((এখন|এবার|আবার|তাহলে|ekh?on|ebar|abar|tahole|now|ok) )*(বলেন|বলুন|বলো|বল|bolen|bolun|bolo|bol|tell me|say it|answer)( (এখন|এবার|আবার|ekh?on|ebar|abar|now|again))*$";
   const WIPE = "(chat|চ্যাট|আলাপ|history).*(clear|ক্লিয়ার|মুছ|\\bmuch[eo]|delete|ডিলিট)|(clear|delete|মুছ|\\bmuch[eo]).*(chat|চ্যাট|আলাপ|history)";
+  const wipeQ = () => ({ t: T("আপনার এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in your chat with me? It cannot be brought back."), wipe: 1 });
   async function answer(raw) {
     wide = false;
     if (rx(REDO).test(clean(raw))) {
@@ -342,7 +343,7 @@
       if (k && !allowed().includes(k)) return { t: T("এই পেজ দেখার অনুমতি আপনার নেই।", "You do not have access to this page.") };
       if (k) return { t: T(`${pname(k)} পেজ খুলছি।`, `Opening ${pname(k)}.`), go: k };
     }
-    if (q.split(" ").length <= 7 && rx(WIPE).test(q)) return { t: T("আপনার এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in your chat with me? It cannot be brought back."), wipe: 1 };
+    if (q.split(" ").length <= 7 && rx(WIPE).test(q)) return wipeQ();
     const plan = planned(asked) || planned(raw); if (plan) return plan;
     const here = rx("এই (পেজ|পাতা|পৃষ্ঠা|page)|এখানে|কোথায় আছি|this page|where am i|what.?s here").test(q);
     if (here) {
@@ -365,7 +366,7 @@
 
   /* ---------- 2. view ---------- */
   /* @look */
-  const { W, H, IC, svg, FACES, robot, wear, COLORS, dye, BOTCSS, PICKCSS, mk } = LOOK;
+  const { W, H, IC, svg, FACES, robot, wear, dye, BOTCSS, PICKCSS, mk } = LOOK;
   const host = document.createElement("div"); host.id = "rarbot"; host.hidden = true;
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${BOTCSS}
@@ -443,20 +444,7 @@ ${LOOK.CSS}
   const clock = s => { const d = new Date(s); if (isNaN(d)) return s; const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); return iso(d) === today() ? t : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${t}`; };
 
   function area() { const v = window.visualViewport, w = document.documentElement.clientWidth; return v && v.scale === 1 && innerHeight - v.height > 120 ? { w, h: v.height, t: v.offsetTop, kb: true } : { w, h: innerHeight, t: 0, kb: false }; }
-  function place() {
-    const { w, h, t: top, kb } = area(), full = kb && mode === "chat", x = 8 + pos.x * (w - W - 16), y = 8 + pos.y * (h - H - 16);
-    bot.style.visibility = full ? "hidden" : ""; bot.style.left = x + "px"; bot.style.top = top + y + "px";
-    for (const p of [chat, voice, tip]) {
-      if (p.hidden) continue;
-      const small = w < 600;
-      if (p === chat) { p.style.width = (full ? w - 16 : Math.min(352, w - 24)) + "px"; p.style.height = (full ? h - 16 : Math.min(490, small ? Math.max(y, h - y - H) - 16 : h - 24)) + "px"; }
-      if (p === voice) p.style.width = Math.min(270, w - W - 32) + "px";
-      const pw = p.offsetWidth, ph = p.offsetHeight, toRight = x + W / 2 < w / 2; let l, tp;
-      if (p === chat && small) { l = x + W / 2 - pw / 2; tp = y > h - y - H ? y - ph - 8 : y + H + 8; }
-      else { l = toRight ? x + W + 8 : x - pw - 8; tp = y + H / 2 - ph / 2; }
-      p.style.left = clamp(l, 8, Math.max(8, w - pw - 8)) + "px"; p.style.top = top + clamp(tp, 8, Math.max(8, h - ph - 8)) + "px";
-    }
-  }
+  function place() { const a = area(); LOOK.beside(a, pos, a.kb && mode === "chat", bot, chat, [chat, voice, tip]); }
 
   function bubble(m) {
     const say = (b, e) => isBn(m.t) ? b : e;   /* the buttons speak the language of their message */
@@ -491,7 +479,7 @@ ${LOOK.CSS}
     const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
     lg = was; el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
     el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
-    for (const [id, l] of [["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+    for (const [id, l] of [["x", bi("বন্ধ", "Close")], ["clr", bi("Chat মুছুন", "Clear the chat")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
     el("vl").setAttribute("aria-label", V.lang === "bn" ? "শুনছে বাংলায়, English-এ বদলান" : "Listening in English, switch to Bangla");
@@ -521,6 +509,8 @@ ${LOOK.CSS}
     return r;
   }
 
+  /* the header's clear button asks first, as "chat clear করুন" in words does; nothing is deleted before the press on "মুছে দিন" */
+  el("clr").onclick = () => { if (!busy && uid) add(wipeQ()); };
   /* the whole chat of the signed-in user, only after the press; the server allows only the user's own rows. hi: no second welcome today */
   async function wipe(m) {
     const who = uid; delete m.wipe; busy++; draw(); const ok = await Keep.clear(who); busy--; if (uid !== who) return;
@@ -574,7 +564,7 @@ ${LOOK.CSS}
       try { r.start(); } catch (e) { this.pause(String(e.message || e)); }
     },
     speak(text, id) {
-      this.show(bi("RAR-AI বলছে…", "RAR-AI is speaking…"), text); bot.classList.add("say"); look();
+      this.show(bi("বলছি…", "Speaking…"), text); bot.classList.add("say"); look();
       const words = text.replace(/৳\s?/g, "").replace(/•/g, "").replace(/([\d,]+\d)/g, n => n.replace(/,/g, "")).replace(/\n/g, ". ").slice(0, 400), bn = isBn(text);
       return new Promise(res => {
         let end = 0; const done = () => { clearTimeout(end); if (id === this.run) bot.classList.remove("say"); look(); res(); };
