@@ -34,8 +34,14 @@ class RAR_AI_Shop_Answers {
 		'hours' => array( 'শনি থেকে বৃহস্পতিবার সকাল 10টা থেকে রাত 8টা, শুক্রবার বন্ধ', 'Saturday to Thursday 10 am to 8 pm, closed on Friday' ),
 	);
 
+	/** @var string[] Kinds of scent asked for before this question ("fresh", "long"). */
+	private $last_feels = array();
+	/** @var string[] Markers of the answer before: "cart" when it asked whether to put the first product in the cart. */
+	private $last_flags = array();
+
 	public function __construct( $here, array $seen, $lang = 'bn', $last = '', array $shown = array() ) {
 		$this->talk  = new RAR_AI_Talk( 'shop' );
+		list( $last, $this->last_feels, $this->last_flags ) = RAR_AI_Shop_Sense::unpack( $last );
 		$this->last  = RAR_AI_Bot_Answers::clean( $last );
 		$this->shown = array_filter( array_map( 'intval', array_slice( $shown, 0, 60 ) ) );
 		$this->bn   = 'en' !== $lang;
@@ -211,12 +217,12 @@ class RAR_AI_Shop_Answers {
 		$tk  = '(?: ?(?:টাকা(?:র|য়)?|taka|tk|bdt|৳))?';
 		$nc  = array( 'RAR_AI_Bot_Answers', 'nc' );
 		$try = array(
-			array( "(\\d{2,6})$tk ?(?:থেকে|to|-|and|আর) ?(\\d{2,6})$tk(?: ?(?:এর )?(?:মধ্যে|ভিতরে))?", 1, 2 ),
+			array( "(\\d{2,6})$tk ?(?:থেকে|to|-|and|আর) ?(\\d{2,6})$tk(?: ?(?:-?এর )?(?:মধ্যে|ভিতরে))?", 1, 2 ),
 			array( "(?:under|below|less than|within|max) ?(?:tk |bdt )?(\\d{2,6})$tk", 0, 1 ),
-			array( "(\\d{2,6})$tk ?(?:এর )?(?:মধ্যে|ভিতরে|নিচে|নীচে|কমে|কম|পর্যন্ত|er moddhe|budget|বাজেট)", 0, 1 ),
+			array( "(\\d{2,6})$tk ?(?:-?এর )?(?:মধ্যে|ভিতরে|নিচে|নীচে|কমে|কম|পর্যন্ত|er moddhe|budget|বাজেট)", 0, 1 ),
 			array( "(?:budget|বাজেট) ?(\\d{2,6})$tk", 0, 1 ),
 			array( "(?:over|above|more than) ?(\\d{2,6})$tk", 1, 0 ),
-			array( "(\\d{2,6})$tk ?(?:এর )?(?:উপরে|ওপরে|বেশি)", 1, 0 ),
+			array( "(\\d{2,6})$tk ?(?:-?এর )?(?:উপরে|ওপরে|বেশি)", 1, 0 ),
 		);
 		foreach ( $try as $x ) {
 			if ( preg_match( '/(?<![\p{L}\p{M}\d])' . $nc( $x[0] ) . '(?![\p{L}\p{M}\d])/iu', $q, $m ) ) {
@@ -374,6 +380,10 @@ class RAR_AI_Shop_Answers {
 		if ( self::phone( $raw ) || self::has( $q, '(আমার|\\bmy\\b|delivery|ডেলিভারি|shipping|শিপিং|পাঠাবেন|পাঠান|পাঠিয়ে|পৌঁছে) ?(ঠিকানা|\\baddress)|(ঠিকানা|\\baddress\\b) ?(হলো|হল|\\bis\\b|দিচ্ছি|দিলাম|দিতে চাই|দেব|দিব|লিখে|বসিয়ে|বসান|বসাও|সেভ|save)|\\b(ship|deliver|send) (it )?to\\b|এই ঠিকানায়' ) ) {
 			return $this->address( $raw );
 		}
+		$sense = $this->sense( $q );
+		if ( $sense ) {
+			return $sense;
+		}
 		$ready = $this->ready( $raw, $asked, $q );
 		if ( $ready ) {
 			return $ready;
@@ -430,7 +440,7 @@ class RAR_AI_Shop_Answers {
 		}
 		$sale  = self::has( $q, 'অফার|ছাড়|ডিসকাউন্ট|\boffers?\b|\bsale\b|\bdiscount' );
 		$about = $this->meant( $q );
-		$cart  = self::has( $q, '(cart|কার্ট|কার্টে).*(দাও|দিন|যোগ|রাখ|add)|\badd\b.*\bcart\b|(এটা|এইটা|ওটা|this) ?(নিব|নেব|নিবো|কিনব|কিনবো|চাই|order)|(নিব|নেব|কিনব|কিনবো)$' );
+		$cart  = self::has( $q, '(cart|কার্ট|কার্টে).*(দাও|দিন|যোগ|রাখ|add)|\badd\b.*\bcart\b|(এটা|এইটা|ওটা|this) ?(নিব|নেব|নিবো|কিনব|কিনবো|চাই|order)|(নিব|নেব|কিনব|কিনবো)$|(প্রথম|দ্বিতীয়|তৃতীয়|চতুর্থ|\\b(first|second|third|fourth)\\b|\\b[1-4] ?(no|নম্বর|নাম্বার|নং)).*(দিন|দাও|দেন|নিব|নেব|নিবো|চাই|cart|কার্ট|\\badd\\b)' );
 		if ( self::has( $q, '(cart|কার্ট).*(দেখ|খোল|show|open)|checkout|চেকআউট' ) ) {
 			return $this->show( $this->t( 'আপনার cart আর checkout এখানে।', 'Here are your cart and checkout.' ), array(), array( $this->page( 'Cart দেখুন', 'View cart', wc_get_cart_url() ), $this->page( 'Checkout-এ যান', 'Go to checkout', wc_get_checkout_url() ) ) );
 		}
@@ -487,6 +497,142 @@ class RAR_AI_Shop_Answers {
 			return $this->show( $this->t( 'এই নামে কিছু পাইনি। আমাদের বেশি চলা product এগুলো:', 'I found nothing by that name. Our popular products:' ), $this->search( array(), null, null ), array( $this->shop() ) );
 		}
 		return $this->show( $this->t( 'এটা ঠিক বুঝতে পারিনি। যেমন লিখতে পারেন:' . $this->talk->hint( $asked, $q ), 'I did not get that. Try: "perfume under 500"' ), array(), $this->contact( array( $this->shop() ) ) );
+	}
+
+	/* ---------- follow-ups and the kind of scent (RAR_AI_Shop_Sense) ---------- */
+
+	/**
+	 * Questions that need the conversation or the kind of scent: "এর মধ্যে কোনটা ভালো", "একটা নিবো", "হ্যাঁ" after
+	 * "Cart-এ দেব?", "সেই রকম কিছু আছে?" and "long lasting fresh perfume খুঁজছি". Null when the question is none of these.
+	 */
+	private function sense( $q ) {
+		list( $min, $max ) = self::budget( $q );
+		$priced = null !== $min || null !== $max;
+		$feels  = RAR_AI_Shop_Sense::feels( $q );
+		$short  = count( explode( ' ', $q ) ) <= 5;
+		$pick   = self::has( $q, 'প্রথম|দ্বিতীয়|তৃতীয়|চতুর্থ|\b(first|second|third|fourth)\b|\b[1-4] ?(no|নম্বর|নাম্বার|নং)' );
+		$cart   = in_array( 'cart', $this->last_flags, true ) && $this->seen && $this->card( $this->seen[0] )['add'];
+		if ( $cart && ! $pick && ( self::has( $q, RAR_AI_Shop_Sense::YES ) || ( $short && self::has( $q, RAR_AI_Shop_Sense::WANT ) ) ) ) {
+			return $this->one( $this->seen[0], true ); // "হ্যাঁ" or "একটা নিবো" right after the advice: the one advised.
+		}
+		if ( ! $priced && ! $pick && count( $this->seen ) >= 2 && self::has( $q, RAR_AI_Shop_Sense::BEST ) ) {
+			return $this->advise( array_values( array_unique( array_merge( $this->last_feels, $feels ) ) ), false );
+		}
+		if ( ! $priced && ! $pick && $short && ! $feels && $this->seen && self::has( $q, RAR_AI_Shop_Sense::WANT ) && ! self::has( $q, 'এটা|এইটা|ওটা|এটি|\bthis\b|\bthat\b' ) ) {
+			return 1 === count( $this->seen ) ? $this->one( $this->seen[0], true ) : $this->advise( $this->last_feels, true );
+		}
+		if ( ! $priced && $short && ! $feels && ! $this->seen && ! $this->here && self::has( $q, RAR_AI_Shop_Sense::WANT ) && ! self::has( $q, 'এটা|এইটা|ওটা|এটি|\bthis\b|\bthat\b|perfume|পারফিউম|spray|স্প্রে' ) ) {
+			return $this->show( $this->t( 'নিশ্চয়ই! কোনটা নিতে চান? নাম বলুন, বা কী ধরনের চান বলুন, যেমন "fresh perfume" বা "1000 টাকার মধ্যে"। আমাদের বেশি চলা কয়েকটা:', 'Sure! Which one? Tell me a name or the kind you want, for example "fresh perfume" or "under 1000". A few that sell well:' ), $this->search( array(), null, null ), array( $this->shop() ) );
+		}
+		if ( ! $feels && $this->last_feels && '' !== $this->last && self::has( $q, RAR_AI_Shop_Sense::SIMILAR ) ) {
+			$this->more = (bool) $this->seen; // Products were shown: show the next ones. None were: show them now.
+			list( $lmin, $lmax, $words ) = self::budget( $this->last );
+			$found = $this->scents( $this->last_feels, $this->tokens( RAR_AI_Shop_Sense::strip( $words ) ), $lmin, $lmax );
+			if ( $found ) {
+				return $found;
+			}
+			$this->more = false;
+			return $this->show( $this->t( 'এই ধরনের আর নেই, মিলছে এমন সবগুলো ওপরে দেখিয়েছি। অন্য ঘ্রাণ বা বাজেট বললে আবার খুঁজে দেব।', 'There are no more like that; all that match are above. Tell me another scent or budget and I will look again.' ), array(), array( $this->shop() ) );
+		}
+		if ( $feels && ! self::has( $q, RAR_AI_Shop_Sense::HOW ) && self::has( $q, RAR_AI_Shop_Sense::ASKS . '|perfume|পারফিউম|সেন্ট|spray|স্প্রে|\bedp\b|\bedt\b|attar|আতর' ) ) {
+			list( $min, $max, $rest ) = self::budget( $q );
+			return $this->scents( $feels, $this->tokens( RAR_AI_Shop_Sense::strip( $rest ) ), $min, $max );
+		}
+		return null;
+	}
+
+	/** What rank() needs about one product: only what the product page shows to everyone. */
+	private function item( $id ) {
+		$p    = wc_get_product( $id );
+		$text = self::plain( strip_shortcodes( $p->get_short_description() . ' ' . mb_substr( $p->get_description(), 0, 2000 ) ) )
+			. ' ' . implode( ' ', wp_get_post_terms( $id, 'product_tag', array( 'fields' => 'names' ) ) )
+			. ' ' . implode( ' ', wp_get_post_terms( $id, 'product_cat', array( 'fields' => 'names' ) ) );
+		$reg  = (float) $p->get_regular_price();
+		$now  = (float) $p->get_price();
+		return array(
+			'id'      => (int) $id,
+			'name'    => self::plain( $p->get_name() ),
+			'text'    => mb_strtolower( $text, 'UTF-8' ),
+			'in'      => $p->is_in_stock(),
+			'sales'   => (int) $p->get_total_sales(),
+			'off'     => $p->is_on_sale() && $reg > $now && $now > 0 ? (int) round( 100 * ( $reg - $now ) / $reg ) : 0,
+			'rating'  => (float) $p->get_average_rating(),
+			'ratings' => (int) $p->get_rating_count(),
+		);
+	}
+
+	/**
+	 * Products of the kind of scent asked for, those that suit best first.
+	 *
+	 * @param string[] $feels Kinds of scent.
+	 * @param string[] $tok   Search words of the question (kind of product, brand, men or women).
+	 */
+	private function scents( array $feels, array $tok, $min, $max ) {
+		list( $g, $tok ) = self::gender( $tok );
+		$kinds  = array_values( array_intersect( $tok, array( 'perfume', 'edp', 'edt', 'body', 'spray', 'attar', 'deodorant', 'gift' ) ) );
+		$others = array_values( array_diff( $tok, $kinds ) );
+		if ( ! $kinds ) {
+			$kinds = in_array( 'fresh', $feels, true ) && ! in_array( 'long', $feels, true ) ? array( 'perfume', 'spray' ) : array( 'perfume' );
+		}
+		$who  = $g ? array( $g ) : array();
+		$pool = array();
+		foreach ( $kinds as $k ) {
+			$pool = array_merge( $pool, $this->search( array_merge( array( $k ), $others, $who ), $min, $max ) );
+		}
+		if ( ! $pool && $others ) { // A brand word that matches nothing of this kind: the kind alone.
+			foreach ( $kinds as $k ) {
+				$pool = array_merge( $pool, $this->search( array_merge( array( $k ), $who ), $min, $max ) );
+			}
+		}
+		$pool = array_slice( array_values( array_unique( $pool ) ), 0, 16 );
+		if ( ! $pool ) {
+			return null;
+		}
+		$ranked = RAR_AI_Shop_Sense::rank( array_map( array( $this, 'item' ), $pool ), $feels );
+		$ids    = array_column( $ranked, 'id' );
+		$this->about = RAR_AI_Shop_Sense::pack( $this->about( array_merge( $kinds, $others, $who ), $min, $max ), $feels );
+		$said   = RAR_AI_Shop_Sense::say( $feels, $this->bn );
+		$tip    = RAR_AI_Shop_Sense::tip( $feels, $this->bn );
+		$best   = $ranked[0];
+		$why    = array_slice( $best[ $this->bn ? 'bn' : 'en' ], 0, 2 );
+		if ( ! $best['fit'] ) { // Nothing in stock says it is of this kind: say so rather than pretend.
+			$text = ( '' !== $tip ? $tip . ' ' : '' ) . $this->t( 'Site-এর বর্ণনায় "' . $said . '" লেখা এমন কিছু stock-এ পাইনি। আমাদের বেশি চলা এগুলো দেখতে পারেন, কোনটার ঘ্রাণ কেমন product পেজে আছে:', 'Nothing in stock is described as "' . $said . '". These sell well; each product page describes its scent:' );
+			return $this->show( $text, $ids, count( $ids ) > self::MAX ? array( $this->shop() ) : array() );
+		}
+		$text   = ( '' !== $tip ? $tip . ' ' : '' )
+			. ( $this->more ? $this->t( 'এই ধরনের আরও কয়েকটা:', 'A few more of that kind:' ) : $this->t( '"' . $said . '" খুঁজলে এগুলো দেখুন, যেটা বেশি মেলে সেটা আগে:', 'For "' . $said . '" look at these, the closest first:' ) )
+			. ( $why ? "\n" . $this->t( 'প্রথমটা: ' . implode( ', ', $why ) . '।', 'The first: ' . implode( ', ', $why ) . '.' ) : '' );
+		return $this->show( $text, $ids, count( $ids ) > self::MAX ? array( $this->shop() ) : array() );
+	}
+
+	/**
+	 * The best of the products just shown, with the reasons that are true of it, and the question whether to put it in the cart.
+	 *
+	 * @param string[] $feels Kinds of scent asked for in this chat.
+	 * @param bool     $buy   The shopper said they will take one.
+	 */
+	private function advise( array $feels, $buy ) {
+		$ranked = RAR_AI_Shop_Sense::rank( array_map( array( $this, 'item' ), $this->seen ), $feels );
+		$best   = $ranked[0];
+		$name   = self::plain( get_the_title( $best['id'] ) );
+		$why    = array_slice( $best[ $this->bn ? 'bn' : 'en' ], 0, 3 );
+		$add    = $this->card( $best['id'] )['add'];
+		$close  = count( $ranked ) > 1 && $ranked[1]['score'] >= $best['score'] - 0.5;
+		if ( $why ) {
+			$text = $this->t( ( $buy ? 'ভালো সিদ্ধান্ত! ' : '' ) . 'এগুলোর মধ্যে আমি ' . $name . ' বলব, কারণ ' . implode( ', ', $why ) . '।', ( $buy ? 'Good choice! ' : '' ) . 'Of these I would take ' . $name . ', because ' . implode( ', ', $why ) . '.' );
+		} else {
+			$text = $this->t( 'Site-এর তথ্যে এগুলোর মধ্যে বড় কোনো পার্থক্য দেখছি না। ' . $name . ' দিয়ে শুরু করতে পারেন। কোন ঘ্রাণ পছন্দ (fresh, মিষ্টি, woody) বা কার জন্য বললে আরও ঠিক করে বলব।', 'The shop data shows no big difference between these. ' . $name . ' is a good start. Tell me the scent you like (fresh, sweet, woody) or who it is for and I can choose better.' );
+		}
+		if ( $close && $why ) {
+			$text .= $this->t( ' দ্বিতীয়টাও প্রায় একই রকম ভালো।', ' The second is nearly as good.' );
+		}
+		$flags = array();
+		if ( $add ) {
+			$text   .= $this->t( "\nএটা cart-এ দেব? \"হ্যাঁ\" বললেই দিয়ে দেব, অন্যটা চাইলে বলুন \"২ নম্বরটা দিন\"।", "\nShall I put it in your cart? Say \"yes\", or \"add the second\" for another." );
+			$flags[] = 'cart';
+		}
+		$this->about = RAR_AI_Shop_Sense::pack( $this->last, $feels, $flags );
+		return $this->show( $text, array_column( $ranked, 'id' ) );
 	}
 
 	/** The search in plain words, short enough to come back with the next question. */
