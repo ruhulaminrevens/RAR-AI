@@ -166,7 +166,7 @@ test.describe('members admin (T91)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'সদস্য' })).toBeVisible();
     await expect(main(page)).toContainText('Cloudflare Access-এর "Family members" policy-তেও');
     await expect(main(page)).toContainText('পরিবারের free সীমা: ৪৫ · সদস্যদের দেওয়া: ১৫ · আপনার জন্য: ৩০');
-    const table = page.getByRole('table', { name: 'সদস্য (২ / ১০)' });
+    const table = page.getByRole('table', { name: 'সদস্য (২ / ২৫)' });
     const rahim = table.getByRole('row', { name: /রহিম/ });
     await expect(rahim).toContainText('rahim@example.com');
     await expect(rahim).toContainText('চালু');
