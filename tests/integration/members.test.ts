@@ -174,6 +174,7 @@ describe('migration 0010 on a populated database (T89)', () => {
       'model_catalog',
       'profile_photos',
       'knowledge_notes',
+      'child_spend',
       'child_usage',
       'children',
       'model_evaluations',
