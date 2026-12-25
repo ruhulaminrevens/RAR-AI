@@ -358,6 +358,62 @@ class RAR_AI_Shop_Answers {
 		return $this->show( $this->talk->say( $e, $this->bn, array( 'n' => '', 'b' => self::plain( get_bloginfo( 'name' ) ), 'phone' => $f['phone'], 'mail' => $f['mail'], 'addr' => $f['addr'], 'hours' => $f['hours'][ $this->bn ? 0 : 1 ] ) ), array(), $links );
 	}
 
+	/** @var bool The rules found no real answer: RAR-AI may be asked (T163). */
+	private $missed = false;
+
+	/** Did the last answer() find nothing real? Then the shop may ask RAR-AI (RAR_AI_Parent). */
+	public function missed() {
+		return $this->missed;
+	}
+
+	/** Cards for products RAR-AI picked, only those any visitor could open. */
+	public function cards_for( array $ids ) {
+		return array_map( array( $this, 'card' ), array_slice( array_values( array_filter( array_map( 'intval', $ids ), array( $this, 'visible' ) ) ), 0, self::MAX ) );
+	}
+
+	private function miss( array $a ) {
+		$this->missed = true;
+		return $a;
+	}
+
+	/**
+	 * What RAR-AI may know for this question: products that may fit (only what every visitor sees: name, price,
+	 * offer, in stock or not, category, a short description) and the shop's public facts. Never stock counts,
+	 * costs, sales figures, orders or customers.
+	 *
+	 * @return array[] [ id?: int, text ].
+	 */
+	public function facts( $raw ) {
+		$q = $this->talk->lead( RAR_AI_Bot_Answers::clean( $this->talk->norm( $raw ) ) );
+		list( $min, $max, $rest ) = self::budget( $q );
+		$tok  = $this->tokens( RAR_AI_Shop_Sense::strip( $rest ) );
+		$more = $this->more;
+		$this->more = false;
+		$ids  = array_merge( $this->seen, $tok ? $this->search( $tok, $min, $max ) : array(), $this->search( array( 'perfume' ), $min, $max ), $this->search( array(), $min, $max ) );
+		$this->more = $more;
+		$ids  = array_slice( array_values( array_unique( array_filter( $ids, array( $this, 'visible' ) ) ) ), 0, 15 );
+		$out  = array();
+		$room = 5200;
+		foreach ( $ids as $id ) {
+			$c    = $this->card( $id );
+			$p    = wc_get_product( $id );
+			$desc = self::plain( strip_shortcodes( '' !== trim( $p->get_short_description() ) ? $p->get_short_description() : $p->get_description() ) );
+			$cats = implode( ', ', wp_get_post_terms( $id, 'product_cat', array( 'fields' => 'names' ) ) );
+			$line = $c['name'] . ( '' !== $c['price'] ? ' | ' . $c['price'] . ( '' !== $c['was'] ? ' (was ' . $c['was'] . ')' : '' ) : '' )
+				. ' | ' . ( wc_get_product( $id )->is_in_stock() ? 'in stock' : 'out of stock' ) . ( '' !== $cats ? ' | ' . $cats : '' )
+				. ( '' !== $desc ? ' | ' . mb_substr( preg_replace( '/\s+/u', ' ', $desc ), 0, 160 ) : '' );
+			$line = str_replace( "\u{00A0}", ' ', mb_substr( $line, 0, 380 ) );
+			if ( mb_strlen( $line ) > $room ) {
+				break;
+			}
+			$room -= mb_strlen( $line );
+			$out[] = array( 'id' => (int) $id, 'text' => $line );
+		}
+		$f     = (array) apply_filters( 'rar_ai_shop_facts', self::FACTS );
+		$out[] = array( 'text' => 'Shop contact: phone ' . $f['phone'] . ', ' . $f['hours'][1] . '. Orders are placed by the customer at the checkout; the bot only puts products in the cart when asked.' );
+		return $out;
+	}
+
 	/** @return array { t, cards, links, about? }; about goes back with the next question. */
 	public function answer( $raw ) {
 		$a = $this->reply( $raw );
@@ -485,18 +541,18 @@ class RAR_AI_Shop_Answers {
 				$known = $tok && $this->search( $tok, null, null );
 				$ids   = $known ? array() : $this->search( array(), $min, $max, $order, $sale );
 				if ( $ids ) {
-					return $this->show( ( $tok ? $this->t( 'ঠিক ওই নামে কিছু পাইনি। ', 'I found nothing by that name. ' ) : '' ) . $this->found( $min, $max, $sale, count( $ids ) ), $ids, array( $this->shop() ) );
+					return $this->miss( $this->show( ( $tok ? $this->t( 'ঠিক ওই নামে কিছু পাইনি। ', 'I found nothing by that name. ' ) : '' ) . $this->found( $min, $max, $sale, count( $ids ) ), $ids, array( $this->shop() ) ) );
 				}
 				$ids = $this->search( $tok, null, null, 'cheap' );
 				$ids = $ids ? $ids : $this->search( array(), null, null );
-				return $this->show( $sale && null === $min && null === $max ? $this->t( 'এখন এমন কোনো offer নেই। এগুলো দেখতে পারেন:', 'There is no such offer right now. You could look at:' ) : $this->t( 'ঠিক এমন কিছু পাইনি। কাছাকাছি এগুলো দেখুন:', 'I found nothing exactly like that. These come close:' ), $ids, array( $this->shop() ) );
+				return $this->miss( $this->show( $sale && null === $min && null === $max ? $this->t( 'এখন এমন কোনো offer নেই। এগুলো দেখতে পারেন:', 'There is no such offer right now. You could look at:' ) : $this->t( 'ঠিক এমন কিছু পাইনি। কাছাকাছি এগুলো দেখুন:', 'I found nothing exactly like that. These come close:' ), $ids, array( $this->shop() ) ) );
 			}
 		}
 		if ( $tok && count( $tok ) <= 3 && self::has( $q, 'আছে|নেই|চাই|লাগবে|দেখা|দাম|বিক্রি|পাওয়া|\bhave\b|\bsell\b|\bprice\b|\bneed\b|\bwant\b' ) ) {
 			$this->about = '';
-			return $this->show( $this->t( 'এই নামে কিছু পাইনি। আমাদের বেশি চলা product এগুলো:', 'I found nothing by that name. Our popular products:' ), $this->search( array(), null, null ), array( $this->shop() ) );
+			return $this->miss( $this->show( $this->t( 'এই নামে কিছু পাইনি। আমাদের বেশি চলা product এগুলো:', 'I found nothing by that name. Our popular products:' ), $this->search( array(), null, null ), array( $this->shop() ) ) );
 		}
-		return $this->show( $this->t( 'এটা ঠিক বুঝতে পারিনি। যেমন লিখতে পারেন:' . $this->talk->hint( $asked, $q ), 'I did not get that. Try: "perfume under 500"' ), array(), $this->contact( array( $this->shop() ) ) );
+		return $this->miss( $this->show( $this->t( 'এটা ঠিক বুঝতে পারিনি। যেমন লিখতে পারেন:' . $this->talk->hint( $asked, $q ), 'I did not get that. Try: "perfume under 500"' ), array(), $this->contact( array( $this->shop() ) ) ) );
 	}
 
 	/* ---------- follow-ups and the kind of scent (RAR_AI_Shop_Sense) ---------- */
@@ -597,7 +653,7 @@ class RAR_AI_Shop_Answers {
 		$why    = array_slice( $best[ $this->bn ? 'bn' : 'en' ], 0, 2 );
 		if ( ! $best['fit'] ) { // Nothing in stock says it is of this kind: say so rather than pretend.
 			$text = ( '' !== $tip ? $tip . ' ' : '' ) . $this->t( 'Site-এর বর্ণনায় "' . $said . '" লেখা এমন কিছু stock-এ পাইনি। আমাদের বেশি চলা এগুলো দেখতে পারেন, কোনটার ঘ্রাণ কেমন product পেজে আছে:', 'Nothing in stock is described as "' . $said . '". These sell well; each product page describes its scent:' );
-			return $this->show( $text, $ids, count( $ids ) > self::MAX ? array( $this->shop() ) : array() );
+			return $this->miss( $this->show( $text, $ids, count( $ids ) > self::MAX ? array( $this->shop() ) : array() ) );
 		}
 		$text   = ( '' !== $tip ? $tip . ' ' : '' )
 			. ( $this->more ? $this->t( 'এই ধরনের আরও কয়েকটা:', 'A few more of that kind:' ) : $this->t( '"' . $said . '" খুঁজলে এগুলো দেখুন, যেটা বেশি মেলে সেটা আগে:', 'For "' . $said . '" look at these, the closest first:' ) )

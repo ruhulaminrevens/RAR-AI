@@ -60,7 +60,7 @@ All Chat endpoints below require verified human owner. Provider_id defaults to o
 | PATCH /api/v1/knowledge/:id | {shared} (T152) | {shared}; owner only: may the site bots use this note |
 | GET /api/v1/admin/children | none (T152) | {children:[{id,name,connected,enabled,daily_limit,used_today,revision}], shared_notes}; owner only |
 | PATCH /api/v1/admin/children/:id | {enabled?,daily_limit?,expected_revision} (T152) | the changed child; owner only; 409 REVISION_CONFLICT |
-| POST /api/v1/children/ask | {question ≤ 500, lang:"bn"\|"en"} (T152) | {answer\|null, notes:[titles], model\|null}; child service token only, never a person or a companion (ADR17) |
+| POST /api/v1/children/ask | {question ≤ 500, lang:"bn"\|"en", role?, turns? ≤ 6, facts? ≤ 20} (T152, T163) | {answer\|null, notes:[titles], model\|null, picks?:[ids]}; child service token only, never a person or a companion (ADR17, ADR18) |
 | GET /api/v1/models | none | {models:[{id,label,input_modalities:["text"],free:true}],checked_at}; only authorized registry subset |
 | GET /api/v1/usage | none | {utc_day,attempts,local_limit,provider_limit_known:false}; local estimate only |
 | GET /api/v1/settings | none | {theme,locale,revision} |
@@ -835,6 +835,18 @@ Independent of Revision 9: it is a personal feature of the account owner and is 
 - Stored: `child_usage` counts for 30 days and the usual provider usage counts. Never the question, the answer or who asked. Logs carry role `child` and the route only.
 - The answer is untrusted text for the site: it is shown as text and never runs an action there.
 - Residual risk: names of people are not recognised by the private-data check. The site checks its own customer names before it asks, and the free models may use questions to improve their products, which the bot says before the first one.
+
+### ADR18 — Children answer from their own facts with a paid, capped child model (T163, owner's choice 2026-12-26)
+
+Extends ADR17; the path, the Access audience, the service tokens and one owner lease stay as they are.
+
+- Why: the owner's site bots answered each question alone and only from rules or shared notes, so follow-ups ("এর মধ্যে কোনটা ভালো", "একটা নিবো") failed. Owner's design (2026-12-26): RAR-AI is the parent; each child knows its own system, answers by role (admin, staff, customer) and asks RAR-AI where it is stuck. Owner's choice of provider the same day: a paid Gemini key, because customer, staff and finance text must not be used for training (free tiers may).
+- What a child may send: the question (≤ 500), `role` (`customer`, `staff`, `admin`; the child decides it from its own sign-in), up to 6 earlier lines of the conversation (≤ 400 each) and up to 20 facts (≤ 400 each, ≤ 6,000 in all) that the child read from its own system for that person's role, each with an optional numeric id. The answer is `{answer, notes, model, picks}`; `picks` holds only ids the child sent, at most 4. It stays untrusted text for the site and never runs an action.
+- Model: one key, `GEMINI_CHILD_API_KEY`, from its own Google project with billing on (Gemini API terms, effective 2026-03-23: paid prompts and responses are not used to improve Google's products and are logged for a limited, unstated period only to detect misuse). It is never the free key; if both are equal the path is closed. One model (`CHILD_AI_MODEL`), its price as read on the official pricing page with the date (`CHILD_AI_PRICE` = `in/out@YYYY-MM-DD`, USD per million tokens, refused after 120 days), the owner's accepted terms version (`CHILD_AI_DATA_POLICY` = `gemini@YYYY-MM-DD`) and the monthly cap (`CHILD_AI_MONTHLY_USD`, at most USD 50). Anything missing or invalid closes the paid path.
+- Money: before each call the worst case (every character counted as one input token plus the whole 600-token output budget) is reserved in `child_spend` for the UTC month, in the same guarded batch as the owner lease, the child's daily count and the account concurrency slot; a reservation that would pass the cap is refused (LOCAL_QUOTA) and nothing is sent. After the call the reservation is replaced by the provider's own token counts; without them it stays. Google's billing alert is only a warning; this cap is the stop. No free-quota bucket is used.
+- Data classes (rule 27): secrets (P3) in any part are refused. A public child (`nabiad-shop`) sends only what the shop shows to everyone, and a customer's line with an email address or a phone-like number is refused (the site leaves such lines out before it asks). Staff and finance children may send business figures (P2) only on this paid path, the owner-approved endpoint with the dated policy above. Without the paid model a public child gets no AI at all, and the other children keep ADR17 exactly: the question alone, notes only, free models; facts and conversation lines are never sent to a free model.
+- Stored: counts and the month's money only. Never the question, the facts, the conversation, the answer or who asked. Logs carry role `child`, the route and billing `paid`.
+- Residual risk: Google keeps paid prompts for an unstated period to detect misuse; names of people in a staff child's facts are not recognised by any check, so each child sends only what that person's role may see.
 
 ### Audit events (R50)
 

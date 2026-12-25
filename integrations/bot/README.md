@@ -64,7 +64,7 @@ Undo: swap the backed-up folder back and purge the caches again. `rar_ai_shop_on
 
 ## Rules that stay
 
-- The bots answer from rules and the site's own data first. The nabiad.com bots call no AI model and send nothing out. The Finance Suite bot may send a question its rules cannot answer to RAR-AI (T152, ADR17), through its own server, after the user agreed once; amounts, numbers and party names stay in. The customer bot is never connected to private notes.
+- The bots answer from rules and the site's own data first. RAR-AI is their parent: the Finance Suite bot may send a question its rules cannot answer to RAR-AI (T152, ADR17), through its own server, after the user agreed once. The nabiad.com customer bot asks RAR-AI only when its rules find nothing and only when `RAR_AI_PARENT_URL`, `RAR_AI_PARENT_ID` and `RAR_AI_PARENT_SECRET` are set in wp-config.php (T163, ADR18): the question, the last six lines of the chat and public product facts (name, price, offer, in stock or not, category, a short description), never a phone number, an email address, stock counts, costs, sales, orders or customers. RAR-AI answers with the owner's paid Gemini key and stops at the monthly cap; then the rules' answer stands. The staff bot sends nothing out yet.
 - The staff bot only drafts; a change is saved after a press on Approve. The customer bot never places an order and saves an address to the checkout only after a press on Save.
 - Answers are in Bangla with the usual English terms, also to a question in English. Asked in words ("English-এ বলো"), a bot answers in English until Bangla is asked for. The rule is `tongue()` in both bots; keep the two the same.
 - A colour picked for the robot stays in that browser only.
