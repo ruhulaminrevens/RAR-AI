@@ -47,8 +47,14 @@ describe('childAiConfig', () => {
   });
 });
 
+function config() {
+  const cfg = childAiConfig(base, NOW);
+  if (!cfg) throw new Error('configuration expected');
+  return cfg;
+}
+
 describe('cost', () => {
-  const cfg = childAiConfig(base, NOW)!;
+  const cfg = config();
   it('reserves every character as a token plus the whole output budget', () => {
     const messages = [{ role: 'user' as const, content: 'ক'.repeat(1000) }];
     expect(worstCaseMicroUsd(cfg, messages)).toBe(250 + 900);
