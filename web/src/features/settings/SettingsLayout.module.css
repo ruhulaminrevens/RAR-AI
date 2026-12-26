@@ -1,6 +1,7 @@
 /* Settings tabs (docs/03_UI_Spec.md "T146"). Tokens only. */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   padding: var(--space-1);
   border: var(--border-width) solid var(--color-border-subtle);

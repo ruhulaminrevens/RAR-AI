@@ -10,6 +10,7 @@ import styles from './SettingsLayout.module.css';
 const TABS: { to: string; key: MessageKey; icon: IconName; owner?: true }[] = [
   { to: '/settings', key: 'settings.tab.general', icon: 'settings' },
   { to: '/settings/memory', key: 'nav.memory', icon: 'bookmark' },
+  { to: '/settings/decisions', key: 'nav.decisions', icon: 'agent', owner: true },
   { to: '/settings/providers', key: 'settings.tab.cost', icon: 'data', owner: true },
   { to: '/settings/members', key: 'members.cardTitle', icon: 'people', owner: true },
 ];

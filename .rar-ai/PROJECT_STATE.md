@@ -1,17 +1,25 @@
 # Project checkpoint
+
 - **Read root `CLAUDE.md` first. It holds this project's binding rules for every AI agent.**
 - Status: active. Current task status, evidence and blockers are in `docs/06_Plan.md`.
-- Owner approvals and their limits: `docs/APPROVAL_REGISTER.md`.
+- Owner approvals and limits: `docs/APPROVAL_REGISTER.md`.
 - Updated: 2026-12-26
 - Repository / default branch: `ruhulaminrevens/RAR-AI` / `main`
-- Observed base: `eb81ad412869ee6840c33bcad0c90d825290d6bc`. Verify current remote head before work.
-- Task / scope: T166 on `ai/t166-decision-intelligence`; Phase 1 decision preview, no merge/deploy authority.
+- Observed T167 base: `836cbdadd4a9b5c36c17a0ab20392c9fc2ffb753` (`ai/t166-decision-intelligence`, PR #102). Verify remote branch/head before work.
+- Task / scope: T167 on `ai/t167-decision-dashboard`, owner-only decision workspace and D1 Memory; draft PR only.
 
 ## Tests and evidence
-See T166 in `docs/06_Plan.md`; focused tests and full integration passed, full unit acceptance blocked by unrelated test-suite failures. CI pending.
+
+See T167 in `docs/06_Plan.md`. Focused policy/workspace and D1 tests pass; full local acceptance blocked by existing smoke failure and missing Chromium. Review CI.
+
 ## Production / rollback
-Not checked in this task. No deployment or migration authorized. Review the feature diff and revert the feature commit if needed before deployment.
+
+No remote migration or deployment authorized/run. Migration 0028 is an expand-only table; older code ignores it. Preserve records on code rollback. Remote migration/deployment require owner approval and backup/acceptance gates.
+
 ## Next safe action
-Verify current PR head, required CI and owner review. Project OS proposed contract: https://github.com/ruhulaminrevens/RAR-AI-Project-OS/pull/51.
+
+Review Phase 1 PR #102 and Project OS contract PR #51, then T167 stacked draft and CI. Obtain separate authorization for merge/migration/deployment.
+
 ## Handoff
-`docs/06_Plan.md` T166 is the authoritative task record. Read exact remote branch/head before continuing.
+
+`docs/06_Plan.md` T167 is the authoritative task record. Read exact remote branch/head before continuing.

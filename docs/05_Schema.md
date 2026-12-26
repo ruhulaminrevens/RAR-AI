@@ -650,3 +650,7 @@ Backfill (one migration after the tables): one personal tenant and membership pe
 ## T166 — Decision intelligence
 
 No schema change. Decision preview uses bounded request metadata and returns an ephemeral result; it creates no receipt, decision-memory or approval row. Existing authentication may update ordinary activity metadata.
+
+## T167 — `decision_memory` (migration 0028, code only)
+
+New expand-only table: client UUID primary key, `owner_id` FK → owners (cascade delete); `draft_json` validated immutable question (800 characters), domain and 2–10 options (label 120, numeric 0–100 ratings, risk, reversibility); `result_json` immutable server-computed contract result; `outcome` pending/helpful/not_helpful/uncertain; feedback up to 500 characters; revision (initial 0), created_at/updated_at epoch milliseconds. JSON validity/size, status, revision and time constraints; index owner_id, updated_at DESC, id. API uses owner predicates, prepared SQL, atomic per-owner cap of 100 and revision-checked feedback/deletion. Decision records are separate from Chat memory; no automatic context injection. Export is owner-requested JSON, not a restore/import feature. No remote migration run.

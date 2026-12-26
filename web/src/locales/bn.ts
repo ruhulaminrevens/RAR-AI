@@ -248,6 +248,7 @@ export const bn: Record<MessageKey, string> = {
   'nav.recent': 'সাম্প্রতিক',
   'nav.recentEmpty': 'কোনো সাম্প্রতিক কথোপকথন নেই।',
   'nav.memory': 'স্মৃতি',
+  'nav.decisions': 'সিদ্ধান্ত',
   'memory.title': 'স্মৃতি',
   'memory.intro':
     'এখানে যা save করবেন, AI তা প্রতিটি নতুন বার্তার সাথে পাবে, তাই বারবার বলতে হবে না। AI নিজে থেকে কিছু save করে না।',
@@ -389,6 +390,7 @@ export const bn: Record<MessageKey, string> = {
   'error.P3_BLOCKED': 'গোপন তথ্য পাওয়ায় মডেলের কাছে অনুরোধ পাঠানো হয়নি।',
   'error.MEMORY_SECRET': 'গোপন তথ্য সরিয়ে বা Mask করে আবার সংরক্ষণ করুন।',
   'error.MEMORY_LIMIT': 'স্মৃতি পূর্ণ (১০০টি নোট বা ৮,০০০ অক্ষর)। আগে কোনো নোট মুছুন বা ছোট করুন।',
+  'error.DECISION_LIMIT': 'Decision Memory পূর্ণ (১০০টি রেকর্ড)। আগে একটি রেকর্ড মুছুন।',
   'secret.blockHeading': 'Key বা token পাওয়া গেছে — পাঠানো হয়নি',
   'secret.blockBody':
     'API key, login token আর private key কখনো AI-কে পাঠানো যায় না। Mask করুন বা মুছে দিন, তারপর আবার পাঠান।',

@@ -173,6 +173,7 @@ describe('migration 0010 on a populated database (T89)', () => {
       'paid_family_usage',
       'model_catalog',
       'profile_photos',
+      'decision_memory',
       'knowledge_notes',
       'child_spend',
       'child_usage',
@@ -820,6 +821,7 @@ describe('member admin API (T89)', () => {
       'usage_buckets',
       'turn_attachments',
       'profile_photos',
+      'decision_memory',
       'knowledge_notes',
     ]) {
       const column = table === 'owners' ? 'id' : 'owner_id';

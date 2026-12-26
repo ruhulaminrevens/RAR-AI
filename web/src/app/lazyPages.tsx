@@ -33,3 +33,7 @@ export const SettingsLayout = lazy(() =>
 export const SettingsPage = lazy(() =>
   import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+
+export const DecisionPage = lazy(() =>
+  import('../features/decisions/DecisionPage').then((m) => ({ default: m.DecisionPage })),
+);

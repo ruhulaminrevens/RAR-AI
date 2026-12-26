@@ -359,3 +359,7 @@ The owner asked for Apple-like smooth scrolling, premium polish and smooth scree
 ## T166 — Decision preview
 
 API-only increment; no new screen, interaction, UI tokens, or Chat Send behavior. A future dedicated UI requires separate design and acceptance review.
+
+## T167 — Decision Intelligence
+
+Owner-only lazy settings page; English/Bengali labels with existing semantic theme tokens and reusable Page, Section, Fields, Buttons, InlineAlert and ConfirmDialog. Desktop: editor and memory columns; narrow screens: stacked, wrapping settings tabs and single-column rating inputs on small phones. Native labels/fieldset/legend, accessible disclosure for optional AI and history, loading skeleton, error and explicit persisted success. Show score explanation, result ranking and an advisory-only / review warning; no approve-execution control. Saving and feedback are separate operations; history export is a local file download; record deletion requires confirmation. No new external asset.

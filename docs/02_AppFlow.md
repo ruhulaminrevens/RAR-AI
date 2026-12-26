@@ -259,3 +259,8 @@ Sidebar row: tap → opens the chat. Press-and-hold / right-click / context-menu
 ## T166 — Decision preview (API-only increment)
 
 Owner submits structured non-sensitive metadata to the protected preview endpoint. It returns a ranked advisory choice or review/hold/reject result. The owner reviews sensitive decisions and proposed improvements separately through the existing project governance and authorization workflow. No tool, task, or deployment runs from this result. See [contract](DECISION_INTELLIGENCE.md).
+
+## T167 — Decision workspace flow
+
+Owner-only Settings → Decision Intelligence (`/settings/decisions`) → write question → classify domain (unknown by default) → enter options and human-verified ratings → Evaluate → numeric-only Phase 1 preview → advisory choice or human review → explicit Save (server recomputes immutable result) → private Decision Memory list. On reload history comes from D1. Search locally; inspect saved result; record outcome/feedback with expected revision; reuse clears domain/evidence/risk/reversibility; export JSON or confirm deletion. Conflicts refresh records; errors never imply saved/executed. No automatic provider dispatch.
+Optional planning/analysis/drafting alternatives: generate prompt locally → review and copy → open existing Chat and explicitly send under existing safeguards → paste JSON suggestions → reset to unverified domain/risk/evidence → evaluate only after owner review. Protected/unknown domains cannot prepare the optional prompt.
