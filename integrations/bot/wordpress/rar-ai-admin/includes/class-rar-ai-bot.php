@@ -170,9 +170,20 @@ class RAR_AI_Bot {
 		if ( '' === $text ) {
 			return new WP_Error( 'rar_ai_empty', 'Empty message.', array( 'status' => 400 ) );
 		}
-		$answers = new RAR_AI_Bot_Answers( array( 'title' => sanitize_text_field( $req['title'] ), 'product' => (int) $req['product'], 'order' => (int) $req['order'] ), self::limited(), RAR_AI_Bot_Store::recent( 24 ) );
+		$recent  = RAR_AI_Bot_Store::recent( 24 );
+		$answers = new RAR_AI_Bot_Answers( array( 'title' => sanitize_text_field( $req['title'] ), 'product' => (int) $req['product'], 'order' => (int) $req['order'] ), self::limited(), $recent );
 		$me      = RAR_AI_Bot_Store::add( 'me', $text, $req['voice'] );
 		$a       = $answers->answer( $text );
+		if ( $answers->missed() && RAR_AI_Parent::ready( 'staff' ) ) { // T164: RAR-AI answers what the rules could not.
+			$turns = array();
+			foreach ( array_slice( $recent, -6 ) as $m ) {
+				$turns[] = array( 'who' => $m['me'] ? 'user' : 'bot', 'text' => mb_substr( (string) $m['t'], 0, 400 ) );
+			}
+			$got = RAR_AI_Parent::ask( $text, RAR_AI_Bot_Answers::lang(), $answers->role(), $turns, $answers->parent_facts( $text ), 'staff' );
+			if ( $got && '' !== $got['text'] ) {
+				$a = array( 't' => $got['text'], 'src' => 'RAR-AI' );
+			}
+		}
 		$meta    = array_intersect_key( $a, array_flip( array( 'src', 'link', 'draft' ) ) );
 		$bot     = RAR_AI_Bot_Store::add( 'bot', $a['t'], $req['voice'], $meta, isset( $a['draft'] ) ? 'new' : '' );
 		return self::send( array( 'log' => array( $me, $bot ), 'go' => isset( $a['go'] ) ? $a['go'] : null, 'lang' => RAR_AI_Bot_Answers::lang() ) );

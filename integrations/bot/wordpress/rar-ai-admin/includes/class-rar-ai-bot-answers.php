@@ -1,7 +1,8 @@
 <?php
 /**
- * Turns a question into an answer from this shop's own data. Rules only: no AI model is called and nothing leaves the site.
- * Every figure comes from WooCommerce tables. Shoppers' names, phones and addresses are never read into an answer.
+ * Turns a question into an answer from this shop's own data with rules. Every figure comes from WooCommerce tables.
+ * Shoppers' names, phones and addresses are never read into an answer. When the rules find nothing, the staff bot may
+ * ask RAR-AI (T164) with facts() for this person's role; nothing else leaves the site.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -26,6 +27,9 @@ class RAR_AI_Bot_Answers {
 	private $wide = false;
 	/** @var bool Is a draft waiting for Approve? */
 	private $waiting = false;
+
+	/** @var bool The rules found no answer: RAR-AI may be asked (T164). */
+	private $missed = false;
 
 	/** @param array $log Earlier messages of this user, as RAR_AI_Bot_Store::recent() gives them. */
 	public function __construct( array $where, $limited = false, array $log = array() ) {
@@ -314,6 +318,7 @@ class RAR_AI_Bot_Answers {
 		if ( self::has( $q, '(কী|কি) (কী |কি )?(করতে )?পার(ো|েন)|সাহায্য|\bhelp\b|what can you do' ) ) {
 			return array( 't' => $this->help() );
 		}
+		$this->missed = true;
 		return array( 't' => $this->t( 'এটা এখনো জানি না। এগুলো পারি:' . ( $this->limited ? "\n• কোন product-এর stock শেষ?\n• Product-এর নাম লিখে দাম কত?" : $this->talk->hint( $asked, $q ) ) . "\nসব দেখতে \"সাহায্য\" লিখুন।", 'I cannot answer that yet. Type "help" to see what I can do.' ) );
 	}
 
@@ -727,6 +732,68 @@ class RAR_AI_Bot_Answers {
 			'src'   => $this->t( 'Product-এর তথ্য থেকে', 'From the product data' ),
 			'draft' => array( 'product' => $id, 'text' => $text, 'was' => md5( $p->get_description( 'edit' ) ) ),
 		);
+	}
+
+	/** Did the last answer() find nothing? Then the staff bot may ask RAR-AI. */
+	public function missed() {
+		return $this->missed;
+	}
+
+	/** admin (can manage the site), staff, for RAR-AI's tone; what it may see is decided here, in parent_facts(). */
+	public function role() {
+		return ! $this->limited && current_user_can( 'manage_options' ) ? 'admin' : 'staff';
+	}
+
+	/**
+	 * What RAR-AI may know for this question (T164), only what this person may see in the bot already: products
+	 * that match (price, stock, status), stock that is out or low, and for shop staff the order counts and totals of
+	 * today and the last 7 days by status. Never a shopper's name, phone, address or email, and never an order's lines.
+	 *
+	 * @return array[] [ id?: int, text ].
+	 */
+	public function parent_facts( $raw ) {
+		$this->talk = $this->talk ? $this->talk : new RAR_AI_Talk( 'staff' );
+		$q    = $this->talk->lead( self::clean( $this->talk->norm( $raw ) ) );
+		$ids  = $this->find( $q );
+		if ( $this->where['product'] && $this->can_see( $this->where['product'] ) ) {
+			array_unshift( $ids, (int) $this->where['product'] );
+		}
+		$out = array();
+		foreach ( array_slice( array_values( array_unique( $ids ) ), 0, 8 ) as $id ) {
+			$p = wc_get_product( $id );
+			if ( ! $p ) {
+				continue;
+			}
+			$stock = $p->managing_stock() ? 'stock ' . (int) $p->get_stock_quantity() : ( $p->is_in_stock() ? 'in stock (not counted)' : 'out of stock' );
+			$price = $p->is_type( 'variable' ) ? self::tk( $p->get_variation_price( 'min' ) ) . ' – ' . self::tk( $p->get_variation_price( 'max' ) ) : ( '' === $p->get_price() ? 'no price' : self::tk( $p->get_price() ) );
+			$cats  = implode( ', ', array_diff( wp_list_pluck( wc_get_product_terms( $id, 'product_cat' ), 'name' ), array( 'Uncategorized' ) ) );
+			$line  = $p->get_name() . ' | ' . $price . ' | ' . $stock . ( '' !== $cats ? ' | ' . $cats : '' ) . ( $this->limited || 'publish' === $p->get_status() ? '' : ' | status ' . $p->get_status() );
+			$out[] = array( 'id' => (int) $id, 'text' => str_replace( "\u{00A0}", ' ', mb_substr( $line, 0, 380 ) ) );
+		}
+		$names = static function ( $rows ) {
+			return implode( ', ', array_map( static function ( $r ) {
+				return get_post_field( 'post_title', $r->ID ) . ( null === $r->qty ? '' : ' (' . (int) $r->qty . ')' );
+			}, $rows ) );
+		};
+		list( $no, $none ) = $this->out_of_stock();
+		$out[] = array( 'text' => mb_substr( "Out of stock now: $no products" . ( $none ? ': ' . $names( $none ) : '' ), 0, 380 ) );
+		list( $max, list( $nl, $low ) ) = $this->low_stock();
+		$out[] = array( 'text' => mb_substr( "Running low ($max or fewer): $nl products" . ( $low ? ': ' . $names( $low ) : '' ), 0, 380 ) );
+		if ( ! $this->limited ) {
+			$today = current_time( 'Y-m-d' );
+			foreach ( array( array( 'today', $today ), array( 'the last 7 days', gmdate( 'Y-m-d', strtotime( $today . ' -6 days' ) ) ) ) as $span ) {
+				$by    = $this->orders( $span[1], $today );
+				$n     = array_sum( array_column( $by, 0 ) );
+				$amt   = array_sum( array_column( $by, 1 ) );
+				$parts = array();
+				foreach ( $by as $st => $v ) {
+					$parts[] = $st . ' ' . $v[0];
+				}
+				$out[] = array( 'text' => str_replace( "\u{00A0}", ' ', "Orders {$span[0]} (from $span[1]): $n, total " . self::tk( $amt ) . ( $parts ? ' (' . implode( ', ', $parts ) . ')' : '' ) ) );
+			}
+		}
+		$out[] = array( 'text' => 'The bot only drafts: a change is saved after the person presses Approve under the draft. It does not change prices, cancel orders, refund, send messages or delete.' );
+		return $out;
 	}
 
 	private function facts( $p ) {

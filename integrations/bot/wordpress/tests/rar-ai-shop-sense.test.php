@@ -30,16 +30,18 @@ $GLOBALS['P'] = array(
 );
 
 $db = new PDO( 'sqlite::memory:' );
-$db->exec( 'CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_status TEXT, post_password TEXT, post_date TEXT)' );
-$db->exec( 'CREATE TABLE wp_wc_product_meta_lookup (product_id INTEGER, sku TEXT, min_price REAL, max_price REAL, total_sales INTEGER, stock_status TEXT)' );
+$db->exec( 'CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_status TEXT, post_password TEXT, post_date TEXT, post_parent INTEGER DEFAULT 0)' );
+$db->exec( 'CREATE TABLE wp_wc_product_meta_lookup (product_id INTEGER, sku TEXT, min_price REAL, max_price REAL, total_sales INTEGER, stock_status TEXT, stock_quantity INTEGER)' );
+$db->exec( 'CREATE TABLE wp_wc_orders (id INTEGER PRIMARY KEY, type TEXT, status TEXT, total_amount REAL, date_created_gmt TEXT, billing_email TEXT)' );
+$db->exec( "INSERT INTO wp_wc_orders VALUES (1, 'shop_order', 'wc-processing', 1250, '2026-12-26 03:00:00', 'buyer-one@example.test'), (2, 'shop_order', 'wc-completed', 2400, '2026-12-22 05:00:00', 'buyer-two@example.test')" );
 $db->exec( 'CREATE TABLE wp_terms (term_id INTEGER PRIMARY KEY, name TEXT)' );
 $db->exec( 'CREATE TABLE wp_term_taxonomy (term_taxonomy_id INTEGER PRIMARY KEY, term_id INTEGER, taxonomy TEXT)' );
 $db->exec( 'CREATE TABLE wp_term_relationships (object_id INTEGER, term_taxonomy_id INTEGER)' );
 $terms = array();
 foreach ( $GLOBALS['P'] as $i => $p ) {
 	$price = $p[3] ? $p[3] : $p[2];
-	$db->prepare( 'INSERT INTO wp_posts VALUES (?,?,?,?,?,?)' )->execute( array( $p[0], $p[1], 'product', 'publish', '', '2026-12-' . sprintf( '%02d', $i + 1 ) ) );
-	$db->prepare( 'INSERT INTO wp_wc_product_meta_lookup VALUES (?,?,?,?,?,?)' )->execute( array( $p[0], 'SKU' . $p[0], $price, $price, $p[4], $p[5] ) );
+	$db->prepare( 'INSERT INTO wp_posts (ID, post_title, post_type, post_status, post_password, post_date) VALUES (?,?,?,?,?,?)' )->execute( array( $p[0], $p[1], 'product', 'publish', '', '2026-12-' . sprintf( '%02d', $i + 1 ) ) );
+	$db->prepare( 'INSERT INTO wp_wc_product_meta_lookup VALUES (?,?,?,?,?,?,?)' )->execute( array( $p[0], 'SKU' . $p[0], $price, $price, $p[4], $p[5], 'outofstock' === $p[5] ? 0 : ( 105 === $p[0] ? 2 : 10 ) ) );
 	foreach ( array( 'product_cat' => $p[7], 'product_tag' => $p[8] ) as $tax => $name ) {
 		if ( '' === $name ) {
 			continue;
@@ -63,8 +65,9 @@ class Fake_WPDB {
 	public function esc_like( $s ) {
 		return addcslashes( $s, '_%\\' );
 	}
-	public function prepare( $sql, $args ) {
-		$i = 0;
+	public function prepare( $sql, ...$args ) {
+		$args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args; // Both of wpdb's forms.
+		$i    = 0;
 		return preg_replace_callback( '/%%|%[sdf]/', function ( $m ) use ( &$i, $args ) {
 			if ( '%%' === $m[0] ) {
 				return '%';
@@ -73,8 +76,12 @@ class Fake_WPDB {
 			return '%s' === $m[0] ? $this->db->quote( (string) $v ) : ( '%d' === $m[0] ? (int) $v : (float) $v );
 		}, $sql );
 	}
-	public function get_var() {
-		return null; // No pages in the made-up shop.
+	public function get_var( $sql = '' ) {
+		if ( 0 !== strpos( ltrim( $sql ), 'SELECT COUNT(*)' ) ) {
+			return null; // No pages in the made-up shop.
+		}
+		$r = $this->db->query( $sql );
+		return $r ? $r->fetchColumn() : null;
 	}
 	public function get_results( $sql ) {
 		$r = $this->db->query( str_replace( 'HAVING s > 0', 'GROUP BY p.ID HAVING s > 0', $sql ) ); // Older SQLite wants GROUP BY before HAVING; MySQL does not.
@@ -141,6 +148,15 @@ class Fake_Product {
 	}
 	public function get_upsell_ids() {
 		return array();
+	}
+	public function managing_stock() {
+		return true;
+	}
+	public function get_stock_quantity() {
+		return 'outofstock' === $this->p[5] ? 0 : ( 105 === $this->p[0] ? 2 : 10 );
+	}
+	public function get_id() {
+		return $this->p[0];
 	}
 }
 function fake_p( $id ) {
@@ -420,6 +436,50 @@ ok( $r['cards'] && max( array_map( function ( $id ) {
 $r = $c->ask( '1000-এর মধ্যে' );
 ok( false === mb_strpos( $r['t'], 'বলব' ), '"1000-এর মধ্যে" narrows the search; it is not "which of these"', $r['t'] );
 
+// ---------- the little of WordPress that the staff bot uses (T164) ----------
+$GLOBALS['caps'] = array( 'edit_products', 'edit_shop_orders', 'edit_post', 'manage_options' );
+function current_user_can( $cap ) {
+	return in_array( $cap, $GLOBALS['caps'], true );
+}
+function get_post_status() {
+	return 'publish';
+}
+function get_post_type() {
+	return 'product';
+}
+function wc_get_product_terms( $id ) {
+	return array_map( function ( $n ) {
+		return (object) array( 'name' => $n );
+	}, wp_get_post_terms( $id, 'product_cat' ) );
+}
+function wp_list_pluck( $list, $f ) {
+	return array_map( function ( $o ) use ( $f ) {
+		return $o->$f;
+	}, $list );
+}
+function get_post_field( $f, $id ) {
+	return fake_p( $id )[1];
+}
+function current_time() {
+	return '2026-12-26';
+}
+function get_gmt_from_date( $s ) {
+	return $s;
+}
+function wc_get_order_statuses() {
+	return array( 'wc-processing' => 'Processing', 'wc-completed' => 'Completed' );
+}
+function get_current_user_id() {
+	return 1;
+}
+function get_user_meta() {
+	return 'bn';
+}
+function update_user_meta() {
+	return true;
+}
+require_once __DIR__ . '/stubs/order-util.php';
+
 // ---------- RAR-AI, the parent, when the rules find nothing (T163) ----------
 $shop = function ( array $p ) {
 	return RAR_AI_Shop::ask( new WP_REST_Request( $p ) )->data;
@@ -463,6 +523,33 @@ $GLOBALS['reply'] = function () use ( &$calls ) {
 };
 $r = $shop( array( 'text' => 'plover zanzibar quokka' ) );
 ok( 2 === $calls && 'ঠিক আছে' === $r['t'], 'busy once (the owner\'s own chat): asks once more', array( $calls, $r ) );
+
+// ---------- the staff bot asks RAR-AI with what this person may see (T164) ----------
+$staff = new RAR_AI_Bot_Answers( array(), false, array() );
+$r     = $staff->answer( 'plover zanzibar quokka' );
+ok( $staff->missed(), 'staff: a question the rules miss is marked', $r );
+$f = json_encode( $staff->parent_facts( 'Demo Breeze দাম কত, আর আজকের order?' ), JSON_UNESCAPED_UNICODE );
+ok( false !== strpos( $f, 'Demo Breeze Eau de Parfum 100ml | ' ) && false !== strpos( $f, 'stock 10' ), 'staff facts: the matching product with price and stock', $f );
+ok( false !== strpos( $f, 'Out of stock now: 1 products: Demo Vanilla EDP 50ml' ) && false !== strpos( $f, 'Demo Lemon Body Spray 200ml (2)' ), 'staff facts: out of stock and running low', $f );
+ok( false !== strpos( $f, 'Orders today (from 2026-12-26): 1, total ৳ 1,250 (processing 1)' ) && false !== strpos( $f, 'Orders the last 7 days (from 2026-12-20): 2' ), 'staff facts: order counts and totals', $f );
+ok( false === strpos( $f, '@example.test' ) && false === stripos( $f, 'buyer' ), 'staff facts: never a shopper', $f );
+ok( 'admin' === $staff->role(), 'staff: an administrator asks as admin', $staff->role() );
+$GLOBALS['caps'] = array( 'rar_wso_access' );
+$limited         = new RAR_AI_Bot_Answers( array(), true, array() );
+$f               = json_encode( $limited->parent_facts( 'Demo Breeze দাম কত, আর আজকের order?' ), JSON_UNESCAPED_UNICODE );
+ok( false === strpos( $f, 'Orders' ) && false !== strpos( $f, 'Demo Breeze' ) && 'staff' === $limited->role(), 'limited /staff people: products and stock only, no orders', $f );
+
+ok( ! RAR_AI_Parent::ready( 'staff' ), 'the staff bot needs its own token: the shop token is not enough', '' );
+define( 'RAR_AI_PARENT_STAFF_ID', 'synthetic-staff-id.access' );
+define( 'RAR_AI_PARENT_STAFF_SECRET', 'synthetic-staff-secret' );
+$GLOBALS['reply'] = function () {
+	return array( 'code' => 200, 'body' => '{"data":{"answer":"আজ ১টা order, ৳ 1,250।","picks":[]}}' );
+};
+$got  = RAR_AI_Parent::ask( 'আজকের অবস্থা কেমন?', 'bn', 'admin', array(), $staff->parent_facts( 'x' ), 'staff' );
+$last = end( $GLOBALS['sent'] );
+ok( $got && 'synthetic-staff-id.access' === $last['args']['headers']['CF-Access-Client-Id'] && 'admin' === $last['body']['role'], 'the staff bot asks with its own token and role', $last['args']['headers'] );
+$n = count( $GLOBALS['sent'] );
+ok( null === RAR_AI_Parent::ask( '01712345678 নম্বরের order কোথায়?', 'bn', 'admin', array(), array(), 'staff' ) && count( $GLOBALS['sent'] ) === $n, 'a staff question with a phone number never leaves', '' );
 
 echo $fails ? "\n$fails failed\n" : "\nall good\n";
 exit( $fails ? 1 : 0 );

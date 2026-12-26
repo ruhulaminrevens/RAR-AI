@@ -331,4 +331,6 @@ Stop at once: the switch in Settings. Lost secret: delete the Service Token, cre
 5. In the app: Settings → "যুক্ত bot" → switch on "nabiad.com shop (customers)", daily limit as wished. Tools → RAR-AI on the site shows "RAR-AI সংযোগ: চালু".
 6. Check: a question the rules miss gets an answer with product cards; `child_spend` grows by cents; a question with a phone number gets the rules' answer.
 
-Stop at once: the switch in Settings, or remove the three constants from wp-config.php. The cap: change `CHILD_AI_MONTHLY_USD` and deploy.
+7. Staff bot (T164), optional: a second Service Token `rar-ai-child-nabiad-staff` in the same Access policy; `CHILD_SERVICE_TOKENS` gains `nabiad-staff=<Client ID>`; deploy; in wp-config.php `define( 'RAR_AI_PARENT_STAFF_ID', '<Client ID>' ); define( 'RAR_AI_PARENT_STAFF_SECRET', '<Client Secret>' );`; switch on "nabiad.com staff" in Settings. Check: a staff question the rules miss gets an answer marked RAR-AI.
+
+Stop at once: the switch in Settings, or remove the constants from wp-config.php. The cap: change `CHILD_AI_MONTHLY_USD` and deploy.
