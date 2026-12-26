@@ -355,3 +355,7 @@ The owner asked for Apple-like smooth scrolling, premium polish and smooth scree
 - The first-message dialog has at most three short sentences: what goes to outside AI providers, that they may keep and use it, and what never to send. Provider names and paid use stay in Settings.
 - Bot notices are one or two short lines: microphone hints name the browser's service, the AI question says it goes to an outside AI, and "I do not know" does not list everything the bot can do.
 - When the site's own Permissions-Policy turns the microphone off, the bot says that the microphone is off on this site and asks to type; it does not pretend to listen.
+
+## T166 — Decision preview
+
+API-only increment; no new screen, interaction, UI tokens, or Chat Send behavior. A future dedicated UI requires separate design and acceptance review.

@@ -255,3 +255,7 @@ Unchanged: Chat Send, Agent, pairing, members, paid flows. Business flows never 
 
 Sidebar row: tap → opens the chat. Press-and-hold / right-click / context-menu key / ⋯ → action panel → Rename (dialog, CAS revision; conflict keeps the typed title and offers Reload) or Delete (confirmation, Cancel focused; refused while an answer is generated — existing server rule). After rename the list and an open chat title update; after deleting the open chat the app goes to /chat. Escape or a tap outside closes the panel with focus back on ⋯.
 
+
+## T166 — Decision preview (API-only increment)
+
+Owner submits structured non-sensitive metadata to the protected preview endpoint. It returns a ranked advisory choice or review/hold/reject result. The owner reviews sensitive decisions and proposed improvements separately through the existing project governance and authorization workflow. No tool, task, or deployment runs from this result. See [contract](DECISION_INTELLIGENCE.md).
