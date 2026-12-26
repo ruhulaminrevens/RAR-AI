@@ -54,7 +54,9 @@ test('owner compares, explicitly saves, reloads, records feedback and deletes', 
   });
   await page.goto('/settings/decisions');
   await expect(page.getByRole('heading', { name: 'Decision Intelligence' })).toBeVisible();
-  await page.getByLabel('What decision do you need to make?').fill('Which documentation task?');
+  await page
+    .getByRole('textbox', { name: 'What decision do you need to make?', exact: true })
+    .fill('Which documentation task?');
   await page.getByLabel('Decision domain').selectOption('planning');
   await page.getByLabel('Description 1').fill('Write documentation');
   await page.getByLabel('Description 2').fill('Format documentation');
@@ -91,7 +93,9 @@ test('AI alternatives require explicit Chat handoff; imported risk and evidence 
   const api = await mockApi(page, settings);
   api.handlers.set('GET ' + path, (route) => ok(route, { items: [], limit: 100 }));
   await page.goto('/settings/decisions');
-  await page.getByLabel('What decision do you need to make?').fill('Plan documentation tasks');
+  await page
+    .getByRole('textbox', { name: 'What decision do you need to make?', exact: true })
+    .fill('Plan documentation tasks');
   await page.getByLabel('Decision domain').selectOption('finance');
   await page.getByText('AI-assisted alternatives', { exact: true }).click();
   await page.getByRole('button', { name: 'Prepare AI prompt' }).click();

@@ -84,7 +84,10 @@ Migrations after 0011, the commit that added each, and what it does (from `migra
 | 0025 knowledge notes (live since 2026-12-24) | T151 | New table `knowledge_notes` only. Older code ignores it, so a code rollback to a 0024 build is safe. |
 | 0026 site bots (live since 2026-12-24) | T152 | New tables `children`, `child_usage` and the column `knowledge_notes.shared` (default 0). Older code ignores them, so a code rollback to a 0025 build is safe; site bots then get no answer from RAR-AI. |
 
-Before a deploy that adds migration 0027 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
+| 0027 child model spend (live status unverified) | T163 | New `child_spend` table only; expand-only. Does not configure, activate or charge a paid model. |
+| 0028 Decision Memory (live status unverified) | T167 / PR #103 | New `decision_memory` table and owner/update index; expand-only. A verified 0027 build can ignore the table; keep it on code rollback. |
+
+Before a deploy that adds migration 0029 or later, add its row here in the same PR. When 0023 goes live, add a live-schema row above for it.
 
 Steps:
 
@@ -336,3 +339,13 @@ Stop at once: the switch in Settings. Lost secret: delete the Service Token, cre
 8. Finance Suite bot (T165), optional, after the deploy in step 3: in nabiad, deploy the v6.286 Edge Function `rar-ai-ask` as that repo's `docs/guides/rar-ai-ask.md` says (never before this Worker runs T163 or later). Check: "Lab report কোথায় রাখি?" then "ওটা কে দেখে?" gets an answer that follows the first question; "৫০০ টাকা কে দেবে?" still says it was not sent.
 
 Stop at once: the switch in Settings, or remove the constants from wp-config.php. The cap: change `CHILD_AI_MONTHLY_USD` and deploy.
+
+## Decision Memory deployment (T167 / migration 0028)
+
+The owner approved merge, migration 0028 and deployment on 2026-12-27, subject to CI, backup, integrity and access gates. The same day the owner explicitly approved applying 0027 first if it is pending, without activating billing or a provider. Live schema and the preceding migration 0027 are not verified by the repository. The safe-deploy script applies **all** pending migration files, so do not confirm it if any pending migration lacks approval or if the order cannot be verified. Never enable child paid billing or configure a new provider as part of this release.
+
+1. On the owner's PC, after both decision PRs are merged and exact current main CI passes, use the existing private `wrangler.staging.jsonc`. Run `npm.cmd ci` and `npm.cmd run deploy:staging:check`. Confirm the correct Worker and D1, exact pending migration list, previous compatible Worker version and a Time Travel bookmark; keep private values out of the repository and chat.
+2. Complete the encrypted backup and restore comparison in section 2 before making changes. Stop if the comparison, backup, bookmark, authorization, migration order or CI is missing or fails.
+3. At a quiet time run `npm.cmd run deploy:staging`. Review the pending list again before typing `deploy`; it applies approved migrations before deploying the Worker and verifies the Access redirect.
+4. Use `PRAGMA foreign_key_check` and `SELECT COUNT(*) AS decision_table FROM sqlite_master WHERE type='table' AND name='decision_memory'` on the target D1. Expect no foreign-key violations and one table; check 0028 in the migration list and record only sanitized aggregate results. The owner must sign in and verify Settings → Decisions: evaluate a non-sensitive option, explicitly save, reload, verify history, and remove the synthetic test record. A family member must not be able to open the owner-only page or use its API.
+5. On any failure stop and follow the rollback guidance; preserve `decision_memory` even when rolling back the Worker. Do not restore an old schema or drop the table. Record the deployed SHA, Worker version, backup comparison and smoke results privately.

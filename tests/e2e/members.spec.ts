@@ -90,6 +90,7 @@ async function ownerSetup(page: Page) {
     }),
   );
   api.handlers.set('GET /api/v1/admin/members', (route) => ok(route, s.listDto()));
+  api.handlers.set('GET /api/v1/admin/decision-memory', (route) => ok(route, { items: [], limit: 100 }));
   api.handlers.set('GET /api/v1/admin/account-settings', (route) => ok(route, s.accountDto()));
   api.handlers.set('PATCH /api/v1/admin/account-settings', (route) => {
     const body = record(route);
@@ -181,9 +182,10 @@ test.describe('members admin (T91)', () => {
     await ownerSetup(page);
     await page.goto('/settings');
     const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
-    await expect(tabs.getByRole('link')).toHaveCount(4);
+    await expect(tabs.getByRole('link')).toHaveCount(5);
     for (const [tab, url] of [
       ['স্মৃতি', /\/settings\/memory$/],
+      ['সিদ্ধান্ত', /\/settings\/decisions$/],
       ['AI ও খরচ', /\/settings\/providers$/],
       ['সদস্য', /\/settings\/members$/],
       ['সাধারণ', /\/settings$/],
