@@ -29,7 +29,17 @@ function includes(values: string[], value: unknown): value is string {
   return typeof value === 'string' && values.includes(value);
 }
 
-function result(status: string, reason: string, details: object = {}) {
+export interface DecisionResult {
+  policy: string;
+  status: string;
+  reason: string;
+  authorization: false;
+  execution: 'NOT_RUN';
+  ranking: { id: number; score: number }[];
+  selected: number | null;
+}
+
+function result<T extends object>(status: string, reason: string, details: T = {} as T) {
   return {
     policy: POLICY,
     status,
@@ -40,7 +50,7 @@ function result(status: string, reason: string, details: object = {}) {
   };
 }
 
-function decision(data: Record<string, unknown>) {
+function decision(data: Record<string, unknown>): DecisionResult | null {
   if (
     !fields(data, ['schema', 'kind', 'domain', 'options']) ||
     !includes(DOMAINS, data.domain) ||
@@ -123,4 +133,10 @@ export function evaluateDecision(data: unknown) {
   if (data.kind === 'decision') return decision(data);
   if (data.kind === 'improvement_review') return improvement(data);
   return null;
+}
+
+/** Typed entry point for the workspace; same v1 contract and policy. */
+export function evaluateDecisionOptions(data: unknown): DecisionResult | null {
+  if (!record(data) || data.schema !== 1 || data.kind !== 'decision') return null;
+  return decision(data);
 }

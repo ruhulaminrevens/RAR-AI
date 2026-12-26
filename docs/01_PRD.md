@@ -311,3 +311,9 @@ Revision 9 status: **architecture approved, implementation not approved, nothing
 ## T166 — Central Decision Intelligence (owner request 2026-12-26)
 
 The owner requests a central decision engine shared with RAR AI Project OS. First increment: automatically rank and select low-risk reversible planning, analysis and draft options from bounded metadata, hold important financial, security, production and unknown actions for review, and compare before/after evaluation measurements without automatically applying improvements. The output is advisory, does not perform an action, and cannot grant permission. See [decision contract](DECISION_INTELLIGENCE.md). No new model, storage, or external tool.
+
+## T167 — Decision workspace and persistent Decision Memory (owner-authorized)
+
+- The owner can write a non-sensitive question in Bangla or English, compare 2–10 alternatives, rate evidence and explicitly evaluate/save a private record. The Phase 1 deterministic policy remains authoritative. A clear low-risk reversible planning/analysis/draft option with sufficient human-verified evidence may be selected as advice; finance, security, production, unknown and other protected domains require human review. No authority or execution follows from a result.
+- Decision Memory preserves a bounded history of question, alternatives, result and outcome feedback across sessions/devices. Search, reuse as an unverified draft, export and confirmed deletion are owner controls. No automatic learning, hidden memory injection or policy changes. No real financial/customer/credential context should be entered.
+- Optional AI suggestions use a user-reviewed copy/paste handoff to existing Chat with its consent and provider restrictions; suggestions cannot supply evidence, risk or execution permission. No new direct model call or paid activation.

@@ -22,6 +22,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   P3_BLOCKED: 'Sensitive text blocked before the model request.',
   MEMORY_SECRET: 'Remove sensitive information before saving to memory.',
   MEMORY_LIMIT: 'Memory is full. Delete or shorten a note first.',
+  DECISION_LIMIT: 'Decision Memory is full. Delete a record first.',
   PAID_CONFIRMATION_REQUIRED: 'Free models are used up. Confirm to answer with a paid model.',
   PAID_CONFIRMATION_INVALID: 'This paid confirmation is no longer valid. Send again to see the current cost.',
   MEMBER_LIMIT: 'The member limit (10) has been reached.',

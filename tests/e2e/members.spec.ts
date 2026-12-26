@@ -90,6 +90,7 @@ async function ownerSetup(page: Page) {
     }),
   );
   api.handlers.set('GET /api/v1/admin/members', (route) => ok(route, s.listDto()));
+  api.handlers.set('GET /api/v1/admin/decision-memory', (route) => ok(route, { items: [], limit: 100 }));
   api.handlers.set('GET /api/v1/admin/account-settings', (route) => ok(route, s.accountDto()));
   api.handlers.set('PATCH /api/v1/admin/account-settings', (route) => {
     const body = record(route);
@@ -181,9 +182,10 @@ test.describe('members admin (T91)', () => {
     await ownerSetup(page);
     await page.goto('/settings');
     const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
-    await expect(tabs.getByRole('link')).toHaveCount(4);
+    await expect(tabs.getByRole('link')).toHaveCount(5);
     for (const [tab, url] of [
       ['স্মৃতি', /\/settings\/memory$/],
+      ['সিদ্ধান্ত', /\/settings\/decisions$/],
       ['AI ও খরচ', /\/settings\/providers$/],
       ['সদস্য', /\/settings\/members$/],
       ['সাধারণ', /\/settings$/],
@@ -358,12 +360,13 @@ test.describe('member experience (T91)', () => {
     await expect(page.getByRole('heading', { name: 'সদস্য', exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'AI provider ও খরচ' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /provider|সদস্য|খরচ/ })).toHaveCount(0);
+    await expect(page.locator('a[href="/settings/decisions"]')).toHaveCount(0);
     expect(api.calls.filter((c) => c.includes('/admin/'))).toEqual([]);
   });
 
   test('owner-only pages show a notice and never call the admin API', async ({ page }) => {
     const api = await memberSetup(page);
-    for (const path of ['/settings/members', '/settings/providers']) {
+    for (const path of ['/settings/members', '/settings/providers', '/settings/decisions']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: 'পাওয়া যাচ্ছে না' })).toBeVisible();
       await expect(main(page)).toContainText('এই পাতা শুধু owner খুলতে পারেন।');

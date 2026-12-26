@@ -249,6 +249,7 @@ export const en = {
   'nav.recent': 'Recent',
   'nav.recentEmpty': 'No recent conversations.',
   'nav.memory': 'Memory',
+  'nav.decisions': 'Decisions',
   'memory.title': 'Memory',
   'memory.intro':
     'What you save here goes to the AI with every new message, so you do not repeat yourself. The AI never saves anything on its own.',
@@ -395,6 +396,7 @@ export const en = {
   'error.P3_BLOCKED': 'Sensitive text was blocked before contacting the model.',
   'error.MEMORY_SECRET': 'Remove or mask sensitive information before saving again.',
   'error.MEMORY_LIMIT': 'Memory is full (100 notes or 8,000 characters). Delete or shorten a note first.',
+  'error.DECISION_LIMIT': 'Decision Memory is full (100 records). Delete a record first.',
   'secret.blockHeading': 'Key or token found — not sent',
   'secret.blockBody':
     'API keys, login tokens and private keys can never be sent to an AI. Mask or remove them, then send again.',

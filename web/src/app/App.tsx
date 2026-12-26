@@ -7,6 +7,7 @@ import {
   SettingsLayout,
   SettingsPage,
   MemoryPage,
+  DecisionPage,
   ProvidersPage,
   MembersPage,
   DevicesPage,
@@ -75,6 +76,14 @@ export function App() {
               <Route element={<SettingsLayout />}>
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/memory" element={<MemoryPage />} />
+                <Route
+                  path="/settings/decisions"
+                  element={
+                    <OwnerOnly>
+                      <DecisionPage />
+                    </OwnerOnly>
+                  }
+                />
                 <Route
                   path="/settings/providers"
                   element={

@@ -44,6 +44,12 @@ import { patchSettings, readSettings } from './settings';
 import { getTurn, postCancel, postTurn } from './turns';
 import { getUsage } from './usage';
 import { postDecisionPreview } from './decisions';
+import {
+  getDecisionMemory,
+  postDecisionMemory,
+  patchDecisionMemory,
+  removeDecisionMemory,
+} from './decisionMemory';
 
 export interface RouteContext {
   request: Request;
@@ -103,6 +109,11 @@ const ROUTES: Route[] = [
   },
   // T152: the owner's site bots: switch, daily limit and today's count.
   { path: '/api/v1/admin/decision-preview', methods: { POST: postDecisionPreview } },
+  { path: '/api/v1/admin/decision-memory', methods: { GET: getDecisionMemory, POST: postDecisionMemory } },
+  {
+    path: '/api/v1/admin/decision-memory/:id',
+    methods: { PATCH: patchDecisionMemory, DELETE: removeDecisionMemory },
+  },
   { path: '/api/v1/admin/children', methods: { GET: getChildren } },
   { path: '/api/v1/admin/children/:id', methods: { PATCH: patchChild } },
   { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },
