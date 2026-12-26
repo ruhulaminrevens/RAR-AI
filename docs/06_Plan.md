@@ -2061,6 +2061,7 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+<<<<<<< HEAD
 #### T163 — Site bots ask RAR-AI, their parent, with their own facts and the conversation (ADR18)
 
 - Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-26); not merged, migrated or live. Owner's design 2026-12-26 (Asia/Dhaka) in the rar-ai channel: RAR-AI is the parent; each site bot is a child that knows its own system, answers by role and asks RAR-AI where it is stuck, and those cases should help the child improve. Owner's pick the same day: "Paid Gemini" (no training on customer, staff or finance text). Builds on T162.
@@ -2070,6 +2071,8 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Next (separate tasks): the staff bot as a child with role-limited facts; the Finance Suite bot sending its facts and conversation; SmartDocs; a list of questions children missed for teaching them; offline answers from the owner's PC (AAB-005).
 - Needs separate owner approval: merge; migration 0027 on staging; Google billing, key and cap (owner's own steps); the shop's Access service token and wp-config.php constants; deployment and the live install (backup first).
 
+=======
+>>>>>>> origin/main
 #### T162 — Shop bot follows the conversation and understands the kind of scent
 
 - Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-25); not merged or live. Owner request 2026-12-25 with six phone screenshots of the nabiad.com shop bot ("unsmart"): "আমি long lasting fresh type কিছু perfume খুঁজছি" got only a general EDP/EDT answer with no products; "এইখানে কি সেই রকম কিছু আছে?" got "এই নামে কিছু পাইনি"; "এইটার মধ্যে কোনটা বেস্ট হবে?" got "ঠিক ওই নামে কিছু পাইনি"; "আমি একটা নিবো" got "এটা ঠিক বুঝতে পারিনি". Same day he described the goal for every site bot (children of RAR-AI that know their own system fully, answer by role, keep privacy, and ask RAR-AI when stuck); the AI part waits on his choice of provider and an ADR17 change. This task is the rules part only: no AI call, nothing sent out.
