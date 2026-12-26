@@ -333,4 +333,6 @@ Stop at once: the switch in Settings. Lost secret: delete the Service Token, cre
 
 7. Staff bot (T164), optional: a second Service Token `rar-ai-child-nabiad-staff` in the same Access policy; `CHILD_SERVICE_TOKENS` gains `nabiad-staff=<Client ID>`; deploy; in wp-config.php `define( 'RAR_AI_PARENT_STAFF_ID', '<Client ID>' ); define( 'RAR_AI_PARENT_STAFF_SECRET', '<Client Secret>' );`; switch on "nabiad.com staff" in Settings. Check: a staff question the rules miss gets an answer marked RAR-AI.
 
+8. Finance Suite bot (T165), optional, after the deploy in step 3: in nabiad, deploy the v6.286 Edge Function `rar-ai-ask` as that repo's `docs/guides/rar-ai-ask.md` says (never before this Worker runs T163 or later). Check: "Lab report কোথায় রাখি?" then "ওটা কে দেখে?" gets an answer that follows the first question; "৫০০ টাকা কে দেবে?" still says it was not sent.
+
 Stop at once: the switch in Settings, or remove the constants from wp-config.php. The cap: change `CHILD_AI_MONTHLY_USD` and deploy.

@@ -178,5 +178,22 @@
     return null;
   }
   const MORE = "^((আরও?|আরো|সব|সবগুলো|সবটা|পুরো|বাকিগুলো|বাকি|পুরোটা|show|all|more|full|details?|বিস্তারিত|একটু|the|me|list|লিস্ট|তালিকা|rest|see)( |$))+((দেখাও|দেখান|বলো|বলুন|বলেন|দাও|দিন|দেন|চাই|জানতে|দেখি|কী|কি|আছে|please)( |$))*$";
-  window.RARBOT_TALK = { norm, lead, hint, find, say, calc, clock, kind, run: RUN, more: q => test(MORE, q) };
+  /* T165: what RAR-AI may know besides the question, so that "ওটা কোথায় পাব?" makes sense: the chat's last lines and what this app is.
+     A line with a figure, a date, an amount or an address stays here; rar-ai-ask checks again, with party names. No figure, party or
+     account is ever a fact. */
+  const PRIV = /[0-9০-৯৳@]/, ASKED = rx("RAR-AI-কে জিজ্ঞেস করব\\?|Ask RAR-AI\\?");
+  function ai(msgs, raw, role, page, pages, name) {
+    const ls = msgs.filter(m => !m.wipe && String(m.t || "").trim() && !(!m.me && ASKED.test(NC(m.t))));
+    if (ls.at(-1)?.me && NC(ls.at(-1).t).trim() === NC(raw).trim()) ls.pop();
+    const turns = ls.slice(-6).map(m => ({ who: m.me ? "user" : "bot", text: NC(m.t).trim().slice(0, 400) })).filter(x => !PRIV.test(x.text));
+    const facts = [
+      "App: NABIAD Smart Finance Suite, the office app of Nabiad Distribution for bank accounts, the Cash Book, cheques, collections, parties, sales and reminders.",
+      `This person is signed in as ${{ admin: "Admin", boss: "Boss" }[role] || "Staff"}.`,
+      ...(page ? [`They are on the page "${name(page)}".`] : []),
+      `Pages they may open: ${pages.map(name).join(", ")}.`,
+      "The bot in this app answers figures from the app's own data (bank balances, Cash Book, cheques, collections, reminders), opens pages and drafts reminders that are saved only after a press on Approve. Figures, party names and account numbers are never shared with RAR-AI: for those, tell the person to ask the bot here, for example \"আজকের কালেকশন কত?\".",
+    ].map(text => ({ text: text.slice(0, 400) }));
+    return { turns, facts };
+  }
+  window.RARBOT_TALK = { norm, lead, hint, find, say, calc, clock, kind, ai, run: RUN, more: q => test(MORE, q) };
 })();
