@@ -5,10 +5,15 @@
  * the shop shows to everyone about the products that may fit. RAR-AI answers with the owner's paid Gemini
  * key (no training on the text) and stops at the owner's monthly cap; then the rules' answer stands.
  *
+ * The staff bot does the same (T164) with figures that the signed-in person's role may see, through its own
+ * service token, so that RAR-AI treats it as a staff child and never as the public shop.
+ *
  * Set up in wp-config.php, never in the database or a page (the secret must not be readable by a plugin page):
  *   define( 'RAR_AI_PARENT_URL', 'https://rar-ai.<subdomain>.workers.dev' );
- *   define( 'RAR_AI_PARENT_ID', '<Cloudflare Access service token Client ID>' );
+ *   define( 'RAR_AI_PARENT_ID', '<Cloudflare Access service token Client ID of the shop child>' );
  *   define( 'RAR_AI_PARENT_SECRET', '<its Client Secret>' );
+ *   define( 'RAR_AI_PARENT_STAFF_ID', '<Client ID of the staff child>' );      // optional: the staff bot
+ *   define( 'RAR_AI_PARENT_STAFF_SECRET', '<its Client Secret>' );
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -17,11 +22,17 @@ class RAR_AI_Parent {
 	const PATH    = '/api/v1/children/ask';
 	const TIMEOUT = 25; // RAR-AI gives the model 20 seconds.
 
-	/** All three constants are set, and the address is https. */
-	public static function ready() {
-		return defined( 'RAR_AI_PARENT_URL' ) && defined( 'RAR_AI_PARENT_ID' ) && defined( 'RAR_AI_PARENT_SECRET' )
-			&& '' !== (string) RAR_AI_PARENT_ID && '' !== (string) RAR_AI_PARENT_SECRET
-			&& 0 === strpos( (string) RAR_AI_PARENT_URL, 'https://' );
+	/** @return string[] [ Client ID, Client Secret ] of the shop or the staff child, or empty strings. */
+	private static function token( $who ) {
+		$id  = 'staff' === $who ? 'RAR_AI_PARENT_STAFF_ID' : 'RAR_AI_PARENT_ID';
+		$key = 'staff' === $who ? 'RAR_AI_PARENT_STAFF_SECRET' : 'RAR_AI_PARENT_SECRET';
+		return array( defined( $id ) ? (string) constant( $id ) : '', defined( $key ) ? (string) constant( $key ) : '' );
+	}
+
+	/** The address is https and that child's token is set ($who: shop or staff). */
+	public static function ready( $who = 'shop' ) {
+		list( $id, $key ) = self::token( $who );
+		return defined( 'RAR_AI_PARENT_URL' ) && '' !== $id && '' !== $key && 0 === strpos( (string) RAR_AI_PARENT_URL, 'https://' );
 	}
 
 	/** An email address or a phone-like run of digits: such a line never leaves the site. */
@@ -35,12 +46,14 @@ class RAR_AI_Parent {
 	 *
 	 * @param array[] $turns [ who: user|bot, text ], oldest first.
 	 * @param array[] $facts [ id?: int, text ].
+	 * @param string  $who   shop or staff: whose service token to use.
 	 * @return array|null { text, picks: int[] }
 	 */
-	public static function ask( $question, $lang, $role, array $turns, array $facts ) {
-		if ( ! self::ready() || self::personal( $question ) ) {
+	public static function ask( $question, $lang, $role, array $turns, array $facts, $who = 'shop' ) {
+		if ( ! self::ready( $who ) || self::personal( $question ) ) {
 			return null;
 		}
+		list( $client, $secret ) = self::token( $who );
 		$body = array(
 			'question' => mb_substr( $question, 0, 500 ),
 			'lang'     => 'en' === $lang ? 'en' : 'bn',
@@ -60,8 +73,8 @@ class RAR_AI_Parent {
 			'redirection' => 0,
 			'headers'     => array(
 				'Content-Type'            => 'application/json',
-				'CF-Access-Client-Id'     => (string) RAR_AI_PARENT_ID,
-				'CF-Access-Client-Secret' => (string) RAR_AI_PARENT_SECRET,
+				'CF-Access-Client-Id'     => $client,
+				'CF-Access-Client-Secret' => $secret,
 			),
 			'body'        => wp_json_encode( $body ),
 		);
