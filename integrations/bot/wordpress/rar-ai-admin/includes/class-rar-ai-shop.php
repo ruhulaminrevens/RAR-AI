@@ -2,7 +2,9 @@
 /**
  * The bot for shoppers. Off until an administrator turns it on under Tools > RAR-AI.
  * The page code is the same for every visitor (no name, no nonce), so page caches may keep it.
- * Nothing a visitor types is stored on the server: the chat stays in that browser tab.
+ * Nothing a visitor types is stored on the server: the chat stays in that browser tab. A question the rules
+ * cannot answer may go on to RAR-AI (T163, RAR_AI_Parent) with the last lines of the chat and public product
+ * facts, never a phone number or an email address.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -65,6 +67,19 @@ class RAR_AI_Shop {
 					// So that "1000-এর মধ্যে" and "aro dekhan" go on with the search before; neither is stored.
 					'last'    => array( 'type' => 'string', 'default' => '', 'maxLength' => 300 ),
 					'shown'   => array( 'type' => 'array', 'default' => array(), 'maxItems' => 60, 'items' => array( 'type' => 'integer' ) ),
+					// The last lines of this tab's chat, for RAR-AI when the rules cannot answer (T163); not stored.
+					'turns'   => array(
+						'type'     => 'array',
+						'default'  => array(),
+						'maxItems' => 6,
+						'items'    => array(
+							'type'       => 'object',
+							'properties' => array(
+								'who'  => array( 'type' => 'string', 'enum' => array( 'user', 'bot' ) ),
+								'text' => array( 'type' => 'string', 'maxLength' => 400 ),
+							),
+						),
+					),
 				),
 			)
 		);
@@ -121,10 +136,43 @@ class RAR_AI_Shop {
 		}
 		$a   = new RAR_AI_Shop_Answers( (int) $req['product'], (array) $req['seen'], $req['lang'], sanitize_text_field( (string) $req['last'] ), (array) $req['shown'] );
 		$ans = $a->answer( $text );
+		if ( $a->missed() && RAR_AI_Parent::ready() ) {
+			$ans = self::parent( $a, $text, (array) $req['turns'], $ans );
+		}
 		$res = new WP_REST_Response( $ans + array( 'lang' => $a->lang() ) );
 		$res->header( 'Cache-Control', 'no-store, private' );
 		$res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
 		return $res;
+	}
+
+	/**
+	 * RAR-AI answers what the rules could not (T163). Its picks become product cards only when they are among
+	 * the products sent and still visible; anything else keeps the rules' answer.
+	 */
+	private static function parent( RAR_AI_Shop_Answers $a, $text, array $turns, array $ans ) {
+		$lines = array();
+		foreach ( array_slice( $turns, -6 ) as $t ) {
+			if ( is_array( $t ) && isset( $t['who'], $t['text'] ) && in_array( $t['who'], array( 'user', 'bot' ), true ) ) {
+				$line = trim( sanitize_textarea_field( (string) $t['text'] ) );
+				if ( '' !== $line ) {
+					$lines[] = array( 'who' => $t['who'], 'text' => mb_substr( $line, 0, 400 ) );
+				}
+			}
+		}
+		$facts = $a->facts( $text );
+		$got   = RAR_AI_Parent::ask( $text, $a->lang(), 'customer', $lines, $facts );
+		if ( ! $got || '' === $got['text'] ) {
+			return $ans;
+		}
+		$sent  = array_filter( array_column( $facts, 'id' ) );
+		$picks = array_values( array_intersect( $got['picks'], $sent ) );
+		$out   = $a->cards_for( $picks );
+		return array(
+			't'     => $got['text'],
+			'cards' => $out,
+			'links' => array(),
+			'ai'    => true,
+		);
 	}
 
 	/* ---------- the switch on Tools > RAR-AI ---------- */
@@ -137,6 +185,7 @@ class RAR_AI_Shop {
 			<input type="hidden" name="action" value="rar_ai_shop">
 			<?php wp_nonce_field( 'rar_ai_shop' ); ?>
 			<p><label><input type="checkbox" name="on" value="yes" <?php checked( self::on() ); ?>> Customer bot চালু</label></p>
+			<p class="description">RAR-AI সংযোগ: <?php echo RAR_AI_Parent::ready() ? 'চালু। নিজের নিয়মে উত্তর না পেলে bot প্রশ্ন, chat-এর শেষ কয়েকটা কথা আর product-এর public তথ্য RAR-AI-কে পাঠায় (phone বা email কখনো না)। RAR-AI owner-এর paid Gemini দিয়ে উত্তর দেয় আর মাসের সীমায় থামে।' : 'বন্ধ (wp-config.php-এ RAR_AI_PARENT_URL, RAR_AI_PARENT_ID আর RAR_AI_PARENT_SECRET নেই)। Bot শুধু নিজের নিয়মে উত্তর দেয়।'; ?></p>
 			<?php submit_button( 'Save' ); ?>
 			<p class="description">বদলানোর পরে page cache একবার purge করুন, নাহলে পুরনো পেজ কিছুক্ষণ থাকতে পারে।</p>
 		</form>

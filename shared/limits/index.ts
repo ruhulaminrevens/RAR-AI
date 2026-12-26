@@ -71,6 +71,16 @@ export const LIMITS = {
   childDailyDefault: 30,
   childDailyMax: 200,
   childDeadlineMs: 45_000,
+  /** T163 (ADR18): what a child may send with a question, and the paid answer's size. */
+  childTurnsMax: 6,
+  childTurnMaxChars: 400,
+  childFactsMax: 20,
+  childFactMaxChars: 400,
+  childFactsTotalMaxChars: 6_000,
+  childPicksMax: 4,
+  childAiMaxOutputTokens: 600,
+  childAiDeadlineMs: 20_000,
+  childAiMonthlyMaxUsd: 50,
   /** Revision 5 (R29): prompt plus attachment text per turn, in code points. */
   turnInputMaxChars: 32_000,
   attachmentsPerTurn: 3,

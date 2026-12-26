@@ -188,3 +188,97 @@ export async function childBlocker(
   );
   return row?.open ? 'LOCAL_QUOTA' : 'BUSY';
 }
+
+export interface PaidChildCall {
+  ownerId: string;
+  child: ChildId;
+  callId: string;
+  /** Worst-case cost of this call, reserved before it is sent (micro-USD). */
+  estimateMicroUsd: number;
+  capMicroUsd: number;
+  month: number;
+  now: number;
+}
+
+/**
+ * T163 (ADR18): lease + child count + account concurrency + the month's money, or nothing at all. The free
+ * quota buckets are not touched: this call is paid by the owner's own child key, never by the free pool.
+ */
+export async function reservePaidChildCall(db: D1Database, r: PaidChildCall): Promise<boolean> {
+  const day = utcDayStart(r.now);
+  const outcome = await guardedBatch(db, [
+    abortUnless(
+      db,
+      `EXISTS (SELECT 1 FROM owners WHERE id = ?1 AND role = 'owner' AND status = 'active'
+                AND (lease_request_id IS NULL OR lease_expires_at <= ?2))
+       AND EXISTS (SELECT 1 FROM children c WHERE c.id = ?3 AND c.enabled = 1
+                AND COALESCE((SELECT attempts FROM child_usage WHERE child_id = ?3 AND day = ?4), 0) < c.daily_limit)
+       AND COALESCE((SELECT reserved_micro_usd FROM child_spend WHERE month = ?5), 0) + ?6 <= ?7
+       AND ${slotOkSql({ owner: 1, now: 2 })}`,
+      r.ownerId,
+      r.now,
+      r.child,
+      day,
+      r.month,
+      r.estimateMicroUsd,
+      r.capMicroUsd,
+    ),
+    db
+      .prepare('UPDATE owners SET lease_request_id = ?2, lease_expires_at = ?3 WHERE id = ?1')
+      .bind(r.ownerId, r.callId, r.now + LIMITS.modelLeaseMs),
+    db
+      .prepare(
+        `INSERT INTO child_usage (child_id, day, attempts) VALUES (?1, ?2, 1)
+         ON CONFLICT (child_id, day) DO UPDATE SET attempts = attempts + 1`,
+      )
+      .bind(r.child, day),
+    db
+      .prepare('DELETE FROM child_usage WHERE child_id = ?1 AND day < ?2')
+      .bind(r.child, day - USAGE_RETENTION_MS),
+    db
+      .prepare(
+        `INSERT INTO child_spend (month, reserved_micro_usd, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (month) DO UPDATE SET reserved_micro_usd = reserved_micro_usd + excluded.reserved_micro_usd,
+           updated_at = max(updated_at, excluded.updated_at)`,
+      )
+      .bind(r.month, r.estimateMicroUsd, r.now),
+  ]);
+  return outcome.ok;
+}
+
+/** Replaces the reservation with what the provider reported (or keeps it when it reported nothing). */
+export async function settlePaidChildCall(
+  db: D1Database,
+  r: PaidChildCall,
+  actualMicroUsd: number | null,
+): Promise<void> {
+  if (actualMicroUsd === null || actualMicroUsd === r.estimateMicroUsd) return;
+  await storage(
+    db
+      .prepare(
+        'UPDATE child_spend SET reserved_micro_usd = max(0, reserved_micro_usd - ?2 + ?3), updated_at = max(updated_at, ?4) WHERE month = ?1',
+      )
+      .bind(r.month, r.estimateMicroUsd, actualMicroUsd, r.now)
+      .run(),
+  );
+}
+
+/** This month's money for the paid child model, for Settings (micro-USD). */
+export async function childSpendThisMonth(db: D1Database, month: number): Promise<number> {
+  const row = await storage(
+    db
+      .prepare('SELECT reserved_micro_usd AS n FROM child_spend WHERE month = ?1')
+      .bind(month)
+      .first<{ n: number }>(),
+  );
+  return row?.n ?? 0;
+}
+
+/** Why a paid reservation was refused, read afterwards for the error code only. */
+export async function paidChildBlocker(
+  db: D1Database,
+  r: PaidChildCall,
+): Promise<'FORBIDDEN' | 'BUSY' | 'LOCAL_QUOTA'> {
+  if ((await childSpendThisMonth(db, r.month)) + r.estimateMicroUsd > r.capMicroUsd) return 'LOCAL_QUOTA';
+  return childBlocker(db, { ...r, providerId: 'gemini', providerCap: 0, poolCap: 0 });
+}

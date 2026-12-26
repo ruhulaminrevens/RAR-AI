@@ -622,9 +622,16 @@ knowledge_notes: id TEXT(36) PK; owner_id FK owners ON DELETE CASCADE; title TEX
 
 Additive: two new tables and one column, no rebuild; older code ignores them. Not in the personal JSON export.
 
+## Child model spend (T163, migration 0027; not migrated yet)
+
+- child_spend: month INTEGER PK (UTC month start in ms); reserved_micro_usd INTEGER ≥ 0 (worst case reserved before each paid child call, replaced by the provider-reported cost after it); updated_at. Rows are kept for the owner's history; no person, question or answer.
+- `children` gains no column; the new child id `nabiad-shop` is in shared/contracts/children.ts.
+
+Additive: one new table, no rebuild; older code ignores it. Not in the personal JSON export.
+
 ## Revision9 extension (R44–R51) — proposed, not migrated
 
-Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0027 (0023 is used by T128a, 0024 by T149, 0025 by T151, 0026 by T152); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
+Approved for documentation on 2026-11-10; **no migration may run until the owner separately approves implementation** (decision file Part C item 3). Planned numbering from 0028 (0023 is used by T128a, 0024 by T149, 0025 by T151, 0026 by T152, 0027 by T163); exact DDL is written in tasks T114–T120 and reviewed there. Additive only: no existing table is rebuilt and no existing row changes.
 
 | Table | Key columns and constraints | Notes |
 |---|---|---|

@@ -321,3 +321,14 @@ After migration 0026 and the Worker are live:
 5. Check: without the token the path answers with Access's refusal; a private window still has to sign in for `/api/v1/me`; one question from the site answers with its note's title.
 
 Stop at once: the switch in Settings. Lost secret: delete the Service Token, create a new one, change steps 1 and 3.
+
+### Paid child model and the shop bot (T163, ADR18) — needs the owner's approval for each live step
+
+1. Google AI Studio: a new project only for the bots (e.g. "RAR-AI children"), billing on, one API key. Never the project of `GEMINI_API_KEY`. In Google Cloud Billing add a budget alert at the monthly cap (a warning only; RAR-AI's own cap stops the calls).
+2. Migration 0027 on staging (`npx wrangler d1 migrations apply <db> --remote --config wrangler.staging.jsonc`), with a backup first as in §9.
+3. `npx wrangler secret put GEMINI_CHILD_API_KEY --config wrangler.staging.jsonc` (typed at the prompt, never in chat or a file). Private `wrangler.staging.jsonc` vars: `"CHILD_AI_MODEL": "gemini-3.1-flash-lite"`, `"CHILD_AI_PRICE": "0.25/1.50@<day read on the official pricing page>"`, `"CHILD_AI_MONTHLY_USD": "5"`, `"CHILD_AI_DATA_POLICY": "gemini@2026-03-23"`. Deploy.
+4. Shop child: Service Token `rar-ai-child-nabiad-shop` (1 year), added to the same Access application's policy; `CHILD_SERVICE_TOKENS` gains `nabiad-shop=<Client ID>`; deploy. On the nabiad.com host, in `wp-config.php` above "That's all": `define( 'RAR_AI_PARENT_URL', 'https://<app host>' ); define( 'RAR_AI_PARENT_ID', '<Client ID>' ); define( 'RAR_AI_PARENT_SECRET', '<Client Secret>' );` (back up wp-config.php first).
+5. In the app: Settings → "যুক্ত bot" → switch on "nabiad.com shop (customers)", daily limit as wished. Tools → RAR-AI on the site shows "RAR-AI সংযোগ: চালু".
+6. Check: a question the rules miss gets an answer with product cards; `child_spend` grows by cents; a question with a phone number gets the rules' answer.
+
+Stop at once: the switch in Settings, or remove the three constants from wp-config.php. The cap: change `CHILD_AI_MONTHLY_USD` and deploy.

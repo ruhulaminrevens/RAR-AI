@@ -45,6 +45,16 @@ export interface Env {
   AGENT_MODEL_POLICY?: string;
   /** T32: reviewed provider data policies, "provider@YYYY-MM-DD,…" (the date is the version). */
   AGENT_DATA_POLICY?: string;
+  /** T163 (ADR18): the site bots' paid Gemini key, from its own Google project with billing on. Worker secret only; never the free key. */
+  GEMINI_CHILD_API_KEY?: string;
+  /** T163: the one Gemini model for the site bots, e.g. gemini-3.1-flash-lite. */
+  CHILD_AI_MODEL?: string;
+  /** T163: "in/out@YYYY-MM-DD", USD per 1M input/output tokens from the official pricing page and the day read; older than 120 days = closed. */
+  CHILD_AI_PRICE?: string;
+  /** T163: the owner's monthly cap for the site bots in USD (RAR-AI stops there itself); missing = closed. */
+  CHILD_AI_MONTHLY_USD?: string;
+  /** T163: "gemini@YYYY-MM-DD", the version of the Gemini paid terms the owner accepted; missing = closed. */
+  CHILD_AI_DATA_POLICY?: string;
   /** Paid-fallback key vault (T84): 32 random bytes, base64. Worker secret only; missing = paid unavailable. */
   KEY_ENCRYPTION_KEY?: string;
 }

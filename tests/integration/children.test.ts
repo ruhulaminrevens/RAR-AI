@@ -26,7 +26,7 @@ const MEMBER_SUB = 'member-sub';
 const QUESTION = 'Demo Docs-এ lab report কোথায়?';
 
 let signer: TestSigner;
-let sent: { url: string; body: string }[] = [];
+let sent: { url: string; body: string; key: string | null }[] = [];
 let reply: () => Response;
 const logs: string[] = [];
 const vars = {
@@ -49,7 +49,7 @@ async function call(request: Request, over: Partial<typeof env> = {}) {
       getKey: signer.getKey,
       registry: new ModelRegistry(() => Promise.reject(new Error('offline'))),
       upstream: async (req) => {
-        sent.push({ url: req.url, body: await req.text() });
+        sent.push({ url: req.url, body: await req.text(), key: req.headers.get('x-goog-api-key') });
         return reply();
       },
     },
@@ -367,6 +367,183 @@ describe('switches (T152)', () => {
       ['finance', true],
       ['nabiad-staff', false],
       ['smartdocs', false],
+      ['nabiad-shop', false],
     ]);
+  });
+});
+
+describe('the paid child model with facts and the conversation (T163, ADR18)', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const paid = {
+    GEMINI_API_KEY: 'synthetic-free-gemini-key',
+    GEMINI_CHILD_API_KEY: 'synthetic-child-gemini-key',
+    CHILD_AI_MODEL: 'gemini-3.1-flash-lite',
+    CHILD_AI_PRICE: `0.25/1.50@${today}`,
+    CHILD_AI_MONTHLY_USD: '5',
+    CHILD_AI_DATA_POLICY: 'gemini@2026-03-23',
+  } as Partial<typeof env>;
+  const shopTokens = { CHILD_SERVICE_TOKENS: `nabiad-shop=${CHILD_TOKEN_ID}` } as Partial<typeof env>;
+  const gemini = (text: string, tokens = { input: 1200, output: 80 }) =>
+    new Response(
+      `data: ${JSON.stringify({
+        candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }],
+        usageMetadata: { promptTokenCount: tokens.input, candidatesTokenCount: tokens.output },
+        modelVersion: 'gemini-3.1-flash-lite',
+      })}\r\n\r\n`,
+      { headers: { 'content-type': 'text/event-stream' } },
+    );
+  const SHOP_ASK = {
+    question: 'এইটার মধ্যে কোনটা বেস্ট হবে?',
+    lang: 'bn',
+    turns: [
+      { who: 'user', text: 'আমি long lasting fresh type কিছু perfume খুঁজছি' },
+      { who: 'bot', text: 'এগুলো দেখুন: Demo Breeze EDP, Demo Ocean EDT' },
+    ],
+    facts: [
+      {
+        id: 103,
+        text: 'Demo Breeze Eau de Parfum 100ml | ৳1,590 (was ৳1,990) | in stock | fresh bergamot, lasts all day',
+      },
+      { id: 101, text: 'Demo Ocean EDT 100ml For Men | ৳1,250 | in stock | fresh aquatic, citrus' },
+    ],
+  };
+  async function enable(id: string, patch: object = { enabled: true }) {
+    const { children } = (await person(OWNER_SUB, 'GET', '/admin/children')).data as ChildListDto;
+    const child = children.find((c) => c.id === id);
+    if (!child) throw new Error(`${id} is missing`);
+    return person(OWNER_SUB, 'PATCH', `/admin/children/${id}`, {
+      ...patch,
+      expected_revision: child.revision,
+    });
+  }
+  const spend = () => count('SELECT COALESCE(SUM(reserved_micro_usd), 0) AS n FROM child_spend');
+
+  beforeEach(() => {
+    reply = () =>
+      gemini(
+        '{"text": "Demo Breeze EDP নিন, কারণ এটা fresh আর EDP বলে বেশিক্ষণ থাকে।", "picks": [103, 999, 103]}',
+      );
+  });
+
+  it('a shop question goes with its facts and conversation to the paid key, never the free one', async () => {
+    await enable('nabiad-shop');
+    const r = await ask(SHOP_ASK, { over: { ...shopTokens, ...paid } });
+    expect(r.data).toEqual({
+      answer: 'Demo Breeze EDP নিন, কারণ এটা fresh আর EDP বলে বেশিক্ষণ থাকে।',
+      notes: [],
+      model: 'gemini-3.1-flash-lite',
+      picks: [103],
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.url).toContain('generativelanguage.googleapis.com');
+    expect(sent[0]?.url).toContain('gemini-3.1-flash-lite');
+    expect(sent[0]?.key).toBe('synthetic-child-gemini-key');
+    expect(sent[0]?.body).toContain('[103] Demo Breeze Eau de Parfum');
+    expect(sent[0]?.body).toContain('long lasting fresh');
+    expect(sent[0]?.body).toContain('never talk about costs, profit');
+    // 1,200 input and 80 output tokens at 0.25 and 1.50 USD per million: 300 + 120 micro-USD.
+    expect(await spend()).toBe(420);
+    expect(await count('SELECT COUNT(*) AS n FROM turns')).toBe(0);
+    expect(await count('SELECT COUNT(*) AS n FROM owners WHERE lease_request_id IS NOT NULL')).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM usage_buckets WHERE provider_id = 'gemini'")).toBe(0);
+    expect(logs.join('\n')).not.toMatch(/Breeze|perfume|বেস্ট/);
+    expect(logs.some((l) => l.includes('"billing":"paid"'))).toBe(true);
+  });
+
+  it('without the paid model, or with the free key in its place, a shop question asks no AI', async () => {
+    await enable('nabiad-shop');
+    for (const over of [
+      {},
+      { ...paid, GEMINI_CHILD_API_KEY: 'synthetic-free-gemini-key' },
+      { ...paid, CHILD_AI_PRICE: '0.25/1.50@2026-01-01' },
+      { ...paid, CHILD_AI_DATA_POLICY: '' },
+      { ...paid, CHILD_AI_MONTHLY_USD: '500' },
+    ])
+      expect((await ask(SHOP_ASK, { over: { ...shopTokens, ...over } })).data).toEqual({
+        answer: null,
+        notes: [],
+        model: null,
+      });
+    expect(sent).toEqual([]);
+  });
+
+  it("keeps a customer's phone number, email address and any secret in the shop", async () => {
+    await enable('nabiad-shop');
+    for (const body of [
+      { ...SHOP_ASK, question: 'আমার নম্বর 01712-345678, এটা পাঠান' },
+      { ...SHOP_ASK, turns: [{ who: 'user', text: 'mail me at demo@example.com' }] },
+      {
+        ...SHOP_ASK,
+        facts: [{ id: 1, text: `key ${['sk', 'or', 'v1', '0123456789abcdef'.repeat(4)].join('-')}` }],
+      },
+    ])
+      expect((await ask(body, { over: { ...shopTokens, ...paid } })).code).toBe('P3_BLOCKED');
+    // A price in a customer's question is not private.
+    expect(
+      (
+        await ask(
+          { ...SHOP_ASK, question: '1500 টাকার মধ্যে কোনটা ভালো?' },
+          { over: { ...shopTokens, ...paid } },
+        )
+      ).status,
+    ).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("stops at the owner's monthly cap before sending anything", async () => {
+    await enable('nabiad-shop');
+    const r = await ask(SHOP_ASK, { over: { ...shopTokens, ...paid, CHILD_AI_MONTHLY_USD: '0.001' } });
+    expect(r.code).toBe('LOCAL_QUOTA');
+    expect(sent).toEqual([]);
+    expect(await spend()).toBe(0);
+  });
+
+  it('keeps the worst-case reservation when the provider reports no tokens', async () => {
+    await enable('nabiad-shop');
+    reply = () =>
+      new Response(
+        `data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: '{"text":"ঠিক আছে","picks":[]}' }] }, finishReason: 'STOP' }] })}\r\n\r\n`,
+        { headers: { 'content-type': 'text/event-stream' } },
+      );
+    expect((await ask(SHOP_ASK, { over: { ...shopTokens, ...paid } })).data?.picks).toEqual([]);
+    expect(await spend()).toBeGreaterThan(420);
+  });
+
+  it('a staff child may send business figures to the paid model, never to a free one', async () => {
+    await enable('finance');
+    const body = {
+      question: 'আজকের collection কত?',
+      lang: 'bn',
+      role: 'admin',
+      facts: [{ text: "Today's collection: ৳25,000 from 3 parties" }],
+    };
+    expect((await ask(body, { over: paid })).status).toBe(200);
+    expect(sent[0]?.key).toBe('synthetic-child-gemini-key');
+    expect(sent[0]?.body).toContain('৳25,000');
+    sent = [];
+    // Without the paid model the facts are dropped: the free path sends the question alone, with notes only.
+    expect((await ask(body)).data).toEqual({ answer: null, notes: [], model: null });
+    expect(sent).toEqual([]);
+    await note(OWNER_SUB, 'Collection rules', 'collection report: Reports → Collection.', true);
+    reply = () => answer('Reports → Collection।');
+    expect((await ask({ ...body, question: 'collection report কোথায়?' })).status).toBe(200);
+    expect(sent[0]?.body).not.toContain('25,000');
+  });
+
+  it('refuses malformed facts and conversation lines', async () => {
+    await enable('nabiad-shop');
+    for (const extra of [
+      { role: 'owner' },
+      { turns: Array.from({ length: 7 }, () => ({ who: 'user', text: 'x' })) },
+      { turns: [{ who: 'system', text: 'x' }] },
+      { facts: Array.from({ length: 21 }, (_, i) => ({ id: i, text: 'x' })) },
+      { facts: [{ id: -1, text: 'x' }] },
+      { facts: [{ text: 'x'.repeat(401) }] },
+      { facts: Array.from({ length: 20 }, () => ({ text: 'x'.repeat(400) })) },
+    ])
+      expect((await ask({ ...SHOP_ASK, ...extra }, { over: { ...shopTokens, ...paid } })).code).toBe(
+        'VALIDATION',
+      );
+    expect(sent).toEqual([]);
   });
 });

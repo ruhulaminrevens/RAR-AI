@@ -1,10 +1,15 @@
 import { autoOrder } from '../../../shared/autoModel';
 import {
+  CHILD_ROLES,
   isChildId,
+  PUBLIC_CHILDREN,
   type ChildAskRequest,
   type ChildAskResult,
+  type ChildFact,
   type ChildId,
   type ChildListDto,
+  type ChildRole,
+  type ChildTurn,
 } from '../../../shared/contracts/children';
 import type { ErrorCode } from '../../../shared/contracts/errors';
 import type { ProviderId } from '../../../shared/contracts/conversations';
@@ -20,16 +25,31 @@ import { logEvent } from '../log';
 import {
   accountOwnerId,
   childBlocker,
+  paidChildBlocker,
   readChild,
   readChildren,
   reserveChildCall,
+  reservePaidChildCall,
+  settlePaidChildCall,
   sharedNoteCount,
   updateChild,
+  type ChildState,
+  type PaidChildCall,
 } from '../repositories/children';
 import { knowledgeForQuestion } from '../repositories/knowledge';
 import { releaseLease } from '../repositories/leases';
 import { dayAttempts } from '../repositories/usage';
 import { childPrompt } from '../services/childAnswer';
+import {
+  childAiConfig,
+  childAiPrompt,
+  readChildAiAnswer,
+  reportedMicroUsd,
+  utcMonthStart,
+  worstCaseMicroUsd,
+  type ChildAiConfig,
+} from '../services/childAi';
+import type { KnowledgeNote } from '../services/knowledge';
 import { ADAPTERS, callProvider } from '../services/providers/adapter';
 import type { Fetcher, ModelRegistry } from '../services/providers/openrouter';
 import { providerCooling } from '../services/paid/routing';
@@ -88,11 +108,66 @@ export const patchChild: RouteHandler = async (ctx) => {
   return getChildren(ctx);
 };
 
+function parseTurns(value: unknown): ChildTurn[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > LIMITS.childTurnsMax) return null;
+  const out: ChildTurn[] = [];
+  for (const t of value as unknown[]) {
+    if (!isPlainObject(t) || !hasOnlyKeys(t, ['who', 'text']) || !isOneOf(t.who, ['user', 'bot'] as const))
+      return null;
+    const text = normalizeMemoryText(t.text, LIMITS.childTurnMaxChars);
+    if (text === null) return null;
+    out.push({ who: t.who, text });
+  }
+  return out;
+}
+
+function parseFacts(value: unknown): ChildFact[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > LIMITS.childFactsMax) return null;
+  const out: ChildFact[] = [];
+  let total = 0;
+  for (const f of value as unknown[]) {
+    if (!isPlainObject(f) || !hasOnlyKeys(f, ['id', 'text'])) return null;
+    if (
+      f.id !== undefined &&
+      !(typeof f.id === 'number' && Number.isSafeInteger(f.id) && f.id >= 0 && f.id <= 2_147_483_647)
+    )
+      return null;
+    const text = normalizeMemoryText(f.text, LIMITS.childFactMaxChars);
+    if (text === null) return null;
+    total += [...text].length;
+    if (total > LIMITS.childFactsTotalMaxChars) return null;
+    out.push({ ...(typeof f.id === 'number' ? { id: f.id } : {}), text });
+  }
+  return out;
+}
+
 export function parseChildAsk(body: unknown): Parsed<ChildAskRequest> {
-  if (!isPlainObject(body) || !hasOnlyKeys(body, ['question', 'lang'])) return { ok: false };
+  if (!isPlainObject(body) || !hasOnlyKeys(body, ['question', 'lang', 'role', 'turns', 'facts']))
+    return { ok: false };
   const question = normalizeMemoryText(body.question, LIMITS.childQuestionMaxChars);
   if (question === null || !isOneOf(body.lang, ['bn', 'en'] as const)) return { ok: false };
-  return { ok: true, value: { question, lang: body.lang } };
+  if (body.role !== undefined && !isOneOf(body.role, CHILD_ROLES)) return { ok: false };
+  const turns = parseTurns(body.turns);
+  const facts = parseFacts(body.facts);
+  if (turns === null || facts === null) return { ok: false };
+  return {
+    ok: true,
+    value: {
+      question,
+      lang: body.lang,
+      ...(body.role !== undefined ? { role: body.role as ChildRole } : {}),
+      ...(turns.length > 0 ? { turns } : {}),
+      ...(facts.length > 0 ? { facts } : {}),
+    },
+  };
+}
+
+/** A person's own contact details (an email address or a phone-like run of digits): never sent from a public child. */
+export function hasContactData(text: string): boolean {
+  const plain = text.normalize('NFC').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  return /[^\s@]+@[^\s@]+\.[^\s@]+/.test(plain) || /\d(?:[\s.()-]?\d){7,}/.test(plain);
 }
 
 interface Services {
@@ -120,10 +195,43 @@ async function ask(
   const parsed = parseChildAsk(await readJsonBody(request));
   if (!parsed.ok) throw new ApiError('VALIDATION');
   const { question, lang } = parsed.value;
+  const turns = parsed.value.turns ?? [];
+  const facts = parsed.value.facts ?? [];
+  const isPublic = PUBLIC_CHILDREN.includes(child);
   const state = await readChild(db, child, now());
   if (!state.enabled) throw new ApiError('FORBIDDEN');
-  // The child has checked this already; RAR-AI does not rely on it.
-  if (hasPrivateData(question) || detectSecrets(question).length > 0) throw new ApiError('P3_BLOCKED');
+  // Secrets never leave (rule 27, P3); the child has checked this already, RAR-AI does not rely on it.
+  if (
+    [question, ...turns.map((t) => t.text), ...facts.map((f) => f.text)].some(
+      (t) => detectSecrets(t).length > 0,
+    )
+  )
+    throw new ApiError('P3_BLOCKED');
+  // A customer's own phone number or email address stays in the shop.
+  if (
+    isPublic &&
+    [question, ...turns.filter((t) => t.who === 'user').map((t) => t.text)].some(hasContactData)
+  )
+    throw new ApiError('P3_BLOCKED');
+
+  const cfg = childAiConfig(env, now());
+  if (cfg) {
+    const ownerId = await accountOwnerId(db);
+    const notes = await knowledgeForQuestion(db, ownerId, question, '', 'shared');
+    return paidAsk(request, env, services, requestId, now, child, state, cfg, ownerId, {
+      question,
+      lang,
+      role: parsed.value.role ?? (isPublic ? 'customer' : 'staff'),
+      turns,
+      facts,
+      notes,
+    });
+  }
+  // Without the paid child model a public child gets no AI (the owner chose a paid, no-training model for
+  // customers), and the others keep T152: the question alone, notes only, free models. Facts and
+  // conversation lines never go to a free model.
+  if (isPublic) return { answer: null, notes: [], model: null };
+  if (hasPrivateData(question)) throw new ApiError('P3_BLOCKED');
 
   const ownerId = await accountOwnerId(db);
   const { messages, notes } = childPrompt(
@@ -199,6 +307,83 @@ async function ask(
   if (outcome.kind === 'aborted') throw new ApiError('PROVIDER_ERROR');
   if (outcome.kind === 'failed') throw new ApiError(outcome.code as ErrorCode);
   return { answer: outcome.text.trim(), notes, model: outcome.actualModel ?? model.id };
+}
+
+/**
+ * T163 (ADR18): one call to the owner's paid child model with the facts the child read for this person's
+ * role and the last lines of the conversation. The month's worst-case cost is reserved before the call and
+ * settled with the provider's own token counts after it. No retry and no second model.
+ */
+async function paidAsk(
+  request: Request,
+  env: Env,
+  services: Services,
+  requestId: string,
+  now: () => number,
+  child: ChildId,
+  state: ChildState,
+  cfg: ChildAiConfig,
+  ownerId: string,
+  input: {
+    question: string;
+    lang: 'bn' | 'en';
+    role: ChildRole;
+    turns: ChildTurn[];
+    facts: ChildFact[];
+    notes: KnowledgeNote[];
+  },
+): Promise<ChildAskResult> {
+  const db = env.DB;
+  if (state.used_today >= state.daily_limit) throw new ApiError('LOCAL_QUOTA');
+  const prompt = childAiPrompt({ child, ...input });
+  const call: PaidChildCall = {
+    ownerId,
+    child,
+    callId: crypto.randomUUID(),
+    estimateMicroUsd: worstCaseMicroUsd(cfg, prompt.messages),
+    capMicroUsd: cfg.monthlyCapMicroUsd,
+    month: utcMonthStart(now()),
+    now: now(),
+  };
+  if (!(await reservePaidChildCall(db, call))) throw new ApiError(await paidChildBlocker(db, call));
+  let outcome;
+  try {
+    outcome = await callProvider(
+      ADAPTERS.gemini,
+      { modelId: cfg.model, messages: prompt.messages, maxTokens: LIMITS.childAiMaxOutputTokens },
+      {
+        fetcher: services.upstream,
+        apiKey: cfg.apiKey,
+        deadlineMs: LIMITS.childAiDeadlineMs,
+        maxOutputChars: LIMITS.childAnswerMaxChars + 1_000,
+        signal: request.signal,
+      },
+    );
+  } finally {
+    await releaseLease(db, ownerId, call.callId)
+      .run()
+      .catch(() => undefined);
+  }
+  // A failed settlement only keeps the (larger) reservation.
+  await settlePaidChildCall(db, call, reportedMicroUsd(cfg, outcome.tokens)).catch(() => undefined);
+  logEvent({
+    event: 'generation',
+    request_id: requestId,
+    provider: 'gemini',
+    billing: 'paid',
+    turn_status: outcome.kind,
+    ...(outcome.kind === 'failed' ? { code: outcome.code } : {}),
+  });
+  if (outcome.kind === 'aborted') throw new ApiError('PROVIDER_ERROR');
+  if (outcome.kind === 'failed') throw new ApiError(outcome.code as ErrorCode);
+  const answer = readChildAiAnswer(outcome.text, prompt.ids);
+  if (answer.text === '') throw new ApiError('PROVIDER_EMPTY');
+  return {
+    answer: answer.text,
+    notes: prompt.notes,
+    model: outcome.actualModel ?? cfg.model,
+    picks: answer.picks,
+  };
 }
 
 /**

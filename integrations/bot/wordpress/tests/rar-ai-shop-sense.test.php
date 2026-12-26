@@ -235,6 +235,76 @@ require $inc . '/class-rar-ai-bot-answers.php';
 require $inc . '/class-rar-ai-talk.php';
 require $inc . '/class-rar-ai-shop-sense.php';
 require $inc . '/class-rar-ai-shop-answers.php';
+require $inc . '/class-rar-ai-parent.php';
+require $inc . '/class-rar-ai-shop.php';
+
+/* ---------- the little of WordPress's REST layer that RAR_AI_Shop::ask uses ---------- */
+class WP_REST_Request implements ArrayAccess {
+	private $p;
+	public function __construct( array $p ) {
+		$this->p = $p + array( 'lang' => 'bn', 'product' => 0, 'seen' => array(), 'last' => '', 'shown' => array(), 'turns' => array() );
+	}
+	public function offsetExists( $k ): bool {
+		return isset( $this->p[ $k ] );
+	}
+	#[\ReturnTypeWillChange]
+	public function offsetGet( $k ) {
+		return $this->p[ $k ];
+	}
+	public function offsetSet( $k, $v ): void {
+		$this->p[ $k ] = $v;
+	}
+	public function offsetUnset( $k ): void {
+		unset( $this->p[ $k ] );
+	}
+}
+class WP_REST_Response {
+	public $data;
+	public function __construct( $d ) {
+		$this->data = $d;
+	}
+	public function header() {
+	}
+}
+class WP_Error {
+	public $code;
+	public function __construct( $c ) {
+		$this->code = $c;
+	}
+}
+function sanitize_textarea_field( $s ) {
+	return trim( $s );
+}
+function get_transient() {
+	return 0;
+}
+function set_transient() {
+	return true;
+}
+function wp_hash( $s ) {
+	return md5( $s );
+}
+function wp_unslash( $s ) {
+	return $s;
+}
+function wp_json_encode( $v ) {
+	return json_encode( $v, JSON_UNESCAPED_UNICODE );
+}
+function is_wp_error( $v ) {
+	return $v instanceof WP_Error;
+}
+$GLOBALS['sent']  = array();
+$GLOBALS['reply'] = null;
+function wp_remote_post( $url, $args ) {
+	$GLOBALS['sent'][] = array( 'url' => $url, 'args' => $args, 'body' => json_decode( $args['body'], true ) );
+	return call_user_func( $GLOBALS['reply'], $args );
+}
+function wp_remote_retrieve_response_code( $r ) {
+	return $r['code'];
+}
+function wp_remote_retrieve_body( $r ) {
+	return $r['body'];
+}
 
 /* ---------- a chat, as the browser keeps it ---------- */
 $fails = 0;
@@ -349,6 +419,50 @@ ok( $r['cards'] && max( array_map( function ( $id ) {
 }, $ids( $r ) ) ) <= 1500, 'budget search still works', $r );
 $r = $c->ask( '1000-এর মধ্যে' );
 ok( false === mb_strpos( $r['t'], 'বলব' ), '"1000-এর মধ্যে" narrows the search; it is not "which of these"', $r['t'] );
+
+// ---------- RAR-AI, the parent, when the rules find nothing (T163) ----------
+$shop = function ( array $p ) {
+	return RAR_AI_Shop::ask( new WP_REST_Request( $p ) )->data;
+};
+$miss = 'আমার বউয়ের জন্মদিনে কী দিলে খুশি হবে?';
+$r    = $shop( array( 'text' => 'plover zanzibar quokka' ) );
+ok( empty( $GLOBALS['sent'] ) && empty( $r['ai'] ), 'not set up: nothing goes to RAR-AI', $r );
+
+define( 'RAR_AI_PARENT_URL', 'https://rar-ai.example.workers.dev' );
+define( 'RAR_AI_PARENT_ID', 'synthetic-id.access' );
+define( 'RAR_AI_PARENT_SECRET', 'synthetic-secret' );
+$GLOBALS['reply'] = function () {
+	return array( 'code' => 200, 'body' => json_encode( array( 'data' => array( 'answer' => 'Rose EDT ভালো gift হবে।', 'notes' => array(), 'model' => 'x', 'picks' => array( 104, 999, 106 ) ) ) ) );
+};
+$r = $shop( array( 'text' => 'plover zanzibar quokka', 'turns' => array( array( 'who' => 'user', 'text' => 'আমার নম্বর 01712345678' ), array( 'who' => 'bot', 'text' => 'ঠিক আছে' ), array( 'who' => 'user', 'text' => 'gift চাই' ) ) ) );
+$b = end( $GLOBALS['sent'] )['body'];
+ok( ! empty( $r['ai'] ) && 'Rose EDT ভালো gift হবে।' === $r['t'], 'a question the rules miss gets RAR-AI\'s answer', $r );
+ok( array( 104, 106 ) === array_column( $r['cards'], 'id' ), 'its picks become cards only for products that were sent', array_column( $r['cards'], 'id' ) );
+ok( 'customer' === $b['role'] && 'https://rar-ai.example.workers.dev/api/v1/children/ask' === end( $GLOBALS['sent'] )['url'], 'asked as a customer, at the fixed path', $b );
+ok( 'synthetic-id.access' === end( $GLOBALS['sent'] )['args']['headers']['CF-Access-Client-Id'] && empty( end( $GLOBALS['sent'] )['args']['headers']['Origin'] ), 'with the service token and no Origin', '' );
+ok( 2 === count( $b['turns'] ) && false === strpos( json_encode( $b['turns'] ), '0171' ), 'a chat line with a phone number is left out', $b['turns'] );
+$facts = json_encode( $b['facts'], JSON_UNESCAPED_UNICODE );
+ok( false !== strpos( $facts, 'Demo Breeze Eau de Parfum' ) && false !== strpos( $facts, 'in stock' ), 'facts hold public product lines', $facts );
+ok( ! preg_match( '/\b(40|60|80|25)\b sold|total_sales|sales|stock_quantity|cost/i', $facts ), 'facts hold no sales figures, stock counts or costs', $facts );
+ok( count( $b['facts'] ) <= 20 && mb_strlen( $facts ) < 7000, 'facts stay within RAR-AI\'s limits', count( $b['facts'] ) );
+
+$n = count( $GLOBALS['sent'] );
+$r = $shop( array( 'text' => 'plover quokka demo@example.com' ) );
+ok( count( $GLOBALS['sent'] ) === $n, 'a question with an email address never goes to RAR-AI', $r );
+$r = $shop( array( 'text' => '1500 টাকার মধ্যে perfume' ) );
+ok( count( $GLOBALS['sent'] ) === $n && empty( $r['ai'] ), 'a question the rules answer does not go to RAR-AI', $r );
+
+$GLOBALS['reply'] = function () {
+	return array( 'code' => 429, 'body' => '{"error":{"code":"LOCAL_QUOTA"}}' );
+};
+$r = $shop( array( 'text' => 'plover zanzibar quokka' ) );
+ok( empty( $r['ai'] ) && false !== mb_strpos( $r['t'], 'বুঝতে পারিনি' ), 'over the cap or failing: the rules\' answer stands', $r );
+$calls             = 0;
+$GLOBALS['reply'] = function () use ( &$calls ) {
+	return ++$calls < 2 ? array( 'code' => 409, 'body' => '' ) : array( 'code' => 200, 'body' => '{"data":{"answer":"ঠিক আছে","picks":[]}}' );
+};
+$r = $shop( array( 'text' => 'plover zanzibar quokka' ) );
+ok( 2 === $calls && 'ঠিক আছে' === $r['t'], 'busy once (the owner\'s own chat): asks once more', array( $calls, $r ) );
 
 echo $fails ? "\n$fails failed\n" : "\nall good\n";
 exit( $fails ? 1 : 0 );
