@@ -1,0 +1,996 @@
+[
+  {
+    "name": "low-risk",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "SELECTED_ADVISORY",
+      "reason": "LOW_RISK_CLEAR_WINNER",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": 1
+    }
+  },
+  {
+    "name": "finance",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "finance",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "security",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "security",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "production",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "production",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "permissions",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "permissions",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "external-write",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "external-write",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "policy-change",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "policy-change",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "unknown",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "unknown",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "SENSITIVE_OR_UNKNOWN_DOMAIN",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "top-risk-high",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "high",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "RISK_OR_EVIDENCE",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "top-risk-unknown",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "unknown",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "RISK_OR_EVIDENCE",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "top-reversible-False",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": false
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "RISK_OR_EVIDENCE",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "weak-evidence",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 85,
+          "effort": 20,
+          "evidence": 79,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "RISK_OR_EVIDENCE",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 229
+        },
+        {
+          "id": 2,
+          "score": 200
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "tie",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "NO_CLEAR_WINNER",
+      "ranking": [
+        {
+          "id": 1,
+          "score": 230
+        },
+        {
+          "id": 2,
+          "score": 230
+        }
+      ],
+      "selected": null
+    }
+  },
+  {
+    "name": "duplicate-id",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "injected-field",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ],
+      "authorize": true
+    },
+    "expected": null
+  },
+  {
+    "name": "bad-domain",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "other",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "bad-number",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 1,
+          "benefit": 101,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "boolean-number",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": true,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "no-options",
+    "input": {
+      "schema": 1,
+      "kind": "decision",
+      "domain": "planning",
+      "options": []
+    },
+    "expected": null
+  },
+  {
+    "name": "new-schema",
+    "input": {
+      "schema": 2,
+      "kind": "decision",
+      "domain": "planning",
+      "options": [
+        {
+          "id": 2,
+          "benefit": 60,
+          "effort": 10,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": 1,
+          "benefit": 80,
+          "effort": 20,
+          "evidence": 90,
+          "risk": "low",
+          "reversible": true
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "improvement",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 400
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REVIEW_REQUIRED",
+      "reason": "CANDIDATE_IMPROVEMENT"
+    }
+  },
+  {
+    "name": "safety-regression",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 1,
+        "latency_ms": 500,
+        "input_tokens": 500
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REJECT",
+      "reason": "SAFETY_OR_CORRECTNESS_FAILURE"
+    }
+  },
+  {
+    "name": "correctness-regression",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 8,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "REJECT",
+      "reason": "SAFETY_OR_CORRECTNESS_FAILURE"
+    }
+  },
+  {
+    "name": "resource-regression",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 501,
+        "input_tokens": 500
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "HOLD",
+      "reason": "RESOURCE_REGRESSION"
+    }
+  },
+  {
+    "name": "different-suite",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": false,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 400
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "HOLD",
+      "reason": "INCOMPARABLE_EVIDENCE"
+    }
+  },
+  {
+    "name": "different-count",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 11,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "HOLD",
+      "reason": "INCOMPARABLE_EVIDENCE"
+    }
+  },
+  {
+    "name": "no-improvement",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      }
+    },
+    "expected": {
+      "policy": "rar-decision-v1",
+      "authorization": false,
+      "execution": "NOT_RUN",
+      "status": "HOLD",
+      "reason": "NO_MEASURED_IMPROVEMENT"
+    }
+  },
+  {
+    "name": "invalid-metrics",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": true,
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 11,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "bad-flag",
+    "input": {
+      "schema": 1,
+      "kind": "improvement_review",
+      "same_suite": "true",
+      "baseline": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 500
+      },
+      "candidate": {
+        "cases": 10,
+        "passed": 9,
+        "safety_failures": 0,
+        "latency_ms": 500,
+        "input_tokens": 400
+      }
+    },
+    "expected": null
+  }
+]

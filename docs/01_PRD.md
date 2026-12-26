@@ -307,3 +307,7 @@ Revision 9 non-goals (each needs its own later approval): Meta pages/Instagram/M
 Revision 9 metrics (targets, not results): zero cross-tenant reads in the test matrix; 100 % of report numbers code-derived with references; zero customer personal fields in captured model requests; existing Chat/Agent test suites unchanged and green.
 
 Revision 9 status: **architecture approved, implementation not approved, nothing implemented.** Requirements R44–R51 are planned (06_Plan.md Milestone T). The companion's machine-route authentication is decided separately: Bypass → Everyone is not approved; the Service Auth feasibility report is [ACCESS_SERVICE_AUTH_FEASIBILITY.md](ACCESS_SERVICE_AUTH_FEASIBILITY.md) (pending the owner's decision).
+
+## T166 — Central Decision Intelligence (owner request 2026-12-26)
+
+The owner requests a central decision engine shared with RAR AI Project OS. First increment: automatically rank and select low-risk reversible planning, analysis and draft options from bounded metadata, hold important financial, security, production and unknown actions for review, and compare before/after evaluation measurements without automatically applying improvements. The output is advisory, does not perform an action, and cannot grant permission. See [decision contract](DECISION_INTELLIGENCE.md). No new model, storage, or external tool.

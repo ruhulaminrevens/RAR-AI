@@ -1,17 +1,17 @@
 # Project checkpoint
 - **Read root `CLAUDE.md` first. It holds this project's binding rules for every AI agent.**
-- Status: active. Current task status, evidence and blockers are in `docs/06_Plan.md`. Do not copy them here.
+- Status: active. Current task status, evidence and blockers are in `docs/06_Plan.md`.
 - Owner approvals and their limits: `docs/APPROVAL_REGISTER.md`.
-- Updated UTC: 2026-12-24
+- Updated: 2026-12-26
 - Repository / default branch: `ruhulaminrevens/RAR-AI` / `main`
-- Observed base: `e8c75a8` (#88). Verify the current remote head before work.
-- Task / scope: adopt Project OS v3.3.0. Instructions only, no application change.
+- Observed base: `eb81ad412869ee6840c33bcad0c90d825290d6bc`. Verify current remote head before work.
+- Task / scope: T166 on `ai/t166-decision-intelligence`; Phase 1 decision preview, no merge/deploy authority.
 
 ## Tests and evidence
-Recorded in the adoption pull request. Application evidence is per task in `docs/06_Plan.md`.
+See T166 in `docs/06_Plan.md`; focused tests and full integration passed, full unit acceptance blocked by unrelated test-suite failures. CI pending.
 ## Production / rollback
-Not checked in this task. No deployment authorized. See `docs/RUNBOOK.md`.
+Not checked in this task. No deployment or migration authorized. Review the feature diff and revert the feature commit if needed before deployment.
 ## Next safe action
-Check open pull requests, then select the next eligible task in `docs/06_Plan.md` as `CLAUDE.md` describes.
+Verify current PR head, required CI and owner review. Project OS proposed contract: https://github.com/ruhulaminrevens/RAR-AI-Project-OS/pull/51.
 ## Handoff
-Use a file in `.rar-ai/tasks/` only for work that `docs/06_Plan.md` does not already track.
+`docs/06_Plan.md` T166 is the authoritative task record. Read exact remote branch/head before continuing.

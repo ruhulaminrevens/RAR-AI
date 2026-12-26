@@ -646,3 +646,7 @@ Approved for documentation on 2026-11-10; **no migration may run until the owner
 | audit_events | id, tenant_id, principal_id, action, resource_type, resource_id, decision CHECK IN('allowed','denied'), reason_code, request_id, created_at | append-only; purge after 180 days (D9-08); no content, secrets or customer fields |
 
 Backfill (one migration after the tables): one personal tenant and membership per existing person; one own-business tenant with the owner as tenant_owner. Verification per RUNBOOK: backup drill → row counts before → apply locally, then staging → existing table counts equal, new counts as expected → `PRAGMA foreign_key_check` empty. Rollback: older code ignores the new tables; Time Travel bookmark and the encrypted backup. The personal JSON export is unchanged; the operator backup includes the new tables.
+
+## T166 — Decision intelligence
+
+No schema change. Decision preview uses bounded request metadata and returns an ephemeral result; it creates no receipt, decision-memory or approval row. Existing authentication may update ordinary activity metadata.

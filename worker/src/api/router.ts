@@ -43,6 +43,7 @@ import { getModels } from './models';
 import { patchSettings, readSettings } from './settings';
 import { getTurn, postCancel, postTurn } from './turns';
 import { getUsage } from './usage';
+import { postDecisionPreview } from './decisions';
 
 export interface RouteContext {
   request: Request;
@@ -101,6 +102,7 @@ const ROUTES: Route[] = [
     methods: { GET: getAccountSettings, PATCH: patchAccountSettings },
   },
   // T152: the owner's site bots: switch, daily limit and today's count.
+  { path: '/api/v1/admin/decision-preview', methods: { POST: postDecisionPreview } },
   { path: '/api/v1/admin/children', methods: { GET: getChildren } },
   { path: '/api/v1/admin/children/:id', methods: { PATCH: patchChild } },
   { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },

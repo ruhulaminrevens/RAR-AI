@@ -2061,6 +2061,16 @@ The owner supplied a deep source audit on 2026-11-13 (baseline f2321d0) and aske
 - Verification (2026-12-23, this container): lint, typecheck, unit 479, bundle budget and secret scan passed. The full Playwright run had 5 failures and 497 passed, 6 skipped: one real (a select was 29px, fixed), two from the shortened spending label, two from a scroll offset where the docked composer covered a Copy button (the test now also skips covered rows). Those tests passed after the fixes; the full suite was left to CI. No Worker code changed.
 - Remaining manual check: the owner's phone and PC after a separately authorized staging deployment.
 
+#### T166 — Central Decision Intelligence & Controlled Self-Improvement Engine (phase 1)
+
+- Phase / priority / status: owner-requested Decision Intelligence / P1 / BLOCKED for final acceptance; implementation and focused checks passed, full unit suite not green locally.
+- Dependencies: existing T01/T02 foundation, T04 owner authentication and same-origin control; Project OS contract v1 proposed in [framework PR #51](https://github.com/ruhulaminrevens/RAR-AI-Project-OS/pull/51).
+- Owner decision (2026-12-26): integrate both repositories, permit automatic selection of ordinary low-risk decisions, retain owner control of financial, security and production decisions; separate task branches and PRs authorized, not merge/deploy.
+- Scope: owner-only metadata preview, `POST /api/v1/admin/decision-preview`; deterministic ranking and controlled improvement evidence comparison. No provider egress, external action, stored decision or policy modification. Advisory result cannot grant permission. See [contract](DECISION_INTELLIGENCE.md).
+- Files: shared/decision/intelligence.ts, worker/src/api/decisions.ts and router.ts, mirrored synthetic fixtures, unit/integration tests, docs/01–06 and approval register.
+- Evidence (2026-12-26, Node 24.24.0, local Linux): 29/29 new unit vectors; 3/3 new Worker integration tests (all fixture vectors, owner auth/member denial/cross-origin/non-dispatch); full integration 645/645 (52 files), typecheck, lint, web build, Worker dry-run, bundle budget 201.1/205 KiB gzip, secret scan and diff check passed. Full unit default 604/605: companion-bundle test timed out; 20-second test-timeout run 604/605 with companion passing but existing unreachable-host deployment-smoke receiving HTTP 503 instead of expected UNVERIFIED. Isolated two-file rerun: 11/12 with same 503; unchanged baseline two files with 20-second timeout passed 12/12. No changes to either test or deployment script. CI must reverify; no production smoke, real device, e2e or independent review run.
+- Remaining: review exact PR head and CI; natural-language intake, persistent decision history, UI and protected evidence collection are not implemented by this phase. No new migration, release version, merge or deployment.
+
 #### T165 — The Finance Suite bot asks RAR-AI with the chat's context, never a figure
 
 - Phase / priority / status: R31c follow-up / P1 / DONE for code and automated checks (2026-12-26); not merged or live. Owner's design 2026-12-26 (every site bot a child of RAR-AI that knows its system, answers by role and keeps privacy); T163 named this as the next step. No Worker change: the `finance` child already takes role, lines and facts, and they reach only the paid child model (ADR18).
