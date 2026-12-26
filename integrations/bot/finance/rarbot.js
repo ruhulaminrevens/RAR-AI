@@ -2,7 +2,8 @@
    when database/migrations/schema_bot_chat.sql is applied.
    A draggable robot: click = small chat beside it, minimise the chat = voice mode, and every spoken line is written into the chat.
    Answers come from rules and this app's own data (S, API). Only a question they cannot answer may go to RAR-AI, through this app's own
-   server (Edge Function rar-ai-ask), after the user has agreed once; money, numbers and party names stay here.
+   server (Edge Function rar-ai-ask), after the user has agreed once, with the last lines of the chat that hold no figure and what this
+   app is (T165); money, numbers and party names stay here.
    Every figure is computed here from those rows. The bot only drafts: a change is saved after a press on Approve, never by voice.
    It is personal: it greets the signed-in user by name, its brief follows that user's role, and each user has their own chat
    (live: table bot_messages, readable only by its owner and never stored on the device; demo: this browser, by user id).
@@ -295,11 +296,11 @@
     const no = (bn, en) => ({ t: T(bn, en), mood: "confused" }), near = X?.hint(clean(raw), clean(norm(raw))).map(h => "\n• " + h).join(""), none = () => no("এটা এখনো জানি না। " + (near ? "এগুলো পারি:" + near : "\"সাহায্য\" লিখুন।"), "I cannot answer that yet. Type \"help\" to see what I can do.");
     if (DEMO || S.viewAs || !["admin", "boss", "staff"].includes(S.me.role) || [...raw].length > 500) return none();
     if (!store.get("localStorage", okKey())) return { t: T("জানি না। RAR-AI-কে জিজ্ঞেস করব? হ্যাঁ বললে এখন থেকে না-জানা প্রশ্ন সরাসরি বাইরের AI-এর কাছে যেতে পারে।", "I do not know. Ask RAR-AI? If yes, from now on questions I cannot answer may go straight to an outside AI."), ask: raw };
-    let r = null; try { r = (await sb.functions.invoke("rar-ai-ask", { body: { question: raw, lang: lg } })).data; } catch { }
-    if (r?.status === "answer" && r.answer) return { t: String(r.answer).slice(0, 4000), src: "RAR-AI · note: " + r.note };
+    let r = null; try { r = (await sb.functions.invoke("rar-ai-ask", { body: { question: raw, lang: lg, ...X?.ai?.(msgs, raw, S.me.role, CUR, allowed(), k => eng(ROUTES[k]?.t || k)) } })).data; } catch { }
+    if (r?.status === "answer" && r.answer) return { t: String(r.answer).slice(0, 4000), src: r.note ? "RAR-AI · note: " + r.note : "RAR-AI" };
     if (r?.status === "private") return no("এই প্রশ্নে টাকা, নম্বর বা party-র নাম আছে, তাই AI-এর কাছে পাঠাইনি।", "This question has an amount, a number or a party name, so I did not send it to the AI.");
     if (r?.status === "busy") return { t: T("RAR-AI এখন ব্যস্ত। একটু পরে আবার জিজ্ঞেস করুন।", "RAR-AI is busy. Please ask again in a moment."), mood: "sad" };
-    if (r?.status === "limit") return no("RAR-AI-এর আজকের প্রশ্নের সীমা শেষ। কাল আবার পারব।", "RAR-AI has reached today's limit. I can ask again tomorrow.");
+    if (r?.status === "limit") return no("RAR-AI-এর প্রশ্নের সীমা এখন শেষ। পরে আবার পারব।", "RAR-AI has reached its limit for now. Ask again later.");
     if (r?.status === "unknown") return no("এটা আমার জানা নেই, RAR-AI-এর note-এও নেই। কী কী পারি জানতে \"সাহায্য\" লিখুন।", "I do not know this, and RAR-AI's notes do not have it either. Type \"help\" to see what I can do.");
     return r?.status === "off" ? no("RAR-AI আপনার জন্য এখনো চালু হয়নি।", "RAR-AI is not switched on for you yet.") : none();
   }
