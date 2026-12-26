@@ -31,6 +31,7 @@ The built copy of `look.js` has no comments or indents, and Finance Suite's own 
 
 ## Tests
 
+- **Shop bot in a conversation:** `php integrations/bot/wordpress/tests/rar-ai-shop-sense.test.php` after a build (needs `php` with pdo_sqlite, no WordPress): follow-ups such as "এর মধ্যে কোনটা ভালো" and "একটা নিবো", the kind of scent, and that every reason given is true.
 - **Understanding:** `node integrations/bot/tests/talk.test.cjs` (needs `php`): the JavaScript and the PHP bot read every sentence alike. `node integrations/bot/tests/measure.cjs finance ../nabiad --set questions.cjs`, or `shop` / `staff` with BASE and WP_LOAD as below, asks a list of everyday questions and prints which got no useful answer. A list that was used to mend a rule no longer measures anything; write a fresh one for an honest number.
 - **Finance Suite:** in the `nabiad` clone, `node tests/ui/rarbot-test.js` and `node tests/ui/rarbot-live-test.js` (its CI runs them too). The Edge Function: `node tests/unit/rar-ai-ask-test.mjs`.
 - **WordPress:** on a throwaway local WordPress with WooCommerce whose `wp-content/plugins/rar-ai-admin` is the built folder (`dist/nabiad.com/wp-content/plugins/rar-ai-admin`):
