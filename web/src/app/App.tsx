@@ -10,6 +10,7 @@ import {
   CommandCenterPage,
   OfficeOsPage,
   CascadePage,
+  DailyBriefPage,
   DecisionPage,
   ProvidersPage,
   MembersPage,
@@ -100,6 +101,14 @@ export function App() {
                   element={
                     <OwnerOnly>
                       <CascadePage />
+                    </OwnerOnly>
+                  }
+                />
+                <Route
+                  path="/settings/daily-brief"
+                  element={
+                    <OwnerOnly>
+                      <DailyBriefPage />
                     </OwnerOnly>
                   }
                 />

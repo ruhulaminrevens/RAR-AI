@@ -375,3 +375,7 @@ Owner-only lazy-loaded settings page (`/settings/office-os`) with feature-local 
 ## T170 — L0–L4 Cascade Plan Preview
 
 Owner-only lazy-loaded settings page (`/settings/cascade`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/cascade/text.ts`) and token-only CSS Modules (`cascade.module.css`, zero raw colors, zero inline styles). Uses responsive wrapping controls, stage editor cards (1–6 stages, <= 4 roles), KPI summary grid, shared budget & safety boundary checklist, and ordered `PlanCard`/`LadderLine` step previews displaying selected rung badges, explicit skipped-rung reasons, worst-case micro-USD cost, and no execute button. Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.
+
+## T171 — Personal Jarvis Daily Brief
+
+Owner-only lazy-loaded settings page (`/settings/daily-brief`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/jarvis/text.ts`) and token-only CSS Modules (`dailyBrief.module.css`, zero raw colors, zero inline styles). Features wrapping Asia/Dhaka date control, Copy/Download `.md` actions, local-only Web Speech Read Aloud/Stop button (`useReadAloud`), metadata summary cards, Decisions Waiting list, Grouped Routine KPI grid, Honest Source Coverage grid, and Markdown draft preview. Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.

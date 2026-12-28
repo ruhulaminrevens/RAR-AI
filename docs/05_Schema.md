@@ -666,3 +666,7 @@ No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/offic
 ## T170 — L0–L4 Cascade Plan Preview
 
 No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/cascade-preview` reads existing owner-scoped `devices`, `paid_policy`, `paid_usage_buckets`, and account-wide `model_catalog`/`model_evaluations` tables via a single read-only batch.
+
+## T171 — Personal Jarvis Daily Briefs
+
+No schema change, no migration, and zero D1 mutations. `GET /api/v1/admin/jarvis/daily-brief` performs read-only owner-scoped `SELECT` count queries over existing migrations `0001`–`0028` (`decision_memory`, `tasks`, `task_steps`, `approvals`, `devices`, `conversations`, `memories`, `children`, `child_usage`).

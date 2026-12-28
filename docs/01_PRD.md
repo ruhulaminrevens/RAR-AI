@@ -333,3 +333,8 @@ The owner requests a central decision engine shared with RAR AI Project OS. Firs
 
 - Owner-only dry-run cascade routing planner (`/settings/cascade`) evaluating sequential workflows (1–6 stages, <= 4 distinct roles: Planner, Worker, Reviewer, Reporter) across the R42/D-AAB-02 ladder (`L0` deterministic code → `L1` local PC → `L2` free cloud → `L3` manual owner handoff → `L4` owner-approved paid API) against live owner-scoped D1 device, catalog, evaluation, and paid-policy state.
 - Enforces P3 refusal (`422 P3_BLOCKED` + schema rejection), P2 retention-policy gates, private-mode cloud blocks, shared 8 model calls / 12 tool attempts / 15 min active time budget ceiling, worst-case micro-USD visibility, zero silent paid fallback, zero execute controls, zero D1 mutations, and zero AI calls.
+
+## T171 — Personal Jarvis Daily Briefs (RAR AI v4.0 Phase 4, owner-authorized Draft PR)
+
+- Owner-only, on-demand Asia/Dhaka daily brief (`/settings/daily-brief`) aggregating real owner-scoped D1 telemetry with Bangla and Gregorian calendar dates (`banglaDate.ts`), separating decisions/approvals waiting for owner action from grouped routine completions.
+- Reports honest source coverage (`available`, `partial`, `not_connected`) and explicitly withholds dependent totals for unconnected external systems (live Tally/accounting, calendar/email). Produces deterministic SHA-256 deduplication key, private bilingual Markdown copy/download, and opt-in local-only Web Speech Read Aloud (`useReadAloud`), with `auto_send: false`, zero D1 mutations, and zero AI calls.

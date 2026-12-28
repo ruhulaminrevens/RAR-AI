@@ -53,6 +53,7 @@ import {
 import { getCommandCenter } from './commandCenter';
 import { postTallyReconcile } from './office';
 import { postCascadePreview } from './cascade';
+import { getJarvisDailyBrief } from './jarvis';
 
 export interface RouteContext {
   request: Request;
@@ -123,6 +124,8 @@ const ROUTES: Route[] = [
   { path: '/api/v1/admin/office/tally-reconcile', methods: { POST: postTallyReconcile } },
   // T170: owner-only dry-run L0-L4 cascade plan preview.
   { path: '/api/v1/admin/cascade-preview', methods: { POST: postCascadePreview } },
+  // T171: owner-only Asia/Dhaka Personal Jarvis daily brief.
+  { path: '/api/v1/admin/jarvis/daily-brief', methods: { GET: getJarvisDailyBrief } },
   { path: '/api/v1/admin/children', methods: { GET: getChildren } },
   { path: '/api/v1/admin/children/:id', methods: { PATCH: patchChild } },
   { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },

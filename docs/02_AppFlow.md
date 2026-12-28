@@ -276,3 +276,7 @@ Owner-only Settings → Office OS (`/settings/office-os`) → upload `.xml`/`.cs
 ## T170 — L0–L4 Cascade Plan Preview flow
 
 Owner-only Settings → Cascade (`/settings/cascade`) → enter goal, select data class (`P0`/`P1`/`P2`) and mode (`online`/`hybrid`/`private`), configure 1–6 sequential stages (<= 4 roles) or load demo → Preview cascade plan (`POST /api/v1/admin/cascade-preview`, 0 D1 writes, 0 AI calls) → displays stage-by-stage `PlanCard`/`LadderLine` with selected rung (`L0`–`L4` or `BLOCKED`), explicit skip reasons, worst-case micro-USD paid estimate, SHA-256 input digest, and shared `8/12/15m` budget ceiling. No execute control exists. Invited members cannot see the tab or route.
+
+## T171 — Personal Jarvis Daily Brief flow
+
+Owner-only Settings → Daily Brief (`/settings/daily-brief`) → `GET /api/v1/admin/jarvis/daily-brief?date=YYYY-MM-DD` (defaults to today in `Asia/Dhaka`, 0 D1 writes, 0 AI calls) → displays Gregorian + Bangla date, SHA-256 `dedup_key`, Decisions Waiting with direct review links, Grouped Routine Activity KPIs, Honest Source Coverage cards (marking unconnected sources with dependent totals withheld), and private bilingual Markdown draft with Copy, Download `.md`, and local-only Web Speech Read Aloud/Stop. Invited members cannot see the tab or route.
