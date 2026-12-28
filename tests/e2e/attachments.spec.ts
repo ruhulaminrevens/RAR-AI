@@ -85,8 +85,8 @@ test.describe('document attachments (T80)', () => {
     // toward the same limit in npm run check:bundle.
     const isIndex = (u: string) => /\/assets\/index-[\w-]+\.js$/.test(u);
     const isRuntime = (u: string) => /\/assets\/rolldown-runtime-[\w-]+\.js$/.test(u);
-    // Shared by the shell and the lazy pages (session, API client); counted in the same budget.
-    const isSession = (u: string) => /\/assets\/(?:session|api)-[\w-]+\.js$/.test(u);
+    // Shared by the shell and the lazy pages (session, API client, Page layout); counted in the same budget.
+    const isSession = (u: string) => /\/assets\/(?:session|api|Page)-[\w-]+\.js$/.test(u);
     const isLocale = (u: string) => /\/assets\/i18n-[\w-]+\.js$/.test(u);
     expect(initial.filter(isLocale).length).toBeLessThanOrEqual(1);
     expect(initial.filter(isIndex)).toHaveLength(1);
