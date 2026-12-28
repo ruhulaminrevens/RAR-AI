@@ -343,3 +343,9 @@ The owner requests a central decision engine shared with RAR AI Project OS. Firs
 
 - Owner-only, simulation-only unit economics workspace (`/settings/economics`) computing exact integer-paisa COGS with BOM wastage basis-point coupling, contribution margin, break-even volume (`REACHABLE` | `UNREACHABLE` guard), monthly/annual net profit, and 3-scenario sensitivity (`base`, `conservative`, `growth`).
 - Enforces P3 secret refusal (`422 P3_BLOCKED`), SHA-256 input binding, OWASP formula-safe CSV export, A4 print view, `simulation_only: true`, `posting_locked: true`, zero D1 mutations, zero schema migrations, and zero AI calls.
+
+## T173 — Governed RSI Evolution Studio (RAR AI v4.0 Phase 6, owner-authorized Draft PR)
+
+- Owner-only, proposal-only controlled self-improvement workspace (`/settings/rsi-studio`) combining live T168 L0 RSI signals, the frozen 6-control Immutable Governance Constitution, and the deterministic `rar-decision-v1` baseline-vs-candidate evaluator (`GET /api/v1/admin/rsi/studio`, `POST /api/v1/admin/rsi/evaluate`).
+- Deterministically hard-rejects any proposal targeting or attempting to weaken protected RBAC, P3 secret guard, paid billing, auto-deploy/migration, sequential budget, or approval/local_stop controls (`PROTECTED_CONTROL_VIOLATION`). Enforces `auto_apply: false`, `authorization: false`, `execution: 'NOT_RUN'`, P3 secret refusal (`422 P3_BLOCKED`), SHA-256 Markdown/JSON review packet export, zero D1 mutations, zero schema migrations, and zero AI calls.
+

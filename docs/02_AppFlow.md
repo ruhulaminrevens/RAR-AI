@@ -284,3 +284,8 @@ Owner-only Settings → Daily Brief (`/settings/daily-brief`) → `GET /api/v1/a
 ## T172 — Business OS Economics Simulator flow
 
 Owner-only Settings → Economics (`/settings/economics`) → load synthetic demo or enter BDT unit costs, BOM wastage bps, fixed cost, and expected monthly volume (ASCII or Bengali digits) → Run simulation (`POST /api/v1/admin/business/economics-simulate`, 0 D1 writes, 0 AI calls) → server runs P3 secret guard (`422 P3_BLOCKED`) and computes exact integer-paisa unit COGS, contribution margin, break-even (`REACHABLE` | `UNREACHABLE`), 3-scenario sensitivity table, SHA-256 input digest, local CSV export, and A4 print view. Invited members cannot see the tab or route.
+
+## T173 — Governed RSI Evolution Studio flow
+
+Owner-only Settings → RSI Studio (`/settings/rsi-studio`) → `GET /api/v1/admin/rsi/studio` loads the frozen 6-control Immutable Governance Constitution and owner-isolated live T168 L0 RSI signals (0 D1 writes, 0 AI calls) → owner loads synthetic demo or enters a candidate proposal with fixed-suite baseline vs candidate metrics → Evaluate (`POST /api/v1/admin/rsi/evaluate`, 0 D1 writes, 0 AI calls) → server runs P3 secret guard (`422 P3_BLOCKED`), checks protected controls (`PROTECTED_CONTROL_VIOLATION` hard-reject), wraps `rar-decision-v1` `improvement_review`, and returns a SHA-256 bound Markdown + JSON proposal packet (`CANDIDATE_FOR_HUMAN_REVIEW` | `HOLD` | `REJECT`) with `auto_apply: false`, `authorization: false`, `execution: 'NOT_RUN'`, and zero apply/deploy buttons. Invited members cannot see the tab or route.
+

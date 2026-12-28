@@ -215,6 +215,50 @@ async function ownerSetup(page: Page) {
       dedup_key: '0'.repeat(64),
     }),
   );
+  api.handlers.set('GET /api/v1/admin/rsi/studio', (route) =>
+    ok(route, {
+      schema: 1,
+      policy: 'rar-rsi-studio-v1',
+      generated_at: 1_798_430_400_000,
+      authorization: false,
+      execution: 'NOT_RUN',
+      auto_apply: false,
+      safety_boundary: {
+        authorization: false,
+        execution: 'NOT_RUN',
+        auto_apply: false,
+        auto_deploy: false,
+        auto_policy_mutation: false,
+        zero_ai_calls: true,
+        read_only: true,
+        p3_egress_blocked: true,
+        owner_only: true,
+      },
+      constitution: [],
+      signals: [],
+      models_summary: {
+        catalog_total: 0,
+        quarantined: 0,
+        stale_count: 0,
+        eval_runs: 0,
+        eval_failures_total: 0,
+        eval_provider_errors_total: 0,
+        slow_p95_count: 0,
+        max_p95_ms: null,
+        latest_evals: [],
+      },
+      decisions_summary: {
+        total: 0,
+        review_required: 0,
+        selected_advisory: 0,
+        pending: 0,
+        helpful: 0,
+        not_helpful: 0,
+        uncertain: 0,
+        hotspots: [],
+      },
+    }),
+  );
   api.handlers.set('GET /api/v1/admin/account-settings', (route) => ok(route, s.accountDto()));
   api.handlers.set('PATCH /api/v1/admin/account-settings', (route) => {
     const body = record(route);
@@ -306,7 +350,7 @@ test.describe('members admin (T91)', () => {
     await ownerSetup(page);
     await page.goto('/settings');
     const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
-    await expect(tabs.getByRole('link')).toHaveCount(10);
+    await expect(tabs.getByRole('link')).toHaveCount(11);
     for (const [tab, url] of [
       ['স্মৃতি', /\/settings\/memory$/],
       ['কমান্ড সেন্টার', /\/settings\/command-center$/],
@@ -314,6 +358,7 @@ test.describe('members admin (T91)', () => {
       ['ক্যাসকেড', /\/settings\/cascade$/],
       ['দৈনিক ব্রিফ', /\/settings\/daily-brief$/],
       ['অর্থনীতি', /\/settings\/economics$/],
+      ['RSI স্টুডিও', /\/settings\/rsi-studio$/],
       ['সিদ্ধান্ত', /\/settings\/decisions$/],
       ['AI ও খরচ', /\/settings\/providers$/],
       ['সদস্য', /\/settings\/members$/],
@@ -495,6 +540,7 @@ test.describe('member experience (T91)', () => {
     await expect(page.locator('a[href="/settings/cascade"]')).toHaveCount(0);
     await expect(page.locator('a[href="/settings/daily-brief"]')).toHaveCount(0);
     await expect(page.locator('a[href="/settings/economics"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/settings/rsi-studio"]')).toHaveCount(0);
     expect(api.calls.filter((c) => c.includes('/admin/'))).toEqual([]);
   });
 
@@ -509,6 +555,7 @@ test.describe('member experience (T91)', () => {
       '/settings/cascade',
       '/settings/daily-brief',
       '/settings/economics',
+      '/settings/rsi-studio',
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: 'পাওয়া যাচ্ছে না' })).toBeVisible();

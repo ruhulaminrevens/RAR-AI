@@ -67,3 +67,9 @@ export const EconomicsPage = lazy(() =>
     default: m.EconomicsPage,
   })),
 );
+
+export const RsiStudioPage = lazy(() =>
+  import('../features/rsiStudio/RsiStudioPage').then((m) => ({
+    default: m.RsiStudioPage,
+  })),
+);
