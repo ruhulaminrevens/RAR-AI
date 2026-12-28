@@ -8,6 +8,7 @@ import {
   SettingsPage,
   MemoryPage,
   CommandCenterPage,
+  OfficeOsPage,
   DecisionPage,
   ProvidersPage,
   MembersPage,
@@ -82,6 +83,14 @@ export function App() {
                   element={
                     <OwnerOnly>
                       <CommandCenterPage />
+                    </OwnerOnly>
+                  }
+                />
+                <Route
+                  path="/settings/office-os"
+                  element={
+                    <OwnerOnly>
+                      <OfficeOsPage />
                     </OwnerOnly>
                   }
                 />

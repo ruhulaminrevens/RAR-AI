@@ -323,3 +323,8 @@ The owner requests a central decision engine shared with RAR AI Project OS. Firs
 - Owner-only, read-only operational overview (`/settings/command-center`) aggregating real D1 telemetry across decisions, tasks, devices, children, knowledge notes, memories, model catalog, and model evaluations with strict owner isolation and zero AI calls.
 - Pure L0 RSI signal synthesizer reports honest workspace statuses (`ready`, `attention`, `blocked`, `idle`, `not_configured`), immutable safety boundary (`authorization: false`, `execution: 'NOT_RUN'`, `zero_ai_calls: true`, `read_only: true`, `p3_egress_blocked: true`, `owner_only: true`, `max_sequential_roles: 4`, `auto_policy_mutation: false`, `auto_deploy: false`), and review-only signals (device local stop, reconciliation required, waiting approvals, model quarantine, eval p95 > 400 ms, eval failures, decision hotspots, pending manifests, stale catalog).
 - Zero schema migrations, zero D1 mutations, zero paid activation, and zero automatic policy or deployment changes.
+
+## T169 — Tally Read-Only Office OS & Factory BOM Auditor (RAR AI v4.0 Phase 2, owner-authorized Draft PR)
+
+- Owner-only, read-only reconciliation workspace (`/settings/office-os`) comparing Tally XML voucher exports against Cash Book CSV in exact integer paisa (1 BDT = 100 paisa) plus Factory BOM wastage auditing in exact integer milli-units and basis points.
+- XXE/DTD-safe XML parsing, Bengali digit (`০–৯`) normalization, formula-safe RFC-4180 CSV export, P3 secret blocking (`422 P3_BLOCKED`) before parsing, SHA-256 source binding, A4 print view, zero AI guessing, posting locked (`posting_locked: true`), zero D1 mutations, and zero schema migrations.

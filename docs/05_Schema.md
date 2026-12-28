@@ -658,3 +658,7 @@ New expand-only table: client UUID primary key, `owner_id` FK → owners (cascad
 ## T168 — ASI Command Center
 
 No schema change and no migration. `GET /api/v1/admin/command-center` performs read-only `SELECT` aggregations over existing migrations `0001`–`0028` (`decision_memory`, `tasks`, `task_steps`, `approvals`, `devices`, `children`, `child_usage`, `child_spend`, `knowledge_notes`, `memories`, `model_catalog`, `model_evaluations`) with zero writes and strict `owner_id` filtering on per-user tables.
+
+## T169 — Tally Read-Only Office OS
+
+No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/office/tally-reconcile` computes ephemeral in-memory reconciliation and BOM wastage audit results bound by SHA-256 digests without persisting business or accounting data to D1.
