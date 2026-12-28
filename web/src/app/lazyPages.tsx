@@ -55,3 +55,9 @@ export const CascadePage = lazy(() =>
     default: m.CascadePage,
   })),
 );
+
+export const DailyBriefPage = lazy(() =>
+  import('../features/jarvis/DailyBriefPage').then((m) => ({
+    default: m.DailyBriefPage,
+  })),
+);

@@ -181,6 +181,40 @@ async function ownerSetup(page: Page) {
       },
     }),
   );
+  api.handlers.set('GET /api/v1/admin/jarvis/daily-brief', (route) =>
+    ok(route, {
+      schema: 1,
+      policy: 'rar-jarvis-brief-v1',
+      date: '2026-12-28',
+      timezone: 'Asia/Dhaka',
+      bangla_date_bn: '১৩ পৌষ ১৪৩৩',
+      bangla_date_en: '13 Poush 1433',
+      weekday_bn: 'সোমবার',
+      weekday_en: 'Monday',
+      generated_at: 1_798_430_400_000,
+      day_start_ms: 1_798_394_400_000,
+      day_end_ms: 1_798_480_800_000,
+      auto_send: false,
+      authorization: false,
+      execution: 'NOT_RUN',
+      safety_boundary: {
+        authorization: false,
+        execution: 'NOT_RUN',
+        auto_send: false,
+        zero_ai_calls: true,
+        read_only: true,
+        p3_egress_blocked: true,
+        owner_only: true,
+      },
+      decisions_waiting: [],
+      routine_completions: [],
+      source_coverage: [],
+      withheld_totals_notice: false,
+      markdown_bn: '# ব্রিফ',
+      markdown_en: '# Brief',
+      dedup_key: '0'.repeat(64),
+    }),
+  );
   api.handlers.set('GET /api/v1/admin/account-settings', (route) => ok(route, s.accountDto()));
   api.handlers.set('PATCH /api/v1/admin/account-settings', (route) => {
     const body = record(route);
@@ -272,12 +306,13 @@ test.describe('members admin (T91)', () => {
     await ownerSetup(page);
     await page.goto('/settings');
     const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
-    await expect(tabs.getByRole('link')).toHaveCount(8);
+    await expect(tabs.getByRole('link')).toHaveCount(9);
     for (const [tab, url] of [
       ['স্মৃতি', /\/settings\/memory$/],
       ['কমান্ড সেন্টার', /\/settings\/command-center$/],
       ['অফিস OS', /\/settings\/office-os$/],
       ['ক্যাসকেড', /\/settings\/cascade$/],
+      ['দৈনিক ব্রিফ', /\/settings\/daily-brief$/],
       ['সিদ্ধান্ত', /\/settings\/decisions$/],
       ['AI ও খরচ', /\/settings\/providers$/],
       ['সদস্য', /\/settings\/members$/],
@@ -457,6 +492,7 @@ test.describe('member experience (T91)', () => {
     await expect(page.locator('a[href="/settings/command-center"]')).toHaveCount(0);
     await expect(page.locator('a[href="/settings/office-os"]')).toHaveCount(0);
     await expect(page.locator('a[href="/settings/cascade"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/settings/daily-brief"]')).toHaveCount(0);
     expect(api.calls.filter((c) => c.includes('/admin/'))).toEqual([]);
   });
 
@@ -469,6 +505,7 @@ test.describe('member experience (T91)', () => {
       '/settings/command-center',
       '/settings/office-os',
       '/settings/cascade',
+      '/settings/daily-brief',
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: 'পাওয়া যাচ্ছে না' })).toBeVisible();
