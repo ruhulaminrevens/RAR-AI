@@ -662,3 +662,7 @@ No schema change and no migration. `GET /api/v1/admin/command-center` performs r
 ## T169 — Tally Read-Only Office OS
 
 No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/office/tally-reconcile` computes ephemeral in-memory reconciliation and BOM wastage audit results bound by SHA-256 digests without persisting business or accounting data to D1.
+
+## T170 — L0–L4 Cascade Plan Preview
+
+No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/cascade-preview` reads existing owner-scoped `devices`, `paid_policy`, `paid_usage_buckets`, and account-wide `model_catalog`/`model_evaluations` tables via a single read-only batch.

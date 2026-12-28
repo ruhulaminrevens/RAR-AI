@@ -272,3 +272,7 @@ Owner-only Settings → Command Center (`/settings/command-center`) → `GET /ap
 ## T169 — Tally Read-Only Office OS flow
 
 Owner-only Settings → Office OS (`/settings/office-os`) → upload `.xml`/`.csv` files, paste raw exports, or load the synthetic demo (plus optional Factory BOM rows) → Reconcile & audit (`POST /api/v1/admin/office/tally-reconcile`, 0 D1 writes, 0 AI calls) → server scans for P3 secrets (`422 P3_BLOCKED` before parsing), validates XXE-safe XML and CSV, computes exact integer-paisa variances, BOM wastage bps, and SHA-256 source bindings → displays summary KPIs, cryptographic source receipt, filterable Exception Ledger, BOM Wastage Audit table, local formula-safe CSV download, and A4 print report. Invited members cannot see the tab or route.
+
+## T170 — L0–L4 Cascade Plan Preview flow
+
+Owner-only Settings → Cascade (`/settings/cascade`) → enter goal, select data class (`P0`/`P1`/`P2`) and mode (`online`/`hybrid`/`private`), configure 1–6 sequential stages (<= 4 roles) or load demo → Preview cascade plan (`POST /api/v1/admin/cascade-preview`, 0 D1 writes, 0 AI calls) → displays stage-by-stage `PlanCard`/`LadderLine` with selected rung (`L0`–`L4` or `BLOCKED`), explicit skip reasons, worst-case micro-USD paid estimate, SHA-256 input digest, and shared `8/12/15m` budget ceiling. No execute control exists. Invited members cannot see the tab or route.

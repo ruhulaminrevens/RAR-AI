@@ -371,3 +371,7 @@ Owner-only lazy-loaded settings page (`/settings/command-center`) with feature-l
 ## T169 — Office OS (Tally & BOM Audit)
 
 Owner-only lazy-loaded settings page (`/settings/office-os`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/officeOs/text.ts`) and token-only CSS Modules (`officeOs.module.css`, zero raw colors, zero inline styles). Includes file upload/paste editors, editable BOM rows, synthetic demo loader, wrapping action rows (zero overflow down to 320 px), tabular-numeral KPI cards, SHA-256 source receipt, filterable Exception Ledger, BOM Wastage Audit table, local CSV export, and `@media print` A4 print stylesheet using CSS System Color keywords (`Canvas`, `CanvasText`, `GrayText`) with `:global(body.rar-print-office)`. Passes WCAG 2.2 AA axe checks in light and dark themes on desktop and mobile.
+
+## T170 — L0–L4 Cascade Plan Preview
+
+Owner-only lazy-loaded settings page (`/settings/cascade`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/cascade/text.ts`) and token-only CSS Modules (`cascade.module.css`, zero raw colors, zero inline styles). Uses responsive wrapping controls, stage editor cards (1–6 stages, <= 4 roles), KPI summary grid, shared budget & safety boundary checklist, and ordered `PlanCard`/`LadderLine` step previews displaying selected rung badges, explicit skipped-rung reasons, worst-case micro-USD cost, and no execute button. Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.

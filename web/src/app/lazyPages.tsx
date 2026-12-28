@@ -49,3 +49,9 @@ export const OfficeOsPage = lazy(() =>
     default: m.OfficeOsPage,
   })),
 );
+
+export const CascadePage = lazy(() =>
+  import('../features/cascade/CascadePage').then((m) => ({
+    default: m.CascadePage,
+  })),
+);

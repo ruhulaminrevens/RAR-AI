@@ -17,6 +17,7 @@ const TABS: TabItem[] = [
   { to: '/settings/memory', key: 'nav.memory', icon: 'bookmark' },
   { to: '/settings/command-center', localKey: 'tabCommandCenter', icon: 'summary', owner: true },
   { to: '/settings/office-os', localKey: 'tabOfficeOs', icon: 'excel', owner: true },
+  { to: '/settings/cascade', localKey: 'tabCascade', icon: 'unfold', owner: true },
   { to: '/settings/decisions', key: 'nav.decisions', icon: 'agent', owner: true },
   { to: '/settings/providers', key: 'settings.tab.cost', icon: 'data', owner: true },
   { to: '/settings/members', key: 'members.cardTitle', icon: 'people', owner: true },

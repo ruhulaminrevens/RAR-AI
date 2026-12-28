@@ -9,6 +9,7 @@ import {
   MemoryPage,
   CommandCenterPage,
   OfficeOsPage,
+  CascadePage,
   DecisionPage,
   ProvidersPage,
   MembersPage,
@@ -91,6 +92,14 @@ export function App() {
                   element={
                     <OwnerOnly>
                       <OfficeOsPage />
+                    </OwnerOnly>
+                  }
+                />
+                <Route
+                  path="/settings/cascade"
+                  element={
+                    <OwnerOnly>
+                      <CascadePage />
                     </OwnerOnly>
                   }
                 />

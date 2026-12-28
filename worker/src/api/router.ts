@@ -52,6 +52,7 @@ import {
 } from './decisionMemory';
 import { getCommandCenter } from './commandCenter';
 import { postTallyReconcile } from './office';
+import { postCascadePreview } from './cascade';
 
 export interface RouteContext {
   request: Request;
@@ -120,6 +121,8 @@ const ROUTES: Route[] = [
   { path: '/api/v1/admin/command-center', methods: { GET: getCommandCenter } },
   // T169: owner-only read-only Tally XML + Cash Book CSV reconciler & BOM wastage audit.
   { path: '/api/v1/admin/office/tally-reconcile', methods: { POST: postTallyReconcile } },
+  // T170: owner-only dry-run L0-L4 cascade plan preview.
+  { path: '/api/v1/admin/cascade-preview', methods: { POST: postCascadePreview } },
   { path: '/api/v1/admin/children', methods: { GET: getChildren } },
   { path: '/api/v1/admin/children/:id', methods: { PATCH: patchChild } },
   { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },
