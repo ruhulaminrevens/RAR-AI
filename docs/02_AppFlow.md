@@ -280,3 +280,7 @@ Owner-only Settings → Cascade (`/settings/cascade`) → enter goal, select dat
 ## T171 — Personal Jarvis Daily Brief flow
 
 Owner-only Settings → Daily Brief (`/settings/daily-brief`) → `GET /api/v1/admin/jarvis/daily-brief?date=YYYY-MM-DD` (defaults to today in `Asia/Dhaka`, 0 D1 writes, 0 AI calls) → displays Gregorian + Bangla date, SHA-256 `dedup_key`, Decisions Waiting with direct review links, Grouped Routine Activity KPIs, Honest Source Coverage cards (marking unconnected sources with dependent totals withheld), and private bilingual Markdown draft with Copy, Download `.md`, and local-only Web Speech Read Aloud/Stop. Invited members cannot see the tab or route.
+
+## T172 — Business OS Economics Simulator flow
+
+Owner-only Settings → Economics (`/settings/economics`) → load synthetic demo or enter BDT unit costs, BOM wastage bps, fixed cost, and expected monthly volume (ASCII or Bengali digits) → Run simulation (`POST /api/v1/admin/business/economics-simulate`, 0 D1 writes, 0 AI calls) → server runs P3 secret guard (`422 P3_BLOCKED`) and computes exact integer-paisa unit COGS, contribution margin, break-even (`REACHABLE` | `UNREACHABLE`), 3-scenario sensitivity table, SHA-256 input digest, local CSV export, and A4 print view. Invited members cannot see the tab or route.

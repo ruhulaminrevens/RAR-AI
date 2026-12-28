@@ -306,13 +306,14 @@ test.describe('members admin (T91)', () => {
     await ownerSetup(page);
     await page.goto('/settings');
     const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
-    await expect(tabs.getByRole('link')).toHaveCount(9);
+    await expect(tabs.getByRole('link')).toHaveCount(10);
     for (const [tab, url] of [
       ['স্মৃতি', /\/settings\/memory$/],
       ['কমান্ড সেন্টার', /\/settings\/command-center$/],
       ['অফিস OS', /\/settings\/office-os$/],
       ['ক্যাসকেড', /\/settings\/cascade$/],
       ['দৈনিক ব্রিফ', /\/settings\/daily-brief$/],
+      ['অর্থনীতি', /\/settings\/economics$/],
       ['সিদ্ধান্ত', /\/settings\/decisions$/],
       ['AI ও খরচ', /\/settings\/providers$/],
       ['সদস্য', /\/settings\/members$/],
@@ -493,6 +494,7 @@ test.describe('member experience (T91)', () => {
     await expect(page.locator('a[href="/settings/office-os"]')).toHaveCount(0);
     await expect(page.locator('a[href="/settings/cascade"]')).toHaveCount(0);
     await expect(page.locator('a[href="/settings/daily-brief"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/settings/economics"]')).toHaveCount(0);
     expect(api.calls.filter((c) => c.includes('/admin/'))).toEqual([]);
   });
 
@@ -506,6 +508,7 @@ test.describe('member experience (T91)', () => {
       '/settings/office-os',
       '/settings/cascade',
       '/settings/daily-brief',
+      '/settings/economics',
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: 'পাওয়া যাচ্ছে না' })).toBeVisible();
