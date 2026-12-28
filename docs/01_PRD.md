@@ -328,3 +328,8 @@ The owner requests a central decision engine shared with RAR AI Project OS. Firs
 
 - Owner-only, read-only reconciliation workspace (`/settings/office-os`) comparing Tally XML voucher exports against Cash Book CSV in exact integer paisa (1 BDT = 100 paisa) plus Factory BOM wastage auditing in exact integer milli-units and basis points.
 - XXE/DTD-safe XML parsing, Bengali digit (`০–৯`) normalization, formula-safe RFC-4180 CSV export, P3 secret blocking (`422 P3_BLOCKED`) before parsing, SHA-256 source binding, A4 print view, zero AI guessing, posting locked (`posting_locked: true`), zero D1 mutations, and zero schema migrations.
+
+## T170 — L0–L4 Cascade Plan Preview (RAR AI v4.0 Phase 3, owner-authorized Draft PR)
+
+- Owner-only dry-run cascade routing planner (`/settings/cascade`) evaluating sequential workflows (1–6 stages, <= 4 distinct roles: Planner, Worker, Reviewer, Reporter) across the R42/D-AAB-02 ladder (`L0` deterministic code → `L1` local PC → `L2` free cloud → `L3` manual owner handoff → `L4` owner-approved paid API) against live owner-scoped D1 device, catalog, evaluation, and paid-policy state.
+- Enforces P3 refusal (`422 P3_BLOCKED` + schema rejection), P2 retention-policy gates, private-mode cloud blocks, shared 8 model calls / 12 tool attempts / 15 min active time budget ceiling, worst-case micro-USD visibility, zero silent paid fallback, zero execute controls, zero D1 mutations, and zero AI calls.

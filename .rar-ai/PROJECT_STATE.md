@@ -5,12 +5,12 @@
 - Owner approvals and limits: `docs/APPROVAL_REGISTER.md`.
 - Updated: 2026-12-28
 - Repository / default branch: `ruhulaminrevens/RAR-AI` / `main`
-- Observed base: `ai/t168-asi-command-center` (`34ba5aa`, PR #104 CI green).
-- Task / scope: T169 on `ai/t169-tally-readonly-office-os`, owner-only read-only Tally XML + Cash Book CSV reconciler & Factory BOM wastage auditor (`POST /api/v1/admin/office/tally-reconcile`, `shared/office/tallyBridge.ts`, lazy bilingual `/settings/office-os`); Draft PR only.
+- Observed base: `ai/t169-tally-readonly-office-os` (`b985576`, PR #105 CI green).
+- Task / scope: T170 on `ai/t170-l0-l4-cascade-preview`, owner-only L0–L4 Cascade Plan Preview (`POST /api/v1/admin/cascade-preview`, `shared/cascade/planner.ts`, lazy bilingual `/settings/cascade`); Draft PR only.
 
 ## Tests and evidence
 
-See T169 in `docs/06_Plan.md`. Local checks pass: `secret-scan`, `lint`, `typecheck`, `test:unit` (624/624), `test:integration` (`office-tally` + `members`: 33/33), `build`, `check:bundle` (201.9/205.0 KiB), desktop+mobile Playwright E2E + axe (`office-os`, `members`: 30/30).
+See T170 in `docs/06_Plan.md`. Local checks pass: `secret-scan`, `lint`, `typecheck`, `test:unit` (630/630), `test:integration` (`cascade-preview` + `members`: 33/33), `build`, `check:bundle` (202.0/205.0 KiB), desktop+mobile Playwright E2E + axe (`cascade`, `members`, `attachments`: 32/32).
 
 ## Production / rollback
 
@@ -18,8 +18,8 @@ No schema migration, remote migration, or deployment authorized/run. Rollback is
 
 ## Next safe action
 
-Verify GitHub CI green on T169 Draft PR, then stack T170 (`ai/t170-l0-l4-cascade-preview`) on T169.
+Verify GitHub CI green on T170 Draft PR, then stack T171 (`ai/t171-jarvis-daily-briefs`) on T170.
 
 ## Handoff
 
-`docs/06_Plan.md` T169 is the authoritative task record. Read exact remote branch/head before continuing.
+`docs/06_Plan.md` T170 is the authoritative task record. Read exact remote branch/head before continuing.
