@@ -654,3 +654,7 @@ No schema change. Decision preview uses bounded request metadata and returns an 
 ## T167 — `decision_memory` (migration 0028, code only)
 
 New expand-only table: client UUID primary key, `owner_id` FK → owners (cascade delete); `draft_json` validated immutable question (800 characters), domain and 2–10 options (label 120, numeric 0–100 ratings, risk, reversibility); `result_json` immutable server-computed contract result; `outcome` pending/helpful/not_helpful/uncertain; feedback up to 500 characters; revision (initial 0), created_at/updated_at epoch milliseconds. JSON validity/size, status, revision and time constraints; index owner_id, updated_at DESC, id. API uses owner predicates, prepared SQL, atomic per-owner cap of 100 and revision-checked feedback/deletion. Decision records are separate from Chat memory; no automatic context injection. Export is owner-requested JSON, not a restore/import feature. No remote migration run.
+
+## T168 — ASI Command Center
+
+No schema change and no migration. `GET /api/v1/admin/command-center` performs read-only `SELECT` aggregations over existing migrations `0001`–`0028` (`decision_memory`, `tasks`, `task_steps`, `approvals`, `devices`, `children`, `child_usage`, `child_spend`, `knowledge_notes`, `memories`, `model_catalog`, `model_evaluations`) with zero writes and strict `owner_id` filtering on per-user tables.

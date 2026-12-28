@@ -22,8 +22,13 @@ export async function resetDb(db: D1Database): Promise<void> {
       'device_policies',
       'pairing_requests',
       'devices',
+      // Router / evaluation / egress tables (0018–0021): egress_records and paid_family_usage reference owners.
+      'model_evaluations',
+      'model_catalog',
+      'egress_records',
       'paid_confirmations',
       'account_usage_buckets',
+      'paid_family_usage',
       'paid_usage_buckets',
       'paid_policy',
       'provider_keys',

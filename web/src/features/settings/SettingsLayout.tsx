@@ -5,11 +5,17 @@ import { Icon, type IconName } from '../../components/Icon';
 import { Skeleton } from '../../components/Skeleton';
 import { useI18n } from '../../lib/i18n';
 import type { MessageKey } from '../../locales';
+import { useSettingsText, type SettingsText } from './text';
 import styles from './SettingsLayout.module.css';
 
-const TABS: { to: string; key: MessageKey; icon: IconName; owner?: true }[] = [
+type TabItem = { to: string; icon: IconName; owner?: true } & (
+  { key: MessageKey } | { localKey: keyof SettingsText }
+);
+
+const TABS: TabItem[] = [
   { to: '/settings', key: 'settings.tab.general', icon: 'settings' },
   { to: '/settings/memory', key: 'nav.memory', icon: 'bookmark' },
+  { to: '/settings/command-center', localKey: 'tabCommandCenter', icon: 'summary', owner: true },
   { to: '/settings/decisions', key: 'nav.decisions', icon: 'agent', owner: true },
   { to: '/settings/providers', key: 'settings.tab.cost', icon: 'data', owner: true },
   { to: '/settings/members', key: 'members.cardTitle', icon: 'people', owner: true },
@@ -18,6 +24,7 @@ const TABS: { to: string; key: MessageKey; icon: IconName; owner?: true }[] = [
 /** One tab row above every Settings page (T146). Members see only the tabs they can open. */
 export function SettingsLayout() {
   const { t } = useI18n();
+  const s = useSettingsText();
   const session = useSession();
   const isOwner = session.state.kind === 'ready' && session.state.role === 'owner';
   return (
@@ -31,7 +38,7 @@ export function SettingsLayout() {
             className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ''}`}
           >
             <Icon name={tab.icon} size={18} />
-            <span>{t(tab.key)}</span>
+            <span>{'key' in tab ? t(tab.key) : s[tab.localKey]}</span>
           </NavLink>
         ))}
       </nav>

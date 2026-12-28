@@ -91,6 +91,96 @@ async function ownerSetup(page: Page) {
   );
   api.handlers.set('GET /api/v1/admin/members', (route) => ok(route, s.listDto()));
   api.handlers.set('GET /api/v1/admin/decision-memory', (route) => ok(route, { items: [], limit: 100 }));
+  api.handlers.set('GET /api/v1/admin/command-center', (route) =>
+    ok(route, {
+      schema: 1,
+      policy: 'rar-command-center-v1',
+      generated_at: 1_770_000_000_000,
+      safety_boundary: {
+        authorization: false,
+        execution: 'NOT_RUN',
+        zero_ai_calls: true,
+        read_only: true,
+        p3_egress_blocked: true,
+        owner_only: true,
+        max_sequential_roles: 4,
+        auto_policy_mutation: false,
+        auto_deploy: false,
+      },
+      workspaces: [
+        { id: 'decisions', status: 'idle', summary_metric: '0/0', route: '/settings/decisions' },
+        { id: 'agent', status: 'not_configured', summary_metric: '0/0', route: '/agent' },
+        { id: 'children', status: 'idle', summary_metric: '0/4', route: '/settings/providers' },
+        { id: 'memory_knowledge', status: 'idle', summary_metric: '0/0', route: '/settings/memory' },
+        {
+          id: 'model_governance',
+          status: 'not_configured',
+          summary_metric: '0/0',
+          route: '/settings/providers',
+        },
+      ],
+      signals: [],
+      telemetry: {
+        generated_at: 1_770_000_000_000,
+        decisions: {
+          total: 0,
+          review_required: 0,
+          selected_advisory: 0,
+          pending: 0,
+          helpful: 0,
+          not_helpful: 0,
+          uncertain: 0,
+          hotspots: [],
+        },
+        tasks: {
+          total: 0,
+          active: 0,
+          queued: 0,
+          waiting_device: 0,
+          running: 0,
+          needs_input: 0,
+          paused_budget: 0,
+          cancelling: 0,
+          completed: 0,
+          failed: 0,
+          cancelled: 0,
+          reconciliation_required: 0,
+          waiting_approvals: 0,
+        },
+        devices: {
+          total: 0,
+          active: 0,
+          revoked: 0,
+          online: 0,
+          stale: 0,
+          offline: 0,
+          local_stop_active: 0,
+          pending_manifest: 0,
+        },
+        children: {
+          total: 4,
+          enabled: 0,
+          used_today: 0,
+          daily_limit_total: 0,
+          monthly_reserved_micro_usd: 0,
+          items: [],
+        },
+        knowledge: { total: 0, shared: 0, total_chars: 0 },
+        memories: { has_profile: false, note_count: 0, total_chars: 0 },
+        models: {
+          catalog_total: 0,
+          quarantined: 0,
+          stale_count: 0,
+          eval_runs: 0,
+          eval_failures_total: 0,
+          eval_provider_errors_total: 0,
+          slow_p95_count: 0,
+          max_p95_ms: null,
+          latest_evals: [],
+        },
+      },
+    }),
+  );
   api.handlers.set('GET /api/v1/admin/account-settings', (route) => ok(route, s.accountDto()));
   api.handlers.set('PATCH /api/v1/admin/account-settings', (route) => {
     const body = record(route);
@@ -182,9 +272,10 @@ test.describe('members admin (T91)', () => {
     await ownerSetup(page);
     await page.goto('/settings');
     const tabs = page.getByRole('navigation', { name: 'সেটিংসের অংশ' });
-    await expect(tabs.getByRole('link')).toHaveCount(5);
+    await expect(tabs.getByRole('link')).toHaveCount(6);
     for (const [tab, url] of [
       ['স্মৃতি', /\/settings\/memory$/],
+      ['কমান্ড সেন্টার', /\/settings\/command-center$/],
       ['সিদ্ধান্ত', /\/settings\/decisions$/],
       ['AI ও খরচ', /\/settings\/providers$/],
       ['সদস্য', /\/settings\/members$/],
@@ -361,12 +452,18 @@ test.describe('member experience (T91)', () => {
     await expect(page.getByRole('heading', { name: 'AI provider ও খরচ' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /provider|সদস্য|খরচ/ })).toHaveCount(0);
     await expect(page.locator('a[href="/settings/decisions"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/settings/command-center"]')).toHaveCount(0);
     expect(api.calls.filter((c) => c.includes('/admin/'))).toEqual([]);
   });
 
   test('owner-only pages show a notice and never call the admin API', async ({ page }) => {
     const api = await memberSetup(page);
-    for (const path of ['/settings/members', '/settings/providers', '/settings/decisions']) {
+    for (const path of [
+      '/settings/members',
+      '/settings/providers',
+      '/settings/decisions',
+      '/settings/command-center',
+    ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: 'পাওয়া যাচ্ছে না' })).toBeVisible();
       await expect(main(page)).toContainText('এই পাতা শুধু owner খুলতে পারেন।');

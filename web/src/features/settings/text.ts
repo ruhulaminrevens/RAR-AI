@@ -6,6 +6,7 @@ import { useI18n } from '../../lib/i18n';
  * extra Bangla key a compile error.
  */
 export const SETTINGS_EN = {
+  tabCommandCenter: 'Command Center',
   profile: 'Profile',
   upload: 'Upload photo',
   uploading: 'Uploading…',
@@ -62,6 +63,7 @@ export const SETTINGS_EN = {
 export type SettingsText = typeof SETTINGS_EN;
 
 export const SETTINGS_BN: SettingsText = {
+  tabCommandCenter: 'কমান্ড সেন্টার',
   profile: 'Profile',
   upload: 'ছবি দিন',
   uploading: 'ছবি যাচ্ছে…',

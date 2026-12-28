@@ -37,3 +37,9 @@ export const SettingsPage = lazy(() =>
 export const DecisionPage = lazy(() =>
   import('../features/decisions/DecisionPage').then((m) => ({ default: m.DecisionPage })),
 );
+
+export const CommandCenterPage = lazy(() =>
+  import('../features/commandCenter/CommandCenterPage').then((m) => ({
+    default: m.CommandCenterPage,
+  })),
+);
