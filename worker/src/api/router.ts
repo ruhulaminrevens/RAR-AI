@@ -54,6 +54,7 @@ import { getCommandCenter } from './commandCenter';
 import { postTallyReconcile } from './office';
 import { postCascadePreview } from './cascade';
 import { getJarvisDailyBrief } from './jarvis';
+import { postEconomicsSimulate } from './economics';
 
 export interface RouteContext {
   request: Request;
@@ -126,6 +127,8 @@ const ROUTES: Route[] = [
   { path: '/api/v1/admin/cascade-preview', methods: { POST: postCascadePreview } },
   // T171: owner-only Asia/Dhaka Personal Jarvis daily brief.
   { path: '/api/v1/admin/jarvis/daily-brief', methods: { GET: getJarvisDailyBrief } },
+  // T172: owner-only Business OS exact integer-paisa economics simulator.
+  { path: '/api/v1/admin/business/economics-simulate', methods: { POST: postEconomicsSimulate } },
   { path: '/api/v1/admin/children', methods: { GET: getChildren } },
   { path: '/api/v1/admin/children/:id', methods: { PATCH: patchChild } },
   { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },

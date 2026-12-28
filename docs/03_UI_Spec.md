@@ -379,3 +379,7 @@ Owner-only lazy-loaded settings page (`/settings/cascade`) with feature-local bi
 ## T171 — Personal Jarvis Daily Brief
 
 Owner-only lazy-loaded settings page (`/settings/daily-brief`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/jarvis/text.ts`) and token-only CSS Modules (`dailyBrief.module.css`, zero raw colors, zero inline styles). Features wrapping Asia/Dhaka date control, Copy/Download `.md` actions, local-only Web Speech Read Aloud/Stop button (`useReadAloud`), metadata summary cards, Decisions Waiting list, Grouped Routine KPI grid, Honest Source Coverage grid, and Markdown draft preview. Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.
+
+## T172 — Business OS Economics Simulator
+
+Owner-only lazy-loaded settings page (`/settings/economics`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/economics/text.ts`) and token-only CSS Modules (`economics.module.css`, zero raw colors, zero inline styles). Renders responsive unit-cost inputs, synthetic demo preset, tabular-numeral KPI summary cards, 3-scenario sensitivity table (`Base`, `Conservative`, `Growth`) with explicit `UNREACHABLE` break-even badges, local CSV download, and `@media print` A4 print view using CSS System Colors (`Canvas`, `CanvasText`, `GrayText`). Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.

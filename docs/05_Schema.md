@@ -670,3 +670,7 @@ No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/casca
 ## T171 — Personal Jarvis Daily Briefs
 
 No schema change, no migration, and zero D1 mutations. `GET /api/v1/admin/jarvis/daily-brief` performs read-only owner-scoped `SELECT` count queries over existing migrations `0001`–`0028` (`decision_memory`, `tasks`, `task_steps`, `approvals`, `devices`, `conversations`, `memories`, `children`, `child_usage`).
+
+## T172 — Business OS Economics Simulator
+
+No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/business/economics-simulate` computes ephemeral in-memory unit-economics and 3-scenario simulations bound by SHA-256 without storing financial data in D1.

@@ -11,6 +11,7 @@ import {
   OfficeOsPage,
   CascadePage,
   DailyBriefPage,
+  EconomicsPage,
   DecisionPage,
   ProvidersPage,
   MembersPage,
@@ -109,6 +110,14 @@ export function App() {
                   element={
                     <OwnerOnly>
                       <DailyBriefPage />
+                    </OwnerOnly>
+                  }
+                />
+                <Route
+                  path="/settings/economics"
+                  element={
+                    <OwnerOnly>
+                      <EconomicsPage />
                     </OwnerOnly>
                   }
                 />

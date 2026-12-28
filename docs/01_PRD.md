@@ -338,3 +338,8 @@ The owner requests a central decision engine shared with RAR AI Project OS. Firs
 
 - Owner-only, on-demand Asia/Dhaka daily brief (`/settings/daily-brief`) aggregating real owner-scoped D1 telemetry with Bangla and Gregorian calendar dates (`banglaDate.ts`), separating decisions/approvals waiting for owner action from grouped routine completions.
 - Reports honest source coverage (`available`, `partial`, `not_connected`) and explicitly withholds dependent totals for unconnected external systems (live Tally/accounting, calendar/email). Produces deterministic SHA-256 deduplication key, private bilingual Markdown copy/download, and opt-in local-only Web Speech Read Aloud (`useReadAloud`), with `auto_send: false`, zero D1 mutations, and zero AI calls.
+
+## T172 — Business OS Economics Simulator (RAR AI v4.0 Phase 5, owner-authorized Draft PR)
+
+- Owner-only, simulation-only unit economics workspace (`/settings/economics`) computing exact integer-paisa COGS with BOM wastage basis-point coupling, contribution margin, break-even volume (`REACHABLE` | `UNREACHABLE` guard), monthly/annual net profit, and 3-scenario sensitivity (`base`, `conservative`, `growth`).
+- Enforces P3 secret refusal (`422 P3_BLOCKED`), SHA-256 input binding, OWASP formula-safe CSV export, A4 print view, `simulation_only: true`, `posting_locked: true`, zero D1 mutations, zero schema migrations, and zero AI calls.

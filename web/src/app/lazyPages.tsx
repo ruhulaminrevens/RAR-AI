@@ -61,3 +61,9 @@ export const DailyBriefPage = lazy(() =>
     default: m.DailyBriefPage,
   })),
 );
+
+export const EconomicsPage = lazy(() =>
+  import('../features/economics/EconomicsPage').then((m) => ({
+    default: m.EconomicsPage,
+  })),
+);
