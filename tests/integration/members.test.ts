@@ -472,6 +472,8 @@ describe('roles: members never reach owner-only routes (T89)', () => {
     ['POST', '/api/v1/admin/cascade-preview'],
     ['GET', '/api/v1/admin/jarvis/daily-brief'],
     ['POST', '/api/v1/admin/business/economics-simulate'],
+    ['GET', '/api/v1/admin/rsi/studio'],
+    ['POST', '/api/v1/admin/rsi/evaluate'],
   ])('%s %s -> 403 FORBIDDEN for a member, with no write', async (method, path) => {
     const before = await env.DB.prepare('SELECT COUNT(*) AS n, MAX(revision) AS r FROM owners').first();
     const res = await call(method, path, memberId, method === 'GET' ? undefined : { expected_revision: 0 });

@@ -12,6 +12,7 @@ import {
   CascadePage,
   DailyBriefPage,
   EconomicsPage,
+  RsiStudioPage,
   DecisionPage,
   ProvidersPage,
   MembersPage,
@@ -118,6 +119,14 @@ export function App() {
                   element={
                     <OwnerOnly>
                       <EconomicsPage />
+                    </OwnerOnly>
+                  }
+                />
+                <Route
+                  path="/settings/rsi-studio"
+                  element={
+                    <OwnerOnly>
+                      <RsiStudioPage />
                     </OwnerOnly>
                   }
                 />

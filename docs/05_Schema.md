@@ -674,3 +674,8 @@ No schema change, no migration, and zero D1 mutations. `GET /api/v1/admin/jarvis
 ## T172 — Business OS Economics Simulator
 
 No schema change, no migration, and zero D1 mutations. `POST /api/v1/admin/business/economics-simulate` computes ephemeral in-memory unit-economics and 3-scenario simulations bound by SHA-256 without storing financial data in D1.
+
+## T173 — Governed RSI Evolution Studio
+
+No schema change, no migration, and zero D1 mutations. `GET /api/v1/admin/rsi/studio` reads owner-isolated aggregates via existing migrations `0001`–`0028` (reusing `readCommandCenterTelemetry`), and `POST /api/v1/admin/rsi/evaluate` produces ephemeral SHA-256 bound proposal packets without writing to D1.
+

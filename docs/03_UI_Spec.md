@@ -383,3 +383,8 @@ Owner-only lazy-loaded settings page (`/settings/daily-brief`) with feature-loca
 ## T172 — Business OS Economics Simulator
 
 Owner-only lazy-loaded settings page (`/settings/economics`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/economics/text.ts`) and token-only CSS Modules (`economics.module.css`, zero raw colors, zero inline styles). Renders responsive unit-cost inputs, synthetic demo preset, tabular-numeral KPI summary cards, 3-scenario sensitivity table (`Base`, `Conservative`, `Growth`) with explicit `UNREACHABLE` break-even badges, local CSV download, and `@media print` A4 print view using CSS System Colors (`Canvas`, `CanvasText`, `GrayText`). Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.
+
+## T173 — Governed RSI Evolution Studio
+
+Owner-only lazy-loaded settings page (`/settings/rsi-studio`) with feature-local bilingual (`bn`/`en`) copy (`web/src/features/rsiStudio/text.ts`) and token-only CSS Modules (`rsiStudio.module.css`, zero raw colors, zero inline styles). Displays the 6 immutable constitution control cards (`HARD_REJECT`), live read-only L0 RSI signals, a baseline-vs-candidate evaluation form with `same_suite` checkbox and synthetic demo preset, deterministic verdict badge (`CANDIDATE_FOR_HUMAN_REVIEW`, `HOLD`, `REJECT`), violated control alert when blocked, delta KPIs, SHA-256 digest, Markdown preview, and local `.md`/`.json` packet download buttons (with zero apply, merge, or deploy actions). Passes WCAG 2.2 AA axe checks in light and dark themes with zero horizontal overflow down to 320 px.
+

@@ -55,3 +55,10 @@ Collect counts and positive aggregate resource measurements under the same fixed
 - Optional AI brainstorming: prepare a prompt locally for planning/analysis/drafting, review it, copy to a new Chat, explicitly send using existing consent/quota safeguards, then paste its JSON response. Only label, benefit and effort are imported; domain, evidence, risk and reversibility reset for review. No automated model call from this page and no model-supplied authorization.
 - Explicit Save creates an owner-only persistent D1 snapshot; history search, revision-checked outcome feedback/delete, reuse and JSON export are available. Reuse never carries prior evidence/risk into a new choice. Maximum 100 records; no auto-eviction, training, automatic policy updates, or automatic injection into Chat. Separate from normal Chat memory and its backup; use JSON export plus separately authorized D1 backup. JSON import is not included.
 - Before deployment, review T166/T167 and CI and obtain separate migration/deployment approval. Apply migration 0028 only after existing migrations and verified backups; older code ignores the table. Do not drop it on a code rollback. No live change is part of this task.
+
+## Phase 3 — Governed RSI Evolution Studio (T173)
+
+- Settings → RSI Studio (`/settings/rsi-studio`, `GET /api/v1/admin/rsi/studio`, `POST /api/v1/admin/rsi/evaluate`) wraps the Phase 1 `rar-decision-v1` `improvement_review` contract alongside live read-only T168 L0 RSI signals and a frozen 6-control Immutable Governance Constitution (`shared/rsi/evolutionStudio.ts`).
+- Any proposal targeting protected controls (`auth_rbac`, `p3_secret_guard`, `paid_billing_gate`, `auto_deploy_gate`, `budget_ceiling`, `approval_fence`) or containing governance-bypass language is deterministically hard-rejected (`REJECT` / `PROTECTED_CONTROL_VIOLATION`) regardless of metric gains.
+- Valid proposals produce SHA-256 bound Markdown and JSON review packets with `auto_apply: false`, `authorization: false`, `execution: 'NOT_RUN'`, zero D1 writes, and zero AI calls. Promotion still requires independent human diff review, green CI, and separate owner approval.
+
