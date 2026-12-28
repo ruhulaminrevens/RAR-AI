@@ -51,6 +51,7 @@ import {
   removeDecisionMemory,
 } from './decisionMemory';
 import { getCommandCenter } from './commandCenter';
+import { postTallyReconcile } from './office';
 
 export interface RouteContext {
   request: Request;
@@ -117,6 +118,8 @@ const ROUTES: Route[] = [
   },
   // T168: owner-only read-only ASI Command Center telemetry & L0 RSI synthesis.
   { path: '/api/v1/admin/command-center', methods: { GET: getCommandCenter } },
+  // T169: owner-only read-only Tally XML + Cash Book CSV reconciler & BOM wastage audit.
+  { path: '/api/v1/admin/office/tally-reconcile', methods: { POST: postTallyReconcile } },
   { path: '/api/v1/admin/children', methods: { GET: getChildren } },
   { path: '/api/v1/admin/children/:id', methods: { PATCH: patchChild } },
   { path: '/api/v1/admin/members', methods: { GET: getMembers, POST: postMember } },

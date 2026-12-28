@@ -43,3 +43,9 @@ export const CommandCenterPage = lazy(() =>
     default: m.CommandCenterPage,
   })),
 );
+
+export const OfficeOsPage = lazy(() =>
+  import('../features/officeOs/OfficeOsPage').then((m) => ({
+    default: m.OfficeOsPage,
+  })),
+);

@@ -7,6 +7,7 @@ import { useI18n } from '../../lib/i18n';
  */
 export const SETTINGS_EN = {
   tabCommandCenter: 'Command Center',
+  tabOfficeOs: 'Office OS',
   profile: 'Profile',
   upload: 'Upload photo',
   uploading: 'Uploading…',
@@ -64,6 +65,7 @@ export type SettingsText = typeof SETTINGS_EN;
 
 export const SETTINGS_BN: SettingsText = {
   tabCommandCenter: 'কমান্ড সেন্টার',
+  tabOfficeOs: 'অফিস OS',
   profile: 'Profile',
   upload: 'ছবি দিন',
   uploading: 'ছবি যাচ্ছে…',

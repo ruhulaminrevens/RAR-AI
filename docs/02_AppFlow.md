@@ -268,3 +268,7 @@ Optional planning/analysis/drafting alternatives: generate prompt locally → re
 ## T168 — ASI Command Center flow
 
 Owner-only Settings → Command Center (`/settings/command-center`) → `GET /api/v1/admin/command-center` (single read-only D1 snapshot batch, 0 AI calls, 0 writes) → displays KPI cards, immutable safety boundary, honest workspace status cards with direct navigation links, review-only RSI signals sorted by severity, and recent model evaluation telemetry table. Refresh reloads the live snapshot; API errors show an accessible alert with Retry. Invited members cannot see the Settings tab and receive the standard owner-only notice on direct navigation with zero `/api/v1/admin/*` requests.
+
+## T169 — Tally Read-Only Office OS flow
+
+Owner-only Settings → Office OS (`/settings/office-os`) → upload `.xml`/`.csv` files, paste raw exports, or load the synthetic demo (plus optional Factory BOM rows) → Reconcile & audit (`POST /api/v1/admin/office/tally-reconcile`, 0 D1 writes, 0 AI calls) → server scans for P3 secrets (`422 P3_BLOCKED` before parsing), validates XXE-safe XML and CSV, computes exact integer-paisa variances, BOM wastage bps, and SHA-256 source bindings → displays summary KPIs, cryptographic source receipt, filterable Exception Ledger, BOM Wastage Audit table, local formula-safe CSV download, and A4 print report. Invited members cannot see the tab or route.
