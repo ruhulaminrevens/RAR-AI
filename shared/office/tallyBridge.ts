@@ -357,14 +357,25 @@ function readAllXmlTags(block: string, tagName: string): string[] {
   return out;
 }
 
+function stripXmlComments(xml: string): string {
+  let current = xml;
+  for (;;) {
+    const start = current.indexOf('<!--');
+    if (start === -1) return current;
+    const end = current.indexOf('-->', start + 4);
+    if (end === -1) throw new TallyValidationError('XML_UNCLOSED_COMMENT');
+    current = current.slice(0, start) + current.slice(end + 3);
+  }
+}
+
 /** Parses Tally XML <VOUCHER> blocks safely into exact integer-paisa records. */
 export function parseTallyVouchers(xml: string): TallyVoucher[] {
   const trimmed = xml.replace(/^\uFEFF/, '').trim();
   if (!trimmed) return [];
   assertSafeXml(trimmed);
 
-  // Strip XML comments safely after DTD checks.
-  const withoutComments = trimmed.replace(/<!--[\s\S]*?-->/g, '');
+  // Strip XML comments iteratively after DTD checks (avoids nested/split comment tricks).
+  const withoutComments = stripXmlComments(trimmed);
   const voucherRe = /<VOUCHER(?:\s[^>]*)?>([\s\S]*?)<\/VOUCHER>/gi;
   const vouchers: TallyVoucher[] = [];
 
